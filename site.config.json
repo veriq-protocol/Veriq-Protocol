@@ -18,6 +18,11 @@
     "explorer": "https://robinhoodchain.blockscout.com",
     "currency": "ETH"
   },
+  "privy": {
+    "appId": "cmxhhm5ar00r70hl5e65byoph",
+    "clientId": "",
+    "loginMethods": []
+  },
   "token": {
     "name": "",
     "ticker": "",

@@ -724,7 +724,7 @@
         action = button("Reload", 'data-action="reload"', false);
         break;
       case "disconnected":
-        [title, tag, text] = ["Connect a wallet", "Not connected", `Connect a browser wallet to see your balances and send attested transfers on ${esc(NET)}.`];
+        [title, tag, text] = ["Connect a wallet", "Not connected", `Connect a wallet to see your balances and send attested transfers on ${esc(NET)}.`];
         action = `<button class="pq-button pq-primary" type="button" data-wallet-connect="">Connect Wallet <span aria-hidden="true">↗</span></button>`;
         break;
       case "checking":

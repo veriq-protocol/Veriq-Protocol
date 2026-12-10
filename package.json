@@ -8,7 +8,7 @@
     "build": "node build.mjs",
     "start": "node scripts/serve.mjs",
     "dev": "node build.mjs && node scripts/serve.mjs",
-    "export": "node build.mjs && node scripts/export.mjs",
+    "export": "node build.mjs --no-privy && node scripts/export.mjs",
     "contracts": "node contracts/compile.mjs",
     "test:contracts": "node contracts/test/protocol.test.mjs",
     "chain": "node scripts/dev-chain.mjs",
@@ -19,8 +19,12 @@
   },
   "devDependencies": {
     "@noble/post-quantum": "^0.8.0",
+    "@privy-io/react-auth": "^3.53.0",
     "esbuild": "^0.28.2",
     "ganache": "^7.9.2",
-    "solc": "^0.8.39"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "solc": "^0.8.39",
+    "viem": "^2.58.10"
   }
 }

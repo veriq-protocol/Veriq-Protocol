@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildPrivy } from "./scripts/build-privy.mjs";
 import { buildCore } from "./scripts/build-core.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -233,6 +234,35 @@ function sitemap(routes) {
    field may stay empty: the pages then say "the operators of <brand>", give the
    X account as the contact when config.x is set (otherwise they say contact
    details will be published), and leave out the governing-law clause. */
+/* ---------- Privy ----------
+   With privy.appId set, "Connect Wallet" signs in through Privy (email or an external wallet) and the
+   build bundles Privy into dist/js/privy/. Without it, the site lists browser wallets itself.
+   `node build.mjs --no-privy` builds without it even when it is set: the offline export uses that,
+   because Privy cannot run from file://. */
+const PRIVY_CFG = config.privy || {};
+const PRIVY_APP_ID = String(PRIVY_CFG.appId || "").trim();
+if (PRIVY_APP_ID && !/^[a-z0-9]{25}$/.test(PRIVY_APP_ID)) throw new Error(`privy.appId must be the 25-character App ID from the Privy dashboard, not "${PRIVY_APP_ID}"`);
+const PRIVY_CLIENT = PRIVY_APP_ID && !process.argv.includes("--no-privy")
+  ? {
+      appId: PRIVY_APP_ID,
+      clientId: String(PRIVY_CFG.clientId || "").trim(),
+      loginMethods: Array.isArray(PRIVY_CFG.loginMethods) ? PRIVY_CFG.loginMethods : [],
+      src: "/js/privy/privy.js",
+      // Privy's modal follows the site theme: background and accent for light and dark.
+      light: { theme: THEME.light.surface || "light", accent: THEME.light.ink || "#000000" },
+      dark: { theme: THEME.dark.page || "dark", accent: THEME.dark.signal || "#ffffff" },
+    }
+  : null;
+// Optional blocks in pages: <!--if:privy-->shown with Privy<!--else:privy-->shown without<!--endif:privy-->
+const FLAGS = { privy: !!PRIVY_CLIENT };
+function conditionals(html) {
+  return html.replace(/<!--if:([a-z]+)-->([\s\S]*?)<!--endif:\1-->/g, (m, flag, inner) => {
+    if (!(flag in FLAGS)) throw new Error(`Unknown condition "${flag}"`);
+    const [yes, no = ""] = inner.split(`<!--else:${flag}-->`);
+    return FLAGS[flag] ? yes : no;
+  });
+}
+
 const LEGAL = config.legal || {};
 function legalTokens() {
   const entity = String(LEGAL.entity || "").trim();
@@ -280,7 +310,7 @@ function tokens(html, extra = {}) {
     SCAN_NOTE: esc(EVM_NET ? `Read-only\u00a0· Public ${EVM_NET.name} RPC data\u00a0· No wallet connection` : `Read-only · Public ${CHAIN} data and ${config.short} registry evidence`),
     ...extra,
   };
-  return html.replace(/\{\{([A-Z_]+)\}\}/g, (m, key) => (key in map ? map[key] : m));
+  return conditionals(html).replace(/\{\{([A-Z_]+)\}\}/g, (m, key) => (key in map ? map[key] : m));
 }
 
 const header = readFileSync(join(root, "src/partials/header.html"), "utf8");
@@ -308,6 +338,7 @@ function page(file) {
     token: config.token || null,
     x: config.x || "",
     url: config.url || "",
+    privy: PRIVY_CLIENT,
     route,
   };
   const head = [
@@ -365,10 +396,10 @@ ${tokens(/<footer\b/.test(body) ? body : body + SITE_FOOTER)}
 
 /* ---------- Docs search index ----------
    src/docs-index.json lists every docs page and section: {href, page, title, text}.
-   Brand tokens inside it are filled with the raw config values. */
+   Brand tokens inside it are filled with the raw config values; <!--if:flag--> blocks work as in pages. */
 function docsIndex() {
   const raw = { BRAND: config.brand, SHORT: config.short, HANDLE: config.handle, SLUG: slug };
-  const fill = (s) => chainText(s.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m)));
+  const fill = (s) => chainText(conditionals(s).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m)));
   const entries = JSON.parse(readFileSync(join(root, "src/docs-index.json"), "utf8"));
   return entries.map((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, fill(v)])));
 }
@@ -393,6 +424,7 @@ for (const f of readdirSync(join(dist, "js"))) {
 // Post-quantum crypto + contract bundle (window.Veriq) and the contract deploy data.
 const CORE = await buildCore(root, dist, Number((config.evm && config.evm.chainId) || 4663));
 const routes = [...walk(join(root, "src/pages")), ...walk(join(root, "src/docs"))].map(page);
+if (PRIVY_CLIENT) await buildPrivy(root, dist);
 writeFileSync(join(dist, "docs-index.json"), JSON.stringify(docsIndex()));
 writeFileSync(join(dist, "site.webmanifest"), webManifest());
 writeFileSync(join(dist, "robots.txt"), `User-agent: *\nAllow: /\n${SITE_URL ? `\nSitemap: ${SITE_URL}/sitemap.xml\n` : ""}`);
@@ -400,4 +432,4 @@ if (SITE_URL) writeFileSync(join(dist, "sitemap.xml"), sitemap(routes));
 // GitHub Pages: the custom domain (CNAME) and no Jekyll processing. Other static hosts ignore both files.
 if (SITE_URL) writeFileSync(join(dist, "CNAME"), new URL(SITE_URL).host + "\n");
 writeFileSync(join(dist, ".nojekyll"), "");
-console.log(`Built ${routes.length} pages into ${relative(root, dist)}/ as "${config.brand}"`);
+console.log(`Built ${routes.length} pages into ${relative(root, dist)}/ as "${config.brand}"${PRIVY_CLIENT ? ", with Privy sign-in" : ""}`);

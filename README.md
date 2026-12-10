@@ -343,7 +343,9 @@ Anyone can do this, and the result is the same whoever pays. The site checks `et
 - Malware or a malicious browser extension on your device while the key is unlocked.
 - Bugs in the contracts or the site. **The contracts have not had an external audit.** Keep vault amounts small until they have.
 
-**Privacy.** No cookies for tracking, no analytics, no third-party scripts. The site talks only to the public Robinhood Chain RPC, the Blockscout explorer API and your wallet.
+**Signing in with Privy.** Connecting goes through [Privy](https://www.privy.io/). With a wallet you already have, nothing changes: the wallet keeps its own key and Privy only checks a sign-in message. With email, Privy creates the ECDSA wallet and secures its key; Veriq never receives it. Either way, the ML-DSA-44 key is generated and kept on your device as before, and the vault still needs it.
+
+**Privacy.** No analytics and no tracking. The site talks to the public Robinhood Chain RPC, the Blockscout explorer API and your wallet. When you connect, it also loads Privy's sign-in code (served from this site) and contacts Privy and, for phone wallets, WalletConnect. Privy keeps the sign-in account: your wallet address, and your email if you use email. The [privacy page](https://veriqprotocol.com/privacy) lists every request.
 
 The full threat model and implementation limitations are in the docs: [Security model](https://veriqprotocol.com/docs/security), [Threat model](https://veriqprotocol.com/docs/security/threat-model), [Limitations](https://veriqprotocol.com/docs/security/limitations).
 
@@ -370,14 +372,14 @@ The layout is checked from **320 px phones to 2560 px screens**, in portrait and
 
 | Layer | Technology |
 |---|---|
-| Site | Static HTML, CSS and vanilla JavaScript. No framework, no runtime dependencies |
+| Site | Static HTML, CSS and vanilla JavaScript. The one framework is React inside Privy's sign-in, loaded only when you connect |
 | Build | A small Node.js build script (`build.mjs`): templates, front matter, theme, sitemap |
 | Post-quantum crypto | [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) (ML-DSA-44), bundled by [esbuild](https://esbuild.github.io/) |
 | Browser crypto | Web Crypto API: PBKDF2, AES-256-GCM, SHA-256 |
 | Smart contracts | Solidity 0.8.39 compiled with [solc-js](https://github.com/ethereum/solc-js) |
 | Local chain and tests | [Ganache](https://github.com/trufflesuite/ganache) |
 | End-to-end tests | [Playwright](https://playwright.dev/) |
-| Wallets | EIP-1193 and EIP-6963 (MetaMask, Rabby, Coinbase Wallet and others) |
+| Sign-in and wallets | [Privy](https://www.privy.io/) ([`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth)): existing wallets, or email with a wallet Privy creates. Plain EIP-1193 / EIP-6963 wallet list as the fallback |
 | Network | Robinhood Chain (chain ID 4663), public RPC and Blockscout |
 | Hosting | GitHub Pages, deployed by GitHub Actions |
 
@@ -414,11 +416,15 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 | `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
 | `npm run chain` | Local chain with the three contracts deployed |
 
-`npm install` is needed once, for the build tools: esbuild bundles the ML-DSA-44 library into `dist/js/veriq-core.js`, and solc compiles the contracts. The built site has no runtime dependencies.
+`npm install` is needed once, for the build tools: esbuild bundles the ML-DSA-44 library into `dist/js/veriq-core.js` and Privy's sign-in into `dist/js/privy/`, and solc compiles the contracts. The built site is plain static files, with no server of its own.
 
 ### Wallets
 
-Any browser wallet that supports EIP-1193 works. Wallets that announce themselves through EIP-6963 are listed by name. On a phone without a wallet extension, the wallet menu opens the site inside the MetaMask or Coinbase Wallet app. When the wallet is on another network, the site asks it to switch to Robinhood Chain, and to add the network first if the wallet does not know it.
+**Connect Wallet** opens Privy's sign-in. People can pick a wallet they already have (MetaMask, Rabby, Coinbase Wallet, phone wallets through WalletConnect) or sign in with their email address, in which case Privy creates a wallet for them. The site uses whichever wallet signed in, through the same EIP-1193 interface as any browser wallet, and a session is restored on the next visit until the person disconnects.
+
+Privy's code (about 3 MB, split into chunks) is only downloaded when someone hovers over or presses **Connect Wallet**. If it cannot load, for example behind a strict content blocker, the site falls back to its own list of browser wallets. That list is also what the offline export and pages opened from `file://` use, because Privy needs `https://` or `localhost`. Without Privy, any browser wallet that supports EIP-1193 works; wallets that announce themselves through EIP-6963 are listed by name, and on a phone without a wallet extension the menu opens the site inside the MetaMask or Coinbase Wallet app.
+
+When the wallet is on another network, the site asks it to switch to Robinhood Chain, and to add the network first if the wallet does not know it.
 
 ## Configuration
 
@@ -432,6 +438,7 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 | `chainLogo`, `chainLogoDark` | Optional logo before "Built on …", placed in `public/brand/` |
 | `evm` | The network: `name`, `chainId`, `rpc`, `explorer`, `currency`. `chainId` also decides the contract addresses. For the testnet use chain ID 46630 and `https://rpc.testnet.chain.robinhood.com` |
 | `url` | The public address (`https://veriqprotocol.com`). Makes share links and preview images absolute and adds `og:url`, canonical links, `sitemap.xml` and the GitHub Pages `CNAME` file |
+| `privy` | Sign-in: `appId` from the [Privy dashboard](https://dashboard.privy.io/) (25 characters, checked by the build), an optional `clientId`, and optional `loginMethods` such as `["wallet", "email"]` (empty uses the dashboard's settings). With an empty `appId`, Connect Wallet shows the plain browser-wallet list |
 | `x` | X profile URL. When empty, the X button shows "coming soon" |
 | `ca` | Token contract address for the hero and the Token page. When empty, both say it is not published yet |
 | `token` | Token page data: `name`, `ticker`, `supply`, `decimals`, `buyUrl`, `chartUrl` and `allocation` entries `{ "label": "Community", "percent": 40, "note": "optional" }`. The build warns when allocations do not add up to 100. Empty fields show "To be announced" |
@@ -475,7 +482,7 @@ npm run export
 | `veriq-protocol-html/` | Every page as a plain `.html` file with relative links. Double-click `index.html` on a computer, or upload the folder to any host |
 | `veriq-protocol-html.zip` | The same folder, zipped |
 
-Wallet extensions do not run on `file://` pages in most browsers. To connect a wallet, serve the site over HTTP or HTTPS.
+The export is built without Privy (`node build.mjs --no-privy`), because Privy only runs on `https://` or `localhost`; its Connect Wallet button lists browser wallets instead, and its privacy page says so. Wallet extensions do not run on `file://` pages in most browsers either. To connect a wallet, serve the site over HTTP or HTTPS. `npm run export` leaves the Privy-free build in `dist/`, so run `npm run build` again before serving the full site.
 
 ## Deployment: GitHub Pages and veriqprotocol.com
 
@@ -519,6 +526,10 @@ dig www.veriqprotocol.com +noall +answer
 
 **Recommended: verify the domain.** In your GitHub account settings, under **Pages → Add a domain**, GitHub gives you a `TXT` record to add. Verifying stops anyone else from pointing a GitHub Pages site at `veriqprotocol.com` or its subdomains.
 
+### 3. Allow the domain in Privy
+
+In the [Privy dashboard](https://dashboard.privy.io/), open the app, then **Configuration → App settings → Domains**, and add `https://veriqprotocol.com` and `https://www.veriqprotocol.com`. Once domains are listed, Privy refuses sign-in from pages on any other origin, so also add `http://localhost:4173` if you test locally with the same app, or use a separate Privy app for development.
+
 ### Other hosts
 
 `dist/` is a plain static folder, so any static host works as well (Vercel, Netlify, Cloudflare Pages, S3, nginx). Pages use clean URLs: `/identity` resolves to `/identity/index.html`. The build also writes `404.html`, `robots.txt`, `site.webmanifest`, `sitemap.xml`, `CNAME` and `.nojekyll`. Hosts other than GitHub Pages ignore the last two.
@@ -542,7 +553,7 @@ public/
   brand/                  logo, icons, preview image, hero video
   css/                    stylesheets
   fonts/                  IBM Plex Mono and Archivo (SIL Open Font License)
-  js/site.js              header, theme, wallet connection, RPC helpers
+  js/site.js              header, theme, wallet connection (Privy or browser wallets), RPC helpers
   js/scene3d.js           3D figures
   js/<page>.js            page scripts
 scripts/
@@ -553,11 +564,13 @@ scripts/
   og-image.mjs            link-preview image and app icons
   e2e/harness.cjs         Playwright helpers for end-to-end tests
   update-contributors.mjs writes the contributor list into this README
+  build-privy.mjs         bundles Privy's sign-in into dist/js/privy/
 src/
   lib/core.js             browser library: ML-DSA-44, digests, ABI, contract calls
   pages/*.html            pages (JSON front matter on line 1)
   docs/**/*.html          documentation
   partials/header.html    shared header
+  privy/bridge.jsx        mounts Privy and hands its wallet to site.js
 build.mjs                 builds src/ + public/ into dist/
 site.config.json          brand, network, token, legal and theme
 ```
@@ -591,6 +604,9 @@ The encrypted key cannot be opened without it. Keep the backup file and the pass
 
 **Why is a transaction so expensive in gas?**
 Verifying a 2,420-byte ML-DSA-44 signature in the EVM takes about 4.19 million gas. On Robinhood Chain that is still a small amount of ETH (about 0.00011 ETH for a registration at 0.02 gwei).
+
+**Do I need a crypto wallet already?**
+No. Sign in with your email address and Privy creates a wallet for you. Send it a little ETH on Robinhood Chain to pay for transactions.
 
 **Does the Scanner need my wallet?**
 No. It only reads public data from the chain.
@@ -654,6 +670,7 @@ These people did not commit to this repository, but Veriq would not exist withou
 | Mike Abbink and Bold Monday, for IBM | [IBM Plex Mono](https://github.com/IBM/plex) |
 | Omnibus-Type | [Archivo](https://github.com/Omnibus-Type/Archivo) |
 | Evan Wallace | [esbuild](https://esbuild.github.io/) |
+| Privy | [`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth), the sign-in and embedded wallets |
 | The Solidity team | [Solidity and solc-js](https://soliditylang.org/) |
 
 ## Contributing

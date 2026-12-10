@@ -376,8 +376,9 @@
   }
 
   async function disconnectWallet() {
+    if (wallet.id === PRIVY_ID) privySignOut();
     // EIP-1193 has no disconnect; drop the site's permission where the wallet supports it.
-    wallet.provider?.request?.({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(() => {});
+    else wallet.provider?.request?.({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(() => {});
     unbindProvider();
     wallet.address = wallet.name = wallet.id = wallet.provider = wallet.chainId = null;
     try {
@@ -479,7 +480,8 @@
   }
 
   let returnFocus = null;
-  function openWalletDialog(from) {
+  function openWalletDialog(from, browserWallets = false) {
+    if (PRIVY && !privyFailed && !browserWallets) return connectWithPrivy(from);
     const dialog = document.getElementById("wallet-selection");
     if (!dialog || dialog.open || wallet.connecting) return;
     if (wallet.address) return;
@@ -535,6 +537,116 @@
     });
   }
 
+  /* ---------- Privy ----------
+     With privy.appId in site.config.json, connecting goes through Privy: email sign-in (Privy then creates a
+     wallet for the user) or an external wallet. The bundle in js/privy/ loads only when someone connects, or
+     on a later visit to restore the session. Privy needs HTTPS (or localhost), so the offline export keeps
+     the browser-wallet list. If Privy does not load or does not answer, the browser-wallet list opens instead. */
+  const PRIVY_ID = "privy";
+  const PRIVY =
+    SITE.privy && !BUNDLE && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) ? SITE.privy : null;
+  let privyLoad = null;
+  let privyFailed = false;
+
+  function timeout(promise, ms, message) {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error(message)), ms)))]).finally(() => clearTimeout(timer));
+  }
+  // Resolves with the first Privy state that `test` accepts (the current one included).
+  function privyState(ctl, test, ms, message) {
+    if (test(ctl.state)) return Promise.resolve(ctl.state);
+    let off;
+    return timeout(new Promise((resolve) => (off = ctl.on((s) => test(s) && resolve(s)))), ms, message).finally(() => off?.());
+  }
+  function loadPrivy() {
+    privyLoad ||= timeout(import(PRIVY.src), 20000, "Privy did not load.")
+      .then((mod) => {
+        const look = isDark() ? PRIVY.dark : PRIVY.light;
+        const ctl = mod.mount({
+          appId: PRIVY.appId,
+          clientId: PRIVY.clientId,
+          loginMethods: PRIVY.loginMethods,
+          chain: { id: Number(EVM.chainId), name: EVM.name, currency: EVM.currency, rpc: EVM.rpc, explorer: EVM.explorer },
+          theme: look.theme,
+          accent: look.accent,
+          logo: new URL("/brand/logo-mark.svg", location.href).href,
+          header: `Connect to ${SITE.brand || "this site"}`,
+        });
+        ctl.on(onPrivyState);
+        return ctl;
+      })
+      .catch((err) => {
+        privyLoad = null; // a later click may try again
+        throw new Error(/did not load/.test(err?.message || "") ? err.message : "Privy could not load.");
+      });
+    return privyLoad;
+  }
+  function privyFallback(from, err) {
+    privyFailed = true; // for the rest of this page
+    wallet.connecting = null;
+    renderTrigger();
+    showFeedback(`${err?.message || "Privy is not available."} Choose a browser wallet instead.`);
+    openWalletDialog(from, true);
+  }
+  async function connectWithPrivy(from) {
+    if (wallet.connecting || wallet.address) return;
+    returnFocus = from || document.activeElement;
+    wallet.connecting = "Privy";
+    renderTrigger();
+    try {
+      const ctl = await loadPrivy();
+      const state = await privyState(ctl, (s) => s.status !== "loading", 15000, "Privy is not responding.");
+      if (state.status === "error") throw new Error(state.message);
+      if (state.status === "connected") return adoptPrivy(state);
+      if (!ctl.login) throw new Error("Privy is not ready.");
+      ctl.login(); // Privy's modal; the outcome arrives in onPrivyState
+    } catch (err) {
+      privyFallback(from, err);
+    }
+  }
+  async function adoptPrivy(state) {
+    const address = validAddress(state.address);
+    if (!address || (wallet.id === PRIVY_ID && wallet.address === address && wallet.provider === state.provider)) {
+      wallet.connecting = null;
+      renderTrigger();
+      return;
+    }
+    if (wallet.id === PRIVY_ID) unbindProvider();
+    wallet.connecting = null;
+    const ok = await connectWallet({ id: PRIVY_ID, name: state.name, icon: null, instance: state.provider }, true);
+    if (!ok) showFeedback("Privy connected, but the wallet shared no account.");
+  }
+  // Privy is loaded only on a click or to restore a Privy session, so a Privy sign-in is always wanted,
+  // unless a browser wallet was connected through the fallback list meanwhile.
+  function onPrivyState(state) {
+    if (state.status === "connected") {
+      if (!wallet.address || wallet.id === PRIVY_ID) adoptPrivy(state);
+    } else if (state.status === "signed-out") {
+      if (wallet.id === PRIVY_ID) disconnectWallet();
+    } else if (state.status === "closed" || state.status === "error") {
+      if (wallet.connecting === "Privy") {
+        wallet.connecting = null;
+        renderTrigger();
+        if (state.status === "error") showFeedback(state.message);
+      }
+    }
+  }
+  function privySignOut() {
+    privyLoad?.then((ctl) => ctl.logout?.()).catch(() => {});
+  }
+  // A visitor who signed in through Privy before: load Privy quietly and reconnect if the session is still valid.
+  function restorePrivy() {
+    loadPrivy()
+      .then((ctl) => privyState(ctl, (s) => !["loading", "waiting-wallet"].includes(s.status), 20000, "Privy did not answer."))
+      .then((state) => {
+        if (state.status === "connected") return adoptPrivy(state);
+        try {
+          localStorage.removeItem(WALLET_KEY);
+        } catch {}
+      })
+      .catch(() => {});
+  }
+
   function initWallet() {
     const dialog = document.getElementById("wallet-selection");
     const trigger = document.querySelector(".site-header .wallet-trigger");
@@ -562,6 +674,18 @@
         trigger.focus({ preventScroll: true });
       }
     });
+    // With Privy, start loading it as soon as someone points at or focuses a connect button, so the
+    // modal is ready by the time they click.
+    if (PRIVY) {
+      const warm = (e) => {
+        if (wallet.address || privyFailed || !e.target.closest?.(".site-header .wallet-trigger, [data-wallet-connect]")) return;
+        document.removeEventListener("pointerover", warm);
+        document.removeEventListener("focusin", warm);
+        loadPrivy().catch(() => {});
+      };
+      document.addEventListener("pointerover", warm);
+      document.addEventListener("focusin", warm);
+    }
     // Any page button marked data-wallet-connect opens the wallet selection.
     document.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-wallet-connect]");
@@ -575,7 +699,9 @@
     try {
       remembered = localStorage.getItem(WALLET_KEY);
     } catch {}
-    if (remembered) {
+    if (remembered === PRIVY_ID) {
+      if (PRIVY) restorePrivy();
+    } else if (remembered) {
       setTimeout(() => {
         const entry = detectedWallets().find((w) => w.id === remembered);
         if (entry) connectWallet(entry, true);

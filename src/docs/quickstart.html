@@ -174,7 +174,7 @@
     </header>
     <section aria-labelledby="before-you-start" class="docs-section">
       <h2 id="before-you-start">Before you start<a class="docs-heading-anchor" href="#before-you-start" aria-label="Link to Before you start">#</a></h2>
-      <p>You need an EVM browser wallet and a small amount of ETH on {{SCAN_NET}} to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.</p>
+      <!--if:privy--><p>You need a wallet and a small amount of ETH on {{SCAN_NET}} to pay fees. Connect a wallet you already have, or sign in with your email address and Privy creates a wallet for you; send it a little ETH before your first transaction. The site asks the wallet to switch to the network, or to add it if it is missing.</p><!--else:privy--><p>You need an EVM browser wallet and a small amount of ETH on {{SCAN_NET}} to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.</p><!--endif:privy-->
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -199,7 +199,7 @@
         <div class="docs-sequence-grid">
           <ol>
             <li>
-              <button type="button" aria-current="step" data-text="Open Identity and connect your wallet. The site asks it to switch to {{SCAN_NET}}." data-href="/identity" data-action="Connect wallet" data-note="Connecting shares your address with the page. It does not sign anything."><span>01</span>Connect a wallet</button>
+              <button type="button" aria-current="step" data-text="Open Identity and connect your wallet. The site asks it to switch to {{SCAN_NET}}." data-href="/identity" data-action="Connect wallet" data-note="<!--if:privy-->Connecting shares your address with the page. Privy may ask your wallet to sign a sign-in message, which moves no funds.<!--else:privy-->Connecting shares your address with the page. It does not sign anything.<!--endif:privy-->"><span>01</span>Connect a wallet</button>
             </li>
             <li>
               <button type="button" data-text="Choose a passphrase of at least 12 characters. The browser draws a 32-byte seed and derives the ML-DSA-44 key pair." data-href="/identity" data-action="Generate identity" data-note="The seed is encrypted with your passphrase before it is stored."><span>02</span>Generate an identity</button>
@@ -224,7 +224,7 @@
             <div class="docs-preview" aria-label="Interface preview"><span>Connect a wallet</span><span aria-hidden="true">Connect wallet</span></div>
             <h3>Connect a wallet</h3>
             <p>Open Identity and connect your wallet. The site asks it to switch to {{SCAN_NET}}.</p>
-            <p class="docs-muted">Connecting shares your address with the page. It does not sign anything.</p>
+            <p class="docs-muted"><!--if:privy-->Connecting shares your address with the page. Privy may ask your wallet to sign a sign-in message, which moves no funds.<!--else:privy-->Connecting shares your address with the page. It does not sign anything.<!--endif:privy--></p>
             <a href="/identity">Open identity →</a>
           </div>
         </div>

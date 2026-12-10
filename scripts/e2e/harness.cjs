@@ -3,7 +3,7 @@
 //   const page = await chainPage(browser, { account: 0 });   // wallet "Test Wallet" with account #0
 // - Requests to the public Robinhood Chain RPC are answered by the local node.
 // - A test wallet is announced through EIP-6963 (and as window.ethereum). It signs with the local
-//   node's unlocked accounts, so eth_sendTransaction just works.
+//   node's unlocked accounts, so eth_sendTransaction and personal_sign just work.
 const LOCAL = process.env.LOCAL_RPC || "http://127.0.0.1:8545";
 const PUBLIC_RPC = /^https:\/\/rpc\.mainnet\.chain\.robinhood\.com\/?/;
 
@@ -41,6 +41,12 @@ function walletScript(account) {
           case "wallet_switchEthereumChain": chainId = params[0].chainId; (listeners.chainChanged || []).forEach((f) => f(chainId)); return null;
           case "wallet_addEthereumChain": return null;
           case "wallet_revokePermissions": return null;
+          // The local node has no personal_sign; its eth_sign applies the same EIP-191 prefix.
+          case "personal_sign": {
+            const msg = String(params[0]);
+            const hex = /^0x[0-9a-f]*$/i.test(msg) ? msg : "0x" + [...new TextEncoder().encode(msg)].map((b) => b.toString(16).padStart(2, "0")).join("");
+            return call("eth_sign", [params[1] || "${account}", hex]);
+          }
           case "eth_sendTransaction": return call(method, [{ ...params[0], gas: params[0].gas || "0x1c9c380" }]);
           default: return call(method, params);
         }

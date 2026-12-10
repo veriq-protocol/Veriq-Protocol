@@ -185,7 +185,7 @@
           <tbody>
             <tr><th scope="row">Static site</th><td>Any static host</td><td>HTML, CSS and JavaScript. No server code, database or HTTP API.</td></tr>
             <tr><th scope="row"><code>veriq-core.js</code></th><td>Your browser</td><td>ML-DSA-44 through <code>@noble/post-quantum</code>, SHA-256, keccak256, ABI encoding and contract calls.</td></tr>
-            <tr><th scope="row">Your wallet</th><td>Browser extension</td><td>Sends every transaction and pays the fee. Signs with secp256k1.</td></tr>
+            <tr><th scope="row">Your wallet</th><td><!--if:privy-->Browser extension or phone app; for email sign-in, Privy<!--else:privy-->Browser extension<!--endif:privy--></td><td>Sends every transaction and pays the fee. Signs with secp256k1.</td></tr>
             <tr><th scope="row">IndexedDB</th><td>Your browser</td><td>The encrypted seed, one identity per wallet.</td></tr>
             <tr><th scope="row">Public RPC</th><td><code>{{EVM_RPC_TEXT}}</code></td><td>Reads: <code>eth_call</code>, <code>eth_getLogs</code>, <code>eth_getCode</code> and receipts.</td></tr>
             <tr><th scope="row">VeriqRegistry</th><td>{{SCAN_NET}}</td><td>Identities, proofs of possession and attested transfers.</td></tr>
