@@ -1,4 +1,4 @@
-<!--{"route": "/token", "title": "{{SHORT}} Token (pre-launch) | {{BRAND}}", "description": "The {{SHORT}} token has not launched. No contract address or allocation has been published. This page is where they will appear, and how to check them.", "css": ["scenes.css", "token.css"], "js": ["scene3d.js", "token.js"], "floating": true}-->
+<!--{"route": "/token", "title": "{{SHORT}} Token (pre-launch) | {{BRAND}}", "description": "The {{SHORT}} token{{TOKEN_TICKER_PAREN}} has not launched. No contract address or allocation has been published. This page is where they will appear, and how to check them.", "css": ["scenes.css", "token.css"], "js": ["scene3d.js", "token.js"], "floating": true}-->
 <main class="token-page" id="main">
   <section class="token-hero" aria-labelledby="token-title">
     <div class="token-hero-copy">
@@ -6,7 +6,7 @@
       <h1 id="token-title">{{TOKEN_NAME}}</h1>
       <p class="token-lead">
         This page is where the {{SHORT}} token’s contract address and allocation will be published, with how to check them before you buy. Until an address
-        appears here, there is no {{SHORT}} token. Nothing here is a price prediction or an offer.
+        appears here, there is no {{SHORT}} token.{{TOKEN_TICKER_SENTENCE}} Nothing here is a price prediction or an offer.
       </p>
       <div class="pq-actions">{{TOKEN_LINKS}}</div>
       <p class="token-wallet-status" data-token="wallet-status" role="status"></p>

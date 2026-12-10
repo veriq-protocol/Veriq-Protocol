@@ -114,6 +114,7 @@ const NETWORK_SWITCH = TESTNET
    Everything shown comes from site.config.json (`ca`, `token`, `evm`). Empty
    fields render as "To be announced" rather than placeholder numbers. */
 const TOKEN = config.token || {};
+const TICKER = (TOKEN.ticker || "").trim().replace(/^\$/, "");
 const TOKEN_ALLOCATION = (Array.isArray(TOKEN.allocation) ? TOKEN.allocation : [])
   .map((a) => ({ label: String(a.label || "").trim(), percent: Number(a.percent), note: String(a.note || "").trim() }))
   .filter((a) => a.label && a.percent > 0);
@@ -123,7 +124,7 @@ const TOKEN_ALLOCATION = (Array.isArray(TOKEN.allocation) ? TOKEN.allocation : [
 }
 function tokenTokens() {
   const ca = (config.ca || "").trim();
-  const ticker = (TOKEN.ticker || "").trim().replace(/^\$/, "");
+  const ticker = TICKER;
   const name = (TOKEN.name || "").trim() || `${config.short} token`;
   const explorer = EVM_NET ? EVM_NET.explorer.replace(/\/$/, "") : "";
   const caUrl = ca && explorer ? `${explorer}/address/${ca}` : "";
@@ -159,6 +160,9 @@ function tokenTokens() {
   return {
     TOKEN_NAME: esc(name),
     TOKEN_TICKER: ticker ? esc(`$${ticker}`) : "To be announced",
+    // Text for pages that mention the ticker before launch: " ($VERIQ)" and a full sentence, or nothing.
+    TOKEN_TICKER_PAREN: ticker ? esc(` ($${ticker})`) : "",
+    TOKEN_TICKER_SENTENCE: ticker ? esc(` Its ticker will be $${ticker}.`) : "",
     TOKEN_SUPPLY: TOKEN.supply ? esc(String(TOKEN.supply)) : ca ? `<span data-token="supply">Reading…</span>` : tba,
     TOKEN_STATUS: ca ? "Contract published" : "Pre-launch",
     TOKEN_CONTRACT: contract,
@@ -612,6 +616,7 @@ function docsIndex() {
     SHORT: config.short,
     HANDLE: config.handle,
     SLUG: slug,
+    TOKEN_TICKER_SENTENCE: TICKER ? ` Its ticker will be $${TICKER}.` : "",
     ...Object.fromEntries(Object.entries(ADDR).map(([k, v]) => [`${k.toUpperCase()}_ADDRESS`, v])),
   };
   const fill = (s) => conditionals(s).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m));

@@ -1263,6 +1263,6 @@
 "href":"/docs/faq#is-there-a-token",
 "page":"FAQ",
 "title":"Does {{BRAND}} have a token?",
-"text":"No. {{BRAND}} has not issued a token on any chain. If a token is launched, its contract address will be published only on veriqprotocol.com/token/ . Any address shared elsewhere as the {{SHORT}} token is not ours."
+"text":"No. {{BRAND}} has not issued a token on any chain.{{TOKEN_TICKER_SENTENCE}} If a token is launched, its contract address will be published only on veriqprotocol.com/token/ . Any address shared elsewhere as the {{SHORT}} token is not ours."
 }
 ]
