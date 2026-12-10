@@ -566,6 +566,12 @@ When a check fails, the run fails and an issue labelled `uptime` is opened with 
 
 GitHub pauses scheduled workflows in a public repository after 60 days without activity. If that happens, turn it back on under **Actions → Uptime → Enable workflow**.
 
+### 5. Search engines
+
+The site is registered in Google Search Console and Bing Webmaster Tools, both reading `https://veriqprotocol.com/sitemap.xml`. Bing, Yandex, Seznam, Naver and other engines that take [IndexNow](https://www.indexnow.org/) can also be told about changed pages straight away. The key is the file `public/<key>.txt`, whose content is the key; the build copies it to the site root, which proves that the request comes from whoever controls the site. The key is public by design and only lets someone ask for this site's pages to be crawled again.
+
+After a deploy that changed pages, run `npm run indexnow` to submit every URL in the live sitemap, or `npm run indexnow -- <url> ...` for chosen pages. It checks that the key file is live first; `-- --dry-run` prints the request without sending it. There is no need to run it for every commit.
+
 ### Other hosts
 
 `dist/` is a plain static folder, so any static host works as well (Vercel, Netlify, Cloudflare Pages, S3, nginx). Pages use clean URLs: `/identity` resolves to `/identity/index.html`. The build also writes `404.html`, `robots.txt`, `site.webmanifest`, `sitemap.xml`, `CNAME` and `.nojekyll`. Hosts other than GitHub Pages ignore the last two.
@@ -617,6 +623,7 @@ scripts/
   app-shell.js, app-frame.js  router and page-frame script of the single-file export
   og-image.mjs            link-preview images and app icons
   uptime.mjs              checks the live site: pages, redirects, 404, certificate
+  indexnow.mjs            tells IndexNow search engines (Bing and others) about the pages
   launch-pdf.mjs          renders the whitepaper and one-pager to PDF
   launch-video.mjs        renders the promo video to MP4
   check-site.mjs          checks links, anchors, metadata and the sitemap in dist/
