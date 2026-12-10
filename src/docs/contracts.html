@@ -287,7 +287,8 @@ curl -s {{EVM_RPC}} \
         <template data-tab="ABI">// abi.js: human-readable ABIs, accepted by viem (parseAbi) and ethers (new Contract)
 export const registryAbi = [
   &quot;function register(bytes publicKey, bytes signature)&quot;,
-  &quot;function revoke()&quot;,
+  &quot;function rotate(bytes publicKey, bytes signature, uint64 expiresAt, bytes currentSignature)&quot;,
+  &quot;function revoke(address wallet, uint64 expiresAt, bytes signature)&quot;,
   &quot;function publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature) returns (uint256 nonce)&quot;,
   &quot;function transfer(address to, uint64 expiresAt, bytes signature) payable&quot;,
   &quot;function transferToken(address token, address to, uint256 amount, uint64 expiresAt, bytes signature)&quot;,
@@ -295,6 +296,7 @@ export const registryAbi = [
   &quot;function publicKeyOf(address wallet) view returns (bytes)&quot;,
   &quot;function walletOf(bytes32 identity) view returns (address)&quot;,
   &quot;function nonces(address wallet) view returns (uint256)&quot;,
+  &quot;function transferCount(address wallet) view returns (uint256)&quot;,
   &quot;function directorySize() view returns (uint256)&quot;,
   &quot;function directory(uint256 start, uint256 count) view returns (address[] wallets, bytes32[] identities)&quot;,
   &quot;function proofOf(address wallet, uint256 nonce) view returns ((uint256 nonce, bytes32 identity, bytes32 digest, uint64 issuedAt, uint64 expiresAt, uint64 publishedAt))&quot;,
@@ -383,17 +385,19 @@ export const vaultAbi = [
           </thead>
           <tbody>
             <tr><th scope="row">One ML-DSA-44 verification</th><td>About 4.19 million</td></tr>
-            <tr><th scope="row"><code>register()</code></th><td>5,329,962: about 1.1 million for calldata and storing the key in 42 slots, plus one verification</td></tr>
-            <tr><th scope="row"><code>publishProof()</code></th><td>4,517,184</td></tr>
-            <tr><th scope="row"><code>transfer()</code></th><td>4,396,919 (ETH) · 4,421,921 for <code>transferToken()</code></td></tr>
-            <tr><th scope="row"><code>withdraw()</code></th><td>4,333,511</td></tr>
+            <tr><th scope="row"><code>register()</code></th><td>5,352,939: about 1.1 million for calldata and storing the key in 42 slots, plus one verification</td></tr>
+            <tr><th scope="row"><code>rotate()</code></th><td>8,778,715: two verifications, the new key's binding and the current key's approval</td></tr>
+            <tr><th scope="row"><code>revoke()</code></th><td>4,295,770</td></tr>
+            <tr><th scope="row"><code>publishProof()</code></th><td>4,518,552</td></tr>
+            <tr><th scope="row"><code>transfer()</code></th><td>4,418,665 (ETH) · 4,426,644 for <code>transferToken()</code></td></tr>
+            <tr><th scope="row"><code>withdraw()</code></th><td>4,333,470 (ETH) · 4,339,104 for a token</td></tr>
             <tr><th scope="row"><code>deposit()</code></th><td>68,575 for a vault's first deposit, about 34,000 after that</td></tr>
             <tr><th scope="row">Reads (<code>eth_call</code>)</th><td>Free</td></tr>
           </tbody>
         </table>
       </div>
-      <p>These are the <code>gasUsed</code> figures from <code>contracts/test/protocol.test.mjs --real</code> on December 9, 2026, on a local chain with the real verifier. One <code>verify</code> over a 32-byte digest used 4,189,531 to 4,193,530 gas inside a <code>staticcall</code>; it varies a little with the key and message. Any change to the contracts changes these numbers, so rerun the test to check them.</p>
-      <p>A wallet's estimate on {{SCAN_NET}} is somewhat higher, because the chain also charges gas for posting calldata to its parent chain. On December 9, 2026, the RPC estimated 118,850 gas for a call carrying 2,420 bytes of calldata, against 59,720 under the usual Ethereum calldata rule. At the gas price it reported that day, 0.02 gwei, a 5.3 million gas registration costs about 0.00011 ETH. Gas prices change, so check your wallet's estimate.</p>
+      <p>These are the <code>gasUsed</code> figures from <code>contracts/test/protocol.test.mjs --real</code> on December 10, 2026, on a local chain with the real verifier. One <code>verify</code> over a 32-byte digest used 4,189,531 to 4,193,530 gas inside a <code>staticcall</code>; it varies a little with the key and message. Any change to the contracts changes these numbers, so rerun the test to check them.</p>
+      <p>A wallet's estimate on {{SCAN_NET}} is somewhat higher, because the chain also charges gas for posting calldata to its parent chain. On December 9, 2026, the RPC estimated 118,850 gas for a call carrying 2,420 bytes of calldata, against 59,720 under the usual Ethereum calldata rule. At the gas price it reported that day, 0.02 gwei, a 5.35 million gas registration costs about 0.00011 ETH. Gas prices change, so check your wallet's estimate.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/cryptography/signed-digests"><span>← Previous</span><strong>Signed digests</strong></a><a href="/docs/contracts/registry"><span>Next →</span><strong>Registry</strong></a>

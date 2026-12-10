@@ -504,6 +504,8 @@
     if (!live()) return fail(d, "The vault contract is not deployed yet.");
     const id = depTarget() === "mine" ? S.key?.id : parseVaultId(d.other);
     if (!id) return fail(d, "Enter a vault identity address: veriq:v1:ml-dsa-44: followed by 64 hexadecimal characters.");
+    // Nobody holds a key for the all-zero identity, so a deposit there could never be withdrawn.
+    if (/^0x0{64}$/.test(id)) return fail(d, "That identity is all zeros. No key can ever withdraw from it.");
     const token = d.asset === "token" ? validAddress(d.token) : null;
     if (d.asset === "token" && !token) return fail(d, "Enter the token contract address (0x followed by 40 hexadecimal characters).");
     if (!wallet.address) return fail(d, "Connect a wallet first.");

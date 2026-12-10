@@ -133,7 +133,7 @@ Create a post-quantum identity and link it to your wallet.
 - Lock, unlock and download an encrypted backup file. Restore it on another device.
 - **Register** the key to your wallet on-chain: the registry checks an ML-DSA-44 signature over a binding digest before it records anything.
 - **Publish proofs of possession**: short-lived signed statements, verified and stored on-chain, that anyone can check later.
-- Replace or revoke the identity at any time.
+- Replace or revoke the identity. Both need the current ML-DSA-44 key, so a stolen wallet key alone cannot swap it.
 
 Your identity address looks like `veriq:v1:ml-dsa-44:<64 hex>`: the SHA-256 commitment of the public key, with a version and scheme prefix.
 
@@ -218,7 +218,8 @@ sequenceDiagram
   U->>B: Create identity and choose a passphrase
   B->>B: 32-byte seed to ML-DSA-44 key pair
   B->>B: Encrypt seed (PBKDF2 + AES-256-GCM), store in IndexedDB
-  B->>B: Binding digest = keccak256(TYPEHASH, chainId, registry, wallet, identity)
+  B->>R: Read the wallet's nonce
+  B->>B: Binding digest = keccak256(TYPEHASH, chainId, registry, wallet, identity, nonce)
   B->>B: Sign the digest with ML-DSA-44
   B->>W: register(publicKey, signature)
   W->>R: Transaction signed with ECDSA
@@ -253,12 +254,13 @@ Every signature covers `keccak256(abi.encode(TYPEHASH, chainId, contract, …fie
 
 | Kind | Fields | Used by |
 |---|---|---|
-| Binding | chainId, registry, wallet, identity | `VeriqRegistry.register` |
+| Binding | chainId, registry, wallet, identity, nonce | `VeriqRegistry.register` / `rotate` (signed by the new key) |
+| Unbind | chainId, registry, wallet, identity, next, nonce, expiresAt | `VeriqRegistry.rotate` / `revoke` (signed by the current key) |
 | Proof of possession | chainId, registry, wallet, identity, nonce, issuedAt, expiresAt | `VeriqRegistry.publishProof` |
 | Attested transfer | chainId, registry, wallet, identity, asset, to, amount, nonce, expiresAt | `VeriqRegistry.transfer` / `transferToken` |
 | Vault withdrawal | chainId, vault, identity, asset, to, amount, nonce, expiresAt | `VeriqVault.withdraw` |
 
-`asset` is `address(0)` for ETH. A signature window may be at most one day. Nonces only go up, so signatures cannot be replayed. The browser library computes the same digests as the contracts, and the test suite checks that they match.
+`asset` is `address(0)` for ETH. An expiry may be at most one day after the block time when the transaction runs. Every accepted signature uses up its nonce and nonces only go up, so no signature works twice. The browser library computes the same digests as the contracts, and the test suite checks that they match.
 
 ## Cryptography
 
@@ -273,7 +275,7 @@ Every signature covers `keccak256(abi.encode(TYPEHASH, chainId, contract, …fie
 | Identity address | `veriq:v1:ml-dsa-44:` + 64 lowercase hex characters |
 | Key storage | IndexedDB `veriq-identity-v1`, store `encrypted-identities`, one entry per wallet |
 | Key encryption | PBKDF2-SHA-256 (600,000 iterations, 16-byte salt) → AES-256-GCM. The additional data binds the wallet, identity, public key and creation time |
-| On-chain verification | `MLDSA44Verifier`: FIPS 204 verification in Solidity. Returns `false` on bad input and never reverts |
+| On-chain verification | `MLDSA44Verifier`: FIPS 204 verification in Solidity. Returns `false` for a malformed key or signature |
 
 Unlocking re-derives the key pair from the seed and checks that the public key and identity address match before anything is signed.
 
@@ -282,10 +284,10 @@ Unlocking re-derives the key pair from the seed and checks that the public key a
 | Contract | Role | Address (chain 4663) | Status |
 |---|---|---|---|
 | `MLDSA44Verifier` | ML-DSA-44 signature verification (FIPS 204) | [`0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832`](https://robinhoodchain.blockscout.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832) | Not deployed yet |
-| `VeriqRegistry` | Identities, proofs of possession, attested transfers | [`0xdefdf84ba466ebd41adb7331823d9fcede3f6689`](https://robinhoodchain.blockscout.com/address/0xdefdf84ba466ebd41adb7331823d9fcede3f6689) | Not deployed yet |
-| `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | [`0x6f9c9daeaf5cdb47d8c48bab3ee13fa8925773e8`](https://robinhoodchain.blockscout.com/address/0x6f9c9daeaf5cdb47d8c48bab3ee13fa8925773e8) | Not deployed yet |
+| `VeriqRegistry` | Identities, proofs of possession, attested transfers | [`0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a`](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a) | Not deployed yet |
+| `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | [`0x57f5601c7ebf1a6717e01179132fff7f057ef10b`](https://robinhoodchain.blockscout.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b) | Not deployed yet |
 
-The addresses are fixed before deployment. All three contracts are created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`.
+The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.39` and `contracts/compile.mjs` pins the settings, so a rebuild gives the same bytecode and the same addresses. All three contracts are created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`.
 
 **No contract has an owner, an admin key, an upgrade path or a fee.**
 
@@ -305,12 +307,14 @@ Measured with the real verifier on a local chain:
 | Action | Gas |
 |---|---|
 | One ML-DSA-44 verification | about 4.19 million |
-| `register` | 5,329,962 |
-| `publishProof` | 4,517,184 |
-| `transfer` / `transferToken` | 4,396,919 / 4,421,921 |
-| `withdraw` | 4,333,511 |
+| `register` | 5,352,939 |
+| `rotate` (two verifications) | 8,778,715 |
+| `revoke` | 4,295,770 |
+| `publishProof` | 4,518,552 |
+| `transfer` / `transferToken` | 4,418,665 / 4,426,644 |
+| `withdraw` (ETH / token) | 4,333,470 / 4,339,104 |
 | `deposit` | 68,575 (first), about 34,000 after |
-| Deploying all three contracts | about 5.6 million |
+| Deploying all three contracts | about 6.07 million (verifier 3.23, registry 2.04, vault 0.80) |
 
 At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration costs about 0.00011 ETH. The chain also charges for posting calldata to its parent chain, so the wallet's estimate is somewhat higher.
 
@@ -325,7 +329,7 @@ At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration cos
 3. Connect a wallet that holds a little ETH on that network.
 4. Deploy the verifier first, then the registry and the vault.
 
-Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier costs about 3.3 million gas.
+Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier costs about 3.2 million gas, the registry about 2.0 million and the vault about 0.8 million.
 
 ## Security model
 
@@ -336,14 +340,15 @@ Anyone can do this, and the result is the same whoever pays. The site checks `et
 **What Veriq protects against.** If an attacker someday derives your ECDSA private key, they still cannot:
 
 - withdraw from your Veriq Vault, because that needs the ML-DSA-44 key;
-- make an attested transfer or publish a proof in your name, because those need the ML-DSA-44 key too.
+- make an attested transfer or publish a proof in your name, because those need the ML-DSA-44 key too;
+- replace or remove your registered identity, because every change needs the current ML-DSA-44 key. Your key, in turn, can remove the registration from any account if you stop trusting the wallet.
 
 **What it does not protect against.**
 
 - Funds held directly in your ECDSA wallet. Only funds in the vault are held by the post-quantum key alone.
-- Losing both your passphrase and your backup file. Nobody can recover the key for you.
+- Losing both your passphrase and your backup file. Nobody can recover the key for you, and the wallet's registered identity can then never be changed or removed. Your vault is not affected by the registry, but its funds need that key too.
 - Malware or a malicious browser extension on your device while the key is unlocked.
-- Bugs in the contracts or the site. **The contracts have not had an external audit.** Keep vault amounts small until they have.
+- Bugs in the contracts or the site. **The contracts have not had an external audit.** An [internal security review](audit/internal-review.md) found no critical or high-severity issues, and its fixes are in the current contracts; that is not a substitute for an audit. Keep vault amounts small.
 
 **Signing in with Privy.** Connecting goes through [Privy](https://www.privy.io/). With a wallet you already have, nothing changes: the wallet keeps its own key and Privy only checks a sign-in message. With email, Privy creates the ECDSA wallet and secures its key; Veriq never receives it. Either way, the ML-DSA-44 key is generated and kept on your device as before, and the vault still needs it.
 
@@ -415,6 +420,7 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 | `npm run export` | Build, then write the offline HTML files to `export/` |
 | `npm run contracts` | Compile `contracts/src` into `contracts/out/` |
 | `npm run test:contracts` | Protocol tests on an in-memory chain |
+| `npm run test:adversarial` | Attack and edge-case tests from the internal security review |
 | `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
 | `npm run chain` | Local chain with the three contracts deployed |
 
@@ -467,7 +473,8 @@ The link-preview image and app icons are drawn by `node build.mjs && node script
 
 | Command | Checks |
 |---|---|
-| `npm run test:contracts` | **57 checks** on an in-memory chain: registration, replacement and revocation, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
+| `npm run test:contracts` | **78 checks** on an in-memory chain: registration, replacement with the previous key's approval, revocation signed by the key, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
+| `npm run test:adversarial` | **46 checks** from the [internal security review](audit/internal-review.md): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (about 9 minutes) |
 | `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **about 145 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes about 5 minutes. Set `MLDSA_SEED` to repeat a run |
 | `npm run check` | After a build: every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, every page has a title, description, canonical link and preview image, and `sitemap.xml` matches the pages |
 | `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked. Fails on an uncaught error, a file that does not load or a page wider than the screen. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
@@ -475,7 +482,7 @@ The link-preview image and app icons are drawn by `node build.mjs && node script
 
 The [CI](.github/workflows/ci.yml) workflow runs all of these on every push and pull request, and weekly. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds.
 
-`scripts/e2e/harness.cjs` provides Playwright helpers for end-to-end tests against the local chain: it routes the public RPC to the local node and announces a test wallet through EIP-6963. The full identity flow (create, lock and unlock, register, publish a proof, verify it, reject a tampered one) has been run end to end with it.
+`scripts/e2e/harness.cjs` provides Playwright helpers for end-to-end tests against the local chain: it routes the public RPC to the local node and announces a test wallet through EIP-6963. The full identity flow (create, lock and unlock, register, publish a proof, verify it, reject a tampered one) has been run end to end with it, and so has key management with the real verifier: register, revoke with the key, register again, replace the key from a second device with the previous key's approval, and revoke with the new key.
 
 ## Offline HTML export
 
@@ -550,10 +557,13 @@ In the [Privy dashboard](https://dashboard.privy.io/), open the app, then **Conf
   workflows/contributors.yml  refreshes the contributor list in this README
   dependabot.yml          monthly dependency update pull requests
   assets/                 images used in this README
+audit/
+  README.md               audit-preparation package: scope, build, tests, known issues
+  internal-review.md      internal security review and the status of each finding
 contracts/
   src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault (+ interface)
   out/                    compiled artifacts (ABI + bytecode)
-  test/                   protocol and verifier tests
+  test/                   protocol, adversarial and verifier tests
   tools/gen-mldsa44.mjs   generates the verifier's tables and Keccak
   compile.mjs             compiles src/ into out/
   PROTOCOL.md             protocol specification
@@ -583,13 +593,15 @@ src/
   privy/bridge.jsx        mounts Privy and hands its wallet to site.js
 build.mjs                 builds src/ + public/ into dist/
 site.config.json          brand, network, token, legal and theme
+SECURITY.md               how to report a vulnerability
 ```
 
 ## Status and roadmap
 
 - [x] Website: 13 pages, 32 documentation pages, light and dark themes, responsive from 320 px to 2560 px
 - [x] ML-DSA-44 key generation, encryption, backup and signing in the browser
-- [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (57 protocol checks, about 145 verifier cases)
+- [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (78 protocol checks, 46 adversarial checks, about 145 verifier cases)
+- [x] Internal security review of the contracts, with every finding fixed or documented ([report](audit/internal-review.md))
 - [x] One-click contract deployment page with fixed CREATE2 addresses
 - [x] Read-only Scanner with share cards, and proof verification
 - [x] Offline single-file and folder export
@@ -692,10 +704,10 @@ Issues and pull requests are welcome.
 
 1. Fork the repository and create a branch from `main`.
 2. Run `npm install`, then `npm run dev` to see your change at http://localhost:4173.
-3. If you touch the contracts or `src/lib/core.js`, run `npm run contracts` and `npm run test:contracts`. For changes to the verifier, also run `npm run test:mldsa`.
+3. If you touch the contracts or `src/lib/core.js`, run `npm run contracts`, `npm run test:contracts` and `npm run test:adversarial`. For changes to the verifier, also run `npm run test:mldsa`.
 4. Open a pull request that says what changed and how you checked it.
 
-Please do not report security issues in a public issue. Open a [private security advisory](https://github.com/veriq-protocol/veriq-protocol/security/advisories/new) instead.
+Please do not report security issues in a public issue. Open a [private security advisory](https://github.com/veriq-protocol/veriq-protocol/security/advisories/new) instead, as described in [SECURITY.md](SECURITY.md). Auditors can start from [audit/README.md](audit/README.md).
 
 ## Disclaimer
 

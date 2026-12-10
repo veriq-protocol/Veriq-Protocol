@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity 0.8.39;
 
 /// @title  MLDSA44Verifier
 /// @notice On-chain verifier for ML-DSA-44 signatures (FIPS 204, pure ML-DSA, empty context string).

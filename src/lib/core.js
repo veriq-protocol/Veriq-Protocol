@@ -135,7 +135,8 @@ export const topic = (eventSignature) => "0x" + toHex(keccak(eventSignature));
 export const deployments = DEPLOYMENTS;
 const typehash = (s) => keccak(s);
 const T = {
-  binding: "Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity)",
+  binding: "Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce)",
+  unbind: "Veriq.Unbind(uint256 chainId,address registry,address wallet,bytes32 identity,bytes32 next,uint256 nonce,uint64 expiresAt)",
   proof: "Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)",
   transfer:
     "Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)",
@@ -146,7 +147,12 @@ const typed = (kind, types, values) => keccak(encode(["bytes32", ...types], [typ
 // The 32-byte digests the ML-DSA-44 key signs. They mirror the contracts' *Digest() functions exactly.
 export const digests = {
   types: T,
-  binding: ({ chainId, registry, wallet, identity }) => typed("binding", ["uint256", "address", "address", "bytes32"], [chainId, registry, wallet, identity]),
+  // nonce = registry.nonces(wallet) when the binding is submitted; binding consumes it.
+  binding: ({ chainId, registry, wallet, identity, nonce }) =>
+    typed("binding", ["uint256", "address", "address", "bytes32", "uint256"], [chainId, registry, wallet, identity, nonce]),
+  // Signed by the CURRENT key: next = the replacing identity (rotate), or 32 zero bytes (revoke).
+  unbind: ({ chainId, registry, wallet, identity, next, nonce, expiresAt }) =>
+    typed("unbind", ["uint256", "address", "address", "bytes32", "bytes32", "uint256", "uint64"], [chainId, registry, wallet, identity, next, nonce, expiresAt]),
   proof: ({ chainId, registry, wallet, identity, nonce, issuedAt, expiresAt }) =>
     typed("proof", ["uint256", "address", "address", "bytes32", "uint256", "uint64", "uint64"], [chainId, registry, wallet, identity, nonce, issuedAt, expiresAt]),
   transfer: ({ chainId, registry, wallet, identity, asset, to, amount, nonce, expiresAt }) =>
@@ -245,6 +251,11 @@ export const registry = {
     const none = /^0x0{64}$/.test(identity);
     return { registered: !none, identity: none ? null : identity, address: none ? null : identityFromId(identity), registeredAt: Number(registeredAt), nonce, proofCount: Number(proofCount) };
   },
+  // Attested transfers the wallet has made (the nonce also counts bindings, unbinds and proofs).
+  async transferCount(wallet, signal) {
+    const [n] = await read(R(), "transferCount(address)", ["address"], [wallet], ["uint256"], signal);
+    return Number(n);
+  },
   async publicKeyOf(wallet, signal) {
     const [pk] = await read(R(), "publicKeyOf(address)", ["address"], [wallet], ["bytes"], signal);
     return pk.length ? pk : null;
@@ -270,7 +281,9 @@ export const registry = {
     return fields[5] === 0n ? null : proofRecord(fields);
   },
   registerData: (publicKey, signature) => calldata("register(bytes,bytes)", ["bytes", "bytes"], [publicKey, signature]),
-  revokeData: () => calldata("revoke()"),
+  rotateData: (publicKey, signature, expiresAt, currentSignature) =>
+    calldata("rotate(bytes,bytes,uint64,bytes)", ["bytes", "bytes", "uint64", "bytes"], [publicKey, signature, expiresAt, currentSignature]),
+  revokeData: (wallet, expiresAt, signature) => calldata("revoke(address,uint64,bytes)", ["address", "uint64", "bytes"], [wallet, expiresAt, signature]),
   publishProofData: (wallet, issuedAt, expiresAt, signature) =>
     calldata("publishProof(address,uint64,uint64,bytes)", ["address", "uint64", "uint64", "bytes"], [wallet, issuedAt, expiresAt, signature]),
   transferData: (to, expiresAt, signature) => calldata("transfer(address,uint64,bytes)", ["address", "uint64", "bytes"], [to, expiresAt, signature]),

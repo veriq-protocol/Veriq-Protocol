@@ -179,7 +179,7 @@
       <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">function</span> verify(bytes calldata publicKey, bytes calldata message, bytes calldata signature) external view returns (bool)</code></pre>
       <ul>
         <li>Computes ML-DSA.Verify with an empty context, pure mode, as in FIPS 204.</li>
-        <li>Returns <code>false</code> for a wrong-length key or signature, or any malformed input. It never reverts on bad input.</li>
+        <li>Returns <code>false</code> for a wrong-length key or signature, or a malformed one. A call whose ABI encoding is itself broken reverts in Solidity's decoder; the registry and vault always encode correctly and treat a revert, a missing verifier or any return word other than 1 as a failed verification.</li>
         <li>Has no storage, no owner and no constructor arguments.</li>
         <li>Selector <code>0xde8f50a1</code>.</li>
       </ul>

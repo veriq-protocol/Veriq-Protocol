@@ -81,6 +81,8 @@ jobs:
           npm run contracts
           git diff --exit-code -- contracts/out
       - run: npm run test:contracts
+      - name: Adversarial tests from the internal security review
+        run: npm run test:adversarial
 
   mldsa:
     name: ML-DSA-44 verifier against the reference

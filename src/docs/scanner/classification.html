@@ -204,11 +204,11 @@
       <p>The protection level uses these rules, in order:</p>
       <ol>
         <li>Code that is not a delegation: <strong>Undetermined</strong>.</li>
-        <li>The registry nonce is above the proof count: <strong>PQ Attested</strong>.</li>
+        <li>The registry's <code>transferCount</code> is above zero: <strong>PQ Attested</strong>.</li>
         <li>An identity is registered: <strong>Identity Linked</strong>.</li>
         <li>Otherwise: <strong>Classical</strong>.</li>
       </ol>
-      <p>A wallet that revoked its identity after an attested transfer still reads PQ Attested, because the registry keeps its nonce and proof records.</p>
+      <p>A wallet that revoked its identity after an attested transfer still reads PQ Attested, because the registry keeps its transfer count and proof records.</p>
     </section>
     <section aria-labelledby="what-to-do" class="docs-section">
       <h2 id="what-to-do">What to do<a class="docs-heading-anchor" href="#what-to-do" aria-label="Link to What to do">#</a></h2>

@@ -189,7 +189,7 @@
           </thead>
           <tbody>
             <tr><th scope="row">ETH and tokens in your wallet</th><td>Your secp256k1 ECDSA key only. {{BRAND}} does not change this.</td></tr>
-            <tr><th scope="row">Your registered identity</th><td>Your wallet's ECDSA key. Registering a key also needs that key's ML-DSA-44 signature, but revoking or replacing needs only the wallet.</td></tr>
+            <tr><th scope="row">Your registered identity</th><td>Both keys. Registering needs the wallet and the new key's ML-DSA-44 signature. Replacing or revoking also needs the current ML-DSA-44 key, so the wallet's ECDSA key alone cannot change it.</td></tr>
             <tr><th scope="row">Proofs of possession</th><td>ML-DSA-44. Only the holder of the registered key can sign one.</td></tr>
             <tr><th scope="row">Attested transfers</th><td>ECDSA and ML-DSA-44 together, for that path only. The ECDSA key alone can still move funds outside it.</td></tr>
             <tr><th scope="row">Vault funds</th><td>ML-DSA-44 only. No ECDSA key can move them.</td></tr>

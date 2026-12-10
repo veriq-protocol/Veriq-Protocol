@@ -227,7 +227,7 @@
             <h3>{{SCAN_NET}}</h3>
             <button aria-pressed="false" type="button" data-related="false" data-detail="Links a wallet to an ML-DSA-44 key, stores proofs of possession and gates attested transfers." data-input="register, publishProof and transfer calls" data-output="Identity records, proofs and events" data-link="/docs/contracts/registry" data-next="10">VeriqRegistry</button>
             <button aria-pressed="false" type="button" data-related="false" data-detail="Holds ETH and ERC-20 tokens per identity. Only an ML-DSA-44 signature can withdraw them." data-input="Deposits and signed withdrawals" data-output="Balances, payouts and events" data-link="/docs/contracts/vault" data-next="10">VeriqVault</button>
-            <button aria-pressed="false" type="button" data-related="false" data-detail="FIPS 204 ML-DSA-44 verification in Solidity. It returns true or false and never reverts on bad input." data-input="Public key, 32-byte digest and signature" data-output="true or false" data-link="/docs/contracts/verifier" data-next="">MLDSA44Verifier</button>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="FIPS 204 ML-DSA-44 verification in Solidity. It returns true or false. A malformed key or signature gives false." data-input="Public key, 32-byte digest and signature" data-output="true or false" data-link="/docs/contracts/verifier" data-next="">MLDSA44Verifier</button>
           </div>
         </div>
         <div class="docs-node" aria-live="polite">

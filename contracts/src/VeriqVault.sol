@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity 0.8.39;
 
 import {IMLDSA44Verifier, Veriq} from "./IMLDSA44Verifier.sol";
 
@@ -116,8 +116,19 @@ contract VeriqVault {
             (bool ok,) = to.call{value: amount}("");
             if (!ok) revert TransferFailed();
         } else {
+            if (asset.code.length == 0) revert TransferFailed();
+            uint256 before = IERC20Min(asset).balanceOf(address(this));
             (bool ok, bytes memory data) = asset.call(abi.encodeCall(IERC20Min.transfer, (to, amount)));
             if (!ok || (data.length != 0 && !abi.decode(data, (bool)))) revert TransferFailed();
+            // A token that takes more than `amount` from the vault (a sender-side fee) is charged to this
+            // vault, not to the other vaults holding the same token.
+            uint256 left = IERC20Min(asset).balanceOf(address(this));
+            if (before > left && before - left > amount) {
+                uint256 extra = before - left - amount;
+                if (balanceOf[identity][asset] < extra) revert InsufficientBalance();
+                balanceOf[identity][asset] -= extra;
+                totalHeld[asset] -= extra;
+            }
         }
     }
 }

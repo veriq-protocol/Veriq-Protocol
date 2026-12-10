@@ -198,16 +198,20 @@
   }
   const digestMatch = (digest) => (r) => r.digest.toLowerCase() === digest;
 
-  // Public key of an identity that is no longer current, from the register() call that bound it.
+  // Public key of an identity that is no longer current, from the register() or rotate() call that bound it.
+  const BINDING_CALLS = [
+    [V.calldata("register(bytes,bytes)").slice(0, 10), ["bytes", "bytes"]],
+    [V.calldata("rotate(bytes,bytes,uint64,bytes)").slice(0, 10), ["bytes", "bytes", "uint64", "bytes"]],
+  ];
   async function registeredKey(w, identityId, signal) {
     const logs = await V.logs(REGISTRY, V.EVENTS.IdentityRegistered, [V.topicAddress(w), identityId], { signal, windows: LOG_WINDOWS });
-    const selector = V.calldata("register(bytes,bytes)").slice(0, 10);
     for (const log of logs) {
       const tx = await Site.rpc("eth_getTransactionByHash", [log.transactionHash], signal);
       const input = String(tx?.input || "");
-      if (!input.startsWith(selector)) continue;
+      const call = BINDING_CALLS.find(([selector]) => input.startsWith(selector));
+      if (!call) continue;
       try {
-        const [pk] = V.decode(["bytes", "bytes"], input.slice(10));
+        const [pk] = V.decode(call[1], input.slice(10));
         if ("0x" + hex(V.commitment(pk)) === identityId) return pk;
       } catch {}
     }

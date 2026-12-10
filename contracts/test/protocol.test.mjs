@@ -96,6 +96,8 @@ const reverts = async (label, from, to, data, value) => {
 const callDecode = async (to, sig, types, values, returns) => V.decode(returns, await c.call(to, V.calldata(sig, types, values)));
 const now = async () => Number.parseInt((await c.rpc("eth_getBlockByNumber", ["latest", false])).timestamp, 16);
 const balance = async (a) => BigInt(await c.rpc("eth_getBalance", [a, "latest"]));
+const nonceOf = async (wallet) => (await callDecode(registry, "nonces(address)", ["address"], [wallet], ["uint256"]))[0];
+const ZERO = "0x" + "0".repeat(64);
 
 console.log(`Registry + vault tests (${REAL ? "real ML-DSA-44 verifier" : "mock verifier"})`);
 
@@ -105,7 +107,15 @@ console.log(`Registry + vault tests (${REAL ? "real ML-DSA-44 verifier" : "mock 
 /* ----- digests: browser == contract ----- */
 {
   const [onchain] = await callDecode(registry, "bindingDigest(address,bytes32)", ["address", "bytes32"], [alice, A.id], ["bytes32"]);
-  ok(onchain === "0x" + V.toHex(V.digests.binding({ chainId, registry, wallet: alice, identity: A.id })), "binding digest matches");
+  ok(onchain === "0x" + V.toHex(V.digests.binding({ chainId, registry, wallet: alice, identity: A.id, nonce: 0 })), "binding digest matches");
+  const [u] = await callDecode(
+    registry,
+    "unbindDigest(address,bytes32,bytes32,uint256,uint64)",
+    ["address", "bytes32", "bytes32", "uint256", "uint64"],
+    [alice, A.id, B.id, 9, 777],
+    ["bytes32"],
+  );
+  ok(u === "0x" + V.toHex(V.digests.unbind({ chainId, registry, wallet: alice, identity: A.id, next: B.id, nonce: 9, expiresAt: 777 })), "unbind digest matches");
   const [p] = await callDecode(registry, "proofDigest(address,bytes32,uint256,uint64,uint64)", ["address", "bytes32", "uint256", "uint64", "uint64"], [alice, A.id, 7, 100, 200], ["bytes32"]);
   ok(p === "0x" + V.toHex(V.digests.proof({ chainId, registry, wallet: alice, identity: A.id, nonce: 7, issuedAt: 100, expiresAt: 200 })), "proof digest matches");
   const [t] = await callDecode(
@@ -127,19 +137,23 @@ console.log(`Registry + vault tests (${REAL ? "real ML-DSA-44 verifier" : "mock 
 }
 
 /* ----- registration ----- */
-const bind = (S, wallet) => S.sign(V.digests.binding({ chainId, registry, wallet, identity: S.id }));
-await reverts("register with a signature for another wallet", alice, registry, V.registry.registerData(A.publicKey, bind(A, bob)));
-await reverts("register with a short public key", alice, registry, V.registry.registerData(A.publicKey.slice(1), bind(A, alice)));
+// A binding covers the wallet's current nonce, which registering consumes.
+const bind = async (S, wallet) => S.sign(V.digests.binding({ chainId, registry, wallet, identity: S.id, nonce: await nonceOf(wallet) }));
+// Signed by the wallet's CURRENT key: next = the replacing identity, or zero to revoke.
+const unbind = async (S, wallet, next, expiresAt) => S.sign(V.digests.unbind({ chainId, registry, wallet, identity: S.id, next, nonce: await nonceOf(wallet), expiresAt }));
+await reverts("register with a signature for another wallet", alice, registry, V.registry.registerData(A.publicKey, await bind(A, bob)));
+await reverts("register with a short public key", alice, registry, V.registry.registerData(A.publicKey.slice(1), await bind(A, alice)));
 let gasRegister = 0;
+const firstBinding = await bind(A, alice);
 {
-  const r = await succeeds("register alice", alice, registry, V.registry.registerData(A.publicKey, bind(A, alice)));
+  const r = await succeeds("register alice", alice, registry, V.registry.registerData(A.publicKey, firstBinding));
   gasRegister = Number.parseInt(r.gasUsed, 16);
 }
-await reverts("bob registers alice's key (identity in use)", bob, registry, V.registry.registerData(A.publicKey, bind(A, bob)));
-await succeeds("register bob", bob, registry, V.registry.registerData(B.publicKey, bind(B, bob)));
+await reverts("bob registers alice's key (identity in use)", bob, registry, V.registry.registerData(A.publicKey, await bind(A, bob)));
+await succeeds("register bob", bob, registry, V.registry.registerData(B.publicKey, await bind(B, bob)));
 {
   const [id, , nonce, proofs] = await callDecode(registry, "identityOf(address)", ["address"], [alice], ["bytes32", "uint64", "uint256", "uint256"]);
-  ok(id === A.id && nonce === 0n && proofs === 0n, "identityOf(alice)");
+  ok(id === A.id && nonce === 1n && proofs === 0n, "identityOf(alice): registering consumed nonce 0");
   const [pk] = await callDecode(registry, "publicKeyOf(address)", ["address"], [alice], ["bytes"]);
   ok(V.toHex(pk) === V.toHex(A.publicKey), "publicKeyOf(alice) returns the key");
   const [w] = await callDecode(registry, "walletOf(bytes32)", ["bytes32"], [B.id], ["address"]);
@@ -151,20 +165,21 @@ await succeeds("register bob", bob, registry, V.registry.registerData(B.publicKe
 /* ----- proofs of possession ----- */
 {
   const t0 = await now();
+  const n0 = await nonceOf(alice);
   const sign = (nonce, issuedAt, expiresAt, S = A) => S.sign(V.digests.proof({ chainId, registry, wallet: alice, identity: A.id, nonce, issuedAt, expiresAt }));
-  await reverts("proof signed by another key", relayer, registry, V.registry.publishProofData(alice, t0, t0 + 300, sign(0, t0, t0 + 300, B)));
-  await reverts("expired proof", relayer, registry, V.registry.publishProofData(alice, t0 - 900, t0 - 600, sign(0, t0 - 900, t0 - 600)));
-  await reverts("proof with a 2-day window", relayer, registry, V.registry.publishProofData(alice, t0, t0 + 172800, sign(0, t0, t0 + 172800)));
-  await reverts("proof for an unregistered wallet", relayer, registry, V.registry.publishProofData(carol, t0, t0 + 300, sign(0, t0, t0 + 300)));
-  const sig0 = sign(0, t0, t0 + 300);
+  await reverts("proof signed by another key", relayer, registry, V.registry.publishProofData(alice, t0, t0 + 300, sign(n0, t0, t0 + 300, B)));
+  await reverts("expired proof", relayer, registry, V.registry.publishProofData(alice, t0 - 900, t0 - 600, sign(n0, t0 - 900, t0 - 600)));
+  await reverts("proof with a 2-day window", relayer, registry, V.registry.publishProofData(alice, t0, t0 + 172800, sign(n0, t0, t0 + 172800)));
+  await reverts("proof for an unregistered wallet", relayer, registry, V.registry.publishProofData(carol, t0, t0 + 300, sign(n0, t0, t0 + 300)));
+  const sig0 = sign(n0, t0, t0 + 300);
   const r = await succeeds("relayer publishes alice's proof", relayer, registry, V.registry.publishProofData(alice, t0, t0 + 300, sig0));
   ok(r.logs.some((l) => l.topics[0] === V.topic(V.EVENTS.ProofPublished)), "ProofPublished emitted");
   await reverts("replaying the same proof (nonce consumed)", relayer, registry, V.registry.publishProofData(alice, t0, t0 + 300, sig0));
-  await succeeds("second proof with nonce 1", alice, registry, V.registry.publishProofData(alice, t0, t0 + 600, sign(1, t0, t0 + 600)));
+  await succeeds("second proof with the next nonce", alice, registry, V.registry.publishProofData(alice, t0, t0 + 600, sign(n0 + 1n, t0, t0 + 600)));
   const list = await V.registry.proofsOf(alice, 0, 10);
-  ok(list.length === 2 && list[1].nonce === 1 && list[1].expiresAt === t0 + 600 && list[1].identity === A.id, "proofsOf lists both proofs with their nonces");
-  const p1 = await V.registry.proofOf(alice, 1n);
-  ok(p1 && p1.digest === "0x" + V.toHex(V.digests.proof({ chainId, registry, wallet: alice, identity: A.id, nonce: 1, issuedAt: t0, expiresAt: t0 + 600 })), "proofOf(1) returns the second proof");
+  ok(list.length === 2 && list[1].nonce === Number(n0 + 1n) && list[1].expiresAt === t0 + 600 && list[1].identity === A.id, "proofsOf lists both proofs with their nonces");
+  const p1 = await V.registry.proofOf(alice, n0 + 1n);
+  ok(p1 && p1.digest === "0x" + V.toHex(V.digests.proof({ chainId, registry, wallet: alice, identity: A.id, nonce: n0 + 1n, issuedAt: t0, expiresAt: t0 + 600 })), "proofOf(n) returns the second proof");
   ok((await V.registry.proofOf(alice, 7n)) === null, "proofOf(unused nonce) is empty");
 }
 
@@ -196,6 +211,7 @@ await succeeds("register bob", bob, registry, V.registry.registerData(B.publicKe
   ok(late && late.nonce === Number(pn) && late.issuedAt === t1, "proofOf finds a proof by nonce after transfers");
   const all = await V.registry.proofsOf(alice, 0, 10);
   ok(all.length === 3 && all[2].nonce === Number(pn), "proofsOf position 2 carries nonce " + pn);
+  ok((await V.registry.transferCount(alice)) === 2 && (await V.registry.transferCount(bob)) === 0, "transferCount counts attested transfers only");
 }
 
 /* ----- vault ----- */
@@ -232,18 +248,73 @@ let gasWithdraw = 0;
   ok(cbal === 60n && left === 40n, "token balances after withdrawal");
 }
 
-/* ----- revoke keeps the directory consistent ----- */
+/* ----- replacing an identity needs the current key ----- */
+const C = signer(3);
 {
-  await succeeds("alice revokes", alice, registry, V.registry.revokeData());
+  const t0 = await now();
+  await reverts("register over an existing identity (wallet key alone)", alice, registry, V.registry.registerData(C.publicKey, await bind(C, alice)));
+  await reverts(
+    "rotate approved by the new key instead of the current one",
+    alice,
+    registry,
+    V.registry.rotateData(C.publicKey, await bind(C, alice), t0 + 300, await unbind(C, alice, C.id, t0 + 300)),
+  );
+  await reverts(
+    "rotate with an approval naming another identity",
+    alice,
+    registry,
+    V.registry.rotateData(C.publicKey, await bind(C, alice), t0 + 300, await unbind(A, alice, B.id, t0 + 300)),
+  );
+  await reverts("rotate with an expired approval", alice, registry, V.registry.rotateData(C.publicKey, await bind(C, alice), t0 - 1, await unbind(A, alice, C.id, t0 - 1)));
+  await reverts(
+    "rotate with an approval valid for more than a day",
+    alice,
+    registry,
+    V.registry.rotateData(C.publicKey, await bind(C, alice), t0 + 172800, await unbind(A, alice, C.id, t0 + 172800)),
+  );
+  await reverts("rotate to a key bound to another wallet", alice, registry, V.registry.rotateData(B.publicKey, await bind(B, alice), t0 + 300, await unbind(A, alice, B.id, t0 + 300)));
+  const nonce = await nonceOf(alice);
+  const r = await succeeds(
+    "alice rotates to a new key with the current key's approval",
+    alice,
+    registry,
+    V.registry.rotateData(C.publicKey, await bind(C, alice), t0 + 300, await unbind(A, alice, C.id, t0 + 300)),
+  );
+  const ev = r.logs.find((l) => l.topics[0] === V.topic(V.EVENTS.IdentityRegistered));
+  ok(ev && ev.topics[2] === C.id && ev.data === A.id, "IdentityRegistered names the new and the previous identity");
+  ok((await nonceOf(alice)) === nonce + 1n, "rotating consumes one nonce");
+  const [id] = await callDecode(registry, "identityOf(address)", ["address"], [alice], ["bytes32", "uint64", "uint256", "uint256"]);
+  ok(id === C.id, "identityOf(alice) is the new key");
+  const [freed] = await callDecode(registry, "walletOf(bytes32)", ["bytes32"], [A.id], ["address"]);
+  ok(/^0x0{40}$/.test(freed), "the previous key is free again");
+  const [wallets, ids] = await callDecode(registry, "directory(uint256,uint256)", ["uint256", "uint256"], [0, 10], ["address[]", "bytes32[]"]);
+  ok(wallets.length === 2 && wallets[0] === alice && ids[0] === C.id, "directory keeps alice's slot with the new key");
+}
+
+/* ----- revoke needs the current key and keeps the directory consistent ----- */
+{
+  const t0 = await now();
+  await reverts("revoke signed by the previous key", relayer, registry, V.registry.revokeData(alice, t0 + 300, await unbind(A, alice, ZERO, t0 + 300)));
+  await reverts("revoke approval that names a next identity", relayer, registry, V.registry.revokeData(alice, t0 + 300, await unbind(C, alice, B.id, t0 + 300)));
+  const sig = await unbind(C, alice, ZERO, t0 + 300);
+  await reverts("revoke signature used for another wallet", relayer, registry, V.registry.revokeData(bob, t0 + 300, sig));
+  await reverts("revoke for a wallet with no identity", relayer, registry, V.registry.revokeData(carol, t0 + 300, sig));
+  const r = await succeeds("a relayer submits alice's key-signed revoke", relayer, registry, V.registry.revokeData(alice, t0 + 300, sig));
+  ok(r.logs.some((l) => l.topics[0] === V.topic(V.EVENTS.IdentityRevoked)), "IdentityRevoked emitted");
   const [wallets] = await callDecode(registry, "directory(uint256,uint256)", ["uint256", "uint256"], [0, 10], ["address[]", "bytes32[]"]);
   ok(wallets.length === 1 && wallets[0] === bob, "directory after revoke");
   const [id] = await callDecode(registry, "identityOf(address)", ["address"], [alice], ["bytes32", "uint64", "uint256", "uint256"]);
   ok(/^0x0{64}$/.test(id), "alice has no identity");
-  await reverts("revoke twice", alice, registry, V.registry.revokeData());
-  await succeeds("alice registers again", alice, registry, V.registry.registerData(A.publicKey, bind(A, alice)));
+  await reverts("replaying the revoke", relayer, registry, V.registry.revokeData(alice, t0 + 300, sig));
+  await reverts("replaying alice's first binding signature", alice, registry, V.registry.registerData(A.publicKey, firstBinding));
+  await succeeds("alice registers again with a fresh binding", alice, registry, V.registry.registerData(A.publicKey, await bind(A, alice)));
+  ok((await V.registry.transferCount(alice)) === 2, "rotate, revoke and register leave transferCount unchanged");
 }
 
 console.log(`${passes} passed, ${failures} failed · gas: register ${gasRegister.toLocaleString()} · vault withdraw ${gasWithdraw.toLocaleString()}`);
-const show = { publishProof: "relayer publishes alice's proof", "transfer (ETH)": "attested ETH transfer", "transferToken": "attested token transfer", "withdraw (token)": "token withdrawal", "deposit (ETH)": "carol deposits 2 ETH into A's vault" };
+const show = {
+  rotate: "alice rotates to a new key with the current key's approval",
+  revoke: "a relayer submits alice's key-signed revoke",
+  publishProof: "relayer publishes alice's proof", "transfer (ETH)": "attested ETH transfer", "transferToken": "attested token transfer", "withdraw (token)": "token withdrawal", "deposit (ETH)": "carol deposits 2 ETH into A's vault" };
 console.log("gas: " + Object.entries(show).map(([k, l]) => `${k} ${GAS[l]?.toLocaleString() ?? "?"}`).join(" · "));
 process.exit(failures ? 1 : 0);

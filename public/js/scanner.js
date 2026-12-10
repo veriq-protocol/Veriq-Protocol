@@ -100,7 +100,8 @@
       const st = await V.status(signal);
       if (!st.registry) return { availability: "undeployed" };
       const rec = await V.registry.identityOf(address, signal);
-      const transfers = rec.registered || rec.nonce ? Number(rec.nonce) - rec.proofCount : 0;
+      // The nonce also counts bindings, unbinds and proofs, so transfers come from their own counter.
+      const transfers = rec.nonce ? await V.registry.transferCount(address, signal) : 0;
       // ETH this identity holds in the vault: only its ML-DSA-44 key can withdraw it.
       let vault = null;
       if (rec.registered && st.vault) vault = await V.vault.balanceOf(rec.identity, V.ETH, signal).catch(() => null);

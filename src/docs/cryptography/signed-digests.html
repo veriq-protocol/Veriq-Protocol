@@ -190,7 +190,8 @@ digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code><
             <tr><th scope="col">Kind</th><th scope="col">Type string</th><th scope="col">Checked by</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Binding</th><td><code>Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity)</code></td><td><code>VeriqRegistry.register</code></td></tr>
+            <tr><th scope="row">Binding</th><td><code>Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce)</code></td><td><code>VeriqRegistry.register</code>, <code>rotate</code> (signed by the new key)</td></tr>
+            <tr><th scope="row">Unbind</th><td><code>Veriq.Unbind(uint256 chainId,address registry,address wallet,bytes32 identity,bytes32 next,uint256 nonce,uint64 expiresAt)</code></td><td><code>VeriqRegistry.rotate</code>, <code>revoke</code> (signed by the current key)</td></tr>
             <tr><th scope="row">Proof</th><td><code>Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)</code></td><td><code>VeriqRegistry.publishProof</code></td></tr>
             <tr><th scope="row">Transfer</th><td><code>Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)</code></td><td><code>VeriqRegistry.transfer</code>, <code>transferToken</code></td></tr>
             <tr><th scope="row">Withdraw</th><td><code>Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)</code></td><td><code>VeriqVault.withdraw</code></td></tr>
@@ -203,7 +204,8 @@ digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code><
             <tr><th scope="col">Kind</th><th scope="col">Type hash</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Binding</th><td><code>0xd0c75f7f5ee3ebddcef0dfe1044bcb3f463cfd729e9a4dd4e9158c1515c66024</code></td></tr>
+            <tr><th scope="row">Binding</th><td><code>0xdccdff4cc3ad9508d5bd4ee132b277b374468bfea74d98dd4365421f34429ad0</code></td></tr>
+            <tr><th scope="row">Unbind</th><td><code>0x4e8065888d23a8d7be4a97659cbdc526cff4d430b59af78fe24c4db6a8f289ae</code></td></tr>
             <tr><th scope="row">Proof</th><td><code>0x67857e033599ad75d25470a5203274e2156e268032fca74f1611ab1f9c87b5b8</code></td></tr>
             <tr><th scope="row">Transfer</th><td><code>0xf704e6d857322f598b1ea1ce721f67f38cfdd2f8901df44819eef93b9e57c61d</code></td></tr>
             <tr><th scope="row">Withdraw</th><td><code>0xcbd07b972634c71f7e117b28ddaa1431d1dc0a1512987489e99efed8ad9a93bb</code></td></tr>
@@ -219,6 +221,7 @@ digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code><
         <form class="docs-widget-body" novalidate="">
           <label>Digest kind<select name="kind">
             <option value="binding">Binding</option>
+            <option value="unbind">Unbind</option>
             <option value="proof" selected="">Proof</option>
             <option value="transfer">Transfer</option>
             <option value="withdraw">Withdraw</option>
@@ -236,10 +239,12 @@ digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code><
       <ul>
         <li><code>asset</code> is <code>address(0)</code> for ETH, otherwise the token contract.</li>
         <li>Times are Unix seconds.</li>
-        <li>A window may be at most one day: <code>expiresAt</code> no later than the block time plus one day.</li>
-        <li>The registry nonce is per wallet and shared by proofs and transfers. The vault nonce is per identity.</li>
-        <li>Nonces only increase, so a signature cannot be replayed.</li>
-        <li>The Binding digest has no nonce or expiry. Only the wallet it names can submit it, through <code>register()</code>.</li>
+        <li>Transfer, Withdraw and Unbind: when the transaction runs, <code>expiresAt</code> must not have passed and must be at most one day after the block time. These digests have no start time, so a signature with a later expiry becomes usable once it is within a day of it.</li>
+        <li>Proof: <code>issuedAt</code> at most 10 minutes after the block time, <code>expiresAt</code> after <code>issuedAt</code> and at most one day later, and not yet passed.</li>
+        <li>Unbind: <code>next</code> is the identity that replaces the current one (<code>rotate</code>), or 32 zero bytes (<code>revoke</code>).</li>
+        <li>The registry nonce is per wallet and shared by bindings, unbinds, proofs and transfers. The vault nonce is per identity.</li>
+        <li>Binding uses the wallet's current nonce, <code>nonces(wallet)</code>, and registering consumes it, so a binding signature works once.</li>
+        <li>Every accepted signature consumes its nonce, and nonces only increase, so a signature cannot be replayed.</li>
       </ul>
     </section>
     <section aria-labelledby="not-eip-712" class="docs-section">
@@ -255,7 +260,8 @@ digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code><
             <tr><th scope="col">Kind</th><th scope="col">Other fields</th><th scope="col">Digest</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Binding</th><td>none</td><td><code>0xbf1bcf5a627f5fce9c605bd5a3bcc3b8a87feaa626fd2d9ab0f384e6f6170366</code></td></tr>
+            <tr><th scope="row">Binding</th><td>nonce 0</td><td><code>0xd0cd5733691412c5270ffd0ffe3c9dfa2909172f03ce8ea498aa574b820325d6</code></td></tr>
+            <tr><th scope="row">Unbind</th><td>next 0 (revoke), nonce 3, expiresAt 1765303600</td><td><code>0x0a01432a9c0f90a39e78b2d268574ed0b454e8cc0b2bdf51ed55f8f819fb637f</code></td></tr>
             <tr><th scope="row">Proof</th><td>nonce 0, issuedAt 1765300000, expiresAt 1765300300</td><td><code>0x0d18c813e6522e5090213df9d2db5b1db26d7a3edf851c050b9e88e53f10dda4</code></td></tr>
             <tr><th scope="row">Transfer</th><td>ETH, amount 10000000000000000, nonce 1, expiresAt 1765303600</td><td><code>0x19e711aa2ff14fd1404c91521ebf640587822d830f0653215d5f579d3bc0e2fd</code></td></tr>
             <tr><th scope="row">Withdraw</th><td>ETH, amount 50000000000000000, nonce 0, expiresAt 1765303600</td><td><code>0x0900a9dce2fb21699f833906d1ffad43dd2666df0f1b8fbf6d2402274bf15299</code></td></tr>

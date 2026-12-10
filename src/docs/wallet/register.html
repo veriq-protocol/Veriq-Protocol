@@ -182,7 +182,7 @@
       <h2 id="steps">Steps<a class="docs-heading-anchor" href="#steps" aria-label="Link to Steps">#</a></h2>
       <ol>
         <li>Connect your wallet in Identity and unlock or generate your identity.</li>
-        <li>The page computes the Binding digest from chain ID {{EVM_CHAIN_ID}}, the registry address, your wallet and your identity.</li>
+        <li>The page reads your wallet's nonce from the registry and computes the Binding digest from chain ID {{EVM_CHAIN_ID}}, the registry address, your wallet, your identity and that nonce.</li>
         <li>The ML-DSA-44 key signs the digest. The page verifies the signature locally.</li>
         <li>Your wallet sends <code>register(publicKey, signature)</code>.</li>
         <li>The page waits for the receipt and reads <code>identityOf(wallet)</code> to confirm.</li>
@@ -196,13 +196,14 @@
             <tr><th scope="col">Check</th><th scope="col">Failure</th></tr>
           </thead>
           <tbody>
+            <tr><th scope="row">The wallet has no identity yet</th><td><code>AlreadyRegistered</code></td></tr>
             <tr><th scope="row">The key is not registered to another wallet</th><td><code>IdentityInUse</code></td></tr>
             <tr><th scope="row">The key is 1,312 bytes and the signature 2,420 bytes</th><td><code>InvalidSignature</code></td></tr>
-            <tr><th scope="row">The signature verifies over <code>bindingDigest(msg.sender, identity)</code></th><td><code>InvalidSignature</code></td></tr>
+            <tr><th scope="row">The signature verifies over <code>bindingDigest(msg.sender, identity)</code>, which uses the wallet's current nonce</th><td><code>InvalidSignature</code></td></tr>
           </tbody>
         </table>
       </div>
-      <p>On success the registry stores the key, sets <code>walletOf[identity]</code>, adds the wallet to the directory and emits <code>IdentityRegistered(wallet, identity, previous)</code>. <code>previous</code> is zero for a first registration.</p>
+      <p>On success the registry stores the key, sets <code>walletOf[identity]</code>, adds the wallet to the directory and emits <code>IdentityRegistered(wallet, identity, previous)</code>. <code>previous</code> is zero for a first registration. The wallet's nonce goes up by one.</p>
     </section>
     <section aria-labelledby="cost" class="docs-section">
       <h2 id="cost">Cost<a class="docs-heading-anchor" href="#cost" aria-label="Link to Cost">#</a></h2>

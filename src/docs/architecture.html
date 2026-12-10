@@ -239,7 +239,7 @@
             <h3>{{SCAN_NET}}</h3>
             <button aria-pressed="true" type="button" data-related="false" data-detail="Links a wallet to an ML-DSA-44 key, stores proofs of possession and gates attested transfers." data-input="register, publishProof and transfer calls" data-output="Identity records, proofs and events" data-link="/docs/contracts/registry" data-next="10">VeriqRegistry</button>
             <button aria-pressed="false" type="button" data-related="false" data-detail="Holds ETH and ERC-20 tokens per identity. Only an ML-DSA-44 signature can withdraw them." data-input="Deposits and signed withdrawals" data-output="Balances, payouts and events" data-link="/docs/contracts/vault" data-next="10">VeriqVault</button>
-            <button aria-pressed="false" type="button" data-related="true" data-detail="FIPS 204 ML-DSA-44 verification in Solidity. It returns true or false and never reverts on bad input." data-input="Public key, 32-byte digest and signature" data-output="true or false" data-link="/docs/contracts/verifier" data-next="">MLDSA44Verifier</button>
+            <button aria-pressed="false" type="button" data-related="true" data-detail="FIPS 204 ML-DSA-44 verification in Solidity. It returns true or false. A malformed key or signature gives false." data-input="Public key, 32-byte digest and signature" data-output="true or false" data-link="/docs/contracts/verifier" data-next="">MLDSA44Verifier</button>
           </div>
         </div>
         <div class="docs-node" aria-live="polite">
@@ -267,7 +267,7 @@
         <li>The page draws 32 random bytes with <code>crypto.getRandomValues</code> and runs <code>ml_dsa44.keygen(seed)</code>.</li>
         <li>It computes the identity: SHA-256 of <code>veriq:v1:ml-dsa-44:</code> followed by the 1,312-byte public key.</li>
         <li>It encrypts the seed with your passphrase and stores it in IndexedDB.</li>
-        <li>It builds the Binding digest from the chain ID, the registry address, your wallet and the identity, and signs it with ML-DSA-44.</li>
+        <li>It reads your wallet's registry nonce, builds the Binding digest from the chain ID, the registry address, your wallet, the identity and that nonce, and signs it with ML-DSA-44.</li>
         <li>Your wallet sends <code>register(publicKey, signature)</code>. The registry recomputes the identity and the digest and calls the verifier.</li>
         <li>The registry stores the key and emits <code>IdentityRegistered</code>.</li>
       </ol>
@@ -283,7 +283,7 @@
             <tr><th scope="row">Encrypted seed</th><td>IndexedDB <code>veriq-identity-v1</code>, store <code>encrypted-identities</code>, key = wallet address</td><td>Until you clear the site data</td></tr>
             <tr><th scope="row">Backup file</th><td>Wherever you save it</td><td>Until you delete it</td></tr>
             <tr><th scope="row">Secret key</th><td>Page memory during an unlocked session</td><td>Wiped when the session locks or the tab closes</td></tr>
-            <tr><th scope="row">Public key and identity</th><td>Registry storage</td><td>Until <code>revoke()</code> or a new <code>register()</code></td></tr>
+            <tr><th scope="row">Public key and identity</th><td>Registry storage</td><td>Until <code>rotate()</code> or <code>revoke()</code>, both signed by the current key</td></tr>
             <tr><th scope="row">Proofs of possession</th><td>Registry storage and <code>ProofPublished</code> events</td><td>Permanent. Revoking does not remove them.</td></tr>
             <tr><th scope="row">Attested transfers</th><td><code>TransferAttested</code> events</td><td>Permanent</td></tr>
             <tr><th scope="row">Vault balances</th><td>Vault storage</td><td>Until withdrawn</td></tr>

@@ -186,7 +186,7 @@
     </header>
     <section aria-labelledby="unaudited-contracts" class="docs-section">
       <h2 id="unaudited-contracts">Unaudited contracts<a class="docs-heading-anchor" href="#unaudited-contracts" aria-label="Link to Unaudited contracts">#</a></h2>
-      <p>VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against <code>@noble/post-quantum</code>. Tests do not prove the absence of bugs.</p>
+      <p>VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against <code>@noble/post-quantum</code>. An internal review found no critical or high-severity issues, and its fixes are in the current contracts. Neither tests nor an internal review prove the absence of bugs.</p>
     </section>
     <section aria-labelledby="ecdsa-still-guards-your-wallet" class="docs-section">
       <h2 id="ecdsa-still-guards-your-wallet">ECDSA still guards your wallet<a class="docs-heading-anchor" href="#ecdsa-still-guards-your-wallet" aria-label="Link to ECDSA still guards your wallet">#</a></h2>
@@ -194,11 +194,11 @@
     </section>
     <section aria-labelledby="attested-transfers-are-a-record-and-a-gate" class="docs-section">
       <h2 id="attested-transfers-are-a-record-and-a-gate">Attested transfers are a record and a gate<a class="docs-heading-anchor" href="#attested-transfers-are-a-record-and-a-gate" aria-label="Link to Attested transfers are a record and a gate">#</a></h2>
-      <p>An attested transfer runs only if the ML-DSA-44 key signed it, and it leaves a public record. It does not replace the ECDSA key. The same wallet can still send funds directly, and whoever holds its ECDSA key can register a different ML-DSA-44 key. For quantum-safe custody, use the vault.</p>
+      <p>An attested transfer runs only if the ML-DSA-44 key signed it, and it leaves a public record. It does not replace the ECDSA key. The same wallet can still send funds directly. Its ECDSA key alone cannot replace the registered ML-DSA-44 key, but it can move whatever the wallet holds. For quantum-safe custody, use the vault.</p>
     </section>
     <section aria-labelledby="verification-gas" class="docs-section">
       <h2 id="verification-gas">Verification gas<a class="docs-heading-anchor" href="#verification-gas" aria-label="Link to Verification gas">#</a></h2>
-      <p>Each ML-DSA-44 verification costs about 4.2 million gas, against 3,000 for <code>ecrecover</code>. A registration costs about 5.3 million. At the 0.02 gwei gas price {{SCAN_NET}} reported on December 9, 2026, that is about 0.00011 ETH. On a chain with high gas prices the same design would be expensive. Registration also stores the 1,312-byte key in contract storage.</p>
+      <p>Each ML-DSA-44 verification costs about 4.2 million gas, against 3,000 for <code>ecrecover</code>. A registration costs about 5.35 million. At the 0.02 gwei gas price {{SCAN_NET}} reported on December 9, 2026, that is about 0.00011 ETH. On a chain with high gas prices the same design would be expensive. Registration also stores the 1,312-byte key in contract storage.</p>
     </section>
     <section aria-labelledby="keys-in-the-browser" class="docs-section">
       <h2 id="keys-in-the-browser">Keys in the browser<a class="docs-heading-anchor" href="#keys-in-the-browser" aria-label="Link to Keys in the browser">#</a></h2>

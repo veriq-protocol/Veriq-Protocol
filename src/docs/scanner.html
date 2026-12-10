@@ -223,7 +223,7 @@
     <section aria-labelledby="identity-row" class="docs-section">
       <h2 id="identity-row">Identity row<a class="docs-heading-anchor" href="#identity-row" aria-label="Link to Identity row">#</a></h2>
       <p>Scanner calls <code>identityOf(address)</code> on the registry. It returns the identity id, the registration time, the wallet nonce and the proof count. A registered identity shows its address, the number of proofs and the number of attested transfers, and links to Verify.</p>
-      <p>The registry has no transfer counter. Proofs and transfers share one nonce per wallet, so Scanner counts attested transfers as the nonce minus the proof count. Proof records and the nonce survive a revoke, so the counts cover every identity the wallet has held.</p>
+      <p>Attested transfers come from the registry's <code>transferCount(address)</code>. The wallet nonce cannot be used for this: registering, replacing and revoking an identity consume it too, as do proofs. Proof records and both counters survive a revoke, so the counts cover every identity the wallet has held.</p>
       <p>A registered identity does not protect the ETH in the address. It only shows that the wallet has an ML-DSA-44 key on record.</p>
     </section>
     <section aria-labelledby="limits" class="docs-section">

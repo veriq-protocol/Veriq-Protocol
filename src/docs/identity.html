@@ -223,9 +223,10 @@
     <section aria-labelledby="registration" class="docs-section">
       <h2 id="registration">Registration<a class="docs-heading-anchor" href="#registration" aria-label="Link to Registration">#</a></h2>
       <p><code>register(bytes publicKey, bytes signature)</code> needs both keys. Your wallet signs the transaction. The ML-DSA-44 key signs the Binding digest:</p>
-      <pre class="docs-pre" tabindex="0"><code>Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity)</code></pre>
+      <pre class="docs-pre" tabindex="0"><code>Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce)</code></pre>
       <ul>
-        <li>One wallet has at most one identity. Registering again replaces it.</li>
+        <li>The digest covers the wallet's current nonce, which registering consumes, so a binding signature works once.</li>
+        <li>One wallet has at most one identity. A wallet that already has one gets <code>AlreadyRegistered</code>: replacing it needs the current key too (see <a href="/docs/wallet/replace-revoke">Replace or revoke</a>).</li>
         <li>One key belongs to at most one wallet. A key registered to another wallet is refused with <code>IdentityInUse</code>.</li>
         <li>A bad signature is refused with <code>InvalidSignature</code>.</li>
       </ul>

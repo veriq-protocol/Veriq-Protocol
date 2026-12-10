@@ -1,0 +1,306 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+// Hostile helper contracts for contracts/test/adversarial.test.mjs (independent review, see
+// audit/internal-review.md). Named *.sol.txt so contracts/compile.mjs never deploys or ships them.
+
+/// Generic attacker: makes calls as itself (exec) and, when it receives ETH or an ERC-777-style token
+/// hook, replays one armed call (`payload` to `target`) up to `maxAttempts` times. It records whether
+/// the reentrant call succeeded and its return/revert data, and never reverts itself (unless rejectEth).
+contract Reenterer {
+    address public target;
+    bytes public payload;
+    uint256 public payloadValue;
+    uint256 public maxAttempts;
+    uint256 public attempts;
+    bool public lastOk;
+    bytes public lastReturn;
+    bool public rejectEth;
+
+    function arm(address target_, bytes calldata payload_, uint256 value_, uint256 maxAttempts_) external {
+        target = target_;
+        payload = payload_;
+        payloadValue = value_;
+        maxAttempts = maxAttempts_;
+        attempts = 0;
+        lastOk = false;
+        delete lastReturn;
+    }
+
+    function setRejectEth(bool r) external {
+        rejectEth = r;
+    }
+
+    function exec(address to, bytes calldata data, uint256 value) external payable returns (bytes memory ret) {
+        bool ok;
+        (ok, ret) = to.call{value: value}(data);
+        if (!ok) {
+            assembly {
+                revert(add(ret, 32), mload(ret))
+            }
+        }
+    }
+
+    function _reenter() internal {
+        if (target == address(0) || attempts >= maxAttempts) return;
+        attempts++;
+        (bool ok, bytes memory ret) = target.call{value: payloadValue}(payload);
+        lastOk = ok;
+        lastReturn = ret;
+    }
+
+    receive() external payable {
+        if (rejectEth) revert("no ETH");
+        _reenter();
+    }
+
+    function tokensToSend(address, address, address, uint256) external {
+        _reenter();
+    }
+
+    function tokensReceived(address, address, address, uint256) external {
+        _reenter();
+    }
+}
+
+/// Burns gas in receive() (needs ~300k): lets a test starve the recipient of an ETH payout.
+contract GasHungryReceiver {
+    uint256 public acc;
+
+    receive() external payable {
+        uint256 a;
+        for (uint256 i = 0; i < 1500; i++) a = uint256(keccak256(abi.encode(a, i)));
+        acc = a;
+    }
+}
+
+/// Verifier double that accepts everything but burns ~1M gas first: lets a test under-fund the
+/// STATICCALL to the verifier and check that nothing is consumed.
+contract GasBurnerVerifier {
+    function verify(bytes calldata, bytes calldata, bytes calldata) external pure returns (bool) {
+        uint256 a;
+        for (uint256 i = 0; i < 6000; i++) a = uint256(keccak256(abi.encode(a, i)));
+        return a != 1;
+    }
+}
+
+/// Verifier double that returns malformed data. mode 0: a 32-byte word equal to 2 (not a bool),
+/// 1: 64 bytes (true, true), 2: reverts, 3: returns nothing.
+contract WeirdVerifier {
+    uint256 public mode;
+
+    function setMode(uint256 m) external {
+        mode = m;
+    }
+
+    fallback(bytes calldata) external returns (bytes memory) {
+        if (mode == 0) return abi.encode(uint256(2));
+        if (mode == 1) return abi.encode(true, true);
+        if (mode == 2) revert("verifier down");
+        return "";
+    }
+}
+
+/// Plain ERC-20 bookkeeping shared by the token doubles below.
+contract BaseToken {
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+
+    function mint(address to, uint256 amount) external {
+        balanceOf[to] += amount;
+    }
+
+    function approve(address spender, uint256 amount) external returns (bool) {
+        allowance[msg.sender][spender] = amount;
+        return true;
+    }
+
+    function _spend(address from, uint256 amount) internal {
+        if (from != msg.sender) allowance[from][msg.sender] -= amount;
+    }
+
+    function _move(address from, address to, uint256 amount) internal virtual {
+        balanceOf[from] -= amount;
+        balanceOf[to] += amount;
+    }
+}
+
+/// Standard token with an off switch: kill() self-destructs it (on Shanghai the code is removed).
+contract KillableToken is BaseToken {
+    function transfer(address to, uint256 amount) external returns (bool) {
+        _move(msg.sender, to, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        _spend(from, amount);
+        _move(from, to, amount);
+        return true;
+    }
+
+    function kill() external {
+        selfdestruct(payable(msg.sender));
+    }
+}
+
+/// Fee on transfer, paid by the recipient: 10% of every transfer is burned, the recipient gets 90%.
+contract FeeOnTransferToken is BaseToken {
+    function _move(address from, address to, uint256 amount) internal override {
+        balanceOf[from] -= amount;
+        balanceOf[to] += amount - amount / 10;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        _move(msg.sender, to, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        _spend(from, amount);
+        _move(from, to, amount);
+        return true;
+    }
+}
+
+/// Fee on transfer, paid by the sender: the recipient gets `amount`, the sender loses amount + 10%.
+contract SenderFeeToken is BaseToken {
+    function _move(address from, address to, uint256 amount) internal override {
+        balanceOf[from] -= amount + amount / 10;
+        balanceOf[to] += amount;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        _move(msg.sender, to, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        _spend(from, amount);
+        _move(from, to, amount);
+        return true;
+    }
+}
+
+/// USDT-style: transfer and transferFrom return no data.
+contract NoReturnToken is BaseToken {
+    function transfer(address to, uint256 amount) external {
+        _move(msg.sender, to, amount);
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external {
+        _spend(from, amount);
+        _move(from, to, amount);
+    }
+}
+
+/// While `failing` (the default), returns false and moves nothing instead of reverting; otherwise a
+/// normal token (so a vault can hold some before it starts failing).
+contract FalseToken is BaseToken {
+    bool public failing = true;
+
+    function setFailing(bool f) external {
+        failing = f;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        if (failing) return false;
+        _move(msg.sender, to, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        if (failing) return false;
+        _spend(from, amount);
+        _move(from, to, amount);
+        return true;
+    }
+}
+
+/// Reverts on zero-amount transfers.
+contract RevertOnZeroToken is BaseToken {
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(amount > 0, "zero");
+        _move(msg.sender, to, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        require(amount > 0, "zero");
+        _spend(from, amount);
+        _move(from, to, amount);
+        return true;
+    }
+}
+
+/// ERC-777-style hooks on an ERC-20 interface: tokensToSend on a registered sender before the move,
+/// tokensReceived on a registered recipient after it.
+interface ITokenHooks {
+    function tokensToSend(address operator, address from, address to, uint256 amount) external;
+    function tokensReceived(address operator, address from, address to, uint256 amount) external;
+}
+
+contract HookToken is BaseToken {
+    mapping(address => bool) public hooked;
+
+    function registerHooks() external {
+        hooked[msg.sender] = true;
+    }
+
+    function _hooked(address from, address to, uint256 amount) internal {
+        if (hooked[from]) ITokenHooks(from).tokensToSend(msg.sender, from, to, amount);
+        _move(from, to, amount);
+        if (hooked[to]) ITokenHooks(to).tokensReceived(msg.sender, from, to, amount);
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        _hooked(msg.sender, to, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        _spend(from, amount);
+        _hooked(from, to, amount);
+        return true;
+    }
+}
+
+/// Rebasing token (stETH/AMPL-like): balances are shares x index; setIndex rebases every holder.
+contract RebasingToken {
+    uint256 public index = 1e18;
+    mapping(address => uint256) public shares;
+    mapping(address => mapping(address => uint256)) public allowance;
+
+    function balanceOf(address a) public view returns (uint256) {
+        return (shares[a] * index) / 1e18;
+    }
+
+    function mint(address to, uint256 amount) external {
+        shares[to] += (amount * 1e18) / index;
+    }
+
+    function setIndex(uint256 i) external {
+        index = i;
+    }
+
+    function approve(address spender, uint256 amount) external returns (bool) {
+        allowance[msg.sender][spender] = amount;
+        return true;
+    }
+
+    function _move(address from, address to, uint256 amount) internal {
+        uint256 s = (amount * 1e18) / index;
+        shares[from] -= s;
+        shares[to] += s;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        _move(msg.sender, to, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        if (from != msg.sender) allowance[from][msg.sender] -= amount;
+        _move(from, to, amount);
+        return true;
+    }
+}

@@ -243,7 +243,7 @@
             <tr><th scope="row">Wallet</th><td><code>0x1111111111111111111111111111111111111111</code> (placeholder)</td></tr>
             <tr><th scope="row">Registry</th><td><code>0x2222222222222222222222222222222222222222</code> (placeholder)</td></tr>
             <tr><th scope="row">Proof digest</th><td><code>0x0d18c813e6522e5090213df9d2db5b1db26d7a3edf851c050b9e88e53f10dda4</code></td></tr>
-            <tr><th scope="row">Signing</th><td>Deterministic, <code>ml_dsa44.sign(digest, secretKey, { extraEntropy: false })</code></td></tr>
+            <tr><th scope="row">Signing</th><td>Deterministic for this fixture, <code>ml_dsa44.sign(digest, secretKey, { extraEntropy: false })</code>, so anyone can reproduce it. The site signs in hedged mode (the default), and both verify the same way.</td></tr>
           </tbody>
         </table>
       </div>

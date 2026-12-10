@@ -191,6 +191,7 @@
             <tr><th scope="row"><code>eth_getCode</code></th><td>Contract code or an EIP-7702 delegation</td></tr>
             <tr><th scope="row">Explorer token balances</th><td>ERC-20 balances from the Blockscout explorer. When it does not answer, Scanner reads only the project token with <code>balanceOf</code>.</td></tr>
             <tr><th scope="row">Registry <code>identityOf</code></th><td>Registered identity, nonce and proof count, when the registry is deployed</td></tr>
+            <tr><th scope="row">Registry <code>transferCount</code></th><td>Attested transfers the wallet has made, when its registry nonce is above zero</td></tr>
             <tr><th scope="row">Vault <code>balanceOf</code></th><td>ETH the registered identity holds in the vault, which only its ML-DSA-44 key can withdraw. Shown as a figure for the identity; it does not change the address's protection level, because the address's own balance is still held by its ECDSA key</td></tr>
           </tbody>
         </table>

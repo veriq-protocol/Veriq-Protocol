@@ -174,11 +174,17 @@
     </header>
     <section aria-labelledby="replace-a-key" class="docs-section">
       <h2 id="replace-a-key">Replace a key<a class="docs-heading-anchor" href="#replace-a-key" aria-label="Link to Replace a key">#</a></h2>
-      <p>Call <code>register(newPublicKey, signature)</code> again, with the new key signing the Binding digest. The registry replaces the key and emits <code>IdentityRegistered(wallet, newIdentity, previousIdentity)</code>. The old identity is released and could be registered by another wallet that holds its key.</p>
+      <p>Replacing needs both keys. Your wallet sends <code>rotate(newPublicKey, signature, expiresAt, currentSignature)</code>:</p>
+      <ul>
+        <li>The new key signs the Binding digest for your wallet.</li>
+        <li>The current key signs an Unbind digest that names the new identity as <code>next</code>, valid until <code>expiresAt</code> (at most one day ahead).</li>
+      </ul>
+      <p>Both signatures cover the wallet's current nonce, which the call consumes. The registry then emits <code>IdentityRegistered(wallet, newIdentity, previousIdentity)</code>. The old identity is released and could be registered by another wallet that holds its key.</p>
+      <p>On the Identity page, open the new key, then choose the backup file of the registered identity and enter its passphrase. The old key is decrypted in the tab only to sign the approval, then wiped. Calling <code>register()</code> on a wallet that already has an identity fails with <code>AlreadyRegistered</code>.</p>
     </section>
     <section aria-labelledby="revoke" class="docs-section">
       <h2 id="revoke">Revoke<a class="docs-heading-anchor" href="#revoke" aria-label="Link to Revoke">#</a></h2>
-      <p><code>revoke()</code> removes the caller's identity, public key and directory entry, and emits <code>IdentityRevoked(wallet, identity)</code>. It needs no ML-DSA-44 signature. A wallet with no identity gets <code>NotRegistered</code>.</p>
+      <p><code>revoke(wallet, expiresAt, signature)</code> removes the wallet's identity, public key and directory entry, and emits <code>IdentityRevoked(wallet, identity)</code>. The current key signs an Unbind digest with <code>next</code> set to zero. Anyone may submit it, so you can release your key from a wallet whose ECDSA key you no longer trust. A wallet with no identity gets <code>NotRegistered</code>.</p>
     </section>
     <section aria-labelledby="what-stays" class="docs-section">
       <h2 id="what-stays">What stays<a class="docs-heading-anchor" href="#what-stays" aria-label="Link to What stays">#</a></h2>
@@ -188,7 +194,7 @@
             <tr><th scope="col">Record</th><th scope="col">After replace or revoke</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Nonce</th><td>Kept. It never resets, so old signatures stay unusable.</td></tr>
+            <tr><th scope="row">Nonce</th><td>Kept, and moved forward by the replace or revoke. It never resets, so old signatures, old bindings included, stay unusable.</td></tr>
             <tr><th scope="row">Proofs of possession</th><td>Kept in the registry (<code>proofOf</code>, <code>proofsOf</code>) and in events. They remain valid as historical records.</td></tr>
             <tr><th scope="row">Attested transfers</th><td>Kept in events.</td></tr>
             <tr><th scope="row">Vault funds</th><td>Unchanged. The vault is keyed by identity, not by wallet. Withdraw with the old key.</td></tr>
@@ -198,7 +204,8 @@
     </section>
     <section aria-labelledby="who-can-do-this" class="docs-section">
       <h2 id="who-can-do-this">Who can do this<a class="docs-heading-anchor" href="#who-can-do-this" aria-label="Link to Who can do this">#</a></h2>
-      <p>Only the wallet itself can replace or revoke its identity. That means whoever holds the wallet's ECDSA key can do it. Watch <code>IdentityRegistered</code> and <code>IdentityRevoked</code> for your wallet if you rely on the link, and keep long-term funds in the vault, which does not depend on the registry.</p>
+      <p>Every change needs the current ML-DSA-44 key. Someone who holds only your wallet's ECDSA key cannot replace or remove your identity, so they cannot sign proofs or attested transfers in your name with a key of their own.</p>
+      <p>The flip side: if the current key is lost, nobody can change the wallet's identity again. Keep the encrypted backup and its passphrase. A lost key does not affect the vault, which is keyed by identity; a new identity can use another wallet.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/wallet/attested-transfers"><span>← Previous</span><strong>Attested transfers</strong></a><a href="/docs/scanner"><span>Next →</span><strong>Scanner</strong></a>

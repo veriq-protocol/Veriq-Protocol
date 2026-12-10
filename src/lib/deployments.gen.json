@@ -9,12 +9,12 @@
       "contract": "MLDSA44Verifier"
     },
     "registry": {
-      "address": "0xdefdf84ba466ebd41adb7331823d9fcede3f6689",
+      "address": "0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a",
       "name": "Identity registry",
       "contract": "VeriqRegistry"
     },
     "vault": {
-      "address": "0x6f9c9daeaf5cdb47d8c48bab3ee13fa8925773e8",
+      "address": "0x57f5601c7ebf1a6717e01179132fff7f057ef10b",
       "name": "Vault",
       "contract": "VeriqVault"
     }

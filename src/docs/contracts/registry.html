@@ -184,7 +184,8 @@
             <tr><th scope="col">Name</th><th scope="col">Value</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row"><code>BINDING_TYPEHASH</code></th><td><code>0xd0c75f7f5ee3ebddcef0dfe1044bcb3f463cfd729e9a4dd4e9158c1515c66024</code></td></tr>
+            <tr><th scope="row"><code>BINDING_TYPEHASH</code></th><td><code>0xdccdff4cc3ad9508d5bd4ee132b277b374468bfea74d98dd4365421f34429ad0</code></td></tr>
+            <tr><th scope="row"><code>UNBIND_TYPEHASH</code></th><td><code>0x4e8065888d23a8d7be4a97659cbdc526cff4d430b59af78fe24c4db6a8f289ae</code></td></tr>
             <tr><th scope="row"><code>PROOF_TYPEHASH</code></th><td><code>0x67857e033599ad75d25470a5203274e2156e268032fca74f1611ab1f9c87b5b8</code></td></tr>
             <tr><th scope="row"><code>TRANSFER_TYPEHASH</code></th><td><code>0xf704e6d857322f598b1ea1ce721f67f38cfdd2f8901df44819eef93b9e57c61d</code></td></tr>
             <tr><th scope="row"><code>MAX_WINDOW</code></th><td>1 day (86,400 seconds)</td></tr>
@@ -199,7 +200,7 @@
       <details id="register" class="docs-endpoint">
         <summary><span class="docs-method docs-method-post">WRITE</span><code>register(bytes publicKey, bytes signature)</code></summary>
         <div class="docs-widget-body">
-          <p>Binds <code>msg.sender</code> to an ML-DSA-44 key, or replaces its current key.</p>
+          <p>Binds <code>msg.sender</code>, which has no identity yet, to an ML-DSA-44 key. To change an existing identity, use <code>rotate</code>.</p>
           <div class="docs-table-wrap" tabindex="0">
             <table>
               <thead>
@@ -208,10 +209,10 @@
               <tbody>
                 <tr><th scope="row">Selector</th><td><code>0xa3747fef</code></td></tr>
                 <tr><th scope="row">Caller</th><td>The wallet itself</td></tr>
-                <tr><th scope="row">Signed digest</th><td><code>bindingDigest(msg.sender, sha256(PREFIX ‖ publicKey))</code></td></tr>
-                <tr><th scope="row">Effects</th><td>Stores the key, sets <code>walletOf</code>, adds the wallet to the directory on first registration, releases the previous identity</td></tr>
-                <tr><th scope="row">Event</th><td><code>IdentityRegistered(wallet, identity, previous)</code></td></tr>
-                <tr><th scope="row">Errors</th><td><code>IdentityInUse</code>, <code>InvalidSignature</code></td></tr>
+                <tr><th scope="row">Signed digest</th><td><code>bindingDigest(msg.sender, sha256(PREFIX ‖ publicKey))</code>, which uses <code>nonces[msg.sender]</code></td></tr>
+                <tr><th scope="row">Effects</th><td>Stores the key, sets <code>walletOf</code>, adds the wallet to the directory and consumes one nonce</td></tr>
+                <tr><th scope="row">Event</th><td><code>IdentityRegistered(wallet, identity, 0)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>AlreadyRegistered</code>, <code>IdentityInUse</code>, <code>InvalidSignature</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -221,21 +222,48 @@
           </ul>
         </div>
       </details>
-      <details id="revoke" class="docs-endpoint">
-        <summary><span class="docs-method docs-method-post">WRITE</span><code>revoke()</code></summary>
+      <details id="rotate" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>rotate(bytes publicKey, bytes signature, uint64 expiresAt, bytes currentSignature)</code></summary>
         <div class="docs-widget-body">
-          <p>Removes the caller's identity, public key and directory entry. Needs no ML-DSA-44 signature.</p>
+          <p>Replaces the caller's identity with a new key. Both keys sign, so the wallet's ECDSA key alone cannot swap the identity.</p>
           <div class="docs-table-wrap" tabindex="0">
             <table>
               <thead>
                 <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row">Selector</th><td><code>0xb6549f75</code></td></tr>
+                <tr><th scope="row">Selector</th><td><code>0xee6fc7b3</code></td></tr>
                 <tr><th scope="row">Caller</th><td>The wallet itself</td></tr>
-                <tr><th scope="row">Effects</th><td>Deletes the identity and key. Keeps the nonce and the proofs.</td></tr>
+                <tr><th scope="row">Signed digests</th><td>New key: <code>bindingDigest(msg.sender, newIdentity)</code>. Current key: <code>unbindDigest(msg.sender, currentIdentity, newIdentity, nonces[msg.sender], expiresAt)</code></td></tr>
+                <tr><th scope="row">Window</th><td><code>expiresAt</code> not passed and at most <code>MAX_WINDOW</code> after the block time</td></tr>
+                <tr><th scope="row">Effects</th><td>Stores the new key, releases the previous identity, keeps the directory slot and consumes one nonce</td></tr>
+                <tr><th scope="row">Event</th><td><code>IdentityRegistered(wallet, identity, previous)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>NotRegistered</code>, <code>Expired</code>, <code>BadWindow</code>, <code>IdentityInUse</code>, <code>InvalidSignature</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+      
+          <ul>
+            <li><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          </ul>
+        </div>
+      </details>
+      <details id="revoke" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>revoke(address wallet, uint64 expiresAt, bytes signature)</code></summary>
+        <div class="docs-widget-body">
+          <p>Removes the wallet's identity, public key and directory entry. The current ML-DSA-44 key must sign. Anyone may submit it, so the key holder can release the key from a wallet whose ECDSA key is compromised.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x63eab4eb</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone</td></tr>
+                <tr><th scope="row">Signed digest</th><td><code>unbindDigest(wallet, identity, 0, nonces[wallet], expiresAt)</code></td></tr>
+                <tr><th scope="row">Effects</th><td>Deletes the identity and key and consumes one nonce. Keeps the proofs and the transfer count.</td></tr>
                 <tr><th scope="row">Event</th><td><code>IdentityRevoked(wallet, identity)</code></td></tr>
-                <tr><th scope="row">Errors</th><td><code>NotRegistered</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>NotRegistered</code>, <code>Expired</code>, <code>BadWindow</code>, <code>InvalidSignature</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -359,11 +387,12 @@
             <tr><th scope="row"><code>identityOf(address wallet)</code></th><td><code>(bytes32 identity, uint64 registeredAt, uint256 nonce, uint256 proofCount)</code>. A zero identity means not registered.</td></tr>
             <tr><th scope="row"><code>publicKeyOf(address wallet)</code></th><td><code>bytes</code>: the 1,312-byte key, or empty</td></tr>
             <tr><th scope="row"><code>walletOf(bytes32 identity)</code></th><td><code>address</code>, or zero</td></tr>
-            <tr><th scope="row"><code>nonces(address wallet)</code></th><td>The next nonce for a proof or a transfer</td></tr>
+            <tr><th scope="row"><code>nonces(address wallet)</code></th><td>The next nonce for a binding, an unbind, a proof or a transfer</td></tr>
+            <tr><th scope="row"><code>transferCount(address wallet)</code></th><td>The number of attested transfers the wallet has made. The nonce also counts bindings, unbinds and proofs.</td></tr>
             <tr><th scope="row"><code>directorySize()</code></th><td>The number of registered wallets</td></tr>
             <tr><th scope="row"><code>directory(uint256 start, uint256 count)</code></th><td><code>(address[] wallets, bytes32[] identities)</code>. Revoking moves the last entry into the freed position, so the order can change.</td></tr>
             <tr><th scope="row"><code>proofOf(address wallet, uint256 nonce)</code></th><td>The <code>Proof</code> published with that nonce. All fields are zero, and <code>publishedAt</code> is 0, when the nonce was not used by a proof.</td></tr>
-            <tr><th scope="row"><code>proofsOf(address wallet, uint256 start, uint256 count)</code></th><td><code>Proof[]</code> in publication order. <code>start</code> and <code>count</code> are positions in that list, not nonces, because attested transfers use the same nonce counter.</td></tr>
+            <tr><th scope="row"><code>proofsOf(address wallet, uint256 start, uint256 count)</code></th><td><code>Proof[]</code> in publication order. <code>start</code> and <code>count</code> are positions in that list, not nonces, because bindings and attested transfers use the same nonce counter.</td></tr>
           </tbody>
         </table>
       </div>
@@ -386,7 +415,8 @@
             <tr><th scope="col">Function</th><th scope="col">Digest</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row"><code>bindingDigest(address wallet, bytes32 identity)</code></th><td>Binding</td></tr>
+            <tr><th scope="row"><code>bindingDigest(address wallet, bytes32 identity)</code></th><td>Binding, with the wallet's current nonce</td></tr>
+            <tr><th scope="row"><code>unbindDigest(address wallet, bytes32 identity, bytes32 next, uint256 nonce, uint64 expiresAt)</code></th><td>Unbind</td></tr>
             <tr><th scope="row"><code>proofDigest(address wallet, bytes32 identity, uint256 nonce, uint64 issuedAt, uint64 expiresAt)</code></th><td>Proof</td></tr>
             <tr><th scope="row"><code>transferDigest(address wallet, bytes32 identity, address asset, address to, uint256 amount, uint256 nonce, uint64 expiresAt)</code></th><td>Transfer</td></tr>
           </tbody>
@@ -420,6 +450,7 @@
           <tbody>
             <tr><th scope="row"><code>InvalidSignature()</code></th><td><code>0x8baa579f</code></td><td>Bad signature, or a key or signature of the wrong length</td></tr>
             <tr><th scope="row"><code>NotRegistered()</code></th><td><code>0xaba47339</code></td><td>The wallet has no identity</td></tr>
+            <tr><th scope="row"><code>AlreadyRegistered()</code></th><td><code>0x3a81d6fc</code></td><td><code>register</code> on a wallet that already has an identity; use <code>rotate</code></td></tr>
             <tr><th scope="row"><code>IdentityInUse()</code></th><td><code>0xf48973bc</code></td><td>The key belongs to another wallet</td></tr>
             <tr><th scope="row"><code>Expired()</code></th><td><code>0x203d82d8</code></td><td>The block time is after <code>expiresAt</code></td></tr>
             <tr><th scope="row"><code>BadWindow()</code></th><td><code>0x5419376a</code></td><td>The window breaks a rule above</td></tr>

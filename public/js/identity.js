@@ -51,6 +51,7 @@
   /* ---------- Registry (VeriqRegistry on the chain) ----------
      Reads use the public RPC; writes are transactions from the connected wallet. */
   const nowSec = () => Math.floor(Date.now() / 1e3);
+  const ZERO_ID = "0x" + "0".repeat(64); // an Unbind naming no successor (revoke)
   const txLink = (hash) => `<a href="${esc(explorerUrl("tx", hash))}" target="_blank" rel="noopener noreferrer">${esc(hash.slice(0, 10))}…${esc(hash.slice(-6))} ↗</a>`;
   async function chainReady(signal) {
     const st = await V.status(signal);
@@ -242,6 +243,26 @@
       return { type: "ready", backup: cmd.backup };
     }
     if (!worker.identity || !worker.secretKey) throw Error("Unlock your Identity first.");
+    if (cmd.type === "approve") {
+      // The registered key approves its own replacement. It is decrypted only for this signature, then wiped.
+      stage("Decrypting the registered key on this device");
+      const seed = await decryptBackup(cmd.backup, cmd.passphrase);
+      stage("Checking the key against its identity");
+      await tick();
+      const keys = V.pq.keygen(seed);
+      seed.fill(0);
+      try {
+        if (V.toHex(keys.publicKey) !== cmd.backup.identity.publicKey || V.identityAddress(keys.publicKey) !== cmd.backup.identity.address)
+          throw Error("This backup does not match its identity. It may have been altered.");
+        stage("Signing the approval with the registered key");
+        await tick();
+        const signature = V.pq.sign(cmd.digest, keys.secretKey);
+        if (!V.pq.verify(signature, cmd.digest, keys.publicKey)) throw Error("The approval signature did not verify.");
+        return { type: "signed", signature };
+      } finally {
+        keys.secretKey.fill(0);
+      }
+    }
     if (cmd.type === "sign") {
       stage("Signing with ML-DSA-44 on this device");
       await tick();
@@ -509,18 +530,70 @@
     const identity = S.backup.identity;
     if (!(await chainReady(signal))) throw Error("The registry contract is not deployed yet.");
     await wallet.ensureChain();
+    const rec = await V.registry.identityOf(identity.wallet, signal);
+    if (rec.registered) {
+      await lookupRegistry(identity, signal);
+      throw Error(rec.address === identity.address ? "This key is already registered." : "This wallet is registered with another key. Replace it below.");
+    }
     const id = V.identityId(identity.address);
-    const digest = V.digests.binding({ chainId: window.Site.EVM.chainId, registry: V.registry.address, wallet: identity.wallet, identity: id });
+    // The binding covers the wallet's current nonce, which registering consumes, so it can be used once.
+    const digest = V.digests.binding({ chainId: window.Site.EVM.chainId, registry: V.registry.address, wallet: identity.wallet, identity: id, nonce: rec.nonce });
     const { signature } = await request({ type: "sign", digest }, signal);
     await sendAndWait(V.registry.registerData(V.fromHex(identity.publicKey), signature), signal, "Registering");
     await lookupRegistry(identity, signal);
     S.message = "Registered. Your wallet and this key are now linked on-chain.";
   }
-  async function revokeIdentity(signal) {
+  // Replaces the wallet's registered key with this one. The registered key signs an Unbind that names this
+  // key, and this key signs the binding: the contract needs both, so the wallet key alone cannot swap keys.
+  async function rotateIdentity(signal, file, passphrase) {
+    const identity = S.backup.identity;
+    if (!(await chainReady(signal))) throw Error("The registry contract is not deployed yet.");
+    if (file.size > 1e4) throw Error("Backup exceeds the supported size.");
+    const previous = parseBackup(await file.text());
+    signal.throwIfAborted();
     await wallet.ensureChain();
-    await sendAndWait(V.registry.revokeData(), signal, "Revoking");
+    const rec = await V.registry.identityOf(identity.wallet, signal);
+    if (!rec.registered || rec.address === identity.address) {
+      await lookupRegistry(identity, signal);
+      throw Error(rec.registered ? "This key is already registered." : "This wallet has no registration to replace. Register this key instead.");
+    }
+    if (previous.identity.address !== rec.address) throw Error("This backup is not the identity registered for this wallet.");
+    const chainId = window.Site.EVM.chainId;
+    const registry = V.registry.address;
+    const id = V.identityId(identity.address);
+    const expiresAt = nowSec() + 300;
+    const unbind = V.digests.unbind({ chainId, registry, wallet: identity.wallet, identity: rec.identity, next: id, nonce: rec.nonce, expiresAt });
+    const { signature: approval } = await request({ type: "approve", backup: previous, passphrase, digest: unbind }, signal);
+    const binding = V.digests.binding({ chainId, registry, wallet: identity.wallet, identity: id, nonce: rec.nonce });
+    const { signature } = await request({ type: "sign", digest: binding }, signal);
+    await sendAndWait(V.registry.rotateData(V.fromHex(identity.publicKey), signature, expiresAt, approval), signal, "Replacing");
     S.lastProof = null;
-    await lookupRegistry(S.backup.identity, signal);
+    await lookupRegistry(identity, signal);
+    S.message = "Replaced. Your wallet is now linked to this key, and the previous key is free.";
+  }
+  // Removing a registration needs this key's signature (an Unbind naming no successor, valid five minutes).
+  async function revokeIdentity(signal) {
+    const identity = S.backup.identity;
+    await wallet.ensureChain();
+    const rec = await V.registry.identityOf(identity.wallet, signal);
+    if (rec.address !== identity.address) {
+      await lookupRegistry(identity, signal);
+      throw Error("This key is no longer the registered one.");
+    }
+    const expiresAt = nowSec() + 300;
+    const digest = V.digests.unbind({
+      chainId: window.Site.EVM.chainId,
+      registry: V.registry.address,
+      wallet: identity.wallet,
+      identity: rec.identity,
+      next: ZERO_ID,
+      nonce: rec.nonce,
+      expiresAt,
+    });
+    const { signature } = await request({ type: "sign", digest }, signal);
+    await sendAndWait(V.registry.revokeData(identity.wallet, expiresAt, signature), signal, "Revoking");
+    S.lastProof = null;
+    await lookupRegistry(identity, signal);
     S.message = "Registration removed.";
   }
   // Signs a fresh challenge (on-chain nonce, five-minute expiry) and publishes it; the contract verifies it.
@@ -633,17 +706,21 @@
       body =
         `<p>Your wallet and this public key are linked in the registry contract on ${net}. The contract checked the ML-DSA-44 signature before it accepted the link.</p>` +
         `<dl class="identity-chain-facts"><div><dt>Registered</dt><dd>${record?.registeredAt ? esc(new Date(record.registeredAt * 1e3).toLocaleString()) : "—"}</dd></div><div><dt>Proofs published</dt><dd>${record?.proofCount ?? 0}</dd></div>${lastTx ? `<div><dt>Last transaction</dt><dd>${txLink(lastTx)}</dd></div>` : ""}</dl>` +
-        `<details class="identity-security"><summary>Remove this registration</summary><p>Revoking deletes the link from the registry. Proofs you already published stay valid as history. Your local key is not touched.</p><button class="identity-button" type="button"${disabled(busy)} data-action="revoke">Revoke registration</button></details>`;
+        `<details class="identity-security"><summary>Remove this registration</summary><p>Revoking deletes the link from the registry. This key signs the request, so a wallet key alone cannot remove it. Proofs you already published stay valid as history. Your local key is not touched.</p><button class="identity-button" type="button"${disabled(busy)} data-action="revoke">Revoke registration</button></details>`;
     } else if (registry === "undeployed") {
       note = "Contracts not deployed";
       body = `<p>The registry contract is not on ${net} yet, so the key stays on this device for now. Anyone can deploy the contracts to their fixed addresses.</p><a class="identity-button" href="/deploy">Deploy the contracts →</a>`;
-    } else if (registry === "unregistered" || registry === "other") {
-      note = registry === "other" ? "Wallet linked to another key" : "Not registered";
+    } else if (registry === "other") {
+      note = "Wallet linked to another key";
       body =
-        (registry === "other"
-          ? `<p>This wallet is registered with a different identity (<code>${esc(record?.address?.slice(0, 30) ?? "")}…</code>). Registering this key replaces it.</p>`
-          : `<p>Link this key to your wallet on ${net}. Your new key signs the link on this device, then your wallet sends one transaction. The contract verifies the ML-DSA-44 signature on-chain.</p>`) +
-        `<button class="identity-button identity-button--primary" type="button"${disabled(busy)} data-action="prepare">${registry === "other" ? "Replace registration" : `Register on ${net}`} <span aria-hidden="true">→</span></button>`;
+        `<p>This wallet is registered with a different identity (<code>${esc(record?.address?.slice(0, 30) ?? "")}…</code>). Only that key can approve a change, so a wallet key alone can never swap it.</p>` +
+        `<form class="identity-form" data-form="rotate"><label>Backup of the registered identity<input name="backup" type="file" accept=".json,application/json" required=""></label><label>Its passphrase<input name="passphrase" type="password" maxlength="1024" required="" autocomplete="off"></label><button class="identity-button identity-button--primary" type="submit"${disabled(busy)}>Replace with this key <span aria-hidden="true">→</span></button></form>` +
+        `<p class="identity-support">The registered key is decrypted in this tab only to sign the approval, then wiped. If that key is lost, this wallet's registration cannot change: register this key with another wallet.</p>`;
+    } else if (registry === "unregistered") {
+      note = "Not registered";
+      body =
+        `<p>Link this key to your wallet on ${net}. Your new key signs the link on this device, then your wallet sends one transaction. The contract verifies the ML-DSA-44 signature on-chain.</p>` +
+        `<button class="identity-button identity-button--primary" type="button"${disabled(busy)} data-action="prepare">Register on ${net} <span aria-hidden="true">→</span></button>`;
     } else if (registry === "error") {
       note = "Registry unreachable";
       body = `<button class="identity-button"${disabled(busy)} type="button" data-action="refresh">Check the registry again</button>`;
@@ -805,6 +882,12 @@
       e.preventDefault();
       const data = new FormData(form);
       const passphrase = String(data.get("passphrase") ?? "");
+      if (form.dataset.form === "rotate") {
+        const file = data.get("backup");
+        form.reset();
+        if (file instanceof File && file.size && S.backup && unlocked()) run((signal) => rotateIdentity(signal, file, passphrase));
+        return;
+      }
       if (form.querySelector('input[type="file"]')) {
         const file = data.get("backup");
         form.reset();

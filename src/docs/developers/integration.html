@@ -223,7 +223,8 @@ export const VAULT = &quot;0x…&quot;</template>
         <template data-tab="abi.js">// abi.js: human-readable ABIs, accepted by viem (parseAbi) and ethers (new Contract)
 export const registryAbi = [
   &quot;function register(bytes publicKey, bytes signature)&quot;,
-  &quot;function revoke()&quot;,
+  &quot;function rotate(bytes publicKey, bytes signature, uint64 expiresAt, bytes currentSignature)&quot;,
+  &quot;function revoke(address wallet, uint64 expiresAt, bytes signature)&quot;,
   &quot;function publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature) returns (uint256 nonce)&quot;,
   &quot;function transfer(address to, uint64 expiresAt, bytes signature) payable&quot;,
   &quot;function transferToken(address token, address to, uint256 amount, uint64 expiresAt, bytes signature)&quot;,
@@ -231,6 +232,7 @@ export const registryAbi = [
   &quot;function publicKeyOf(address wallet) view returns (bytes)&quot;,
   &quot;function walletOf(bytes32 identity) view returns (address)&quot;,
   &quot;function nonces(address wallet) view returns (uint256)&quot;,
+  &quot;function transferCount(address wallet) view returns (uint256)&quot;,
   &quot;function directorySize() view returns (uint256)&quot;,
   &quot;function directory(uint256 start, uint256 count) view returns (address[] wallets, bytes32[] identities)&quot;,
   &quot;function proofOf(address wallet, uint256 nonce) view returns ((uint256 nonce, bytes32 identity, bytes32 digest, uint64 issuedAt, uint64 expiresAt, uint64 publishedAt))&quot;,
@@ -301,7 +303,8 @@ curl -s {{EVM_RPC}} \
 
 <span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> PREFIX = <span class="docs-token-string">&quot;veriq:v1:ml-dsa-44:&quot;</span>
 <span class="docs-token-keyword">const</span> TYPES = {
-  binding: <span class="docs-token-string">&quot;Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity)&quot;</span>,
+  binding: <span class="docs-token-string">&quot;Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce)&quot;</span>,
+  unbind: <span class="docs-token-string">&quot;Veriq.Unbind(uint256 chainId,address registry,address wallet,bytes32 identity,bytes32 next,uint256 nonce,uint64 expiresAt)&quot;</span>,
   proof: <span class="docs-token-string">&quot;Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)&quot;</span>,
   transfer: <span class="docs-token-string">&quot;Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)&quot;</span>,
   withdraw: <span class="docs-token-string">&quot;Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)&quot;</span>,
@@ -415,7 +418,9 @@ console.log(logs.find((l) =&gt; l.args.digest === digest)?.transactionHash)</cod
 <span class="docs-token-keyword">const</span> identity = identityOf(publicKey)
 
 <span class="docs-token-comment">// Compute the digest locally. Do not sign a digest that an RPC handed you.</span>
-<span class="docs-token-keyword">const</span> binding = digest(<span class="docs-token-string">&quot;binding&quot;</span>, [BigInt(robinhood.id), REGISTRY, account.address, identity])
+<span class="docs-token-comment">// The binding covers the wallet's current nonce, which register() consumes.</span>
+<span class="docs-token-keyword">const</span> nonce = <span class="docs-token-keyword">await</span> client.readContract({ ...registry, functionName: <span class="docs-token-string">&quot;nonces&quot;</span>, args: [account.address] })
+<span class="docs-token-keyword">const</span> binding = digest(<span class="docs-token-string">&quot;binding&quot;</span>, [BigInt(robinhood.id), REGISTRY, account.address, identity, nonce])
 <span class="docs-token-keyword">const</span> signature = ml_dsa44.sign(hexToBytes(binding), secretKey)
 
 <span class="docs-token-keyword">const</span> hash = <span class="docs-token-keyword">await</span> wallet.writeContract({ ...registry, functionName: <span class="docs-token-string">&quot;register&quot;</span>, args: [bytesToHex(publicKey), bytesToHex(signature)] })

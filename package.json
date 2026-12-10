@@ -11,6 +11,7 @@
     "export": "node build.mjs --no-privy && node scripts/export.mjs",
     "contracts": "node contracts/compile.mjs",
     "test:contracts": "node contracts/test/protocol.test.mjs",
+    "test:adversarial": "node contracts/test/adversarial.test.mjs",
     "chain": "node scripts/dev-chain.mjs",
     "test:mldsa": "node contracts/test/mldsa.test.mjs",
     "check": "node scripts/check-site.mjs",
