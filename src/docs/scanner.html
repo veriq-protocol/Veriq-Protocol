@@ -195,7 +195,7 @@
           </thead>
           <tbody>
             <tr><th scope="row">PQ Enforced</th><td>A contract requires a post-quantum signature to move the assets. Scanner lists this level but does not assign it today, because it cannot read a contract's rules. ETH in the {{SHORT}} vault is in this position, but the vault balance is not part of a wallet scan.</td></tr>
-            <tr><th scope="row">PQ Attested</th><td>The wallet has a registry nonce above its proof count, so at least one <code>transfer</code> or <code>transferToken</code> call was checked against its ML-DSA-44 key. Its ETH is still held by an ECDSA key.</td></tr>
+            <tr><th scope="row">PQ Attested</th><td>The registry's <code>transferCount</code> for the wallet is above zero, so at least one <code>transfer</code> or <code>transferToken</code> call was checked against its ML-DSA-44 key. Its ETH is still held by an ECDSA key.</td></tr>
             <tr><th scope="row">Identity Linked</th><td>An identity is registered and no attested transfer was found. ECDSA still authorizes every transfer.</td></tr>
             <tr><th scope="row">Classical</th><td>A secp256k1 key controls the account and no post-quantum control was observed.</td></tr>
             <tr><th scope="row">Undetermined</th><td>The address holds contract code. Its protection depends on rules Scanner cannot read.</td></tr>

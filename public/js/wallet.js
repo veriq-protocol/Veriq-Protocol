@@ -78,6 +78,7 @@
     deploy: V ? (REGISTRY ? "checking" : "missing") : "nolib", // checking | live | missing | error | nolib
     deployError: "",
     id: null, // registry.identityOf(account)
+    sent: null, // registry.transferCount(account): attested transfers this wallet has sent
     idLoading: false,
     idError: "",
     local: undefined, // encrypted backup on this device: undefined while loading, null when none
@@ -167,8 +168,11 @@
           return null;
         }),
       ]);
+      // The wallet nonce also counts proofs, bindings and revocations, so attested transfers have their own counter.
+      const sent = id.nonce ? await V.registry.transferCount(account, signal) : 0;
       if (!live(g)) return;
       S.id = id;
+      S.sent = sent;
       S.local = local;
       // A key unlocked earlier stays usable only while it is still the registered one.
       if (S.key && S.key.address !== id.address) wipeKey();
@@ -798,7 +802,7 @@
     const head = `<div class="pq-panel-head"><h2 id="pq-portfolio">Portfolio</h2><span>${esc(NET)}</span></div>`;
     if (!S.account) return head + `<p class="pq-empty pq-muted">Connect a wallet to see its balances.</p>`;
     const eth = S.eth == null ? (S.portfolioLoading ? "…" : "Unavailable") : Site.formatEth(S.eth);
-    const sent = S.id ? Number(S.id.nonce) - S.id.proofCount : null;
+    const sent = S.id ? S.sent : null;
     const received = S.activity ? S.activity.filter((a) => a.to === S.account).length : null;
     const dash = (v, loading) => (v == null ? (loading ? "…" : "–") : v.toLocaleString("en-US"));
     const tokens = S.tokens || [];

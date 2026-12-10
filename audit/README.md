@@ -40,7 +40,7 @@ sha256sum contracts/src/*.sol
 
 ## The system in one paragraph
 
-A user creates an ML-DSA-44 (FIPS 204) key in the browser. `VeriqRegistry` links that key to an EVM wallet, once both the wallet (by sending the transaction) and the key (by signing a `Binding` digest) agree. After that, the key can publish proofs of possession and attested ETH and ERC-20 transfers for the wallet, and only the key can replace (`rotate`) or remove (`revoke`) the link. `VeriqVault` holds ETH and tokens per identity, where an identity is `sha256("veriq-ml-dsa-44-v1" ‖ publicKey)`, and pays out only against an ML-DSA-44 signature over a `Withdraw` digest. Both call `MLDSA44Verifier`, a FIPS 204 verifier written in inline assembly. There is no owner, admin, upgrade path, pause, `selfdestruct` or `delegatecall` in any contract.
+A user creates an ML-DSA-44 (FIPS 204) key in the browser. `VeriqRegistry` links that key to an EVM wallet, once both the wallet (by sending the transaction) and the key (by signing a `Binding` digest) agree. After that, the key can publish proofs of possession and attested ETH and ERC-20 transfers for the wallet, and only the key can replace (`rotate`) or remove (`revoke`) the link. `VeriqVault` holds ETH and tokens per identity, where an identity is `sha256("veriq:v1:ml-dsa-44:" ‖ publicKey)`, and pays out only against an ML-DSA-44 signature over a `Withdraw` digest. Both call `MLDSA44Verifier`, a FIPS 204 verifier written in inline assembly. There is no owner, admin, upgrade path, pause, `selfdestruct` or `delegatecall` in any contract.
 
 ## Build and reproduce
 
