@@ -329,8 +329,9 @@
     const trigger = header.querySelector(".menu-trigger");
     if (menu && trigger) {
       trigger.addEventListener("click", () => {
-        // On wide screens the menu is hidden by CSS: a modal that cannot be seen would block the page.
-        if (menu.open || getComputedStyle(menu).display === "none") return;
+        // The button shows only where the menu is used (below 1400px). A closed <dialog> always computes
+        // to display: none, so the check is on the button: a modal that cannot be seen would block the page.
+        if (menu.open || getComputedStyle(trigger).display === "none") return;
         menu.showModal();
         trigger.setAttribute("aria-expanded", "true");
       });

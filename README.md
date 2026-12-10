@@ -491,7 +491,7 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 | `npm run test:adversarial` | **46 checks** from the [internal, AI-assisted review](audit/internal-review.md) (not an external audit): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (about 9 minutes) |
 | `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **147 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes 2 to 4 minutes on CI. Set `MLDSA_SEED` to repeat a run |
 | `npm run check` | After a build: every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, every page has a title, description, canonical link and preview image, and `sitemap.xml` matches the pages |
-| `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked. Fails on an uncaught error, a file that does not load or a page wider than the screen. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
+| `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked, and opens and closes the navigation menu on both. Fails on an uncaught error, a file that does not load, a page wider than the screen or a menu that does not open. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
 | `npm run chain` | A local chain on port 8545 (chain ID 4663) with the contracts at their real addresses. Set `evm.rpc` to `http://127.0.0.1:8545` to use it. `--fast-verifier` installs a verifier that accepts everything, for quick UI work. `--no-deploy` installs only the deployment proxy, to try `/deploy` |
 
 The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain` on every push and pull request, and weekly, without the `-- --real` options. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds. The [CodeQL](.github/workflows/codeql.yml) workflow scans the JavaScript and the workflow files for security problems on pushes to `main`, on pull requests to `main` and weekly; its results are under **Security → Code scanning**.
@@ -621,7 +621,7 @@ scripts/
   launch-video.mjs        renders the promo video to MP4
   check-site.mjs          checks links, anchors, metadata and the sitemap in dist/
   e2e/harness.cjs         Playwright helpers for end-to-end tests
-  e2e/smoke.cjs           opens every page on a desktop and a phone
+  e2e/smoke.cjs           opens every page and the menu on a desktop and a phone
   update-contributors.mjs writes the contributor list into this README
   build-privy.mjs         bundles Privy's sign-in into dist/js/privy/
 src/

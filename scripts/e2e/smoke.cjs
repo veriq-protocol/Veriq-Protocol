@@ -1,5 +1,6 @@
 // Browser smoke test: opens every page of the built site on a desktop and on a phone.
 //   npm run build && node scripts/e2e/smoke.cjs
+// Also opens and closes the navigation menu on each.
 // Fails on: an uncaught error or unhandled rejection in a page, a same-site file that does not load,
 // or a page wider than the screen. Requests to other sites (the public RPC, the explorer) are
 // blocked, so every page must also cope with the network being unavailable.
@@ -69,13 +70,45 @@ async function waitForServer() {
         console.log(errors.length ? `${line}\n       ${errors.join("\n       ")}` : line);
         if (errors.length) failures.push(`${name} ${path}`);
       }
+      // The navigation menu: below 1400px the menu button opens it and the close button shuts it;
+      // from 1400px the button is hidden and the full navigation sits in the header.
+      {
+        const page = await context.newPage();
+        const errors = [];
+        try {
+          await page.goto(ORIGIN + "/", { waitUntil: "load", timeout: 30000 });
+          const menuOpen = () => page.evaluate(() => !!document.querySelector(".mobile-menu")?.open);
+          await page.click(".menu-trigger");
+          await page.waitForTimeout(400);
+          if (!(await menuOpen())) errors.push("the menu button did not open the menu");
+          else {
+            const links = await page.locator(".mobile-menu .mobile-links a").count();
+            if (links < 8) errors.push(`the open menu has ${links} page links`);
+            await page.click(".mobile-menu .menu-close");
+            await page.waitForTimeout(300);
+            if (await menuOpen()) errors.push("the close button did not close the menu");
+          }
+          if (!view.isMobile) {
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await page.waitForTimeout(300);
+            if (await page.locator(".menu-trigger").isVisible()) errors.push("the menu button shows at 1440px");
+            if (!(await page.locator(".desktop-nav").isVisible())) errors.push("the header navigation is hidden at 1440px");
+          }
+        } catch (e) {
+          errors.push(`menu check failed: ${e.message.split("\n")[0]}`);
+        }
+        await page.close();
+        const line = `${errors.length ? "FAIL" : "ok  "} ${name.padEnd(7)} menu`;
+        console.log(errors.length ? `${line}\n       ${errors.join("\n       ")}` : line);
+        if (errors.length) failures.push(`${name} menu`);
+      }
       await context.close();
     }
-    const total = paths.length * VIEWS.length;
+    const total = (paths.length + 1) * VIEWS.length;
     if (failures.length) {
-      console.error(`\n${failures.length} of ${total} page loads failed.`);
+      console.error(`\n${failures.length} of ${total} page loads and menu checks failed.`);
       process.exitCode = 1;
-    } else console.log(`\nAll ${total} page loads passed.`);
+    } else console.log(`\nAll ${total} page loads and menu checks passed.`);
   } finally {
     if (browser) await browser.close();
     server.kill();
