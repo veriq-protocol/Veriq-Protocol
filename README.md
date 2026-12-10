@@ -475,6 +475,8 @@ The link-preview images and app icons are drawn by `node build.mjs && node scrip
 
 The [whitepaper](launch/whitepaper.pdf) and [one-pager](launch/one-pager.pdf) are written in HTML in `launch/` and rendered to A4 PDF by `node scripts/launch-pdf.mjs` (needs Playwright), with the same fonts and no network access. Edit the HTML, run the script again and commit both files. They are not part of the website build.
 
+The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launch/promo.html` rendered frame by frame by `node build.mjs && node scripts/launch-video.mjs` (needs Playwright and ffmpeg). The script first screenshots the built site, then draws every frame with the site's own fonts and 3D figures. Its only network request is the Scanner's read of the public RPC.
+
 ## Testing
 
 | Command | Checks |
@@ -579,6 +581,7 @@ launch/
   whitepaper.html, .pdf   whitepaper: HTML source and the rendered PDF
   one-pager.html, .pdf    one-page summary
   print.css, assets/      shared print styles and cover art
+  promo.html, .mp4        promo video: HTML source and the rendered MP4
 contracts/
   src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault (+ interface)
   out/                    compiled artifacts (ABI + bytecode)
@@ -601,6 +604,7 @@ scripts/
   og-image.mjs            link-preview images and app icons
   uptime.mjs              checks the live site: pages, redirects, 404, certificate
   launch-pdf.mjs          renders the whitepaper and one-pager to PDF
+  launch-video.mjs        renders the promo video to MP4
   check-site.mjs          checks links, anchors, metadata and the sitemap in dist/
   e2e/harness.cjs         Playwright helpers for end-to-end tests
   e2e/smoke.cjs           opens every page on a desktop and a phone
@@ -628,7 +632,7 @@ SECURITY.md               how to report a vulnerability
 - [x] Offline single-file and folder export
 - [x] Live at [veriqprotocol.com](https://veriqprotocol.com): GitHub Pages with a custom domain, HTTPS, and a deploy on every push to `main`
 - [x] A link-preview image for each app page and for the docs, and an hourly uptime and certificate check that opens an issue when the site is down
-- [x] [Whitepaper](launch/whitepaper.pdf) and [one-pager](launch/one-pager.pdf)
+- [x] [Whitepaper](launch/whitepaper.pdf), [one-pager](launch/one-pager.pdf) and [promo video](launch/promo.mp4)
 - [ ] Contracts deployed on Robinhood Chain mainnet
 - [ ] External security audit of the contracts
 - [ ] Token details (name, ticker, supply, allocation, contract address)

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<!-- Promo video, 1920x1080 at 30 fps, 43 s. Rendered frame by frame by scripts/launch-video.mjs:
+     window.renderFrame(t) lays out every element for time t and draws the site's own 3D figures
+     (dist/js/scene3d.js) at that moment. Screenshots under /shots/ are taken from the built site
+     by the same script. -->
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="/css/fonts.css">
+<style>
+:root{--night:#07110f;--paper:#f2f8f7;--mint:#caeae7;--muted:#8fb1ac;--green:#80bd9c;--amber:#e0b56c;--rule:rgba(202,234,231,.16);--panel:rgba(202,234,231,.045)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--night);color:var(--paper)}
+body{font-family:"Archivo Variable",sans-serif;-webkit-font-smoothing:antialiased;position:relative}
+.mono{font-family:"IBM Plex Mono",monospace}
+#bg{position:absolute;inset:0;background:radial-gradient(80% 70% at 85% 0%,rgba(34,92,82,.42),transparent 62%),radial-gradient(60% 60% at 0% 100%,rgba(20,56,50,.55),transparent 62%)}
+#grid{position:absolute;inset:0;background-image:linear-gradient(rgba(202,234,231,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(202,234,231,.045) 1px,transparent 1px);background-size:48px 48px;background-position:-1px -1px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 35%,transparent 90%)}
+.top{position:absolute;left:120px;right:120px;top:44px;height:64px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);z-index:5}
+.brand{display:flex;align-items:center;gap:14px;font:500 22px "IBM Plex Mono",monospace;letter-spacing:-.01em}
+.brand svg{width:34px;height:34px;display:block}
+.top .right{font:500 15px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;gap:28px;align-items:center}
+.top .right b{font-weight:500;color:var(--mint)}
+.bottom{position:absolute;left:120px;right:120px;bottom:44px;height:44px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);font:500 14px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);z-index:5}
+.progress{position:absolute;left:0;top:-1px;height:1px;background:var(--mint)}
+.scene{position:absolute;inset:0;opacity:0}
+.a{will-change:transform,opacity}
+.eyebrow{font:500 17px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:12px}
+.eyebrow i{width:9px;height:9px;background:var(--mint);display:block}
+h1,h2{font-family:"IBM Plex Mono",monospace;font-weight:600;letter-spacing:-.045em;color:var(--paper)}
+h1{font-size:118px;line-height:1}
+h2{font-size:62px;line-height:1.08}
+h2 em,h1 em{font-style:normal;background:var(--mint);color:var(--night);padding:0 .12em}
+.lede{font-size:38px;line-height:1.3;color:#d6e9e5;letter-spacing:-.01em}
+.body{font-size:30px;line-height:1.36;color:#c3dad6;letter-spacing:-.005em}
+.chip{font:500 17px "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--mint);border:1px solid rgba(202,234,231,.32);background:rgba(7,17,15,.55);padding:11px 16px}
+/* S1 cover */
+.cover-art{position:absolute;right:0;top:0;width:1120px;height:1080px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%)}
+.cover-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:52% 50%}
+.s1-text{position:absolute;left:120px;top:300px;width:900px}
+/* figure */
+.fig{position:absolute;left:1000px;top:190px;width:800px;height:700px;border:1px solid rgba(202,234,231,.34);background:rgba(11,25,23,.72);display:grid;grid-template-rows:56px 1fr 52px}
+.fig-bar,.fig-cap{display:flex;align-items:center;justify-content:space-between;padding:0 22px;font:500 15px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.fig-bar{border-bottom:1px solid var(--rule);color:var(--paper)}
+.fig-bar span:first-child{display:flex;gap:11px;align-items:center}
+.fig-bar i{width:9px;height:9px;background:var(--mint);display:block}
+.fig-cap{border-top:1px solid var(--rule)}
+.fig canvas{display:block;width:798px;height:590px}
+.left{position:absolute;left:120px;top:190px;width:800px}
+.left h2{margin-top:26px}
+.lines{margin-top:40px;display:grid;gap:26px}
+.lines p{padding-left:26px;border-left:2px solid rgba(202,234,231,.3)}
+.lines p.hot{border-left-color:var(--amber)}
+.facts{margin-top:44px;display:grid;gap:22px}
+.fact{display:grid;grid-template-columns:230px 1fr;gap:28px;align-items:baseline;padding-top:20px;border-top:1px solid var(--rule)}
+.fact b{font:600 52px/1 "IBM Plex Mono",monospace;letter-spacing:-.04em;color:var(--mint)}
+.fact b.amber{color:var(--amber)}
+.steps{margin-top:40px;display:grid;gap:18px}
+.step{display:grid;grid-template-columns:70px 1fr;gap:18px;padding:20px 0 4px;border-top:1px solid var(--rule)}
+.step .n{font:500 20px "IBM Plex Mono",monospace;color:var(--muted);padding-top:5px}
+.step h3{font:600 30px "IBM Plex Mono",monospace;letter-spacing:-.03em;margin-bottom:8px}
+.step p{font-size:25px;line-height:1.34;color:#c3dad6}
+.step code{font:500 21px "IBM Plex Mono",monospace;color:var(--mint)}
+/* S5 product */
+.apps{position:absolute;left:120px;top:190px;width:560px}
+.applist{margin-top:44px;display:grid}
+.app{display:grid;grid-template-columns:52px 1fr;align-items:baseline;padding:17px 0;border-top:1px solid var(--rule)}
+.app .n{font:500 17px "IBM Plex Mono",monospace;color:var(--muted)}
+.app h3{font:600 30px "IBM Plex Mono",monospace;letter-spacing:-.03em;color:rgba(242,248,247,.42)}
+.app p{grid-column:2;font-size:22px;line-height:1.32;color:#c3dad6;max-height:0;overflow:hidden;opacity:0}
+.app.on h3{color:var(--paper)}
+.app .bar{grid-column:1/-1;height:2px;background:rgba(202,234,231,.12);margin-top:14px;position:relative}
+.app .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--mint);width:0}
+.win{position:absolute;left:740px;top:212px;width:1060px;border-radius:12px;overflow:hidden;background:#0f1d1b;box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(202,234,231,.18)}
+.wbar{height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#132522;border-bottom:1px solid rgba(202,234,231,.1)}
+.dot{width:11px;height:11px;border-radius:50%;background:#2f4a46}
+.url{margin-left:16px;width:440px;height:25px;border-radius:6px;background:rgba(202,234,231,.07);display:flex;align-items:center;padding:0 12px;font:500 13px "IBM Plex Mono",monospace;color:#8fb1ac}
+.url b{color:#e3f4f1;font-weight:500}
+.shots{position:relative;width:1060px;height:663px;overflow:hidden}
+.shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transform-origin:50% 0}
+/* S6 status */
+.s6 .left{width:1680px;top:250px}
+.checks{margin-top:46px;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.check{border-top:1px solid rgba(202,234,231,.34);padding-top:22px}
+.check b{display:block;font:600 50px/1 "IBM Plex Mono",monospace;letter-spacing:-.04em;color:var(--mint);margin-bottom:16px}
+.check p{font-size:24px;line-height:1.34;color:#c3dad6}
+.status{margin-top:60px;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid rgba(202,234,231,.34)}
+.st{padding:24px 26px 26px;border-left:1px solid rgba(202,234,231,.2);background:rgba(11,25,23,.6)}
+.st:first-child{border-left:0}
+.st span{display:flex;align-items:center;gap:11px;font:600 19px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.st span i{width:10px;height:10px;display:block}
+.st p{font-size:22px;line-height:1.3;color:#c3dad6}
+.st.live span{color:var(--green)}.st.live i{background:var(--green)}
+.st.warn span{color:var(--amber)}.st.warn i{background:var(--amber)}
+/* S7 end */
+.end{position:absolute;left:0;right:0;top:230px;display:grid;justify-items:center;text-align:center}
+.end svg{width:150px;height:150px;display:block;filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
+.end h1{margin-top:44px;font-size:96px}
+.end .url2{margin-top:26px;font:500 34px "IBM Plex Mono",monospace;color:var(--mint);letter-spacing:.02em}
+.end .lede{margin-top:34px;font-size:32px}
+.disc{position:absolute;left:120px;right:120px;bottom:118px;text-align:center;font:400 17px/1.5 "Archivo Variable",sans-serif;color:#7d9c97}
+</style></head>
+<body>
+<div id="bg"></div><div id="grid"></div>
+
+<!-- S1: cover -->
+<section class="scene" id="s1" data-in="0" data-out="5.2">
+  <div class="cover-art a" data-in="-1.2" data-fade="1.2"><img id="cover" src="/assets/cover.jpg" alt=""></div>
+  <div class="s1-text">
+    <p class="eyebrow a" data-in="0.5"><i></i>Post-quantum security · Robinhood Chain</p>
+    <h1 class="a" data-in="0.8" style="margin-top:30px">Veriq<br>Protocol</h1>
+    <p class="lede a" data-in="1.4" style="margin-top:36px;max-width:820px">A second, quantum-safe key for the wallet you already use.</p>
+    <div class="a" data-in="2.1" style="margin-top:44px;display:flex;gap:12px;flex-wrap:wrap;max-width:860px"><span class="chip">ML-DSA-44 · NIST FIPS 204</span><span class="chip">Verified on-chain</span><span class="chip">Keys stay in your browser</span></div>
+  </div>
+</section>
+
+<!-- S2: the problem -->
+<section class="scene" id="s2" data-in="5.2" data-out="11.4">
+  <div class="left">
+    <p class="eyebrow a" data-in="5.5"><i></i>01 · The problem</p>
+    <h2 class="a" data-in="5.7">Every EVM wallet signs with <em>ECDSA</em>.</h2>
+    <div class="lines">
+      <p class="body a" data-in="6.6">A large enough quantum computer running Shor's algorithm could derive an ECDSA private key from its public key.</p>
+      <p class="body a hot" data-in="8.0">Every account that has sent a transaction has already published that key.</p>
+    </div>
+  </div>
+  <div class="fig a" data-in="5.6" data-dx="40">
+    <div class="fig-bar"><span><i></i>Exposure radar</span><span>Q = d·G</span></div>
+    <canvas id="c2" width="798" height="590"></canvas>
+    <div class="fig-cap"><span>Amber marks exposed key material</span><span>secp256k1</span></div>
+  </div>
+</section>
+
+<!-- S3: the standard -->
+<section class="scene" id="s3" data-in="11.4" data-out="17">
+  <div class="left">
+    <p class="eyebrow a" data-in="11.7"><i></i>02 · The standard</p>
+    <h2 class="a" data-in="11.9">The replacement is already standardized.</h2>
+    <div class="facts">
+      <div class="fact a" data-in="12.8"><b>FIPS 204</b><p class="body">ML-DSA, the lattice-based signature standard NIST published in August 2024.</p></div>
+      <div class="fact a" data-in="14.0"><b class="amber">2035</b><p class="body">A NIST draft proposes disallowing quantum-vulnerable signatures such as ECDSA after 2035.</p></div>
+    </div>
+  </div>
+  <div class="fig a" data-in="11.8" data-dx="40">
+    <div class="fig-bar"><span><i></i>Module lattice</span><span>t = As + e</span></div>
+    <canvas id="c3" width="798" height="590"></canvas>
+    <div class="fig-cap"><span>Recovering s from t is the hard problem</span><span>ML-DSA</span></div>
+  </div>
+</section>
+
+<!-- S4: what Veriq adds -->
+<section class="scene" id="s4" data-in="17" data-out="24.4">
+  <div class="left" style="top:176px">
+    <p class="eyebrow a" data-in="17.3"><i></i>03 · What Veriq adds</p>
+    <h2 class="a" data-in="17.5">A second key, next to the wallet you already use.</h2>
+    <div class="steps">
+      <div class="step a" data-in="18.5"><span class="n">01</span><div><h3>Generate</h3><p>An ML-DSA-44 key made in your browser and stored encrypted with your passphrase.</p></div></div>
+      <div class="step a" data-in="19.9"><span class="n">02</span><div><h3>Register</h3><p>The registry links it to your wallet: <code>sha256(prefix ‖ public key)</code></p></div></div>
+      <div class="step a" data-in="21.3"><span class="n">03</span><div><h3>Authorize</h3><p>Vault withdrawals and transfers need its 2,420-byte signature, verified on-chain.</p></div></div>
+    </div>
+  </div>
+  <div class="fig a" data-in="17.4" data-dx="40">
+    <div class="fig-bar"><span><i></i>Identity commitment</span><span id="r4">Block 01 of 21</span></div>
+    <canvas id="c4" width="798" height="590"></canvas>
+    <div class="fig-cap"><span>Prefix and key, folded in 64-byte blocks</span><span>SHA-256</span></div>
+  </div>
+</section>
+
+<!-- S5: the app -->
+<section class="scene" id="s5" data-in="24.4" data-out="32.2">
+  <div class="apps">
+    <p class="eyebrow a" data-in="24.6"><i></i>04 · The app</p>
+    <h2 class="a" data-in="24.8" style="margin-top:26px;font-size:54px">Five tools. All in the browser.</h2>
+    <div class="applist a" data-in="25.1">
+      <div class="app"><span class="n">01</span><h3>Identity</h3><p>Create an ML-DSA-44 key and link it to your wallet.</p><div class="bar"><i></i></div></div>
+      <div class="app"><span class="n">02</span><h3>Wallet</h3><p>Send ETH and tokens that move only if your key signed.</p><div class="bar"><i></i></div></div>
+      <div class="app"><span class="n">03</span><h3>Vault</h3><p>Deposits that only an ML-DSA-44 signature can withdraw.</p><div class="bar"><i></i></div></div>
+      <div class="app"><span class="n">04</span><h3>Scanner</h3><p>Check any address for public-key exposure. No wallet needed.</p><div class="bar"><i></i></div></div>
+      <div class="app"><span class="n">05</span><h3>Verify</h3><p>Prove you hold your key, or check a published proof.</p><div class="bar"><i></i></div></div>
+    </div>
+  </div>
+  <div class="win a" data-in="24.7" data-dx="50">
+    <div class="wbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">veriqprotocol.com<b id="urlpath">/identity</b></span></div>
+    <div class="shots">
+      <img src="/shots/identity.png" alt=""><img src="/shots/wallet.png" alt=""><img src="/shots/vault-dark.png" alt=""><img src="/shots/scanner.png" alt=""><img src="/shots/verify.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- S6: how it is checked, and status -->
+<section class="scene s6" id="s6" data-in="32.2" data-out="38.4">
+  <div class="left">
+    <p class="eyebrow a" data-in="32.5"><i></i>05 · How it is checked</p>
+    <h2 class="a" data-in="32.7">Clear about what is done, and what is not.</h2>
+    <div class="checks">
+      <div class="check a" data-in="33.4"><b>3 contracts</b><p>No owner, no admin key, no upgrade path, no fee.</p></div>
+      <div class="check a" data-in="33.7"><b>4.19M gas</b><p>About 4.19 million gas per ML-DSA-44 verification.</p></div>
+      <div class="check a" data-in="34.0"><b>78 · 46 · 147</b><p>Protocol checks, adversarial tests and differential cases.</p></div>
+      <div class="check a" data-in="34.3"><b>Reproducible</b><p>CI confirms the committed bytecode on every push.</p></div>
+    </div>
+    <div class="status a" data-in="35.1">
+      <div class="st live"><span><i></i>Live</span><p>veriqprotocol.com, with all key handling in the browser</p></div>
+      <div class="st warn"><span><i></i>Not deployed</span><p>Fixed contract addresses, not on mainnet yet</p></div>
+      <div class="st warn"><span><i></i>Not audited</span><p>One internal review; no third-party audit yet</p></div>
+      <div class="st warn"><span><i></i>No token</span><p>No token details have been published</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- S7: end card -->
+<section class="scene" id="s7" data-in="38.4" data-out="99">
+  <div class="end">
+    <div class="a" data-in="38.6" id="endlogo"></div>
+    <h1 class="a" data-in="38.9">Veriq Protocol</h1>
+    <p class="url2 a" data-in="39.3">veriqprotocol.com</p>
+    <p class="lede a" data-in="39.7">Scan any Robinhood Chain address. No wallet needed.</p>
+  </div>
+  <p class="disc a" data-in="40.2">Experimental software, not audited. Not financial advice and not an offer of any asset.<br>Veriq Protocol is independent and not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
+</section>
+
+<header class="top"><div class="brand" id="toplogo"></div><div class="right"><span>Post-quantum security</span><b>veriqprotocol.com</b></div></header>
+<footer class="bottom"><div class="progress" id="prog"></div><span id="chap">Veriq Protocol</span><span>ML-DSA-44 · Robinhood Chain</span></footer>
+
+<script>window.SITE = { brand: "Veriq Protocol", short: "Veriq", route: "/video" };</script>
+<script src="/js/site.js"></script>
+<script src="/js/scene3d.js"></script>
+<script>
+(() => {
+  const DURATION = 43;
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  const inOut = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const COLORS = { ink: "#d9ece8", page: "#0b1917", muted: "#8fb1ac", amber: "#e0b56c", green: "#80bd9c", font: '"IBM Plex Mono", monospace' };
+  const scenes = [...document.querySelectorAll(".scene")];
+  const anims = [...document.querySelectorAll(".a")];
+  const chapters = [[0, "Veriq Protocol"], [5.2, "01 · The problem"], [11.4, "02 · The standard"], [17, "03 · What Veriq adds"], [24.4, "04 · The app"], [32.2, "05 · How it is checked"], [38.4, "veriqprotocol.com"]];
+  const canvases = { c2: ["radar", 3.0, 1.3], c3: ["lattice", 2.0, 1.2], c4: ["commitment", 0, 1.25] };
+  const apps = [...document.querySelectorAll(".app")];
+  const shots = [...document.querySelectorAll(".shots img")];
+  const paths = ["/identity", "/wallet", "/vault", "/scanner", "/verify"];
+  const APP0 = 25.3, APPD = 1.36;
+
+  window.setLogo = (svg) => {
+    document.getElementById("toplogo").innerHTML = svg + "<span>Veriq Protocol</span>";
+    document.getElementById("endlogo").innerHTML = svg;
+  };
+
+  window.renderFrame = (t) => {
+    // Scenes cross-fade over 0.45 s.
+    for (const s of scenes) {
+      const a = +s.dataset.in, b = +s.dataset.out;
+      const o = a === 0 ? 1 : ease((t - a) / 0.45);
+      const out = 1 - inOut((t - b + 0.45) / 0.45);
+      s.style.opacity = clamp(Math.min(o, out));
+      s.style.visibility = t < a - 0.01 || t > b + 0.01 ? "hidden" : "visible";
+    }
+    for (const el of anims) {
+      const a = +el.dataset.in, d = +(el.dataset.fade || 0.7);
+      const k = ease((t - a) / d);
+      const dx = +(el.dataset.dx || 0), dy = dx ? 0 : 26;
+      el.style.opacity = k;
+      el.style.transform = `translate(${(1 - k) * dx}px, ${(1 - k) * dy}px)`;
+    }
+    // Cover: slow push-in.
+    document.getElementById("cover").style.transform = `scale(${1.02 + 0.07 * inOut(t / 5.6)}) translateY(${-10 * inOut(t / 5.6)}px)`;
+    // 3D scenes, drawn with the site's own renderer at this moment.
+    for (const [id, [name, offset, zoom]] of Object.entries(canvases)) {
+      const c = document.getElementById(id);
+      const s = c.closest(".scene");
+      if (s.style.visibility === "hidden") continue;
+      const ctx = c.getContext("2d");
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
+      window.Scene3D.drawStill(ctx, name, {}, { x: 0, y: 0, w: c.width / zoom, h: c.height / zoom, t: Math.max(0, t - +s.dataset.in) + offset, colors: COLORS });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    // Commitment readout, matching the scene's own cycle (6.4 s, blocks over the first 72%).
+    {
+      const p = ((Math.max(0, t - 17) % 6.4) / 6.4);
+      const n = Math.min(21, Math.floor((p / 0.72) * 21) + 1);
+      document.getElementById("r4").textContent = p < 0.72 ? `Block ${String(n).padStart(2, "0")} of 21` : p < 0.82 ? "Final state" : "Commitment match";
+    }
+    // App tour.
+    const idx = clamp(Math.floor((t - APP0) / APPD), 0, 4);
+    apps.forEach((el, i) => {
+      const on = i === idx && t >= APP0 - 0.2;
+      el.classList.toggle("on", on);
+      const local = (t - APP0 - i * APPD) / APPD;
+      const open = i === idx ? ease(clamp((t - APP0 - i * APPD + 0.15) / 0.4)) : 0;
+      const p = el.querySelector("p");
+      p.style.maxHeight = `${open * 64}px`;
+      p.style.opacity = open;
+      p.style.marginTop = `${open * 8}px`;
+      el.querySelector(".bar i").style.width = `${clamp(local) * 100}%`;
+    });
+    shots.forEach((img, i) => {
+      const start = APP0 + i * APPD;
+      const fadeIn = i === 0 ? 1 : ease((t - start + 0.12) / 0.25);
+      const fadeOut = i === 4 ? 1 : 1 - ease((t - start - APPD + 0.12) / 0.25);
+      img.style.opacity = clamp(Math.min(fadeIn, fadeOut));
+      const local = clamp((t - start + 0.3) / (APPD + 0.6));
+      img.style.transform = `scale(${1 + 0.035 * local})`;
+    });
+    document.getElementById("urlpath").textContent = paths[idx];
+    // Chrome.
+    document.getElementById("prog").style.width = `${clamp(t / DURATION) * 100}%`;
+    let chap = chapters[0][1];
+    for (const [at, name] of chapters) if (t >= at) chap = name;
+    document.getElementById("chap").textContent = chap;
+  };
+})();
+</script>
+</body></html>
