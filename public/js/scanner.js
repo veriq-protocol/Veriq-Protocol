@@ -154,6 +154,28 @@
     return out;
   }
 
+  /* Veriq's own contracts. Their rules are known from the verified source: no owner, admin key or upgrade
+     path, and every ML-DSA-44 signature is checked on-chain by the verifier. */
+  const VERIQ = {
+    verifier: {
+      summary: `${SITE.short} ML-DSA-44 verifier. It checks post-quantum signatures for the registry and the vault, holds no funds, and has no owner, admin key or upgrade path.`,
+      enforcement: "Verifies ML-DSA-44 signatures (FIPS 204)",
+    },
+    registry: {
+      summary: `${SITE.short} identity registry. It binds wallets to ML-DSA-44 identities and checks every signature on-chain through the verifier. It holds no funds of its own and has no owner, admin key or upgrade path.`,
+      enforcement: "Checks an ML-DSA-44 signature for every registry action",
+    },
+    vault: {
+      summary: `${SITE.short} vault. Funds here are held per identity and leave only with a valid ML-DSA-44 signature, checked on-chain by the verifier. The contract has no owner, admin key or upgrade path.`,
+      enforcement: "Withdrawals need an ML-DSA-44 signature checked on-chain",
+    },
+  };
+  function veriqContract(address) {
+    const list = window.Veriq?.deployments?.contracts || {};
+    const key = Object.keys(list).find((k) => String(list[k].address).toLowerCase() === address && VERIQ[k]);
+    return key ? { key, name: list[key].contract || list[key].name || key } : null;
+  }
+
   async function scanEvm(address, outer) {
     const hit = cache.get(address);
     if (hit && hit.expires > Date.now()) return { scan: hit.scan, cached: true };
@@ -194,9 +216,10 @@
       type,
     };
     const registered = identity.availability === "complete" && identity.registered;
-    const protection = contract ? "UNDETERMINED" : identity.availability === "complete" && identity.transfers > 0 ? "PQ_ATTESTED" : registered ? "IDENTITY_LINKED" : "CLASSICAL";
+    const veriq = contract ? veriqContract(address) : null;
+    const protection = contract ? (veriq?.key === "vault" ? "PQ_ENFORCED" : "UNDETERMINED") : identity.availability === "complete" && identity.transfers > 0 ? "PQ_ATTESTED" : registered ? "IDENTITY_LINKED" : "CLASSICAL";
     const partial = identity.availability === "unavailable" || tokens.availability !== "complete";
-    const scan = { kind: "evm", address, network: EVM.name, scannedAt, protection, exposure, evm, identity, tokens, partial };
+    const scan = { kind: "evm", address, network: EVM.name, scannedAt, protection, exposure, evm, identity, tokens, partial, veriq };
     cache.set(address, { scan, expires: Date.now() + (partial ? CACHE_MS.partial : CACHE_MS.complete) });
     return { scan, cached: false };
   }
@@ -256,7 +279,7 @@
               `<li><button type="button"${busy ? ' disabled=""' : ""} title="${esc(s.address)}"><code>${esc(s.address.slice(0, 8))}…${esc(
                 s.address.slice(-6),
               )}</code><span>${esc(levelLabel(s.protection))}</span><span class="scan-muted">${esc(s.network)} · ${esc(
-                new Date(s.scannedAt).toLocaleString(),
+                new Date(s.scannedAt).toLocaleString("en-US"),
               )}</span></button></li>`,
           )
           .join("")}</ul><div class="scan-recent-footer"><p class="scan-muted">Previous findings may be outdated.</p><button class="scan-text-button" type="button">Clear history</button></div>`
@@ -321,7 +344,20 @@
         ...(total > 0 ? [["Token value (explorer prices)", txt(usd.format(total))]] : []),
       ]) +
         `<section class="scan-token-group">${tokenListInner(t, false)}</section>` +
-        `<p class="scan-panel-note">${t.source === "explorer" ? "Token balances come from the Blockscout explorer; prices are its estimates. Anyone can send tokens to any address, and a token without a market price may be spam that copies a real name." : `Token balances are read from ${esc(EVM.name)} directly.`} Every asset here moves with the same ECDSA key.</p>`,
+        `<p class="scan-panel-note">${[
+          t.source === "explorer"
+            ? "Token balances come from the Blockscout explorer; prices are its estimates. Anyone can send tokens to any address, and a token without a market price may be spam that copies a real name."
+            : t.source === "chain"
+              ? `Token balances are read from ${esc(EVM.name)} directly.`
+              : "",
+          scan.veriq?.key === "vault"
+            ? "Assets here leave only with an ML-DSA-44 signature that the contract checks on-chain."
+            : scan.exposure === "contract"
+              ? "The contract's code decides how these assets can move."
+              : "Every asset here moves with the same ECDSA key.",
+        ]
+          .filter(Boolean)
+          .join(" ")}</p>`,
     );
   }
   function identityView(scan) {
@@ -332,12 +368,12 @@
         `<code class="scan-full-address">${esc(c.address)}</code>` +
         details([
           ["Scheme", "ML-DSA-44 · FIPS 204"],
-          ["Registered", esc(new Date(c.registeredAt * 1e3).toLocaleString())],
+          ["Registered", esc(new Date(c.registeredAt * 1e3).toLocaleString("en-US"))],
           ["Proofs published", txt(c.proofCount)],
           ["Attested transfers", txt(c.transfers)],
           ...(c.vault != null ? [["In the vault", `${txt(Site.formatEth(c.vault))} ${esc(EVM.currency)} <small>ML-DSA-44 only</small>`]] : []),
         ]) +
-        `<a href="${esc(Site.href(`/verify?identity=${encodeURIComponent(c.address)}`))}">Inspect this identity →</a>`;
+        `<a href="${esc(Site.href(`/verify/?identity=${encodeURIComponent(c.address)}`))}">Inspect this identity →</a>`;
     else if (c.availability === "complete")
       body = `<p>No ${esc(SITE.short)} Identity is registered to this address.</p><a href="${esc(Site.href("/identity"))}">Create one →</a>`;
     else if (c.availability === "undeployed") body = `<p>The ${esc(SITE.short)} registry contract is not deployed on ${esc(EVM.name)} yet, so there is nothing to look up.</p>`;
@@ -354,12 +390,14 @@
     {
       const e = scan.evm;
       if (state === "contract")
-        return "This address holds contract code, so no private key exists for it. Its safety depends on the code and on the keys of whoever can call or upgrade it.";
+        return scan.veriq
+          ? "This address holds contract code, so no private key exists for it. The contract has no owner, admin key or upgrade path, so no key can change its rules."
+          : "This address holds contract code, so no private key exists for it. Its safety depends on the code and on the keys of whoever can call or upgrade it.";
       if (state === "hidden")
         return `No transaction has been sent from this address on ${EVM.name}, so only a Keccak-256 hash of its public key is on-chain. The first signature reveals the key. Signing on another chain, or signing a message with the same key, reveals it too.`;
       return e.delegate
         ? "This account delegates to contract code under EIP-7702. Setting the delegation required an ECDSA signature, so its secp256k1 public key can be recovered."
-        : `This account has signed ${e.nonce.toLocaleString()} transaction${e.nonce === 1 ? "" : "s"} on ${EVM.name}. Anyone can recover the secp256k1 public key from an ECDSA signature, and that key is the input Shor’s algorithm needs.`;
+        : `This account has signed ${e.nonce.toLocaleString("en-US")} transaction${e.nonce === 1 ? "" : "s"} on ${EVM.name}. Anyone can recover the secp256k1 public key from an ECDSA signature, and that key is the input Shor’s algorithm needs.`;
     }
   }
   function exposureView(scan) {
@@ -367,7 +405,7 @@
     const steps = {
       exposed: "Move long-term holdings to a fresh address that has never signed, and publish a post-quantum proof with Identity.",
       hidden: "Keep this address receive-only for long-term holdings, and spend from a separate address.",
-      contract: "Review who can upgrade or administer the contract, and how their keys are held.",
+      contract: scan.veriq ? "Read the contract's verified source on the explorer." : "Review who can upgrade or administer the contract, and how their keys are held.",
     };
     return (
       `<section class="scan-panel scan-exposure" data-exposure="${esc(state)}"><header class="scan-strip"><h2>Quantum exposure</h2><span>${esc(
@@ -404,7 +442,7 @@
       details([
         ["Native authorization", e.type === "Contract" ? "Contract code · no key pair" : "secp256k1 ECDSA"],
         [`${EVM.currency} balance`, `${txt(formatNative(e.wei))} ${esc(EVM.currency)}`],
-        ["Scanned", `<time datetime="${esc(scan.scannedAt)}">${esc(new Date(scan.scannedAt).toLocaleString())}</time>`],
+        ["Scanned", `<time datetime="${esc(scan.scannedAt)}">${esc(new Date(scan.scannedAt).toLocaleString("en-US"))}</time>`],
         ["Coverage", `Account state at block ${txt(e.block.toLocaleString("en-US"))}${cached ? " · cached response" : " · fresh request"}`],
       ]) +
       `</section>`
@@ -414,7 +452,7 @@
   function identityRow(c) {
     if (c.availability === "complete")
       return c.registered
-        ? { result: "Identity registered", status: "complete", evidence: `Registered ${new Date(c.registeredAt * 1e3).toLocaleDateString()}. The contract checked its ML-DSA-44 signature.` }
+        ? { result: "Identity registered", status: "complete", evidence: `Registered ${new Date(c.registeredAt * 1e3).toLocaleDateString("en-US")}. The contract checked its ML-DSA-44 signature.` }
         : { result: "No identity", status: "complete", evidence: "The registry has no post-quantum key for this address." };
     if (c.availability === "undeployed") return { result: "Registry not deployed", status: "unavailable", evidence: `The registry contract is not on ${EVM.name} yet.` };
     return { result: "Registry unreadable", status: "unavailable", evidence: c.reason || "The registry could not be read." };
@@ -490,7 +528,7 @@
         ["Delegates to", e.delegate ? `<a href="${esc(addressUrl(e.delegate))}" target="_blank" rel="noreferrer"><code>${esc(e.delegate)}</code></a>` : "None"],
         ["Chain ID", txt(e.chainId)],
         ["Block read", txt(e.block.toLocaleString("en-US"))],
-        ["On-chain PQ enforcement", scan.protection === "PQ_ATTESTED" ? "Attested transfers through the registry" : "None observed"],
+        ["On-chain PQ enforcement", scan.veriq ? txt(VERIQ[scan.veriq.key].enforcement) : scan.protection === "PQ_ATTESTED" ? "Attested transfers through the registry" : "None observed"],
       ]),
     );
   }
@@ -498,8 +536,11 @@
   function evmResultView(response, scans) {
     const scan = response.scan;
     const state = exposureOf(scan);
-    const next =
-      state === "contract"
+    const next = scan.veriq
+      ? `<p>Read the verified source in <a href="${esc(addressUrl(scan.address))}?tab=contract" target="_blank" rel="noreferrer">Explorer ↗</a>, see the <a href="${esc(
+          Site.href("/deploy"),
+        )}">deployment status</a>${scan.veriq.key === "vault" ? `, or open the <a href="${esc(Site.href("/vault"))}">Vault</a>` : ""}.</p>`
+      : state === "contract"
         ? `<p>Review the contract in <a href="${esc(addressUrl(scan.address))}" target="_blank" rel="noreferrer">Explorer ↗</a>, including who can upgrade it.</p>`
         : `<p><a href="${esc(Site.href("/identity"))}">Explore Identity ↗</a> to learn how to publish independent post-quantum proofs, and read the <a href="${esc(
             Site.href("/monitor"),
@@ -508,7 +549,7 @@
       evmSummaryView(response) +
       exposureView(scan) +
       `<div class="scan-grid"><div>${evmInspectionView(scan)}${assetsView(scan)}</div>` +
-      `<div>${evmProfileView(scan)}${identityView(scan)}${panel("Protection summary", "", `<p>${esc(SUMMARY[scan.protection])}</p>`)}${panel(
+      `<div>${evmProfileView(scan)}${identityView(scan)}${panel("Protection summary", scan.veriq ? esc(scan.veriq.name) : "", `<p>${esc(scan.veriq ? VERIQ[scan.veriq.key].summary : SUMMARY[scan.protection])}</p>`)}${panel(
         "Next steps",
         "",
         next,
@@ -535,7 +576,9 @@
       why: {
         exposed: "Anyone can recover this account’s public key from its signatures. That key is what a quantum attack on ECDSA needs.",
         hidden: "Only a hash of the public key is on-chain. The first outgoing transaction reveals the key.",
-        contract: "Code controls this address. There is no private key to attack; review who can upgrade it.",
+        contract: scan.veriq
+          ? "Code controls this address. There is no private key to attack, and no owner, admin key or upgrade path."
+          : "Code controls this address. There is no private key to attack; review who can upgrade it.",
       }[state],
       scannedAt: scan.scannedAt,
     };
@@ -579,8 +622,23 @@
     } else error?.remove();
   }
 
+  // A live region outside the output, present from page load, says what the scan is doing.
+  const announcer = document.getElementById("scan-announcer");
+  function announce() {
+    if (!announcer) return;
+    const p = state.phase;
+    const text =
+      p.phase === "scanning"
+        ? `Scanning ${short(p.address)}…`
+        : p.phase === "result"
+          ? `Scan complete: ${levelLabel(p.response.scan.protection)}. ${p.response.scan.evm.type} on ${p.response.scan.network}.`
+          : "";
+    if (announcer.textContent !== text) announcer.textContent = text;
+  }
+
   function renderOutput() {
     const { phase } = state.phase;
+    announce();
     output.setAttribute("aria-busy", String(phase === "scanning"));
     if (phase === "scanning") output.innerHTML = scanningView(state.phase.address);
     else if (phase === "result") output.innerHTML = resultView(state.phase.response, state.recent);
@@ -610,7 +668,10 @@
     bindRecent();
     if (state.phase.phase !== "result") return;
     const { scan } = state.phase.response;
-    output.querySelector('.scan-summary [data-action="rescan"]')?.addEventListener("click", () => start(scan.address));
+    output.querySelector('.scan-summary [data-action="rescan"]')?.addEventListener("click", () => {
+      cache.delete(scan.address);
+      start(scan.address);
+    });
     output.querySelector('.scan-summary [data-action="share"]')?.addEventListener("click", () => window.ShareCard?.open(shareData(scan)));
     const row = output.querySelector(".scan-address-row");
     const status = row?.querySelector('[role="status"]');
@@ -650,7 +711,7 @@
     state.input = "";
     state.inputError = "";
     state.phase = { phase: "idle" };
-    window.history.replaceState(null, "", Site.href("/scanner"));
+    window.history.replaceState(null, "", Site.href(Site.withNetwork("/scanner")));
     render();
   }
 
@@ -669,7 +730,7 @@
     state.inputError = "";
     state.phase = { phase: "scanning", address };
     const params = new URLSearchParams({ address });
-    if (replace) window.history.replaceState(null, "", Site.href(`/scanner?${params}`));
+    if (replace) window.history.replaceState(null, "", Site.href(Site.withNetwork(`/scanner?${params}`)));
     render();
     const signal = anySignal([controller.signal, timeoutSignal(CLIENT_TIMEOUT_MS)]);
     scanEvm(address, signal)
@@ -687,7 +748,7 @@
             ? "The scan timed out. Try again."
             : err instanceof Error && !(err instanceof TypeError)
               ? err.message
-              : "Could not reach the scanner. Check your connection and retry.",
+              : `Could not reach ${EVM.name}. Check your connection and retry.`,
         };
         render();
       })

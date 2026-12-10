@@ -6,17 +6,17 @@
 
 <p align="center">
   <a href="https://veriqprotocol.com"><b>Website</b></a> ·
-  <a href="https://veriqprotocol.com/docs">Docs</a> ·
-  <a href="https://veriqprotocol.com/docs/quickstart">Quickstart</a> ·
+  <a href="https://veriqprotocol.com/docs/">Docs</a> ·
+  <a href="https://veriqprotocol.com/docs/quickstart/">Quickstart</a> ·
   <a href="contracts/PROTOCOL.md">Protocol spec</a> ·
   <a href="launch/whitepaper.pdf">Whitepaper</a> ·
-  <a href="https://veriqprotocol.com/scanner">Scan a wallet</a> ·
-  <a href="https://veriqprotocol.com/deploy">Deploy the contracts</a>
+  <a href="https://veriqprotocol.com/scanner/">Scan a wallet</a> ·
+  <a href="https://veriqprotocol.com/deploy/">Contract status</a> ·
+  <a href="https://x.com/veriqprotocol">X (@veriqprotocol)</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/ci.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml/badge.svg" alt="Deploy site"></a>
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/uptime.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/uptime.yml/badge.svg" alt="Uptime"></a>
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/codeql.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
   <img src="https://img.shields.io/badge/signature-ML--DSA--44%20%C2%B7%20FIPS%20204-caeae7?labelColor=0f1a19" alt="ML-DSA-44, NIST FIPS 204">
@@ -36,7 +36,7 @@ Ordinary EVM wallets sign with **secp256k1 ECDSA**. A large enough quantum compu
 - send ETH and ERC-20 tokens only when that key signed the exact transfer, and
 - keep funds in a vault that **only** the post-quantum key can withdraw, not even the wallet that deposited them.
 
-The site is fully static: no server, no database, no API keys, no analytics. Everything it shows comes from the public Robinhood Chain RPC, the Blockscout explorer and the contracts themselves.
+The site is fully static: no server, no database, no API keys, no analytics of its own. Everything it shows comes from the public Robinhood Chain RPC, the Blockscout explorer and the contracts themselves.
 
 <p align="center">
   <a href="https://veriqprotocol.com"><img src=".github/assets/hero.jpg" alt="Veriq Protocol homepage" width="100%"></a>
@@ -73,7 +73,7 @@ The site is fully static: no server, no database, no API keys, no analytics. Eve
 
 ## Why Veriq
 
-Nobody knows when a quantum computer able to break elliptic-curve keys will exist. What is known is how large it would need to be, and when standards bodies want quantum-vulnerable signatures gone. These are the reference figures the site's [Monitor](https://veriqprotocol.com/monitor) page shows. They are published estimates and proposed dates, not live measurements of any machine.
+Nobody knows when a quantum computer able to break elliptic-curve keys will exist. What is known is how large it would need to be, and when standards bodies want quantum-vulnerable signatures gone. These are the reference figures the site's [Monitor](https://veriqprotocol.com/monitor/) page shows. They are published estimates and proposed dates, not live measurements of any machine.
 
 | Indicator | Figure | Source |
 |---|---|---|
@@ -127,7 +127,7 @@ The full specification (key format, backup format, every signed digest, contract
 ### Veriq Identity
 
 <p align="center">
-  <a href="https://veriqprotocol.com/identity"><img src=".github/assets/identity.jpg" alt="Veriq Identity page" width="100%"></a>
+  <a href="https://veriqprotocol.com/identity/"><img src=".github/assets/identity.jpg" alt="Veriq Identity page" width="100%"></a>
 </p>
 
 Create a post-quantum identity and link it to your wallet.
@@ -143,7 +143,7 @@ Your identity address looks like `veriq:v1:ml-dsa-44:<64 hex>`: the SHA-256 comm
 ### Veriq Wallet
 
 <p align="center">
-  <a href="https://veriqprotocol.com/wallet"><img src=".github/assets/wallet.jpg" alt="Veriq Wallet page" width="100%"></a>
+  <a href="https://veriqprotocol.com/wallet/"><img src=".github/assets/wallet.jpg" alt="Veriq Wallet page" width="100%"></a>
 </p>
 
 Send ETH and ERC-20 tokens with a post-quantum signature attached.
@@ -156,7 +156,7 @@ Send ETH and ERC-20 tokens with a post-quantum signature attached.
 ### Veriq Vault
 
 <p align="center">
-  <a href="https://veriqprotocol.com/vault"><img src=".github/assets/vault.jpg" alt="Veriq Vault page in the dark theme" width="100%"></a>
+  <a href="https://veriqprotocol.com/vault/"><img src=".github/assets/vault.jpg" alt="Veriq Vault page in the dark theme" width="100%"></a>
 </p>
 
 Custody that only the post-quantum key can move.
@@ -169,7 +169,7 @@ Custody that only the post-quantum key can move.
 ### Veriq Scanner
 
 <p align="center">
-  <a href="https://veriqprotocol.com/scanner"><img src=".github/assets/scanner.jpg" alt="Veriq Scanner page" width="100%"></a>
+  <a href="https://veriqprotocol.com/scanner/"><img src=".github/assets/scanner.jpg" alt="Veriq Scanner page" width="100%"></a>
 </p>
 
 A read-only quantum-exposure check for any address on Robinhood Chain. No wallet connection needed.
@@ -186,11 +186,11 @@ A read-only quantum-exposure check for any address on Robinhood Chain. No wallet
 
 | Page | What it does |
 |---|---|
-| [**/verify**](https://veriqprotocol.com/verify) | Check a public proof file, a transaction hash or an address against the chain: commitment, signature, on-chain record and current registration |
-| [**/monitor**](https://veriqprotocol.com/monitor) | Reference indicators on quantum computing and the post-quantum transition, with sources |
-| [**/token**](https://veriqprotocol.com/token) | Token contract, network details and "Add Robinhood Chain to wallet". Shows "To be announced" until token data is published: the page never shows placeholder numbers |
-| [**/docs**](https://veriqprotocol.com/docs) | 32 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts, integration guide, security model, threat model, glossary and FAQ. Searchable |
-| [**/deploy**](https://veriqprotocol.com/deploy) | Deploy the three contracts from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
+| [**/verify**](https://veriqprotocol.com/verify/) | Check a public proof file, a transaction hash or an address against the chain: commitment, signature, on-chain record and current registration |
+| [**/monitor**](https://veriqprotocol.com/monitor/) | Reference indicators on quantum computing and the post-quantum transition, with sources |
+| [**/token**](https://veriqprotocol.com/token/) | Token contract, network details and "Add Robinhood Chain to wallet". Shows "To be announced" until token data is published: the page never shows placeholder numbers |
+| [**/docs**](https://veriqprotocol.com/docs/) | 32 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts, integration guide, security model, threat model, glossary and FAQ. Searchable |
+| [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the three contracts on the network you pick, with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
 | **/privacy**, **/terms**, **/disclaimer** | Legal pages, with a table of contents that follows your reading position |
 
 The homepage also explains the cryptography interactively: an exploded view of the protocol layers and a workbench that compares secp256k1, WOTS+, XMSS, ML-DSA and SLH-DSA.
@@ -331,7 +331,7 @@ At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration cos
 
 The contracts are already live on Robinhood Chain and its testnet, so `/deploy` shows them as deployed there. These steps are for a local chain, or for another network that has the same deployment proxy.
 
-1. Open [veriqprotocol.com/deploy](https://veriqprotocol.com/deploy) (or `/deploy` on a local build).
+1. Open [veriqprotocol.com/deploy/](https://veriqprotocol.com/deploy/) (or `/deploy` on a local build).
 2. Pick the network. Start with **Testnet**: its ETH is free from the [faucet](https://faucet.testnet.chain.robinhood.com) and has no value.
 3. Connect a wallet that holds a little ETH on that network.
 4. Deploy the verifier first, then the registry and the vault.
@@ -355,13 +355,13 @@ Anyone can do this, and the result is the same whoever pays. The site checks `et
 - Funds held directly in your ECDSA wallet. Only funds in the vault are held by the post-quantum key alone.
 - Losing both your passphrase and your backup file. Nobody can recover the key for you, and the wallet's registered identity can then never be changed or removed. Your vault is not affected by the registry, but its funds need that key too.
 - Malware or a malicious browser extension on your device while the key is unlocked.
-- Bugs in the contracts or the site. **The contracts have not had an external audit.** An [internal security review](audit/internal-review.md) found no critical or high-severity issues, and its fixes are in the current contracts; that is not a substitute for an audit. Keep vault amounts small.
+- Bugs in the contracts or the site. **The contracts have not had an external audit.** They have had one internal, AI-assisted review (not an external audit), which found no critical or high-severity issues; its fixes are in the current contracts ([report](audit/internal-review.md)). Keep vault amounts small.
 
-**Signing in with Privy.** Connecting goes through [Privy](https://www.privy.io/). With a wallet you already have, nothing changes: the wallet keeps its own key and Privy only checks a sign-in message. With email, Privy creates the ECDSA wallet and secures its key; Veriq never receives it. Either way, the ML-DSA-44 key is generated and kept on your device as before, and the vault still needs it.
+**Signing in with Privy.** Connecting goes through [Privy](https://www.privy.io/), with a wallet you already have; sign-in is by wallet only. The wallet keeps its own key and Privy only checks a sign-in message. The ML-DSA-44 key is generated and kept on your device as before, and the vault still needs it.
 
-**Privacy.** No analytics and no tracking. The site talks to the public Robinhood Chain RPC, the Blockscout explorer API and your wallet. When you connect, it also loads Privy's sign-in code (served from this site) and contacts Privy and, for phone wallets, WalletConnect. Privy keeps the sign-in account: your wallet address, and your email if you use email. The [privacy page](https://veriqprotocol.com/privacy) lists every request.
+**Privacy.** The site adds no analytics or tracking of its own. It talks to the public Robinhood Chain RPC, the Blockscout explorer API and your wallet. Privy's sign-in code (served from this site) loads only when you choose **Connect Wallet** or when a page restores an earlier Privy session. It then contacts Privy, sends Privy's own usage events and error reports, and loads wallet names and logos from WalletConnect. Privy keeps a sign-in account that holds your wallet address. The [privacy page](https://veriqprotocol.com/privacy/) lists every request and what is stored in your browser.
 
-The full threat model and implementation limitations are in the docs: [Security model](https://veriqprotocol.com/docs/security), [Threat model](https://veriqprotocol.com/docs/security/threat-model), [Limitations](https://veriqprotocol.com/docs/security/limitations).
+The full threat model and implementation limitations are in the docs: [Security model](https://veriqprotocol.com/docs/security/), [Threat model](https://veriqprotocol.com/docs/security/threat-model/), [Limitations](https://veriqprotocol.com/docs/security/limitations/).
 
 ## Design and responsiveness
 
@@ -369,7 +369,7 @@ The full threat model and implementation limitations are in the docs: [Security 
   <img src=".github/assets/mobile.jpg" alt="Veriq on phones: home, identity, scanner, wallet and the menu" width="100%">
 </p>
 
-The layout is checked from **320 px phones to 2560 px screens**, in portrait and landscape, in light and dark themes. An automated audit loads every page at every width and fails on horizontal overflow or page errors.
+The layout was checked by hand from **320 px phones to 2560 px screens**, in portrait and landscape, in light and dark themes. The automated smoke test (`scripts/e2e/smoke.cjs`, `npm run test:smoke`) opens every page in at least two viewports, 1280 × 800 and 390 × 844, and fails on horizontal overflow, page errors or files that do not load.
 
 <p align="center">
   <img src=".github/assets/themes.jpg" alt="The Identity page in the light and dark theme" width="100%">
@@ -394,7 +394,7 @@ The layout is checked from **320 px phones to 2560 px screens**, in portrait and
 | Smart contracts | Solidity 0.8.39 compiled with [solc-js](https://github.com/ethereum/solc-js) |
 | Local chain and tests | [Ganache](https://github.com/trufflesuite/ganache) |
 | End-to-end tests | [Playwright](https://playwright.dev/) |
-| Sign-in and wallets | [Privy](https://www.privy.io/) ([`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth)): existing wallets, or email with a wallet Privy creates. Plain EIP-1193 / EIP-6963 wallet list as the fallback |
+| Sign-in and wallets | [Privy](https://www.privy.io/) ([`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth)): sign-in with a wallet you already have, wallets only. Plain EIP-1193 / EIP-6963 wallet list as the fallback |
 | Network | Robinhood Chain (chain ID 4663) and Robinhood Chain Testnet (46630), public RPC and Blockscout |
 | Hosting | GitHub Pages, deployed by GitHub Actions |
 
@@ -429,7 +429,7 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 | `npm run contracts` | Compile `contracts/src` into `contracts/out/` |
 | `npm test` | `test:contracts`, then `test:adversarial` |
 | `npm run test:contracts` | Protocol tests on an in-memory chain |
-| `npm run test:adversarial` | Attack and edge-case tests from the internal security review |
+| `npm run test:adversarial` | Attack and edge-case tests from the internal, AI-assisted review |
 | `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
 | `npm run chain` | Local chain with the three contracts deployed |
 
@@ -437,9 +437,9 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 
 ### Wallets
 
-**Connect Wallet** opens Privy's sign-in. People can pick a wallet they already have (MetaMask, Rabby, Coinbase Wallet, phone wallets through WalletConnect) or sign in with their email address, in which case Privy creates a wallet for them. The site uses whichever wallet signed in, through the same EIP-1193 interface as any browser wallet, and a session is restored on the next visit until the person disconnects.
+**Connect Wallet** opens Privy's sign-in. People pick a wallet they already have (MetaMask, Rabby, Coinbase Wallet, phone wallets through WalletConnect); sign-in is by wallet only. The site uses the wallet that signed in, through the same EIP-1193 interface as any browser wallet, and a session is restored on the next visit until the person disconnects.
 
-Privy's code (about 3 MB, split into chunks) is only downloaded when someone hovers over or presses **Connect Wallet**. If it cannot load, for example behind a strict content blocker, the site falls back to its own list of browser wallets. That list is also what the offline export and pages opened from `file://` use, because Privy needs `https://` or `localhost`. Without Privy, any browser wallet that supports EIP-1193 works; wallets that announce themselves through EIP-6963 are listed by name, and on a phone without a wallet extension the menu opens the site inside the MetaMask or Coinbase Wallet app.
+Privy's code (about 3 MB, split into chunks) is only downloaded when someone presses **Connect Wallet**, or when a page restores an earlier Privy session. If it cannot load, for example behind a strict content blocker, the site falls back to its own list of browser wallets. That list is also what the offline export and pages opened from `file://` use, because Privy needs `https://` or `localhost`. Without Privy, any browser wallet that supports EIP-1193 works; wallets that announce themselves through EIP-6963 are listed by name, and on a phone without a wallet extension the menu opens the site inside the MetaMask or Coinbase Wallet app.
 
 When the wallet is on another network, the site asks it to switch to Robinhood Chain, and to add the network first if the wallet does not know it.
 
@@ -456,11 +456,11 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 | `evm` | The main network: `name`, `chainId`, `rpc`, `explorer`, `currency` |
 | `testnet` | Optional second network with the same fields plus `faucet`: Robinhood Chain Testnet (chain ID 46630) by default. Visitors switch to it under **Network** in the menu, on the deploy page or with `?network=testnet`; a **Testnet** badge shows in the header while it is on. Remove the field to hide the switch |
 | `url` | The public address (`https://veriqprotocol.com`). Makes share links and preview images absolute and adds `og:url`, canonical links, `sitemap.xml` and the GitHub Pages `CNAME` file |
-| `privy` | Sign-in: `appId` from the [Privy dashboard](https://dashboard.privy.io/) (25 characters, checked by the build), an optional `clientId`, and optional `loginMethods` such as `["wallet", "email"]` (empty uses the dashboard's settings). With an empty `appId`, Connect Wallet shows the plain browser-wallet list |
-| `x` | X profile URL. When empty, the X button shows "coming soon" |
+| `privy` | Sign-in: `appId` from the [Privy dashboard](https://dashboard.privy.io/) (25 characters, checked by the build), an optional `clientId`, and `loginMethods`. This site sets `["wallet"]`, so sign-in is by wallet only; an empty list uses the dashboard's settings. With an empty `appId`, Connect Wallet shows the plain browser-wallet list |
+| `x` | X profile URL, set to `https://x.com/veriqprotocol`. It adds the X button in the header and menu, an X contact on the legal pages, `twitter:site` and the `sameAs` link in the structured data. When empty, the X button shows "coming soon" |
 | `ca` | Token contract address for the hero and the Token page. When empty, both say it is not published yet |
 | `token` | Token page data: `name`, `ticker`, `supply`, `decimals`, `buyUrl`, `chartUrl` and `allocation` entries `{ "label": "Community", "percent": 40, "note": "optional" }`. The build warns when allocations do not add up to 100. Empty fields show "To be announced" |
-| `legal` | `entity`, `email` and `jurisdiction` for the Privacy, Terms and Disclaimer pages. Empty fields are fine: with `repo` set, the pages then say the site is run by "the maintainers of the open-source Veriq Protocol project" and give the GitHub issue tracker and the private vulnerability form as contacts (without `repo`, "the operators of Veriq Protocol" and the X profile, if any), and leave out the governing-law clause |
+| `legal` | `entity`, `email` and `jurisdiction` for the Privacy, Terms and Disclaimer pages. Empty fields are fine: with `repo` set, the pages then say the site is run by "the maintainers of the open-source Veriq Protocol project" and give the X profile (when `x` is set), the GitHub issue tracker and the private vulnerability form as contacts (without `repo`, "the operators of Veriq Protocol" and the X profile, if any), and leave out the governing-law clause |
 | `theme` | Light and dark colours: `page`, `surface`, `ink`, `muted`, `border` and `signal`. Written to `css/theme.css` |
 | `year` | Copyright year in the footer |
 
@@ -488,7 +488,7 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 | Command | Checks |
 |---|---|
 | `npm run test:contracts` | **78 checks** on an in-memory chain: registration, replacement with the previous key's approval, revocation signed by the key, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
-| `npm run test:adversarial` | **46 checks** from the [internal security review](audit/internal-review.md): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (about 9 minutes) |
+| `npm run test:adversarial` | **46 checks** from the [internal, AI-assisted review](audit/internal-review.md) (not an external audit): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (about 9 minutes) |
 | `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **147 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes 2 to 4 minutes on CI. Set `MLDSA_SEED` to repeat a run |
 | `npm run check` | After a build: every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, every page has a title, description, canonical link and preview image, and `sitemap.xml` matches the pages |
 | `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked. Fails on an uncaught error, a file that does not load or a page wider than the screen. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
@@ -514,7 +514,7 @@ The export is built without Privy (`node build.mjs --no-privy`), because Privy o
 
 ## Deployment: GitHub Pages and veriqprotocol.com
 
-The site deploys itself. On every push to `main`, the [Deploy site](.github/workflows/pages.yml) workflow runs `npm ci` and `npm run build`, and publishes `dist/` to GitHub Pages.
+The site deploys itself. On every push to `main`, the [CI](.github/workflows/ci.yml) workflow runs the site checks, the browser smoke test and the contract tests. Only when all of them pass does it build `dist/` and publish it to GitHub Pages, so a failing check never reaches the live site. The [Deploy site](.github/workflows/pages.yml) workflow does the same build and publish when run by hand from the Actions tab.
 
 ### 1. Turn on GitHub Pages
 
@@ -560,7 +560,7 @@ In the [Privy dashboard](https://dashboard.privy.io/), open the app, then **Conf
 
 ### 4. Uptime and certificate check
 
-The [Uptime](.github/workflows/uptime.yml) workflow runs `scripts/uptime.mjs` every hour. It checks that every page in the sitemap returns 200 with the site's HTML, that `robots.txt`, `favicon.ico`, the web manifest, the preview image and `site.js` load, that an unknown address returns 404, that `http://` and `www` redirect to `https://veriqprotocol.com`, and that the TLS certificate is trusted, covers the domain and has at least 14 days left. Each request is tried three times before it counts as failed.
+The [Uptime](.github/workflows/uptime.yml) workflow runs `scripts/uptime.mjs` about every hour (GitHub may delay or skip scheduled runs). It checks that every page in the sitemap returns 200 with the site's HTML, that `robots.txt`, `favicon.ico`, the web manifest, the preview image and `site.js` load, that an unknown address returns 404, that `http://` and `www` redirect to `https://veriqprotocol.com`, and that the TLS certificate is trusted, covers the domain and has at least 14 days left. Each request is tried three times before it counts as failed.
 
 When a check fails, the run fails and an issue labelled `uptime` is opened with the report, which notifies everyone who watches the repository. (For a scheduled run, GitHub emails the failed run only to the account that last changed its schedule.) While it stays open, a comment is added only when the set of failing checks changes. The workflow closes the issue once every check passes again. Run the same check from a terminal with `node scripts/uptime.mjs`.
 
@@ -574,16 +574,18 @@ GitHub pauses scheduled workflows in a public repository after 60 days without a
 
 ```
 .github/
-  workflows/pages.yml     builds and deploys the site to GitHub Pages
-  workflows/ci.yml        tests: site, links, every page in a browser, contracts
+  workflows/pages.yml     manual rebuild and deploy (CI deploys after its checks pass)
+  workflows/ci.yml        tests: site, links, every page in a browser, contracts; then deploys main to Pages
   workflows/contributors.yml  refreshes the contributor list in this README
-  workflows/uptime.yml    hourly check of the live site and its certificate
+  workflows/uptime.yml    check of the live site and its certificate, about every hour
   workflows/codeql.yml    CodeQL code scanning of the JavaScript and the workflows
   dependabot.yml          monthly dependency update pull requests
+  ISSUE_TEMPLATE/config.yml  sends security reports to the private advisory form
+  pull_request_template.md   what changed and how it was tested
   assets/                 images used in this README
 audit/
   README.md               audit-preparation package: scope, build, tests, known issues
-  internal-review.md      internal security review and the status of each finding
+  internal-review.md      internal, AI-assisted review (not an external audit) and each finding's status
 launch/
   whitepaper.html, .pdf   whitepaper: HTML source and the rendered PDF
   one-pager.html, .pdf    one-page summary
@@ -633,6 +635,7 @@ src/
 build.mjs                 builds src/ + public/ into dist/
 site.config.json          brand, network, token, legal and theme
 SECURITY.md               how to report a vulnerability
+CONTRIBUTING.md           how to propose a change and which checks to run
 .nvmrc                    Node.js version used by CI and the deploy
 LICENSE                   MIT license
 ```
@@ -642,19 +645,19 @@ LICENSE                   MIT license
 - [x] Website: 13 pages, 32 documentation pages, light and dark themes, responsive from 320 px to 2560 px
 - [x] ML-DSA-44 key generation, encryption, backup and signing in the browser
 - [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (78 protocol checks, 46 adversarial checks, 147 verifier cases)
-- [x] Internal security review of the contracts, with every finding fixed or documented ([report](audit/internal-review.md))
+- [x] One internal, AI-assisted review of the contracts (not an external audit), with every finding fixed or documented ([report](audit/internal-review.md))
 - [x] One-click contract deployment page with fixed CREATE2 addresses
 - [x] Read-only Scanner with share cards, and proof verification
 - [x] Offline single-file and folder export
 - [x] Live at [veriqprotocol.com](https://veriqprotocol.com): GitHub Pages with a custom domain, HTTPS, and a deploy on every push to `main`
-- [x] A link-preview image for each app page and for the docs, and an hourly uptime and certificate check that opens an issue when the site is down
+- [x] A link-preview image for each app page and for the docs, and an uptime and certificate check that runs about every hour (GitHub may delay or skip scheduled runs) and opens an issue when the site is down
 - [x] [Whitepaper](launch/whitepaper.pdf), [one-pager](launch/one-pager.pdf) and [promo video](launch/promo.mp4)
 - [x] Open-source under the [MIT license](LICENSE)
+- [x] X profile: [@veriqprotocol](https://x.com/veriqprotocol)
 - [x] Contracts deployed on Robinhood Chain Testnet, with source verified on the explorer and Sourcify and every write path run end to end on-chain ([record](contracts/DEPLOYMENTS.md))
 - [x] Contracts deployed on Robinhood Chain mainnet, at the same addresses, with source verified on the explorer and Sourcify ([record](contracts/DEPLOYMENTS.md#robinhood-chain-4663))
 - [ ] External security audit of the contracts
 - [ ] Token details (name, ticker, supply, allocation, contract address)
-- [ ] X profile
 - [ ] Legal entity, contact email and jurisdiction for the legal pages
 
 ## FAQ
@@ -672,7 +675,7 @@ The encrypted key cannot be opened without it. Keep the backup file and the pass
 Verifying a 2,420-byte ML-DSA-44 signature in the EVM takes about 4.19 million gas. On Robinhood Chain that is still a small amount of ETH (about 0.00011 ETH for a registration at 0.02 gwei).
 
 **Do I need a crypto wallet already?**
-No. Sign in with your email address and Privy creates a wallet for you. Send it a little ETH on Robinhood Chain to pay for transactions.
+Yes, for anything that writes to the chain. Sign-in is by wallet only: connect a wallet you already have, such as MetaMask or Rabby, and keep a little ETH on Robinhood Chain in it to pay for transactions. The Scanner works without one.
 
 **Can I try it without real money?**
 Yes. Open the menu and choose **Network → Testnet**, or add `?network=testnet` to any address. Testnet ETH comes free from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and has no value. The contracts are live on the testnet at the same addresses as on mainnet.
@@ -680,7 +683,7 @@ Yes. Open the menu and choose **Network → Testnet**, or add `?network=testnet`
 **Does the Scanner need my wallet?**
 No. It only reads public data from the chain.
 
-More answers are in the [FAQ](https://veriqprotocol.com/docs/faq).
+More answers are in the [FAQ](https://veriqprotocol.com/docs/faq/).
 
 ## Contributors
 
@@ -713,7 +716,7 @@ Everyone and everything that has worked on this repository, in three groups: the
   </tr>
 </table>
 
-Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in. dependabot[bot] joins GitHub's contributor count once one of its pull requests is merged; right now every dependency is up to date, so it has not opened one.
+Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in. dependabot[bot] joins GitHub's contributor count once one of its pull requests is merged. The Dependabot alerts that are open are all in development-only test tooling (the Ganache local chain and its dependencies), which never ships to the site.
 
 Everyone who has authored a commit on `main` ([full graph](https://github.com/veriq-protocol/veriq-protocol/graphs/contributors)). github-actions[bot] refreshes this list every Monday through the [Update contributors](.github/workflows/contributors.yml) workflow:
 
@@ -740,7 +743,7 @@ These people did not commit to this repository, but Veriq would not exist withou
 | Mike Abbink and Bold Monday, for IBM | [IBM Plex Mono](https://github.com/IBM/plex) |
 | Omnibus-Type | [Archivo](https://github.com/Omnibus-Type/Archivo) |
 | Evan Wallace | [esbuild](https://esbuild.github.io/) |
-| Privy | [`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth), the sign-in and embedded wallets |
+| Privy | [`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth), the wallet sign-in |
 | The Solidity team | [Solidity and solc-js](https://soliditylang.org/) |
 
 ## Contributing
@@ -751,6 +754,8 @@ Issues and pull requests are welcome.
 2. Run `npm install`, then `npm run dev` to see your change at http://localhost:4173.
 3. If you touch the contracts or `src/lib/core.js`, run `npm run contracts`, `npm run test:contracts` and `npm run test:adversarial`. For changes to the verifier, also run `npm run test:mldsa`.
 4. Open a pull request that says what changed and how you checked it.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) lists the checks CI runs and how to run them yourself.
 
 By contributing, you agree that your contribution is released under the [MIT license](LICENSE).
 

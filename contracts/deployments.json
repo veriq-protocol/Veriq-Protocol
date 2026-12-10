@@ -1,0 +1,17 @@
+{
+  "about": "Addresses of the deployed contracts on each network (see DEPLOYMENTS.md). The build stops when the addresses it derives from contracts/out differ from these, so a change that would move the site to new contracts has to update this file in the same commit.",
+  "networks": {
+    "4663": {
+      "name": "Robinhood Chain",
+      "verifier": "0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832",
+      "registry": "0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a",
+      "vault": "0x57f5601c7ebf1a6717e01179132fff7f057ef10b"
+    },
+    "46630": {
+      "name": "Robinhood Chain Testnet",
+      "verifier": "0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832",
+      "registry": "0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a",
+      "vault": "0x57f5601c7ebf1a6717e01179132fff7f057ef10b"
+    }
+  }
+}

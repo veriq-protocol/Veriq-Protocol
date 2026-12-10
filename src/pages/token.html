@@ -1,12 +1,12 @@
-<!--{"route": "/token", "title": "{{SHORT}} Token | {{BRAND}}", "description": "The {{SHORT}} token on {{SCAN_NET}}: no contract address or allocation has been published yet. This page is where they will appear, with how to check them on-chain.", "css": ["scenes.css", "token.css"], "js": ["scene3d.js", "token.js"], "floating": true}-->
+<!--{"route": "/token", "title": "{{SHORT}} Token (pre-launch) | {{BRAND}}", "description": "The {{SHORT}} token has not launched. No contract address or allocation has been published. This page is where they will appear, and how to check them.", "css": ["scenes.css", "token.css"], "js": ["scene3d.js", "token.js"], "floating": true}-->
 <main class="token-page" id="main">
   <section class="token-hero" aria-labelledby="token-title">
     <div class="token-hero-copy">
-      <p class="pq-eyebrow"><i></i>Token · {{TOKEN_STANDARD}} on {{SCAN_NET}}</p>
+      <p class="pq-eyebrow"><i></i>Token · {{TOKEN_STATUS}}</p>
       <h1 id="token-title">{{TOKEN_NAME}}</h1>
       <p class="token-lead">
-        The contract, the network it lives on and how to check both before you buy. Everything on this page can be verified on-chain; nothing here is a price prediction or an
-        offer.
+        This page is where the {{SHORT}} token’s contract address and allocation will be published, with how to check them before you buy. Until an address
+        appears here, there is no {{SHORT}} token. Nothing here is a price prediction or an offer.
       </p>
       <div class="pq-actions">{{TOKEN_LINKS}}</div>
       <p class="token-wallet-status" data-token="wallet-status" role="status"></p>
@@ -16,10 +16,10 @@
         <div><dt>Status</dt><dd>{{TOKEN_STATUS}}</dd></div>
       </dl>
     </div>
-    <figure class="scene token-figure" data-scene="token" aria-label="Animated 3D coin with its allocation ring">
+    <figure class="scene token-figure" data-scene="token" aria-label="Animated 3D coin">
       <figcaption class="scene-bar"><span><i></i>Token</span><span data-readout>Spin 000°</span></figcaption>
       <div class="scene-stage"></div>
-      <div class="scene-caption"><span>Ring segments follow the published allocation</span><span>Allocation</span></div>
+      <div class="scene-caption"><span>Allocation to be announced</span><span>Allocation</span></div>
     </figure>
   </section>
 
@@ -64,12 +64,12 @@
       <li>
         <span>01</span>
         <h3>Match the address</h3>
-        <p>The {{SHORT}} contract is the address on this page. Compare every character, not only the first and last few.</p>
+        <p>The only {{SHORT}} contract is the one published on this page. Compare every character, not only the first and last few.</p>
       </li>
       <li>
         <span>02</span>
         <h3>Confirm the network</h3>
-        <p>The token lives on {{SCAN_NET}}. A site or message asking you to switch to another network for it is not us.</p>
+        <p>This page names {{SCAN_NET}} as the token’s network. A site or message asking you to switch to another network for it is not us.</p>
       </li>
       <li>
         <span>03</span>

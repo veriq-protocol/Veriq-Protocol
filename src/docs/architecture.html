@@ -175,8 +175,8 @@
       <p>The components, the trust boundaries and where each piece of data lives.</p>
     </header>
     <section aria-labelledby="components" class="docs-section">
-      <h2 id="components">Components<a class="docs-heading-anchor" href="#components" aria-label="Link to Components">#</a></h2>
-      <p>{{BRAND}} has no backend. The site, your wallet and three contracts do all the work.</p>
+      <div class="docs-heading"><h2 id="components">Components</h2><a class="docs-heading-anchor" href="#components" aria-label="Link to section: Components">#</a></div>
+      <p>{{BRAND}} has no backend of its own. The site, your wallet and three contracts do all the work.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see <a href="/privacy">Privacy</a>).<!--endif:privy--></p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -185,7 +185,8 @@
           <tbody>
             <tr><th scope="row">Static site</th><td>Any static host</td><td>HTML, CSS and JavaScript. No server code, database or HTTP API.</td></tr>
             <tr><th scope="row"><code>veriq-core.js</code></th><td>Your browser</td><td>ML-DSA-44 through <code>@noble/post-quantum</code>, SHA-256, keccak256, ABI encoding and contract calls.</td></tr>
-            <tr><th scope="row">Your wallet</th><td><!--if:privy-->Browser extension or phone app; for email sign-in, Privy<!--else:privy-->Browser extension<!--endif:privy--></td><td>Sends every transaction and pays the fee. Signs with secp256k1.</td></tr>
+            <tr><th scope="row">Your wallet</th><td><!--if:privy-->Browser extension or phone app<!--else:privy-->Browser extension<!--endif:privy--></td><td>Sends every transaction and pays the fee. Signs with secp256k1.</td></tr>
+            <!--if:privy--><tr><th scope="row">Privy</th><td>privy.io, a third-party service, and your browser</td><td>Sign-in for Connect Wallet, by wallet only. Keeps a sign-in account that holds your wallet address. See <a href="/privacy">Privacy</a>.</td></tr><!--endif:privy-->
             <tr><th scope="row">IndexedDB</th><td>Your browser</td><td>The encrypted seed, one identity per wallet.</td></tr>
             <tr><th scope="row">Public RPC</th><td><code>{{EVM_RPC_TEXT}}</code></td><td>Reads: <code>eth_call</code>, <code>eth_getLogs</code>, <code>eth_getCode</code> and receipts.</td></tr>
             <tr><th scope="row">VeriqRegistry</th><td>{{SCAN_NET}}</td><td>Identities, proofs of possession and attested transfers.</td></tr>
@@ -196,7 +197,7 @@
       </div>
     </section>
     <section aria-labelledby="trust-boundaries" class="docs-section">
-      <h2 id="trust-boundaries">Trust boundaries<a class="docs-heading-anchor" href="#trust-boundaries" aria-label="Link to Trust boundaries">#</a></h2>
+      <div class="docs-heading"><h2 id="trust-boundaries">Trust boundaries</h2><a class="docs-heading-anchor" href="#trust-boundaries" aria-label="Link to section: Trust boundaries">#</a></div>
       <p>The seed and the unlocked secret key never leave the user device. The public RPC sees your reads and relays your transactions. It can return wrong read results, but it cannot make a contract accept a bad signature. The contracts trust only the verifier.</p>
       <div class="docs-panel docs-architecture">
         <div class="docs-panel-head"><span>Protocol map</span><span class="docs-muted">Select a component</span></div>
@@ -262,7 +263,7 @@
       </div>
     </section>
     <section aria-labelledby="registration-data-flow" class="docs-section">
-      <h2 id="registration-data-flow">Registration data flow<a class="docs-heading-anchor" href="#registration-data-flow" aria-label="Link to Registration data flow">#</a></h2>
+      <div class="docs-heading"><h2 id="registration-data-flow">Registration data flow</h2><a class="docs-heading-anchor" href="#registration-data-flow" aria-label="Link to section: Registration data flow">#</a></div>
       <ol>
         <li>The page draws 32 random bytes with <code>crypto.getRandomValues</code> and runs <code>ml_dsa44.keygen(seed)</code>.</li>
         <li>It computes the identity: SHA-256 of <code>veriq:v1:ml-dsa-44:</code> followed by the 1,312-byte public key.</li>
@@ -273,27 +274,29 @@
       </ol>
     </section>
     <section aria-labelledby="storage-and-record-lifecycle" class="docs-section">
-      <h2 id="storage-and-record-lifecycle">Storage and record lifecycle<a class="docs-heading-anchor" href="#storage-and-record-lifecycle" aria-label="Link to Storage and record lifecycle">#</a></h2>
+      <div class="docs-heading"><h2 id="storage-and-record-lifecycle">Storage and record lifecycle</h2><a class="docs-heading-anchor" href="#storage-and-record-lifecycle" aria-label="Link to section: Storage and record lifecycle">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
             <tr><th scope="col">Data</th><th scope="col">Stored in</th><th scope="col">Lifetime</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Encrypted seed</th><td>IndexedDB <code>veriq-identity-v1</code>, store <code>encrypted-identities</code>, key = wallet address</td><td>Until you clear the site data</td></tr>
+            <tr><th scope="row">Encrypted seed</th><td>IndexedDB <code>veriq-identity-v1</code>, store <code>encrypted-identities</code>, key = wallet address</td><td>Until you clear the site data, or the browser deletes it. Keep the backup file.</td></tr>
             <tr><th scope="row">Backup file</th><td>Wherever you save it</td><td>Until you delete it</td></tr>
             <tr><th scope="row">Secret key</th><td>Page memory during an unlocked session</td><td>Wiped when the session locks or the tab closes</td></tr>
             <tr><th scope="row">Public key and identity</th><td>Registry storage</td><td>Until <code>rotate()</code> or <code>revoke()</code>, both signed by the current key</td></tr>
             <tr><th scope="row">Proofs of possession</th><td>Registry storage and <code>ProofPublished</code> events</td><td>Permanent. Revoking does not remove them.</td></tr>
             <tr><th scope="row">Attested transfers</th><td><code>TransferAttested</code> events</td><td>Permanent</td></tr>
             <tr><th scope="row">Vault balances</th><td>Vault storage</td><td>Until withdrawn</td></tr>
+            <!--if:privy--><tr><th scope="row">Sign-in account (your wallet address)</th><td>Privy, a third-party service</td><td>Until you ask for it to be deleted. See <a href="/privacy">Privacy</a>.</td></tr><!--endif:privy-->
           </tbody>
         </table>
       </div>
+      <p>The site asks the browser to keep the encrypted seed in persistent storage, but browsers can still delete it on their own: Safari removes site storage after 7 days without a visit, private windows discard it when they close, and storage can be evicted when the disk is short. The exported encrypted backup file is the only durable copy. Export it before you register or deposit.</p>
       <p>Everything on the chain is public and permanent. Event logs and old transaction data stay readable after a key is replaced.</p>
     </section>
     <section aria-labelledby="contract-addresses" class="docs-section">
-      <h2 id="contract-addresses">Contract addresses<a class="docs-heading-anchor" href="#contract-addresses" aria-label="Link to Contract addresses">#</a></h2>
+      <div class="docs-heading"><h2 id="contract-addresses">Contract addresses</h2><a class="docs-heading-anchor" href="#contract-addresses" aria-label="Link to section: Contract addresses">#</a></div>
       <p>Each contract is created through the deterministic deployment proxy with a fixed salt, so its address depends only on its code. The site checks <code>eth_getCode</code> at those addresses before it offers on-chain actions. The <a href="/docs/contracts#addresses">contracts overview</a> lists the addresses of this build.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

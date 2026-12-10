@@ -157,6 +157,7 @@
         <li><a href="#why-does-scanner-say-public-key-exposed">Why does Scanner say my public key is exposed?</a></li>
         <li><a href="#are-the-contracts-audited">Are the contracts audited?</a></li>
         <li><a href="#who-deploys-the-contracts">Who deploys the contracts?</a></li>
+        <li><a href="#is-there-a-token">Does {{BRAND}} have a token?</a></li>
       </ul>
     </nav>
     <details class="docs-toc-small">
@@ -174,6 +175,7 @@
             <li><a href="#why-does-scanner-say-public-key-exposed">Why does Scanner say my public key is exposed?</a></li>
             <li><a href="#are-the-contracts-audited">Are the contracts audited?</a></li>
             <li><a href="#who-deploys-the-contracts">Who deploys the contracts?</a></li>
+            <li><a href="#is-there-a-token">Does {{BRAND}} have a token?</a></li>
         </ul>
       </nav>
     </details>
@@ -187,48 +189,52 @@
       <p>Answers to common Identity, Wallet, Scanner, Verify and Vault questions.</p>
     </header>
     <section aria-labelledby="do-i-need-a-wallet-to-verify-a-proof" class="docs-section">
-      <h2 id="do-i-need-a-wallet-to-verify-a-proof">Do I need a wallet to verify a proof?<a class="docs-heading-anchor" href="#do-i-need-a-wallet-to-verify-a-proof" aria-label="Link to Do I need a wallet to verify a proof?">#</a></h2>
+      <div class="docs-heading"><h2 id="do-i-need-a-wallet-to-verify-a-proof">Do I need a wallet to verify a proof?</h2><a class="docs-heading-anchor" href="#do-i-need-a-wallet-to-verify-a-proof" aria-label="Link to section: Do I need a wallet to verify a proof?">#</a></div>
       <p>No. Docs, Scanner and proof checks are open to anyone. Generating and registering an identity, publishing a proof and using the vault need a connected wallet on {{SCAN_NET}}.</p>
     </section>
     <section aria-labelledby="does-registering-protect-my-eth" class="docs-section">
-      <h2 id="does-registering-protect-my-eth">Does registering an identity protect my ETH?<a class="docs-heading-anchor" href="#does-registering-protect-my-eth" aria-label="Link to Does registering an identity protect my ETH?">#</a></h2>
+      <div class="docs-heading"><h2 id="does-registering-protect-my-eth">Does registering an identity protect my ETH?</h2><a class="docs-heading-anchor" href="#does-registering-protect-my-eth" aria-label="Link to section: Does registering an identity protect my ETH?">#</a></div>
       <p>No. ETH in your wallet stays protected only by its ECDSA key. To hold funds that only your ML-DSA-44 key can move, deposit them into the <a href="/docs/vault">vault</a>.</p>
     </section>
     <section aria-labelledby="can-my-wallet-restore-my-identity" class="docs-section">
-      <h2 id="can-my-wallet-restore-my-identity">Can my wallet restore my identity?<a class="docs-heading-anchor" href="#can-my-wallet-restore-my-identity" aria-label="Link to Can my wallet restore my identity?">#</a></h2>
+      <div class="docs-heading"><h2 id="can-my-wallet-restore-my-identity">Can my wallet restore my identity?</h2><a class="docs-heading-anchor" href="#can-my-wallet-restore-my-identity" aria-label="Link to section: Can my wallet restore my identity?">#</a></div>
       <p>No. The identity comes from its own random seed, not from your wallet. Restore it from the encrypted backup file with its passphrase.</p>
     </section>
     <section aria-labelledby="is-there-a-server-or-api" class="docs-section">
-      <h2 id="is-there-a-server-or-api">Is there a server or an API?<a class="docs-heading-anchor" href="#is-there-a-server-or-api" aria-label="Link to Is there a server or an API?">#</a></h2>
-      <p>No. The site is static. It reads the chain through a public RPC and sends transactions through your wallet. The contracts are the only shared state. See the <a href="/docs/contracts">contracts overview</a>.</p>
+      <div class="docs-heading"><h2 id="is-there-a-server-or-api">Is there a server or an API?</h2><a class="docs-heading-anchor" href="#is-there-a-server-or-api" aria-label="Link to section: Is there a server or an API?">#</a></div>
+      <p>No. There is no {{SHORT}} server and no API. The site is static. It reads the chain through a public RPC and sends transactions through your wallet. The contracts are the only shared state of the protocol.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see <a href="/privacy">Privacy</a>).<!--endif:privy--> See the <a href="/docs/contracts">contracts overview</a>.</p>
     </section>
     <section aria-labelledby="what-if-i-lose-my-backup" class="docs-section">
-      <h2 id="what-if-i-lose-my-backup">What if I lose my backup?<a class="docs-heading-anchor" href="#what-if-i-lose-my-backup" aria-label="Link to What if I lose my backup?">#</a></h2>
-      <p>If you also lose the browser data or the passphrase, the key is gone. You can register a new key to your wallet, but a vault tied to the old identity is locked forever.</p>
+      <div class="docs-heading"><h2 id="what-if-i-lose-my-backup">What if I lose my backup?</h2><a class="docs-heading-anchor" href="#what-if-i-lose-my-backup" aria-label="Link to section: What if I lose my backup?">#</a></div>
+      <p>If you also lose the browser data or the passphrase, the key is gone and nobody can recover it. That wallet's identity is frozen: the wallet cannot register again, rotate or revoke, and it can no longer send attested transfers. To get a new identity, register it from another wallet. Old proofs stay valid as historical records. A vault tied to the old identity is locked forever.</p>
     </section>
     <section aria-labelledby="why-are-transactions-expensive-in-gas" class="docs-section">
-      <h2 id="why-are-transactions-expensive-in-gas">Why do these transactions use so much gas?<a class="docs-heading-anchor" href="#why-are-transactions-expensive-in-gas" aria-label="Link to Why do these transactions use so much gas?">#</a></h2>
+      <div class="docs-heading"><h2 id="why-are-transactions-expensive-in-gas">Why do these transactions use so much gas?</h2><a class="docs-heading-anchor" href="#why-are-transactions-expensive-in-gas" aria-label="Link to section: Why do these transactions use so much gas?">#</a></div>
       <p>Each one verifies an ML-DSA-44 signature on-chain, which costs about 4.2 million gas. See <a href="/docs/contracts#gas">Gas</a>.</p>
     </section>
     <section aria-labelledby="who-can-withdraw-from-my-vault" class="docs-section">
-      <h2 id="who-can-withdraw-from-my-vault">Who can withdraw from my vault?<a class="docs-heading-anchor" href="#who-can-withdraw-from-my-vault" aria-label="Link to Who can withdraw from my vault?">#</a></h2>
+      <div class="docs-heading"><h2 id="who-can-withdraw-from-my-vault">Who can withdraw from my vault?</h2><a class="docs-heading-anchor" href="#who-can-withdraw-from-my-vault" aria-label="Link to section: Who can withdraw from my vault?">#</a></div>
       <p>Only someone with your ML-DSA-44 key can sign a withdrawal. Anyone can submit that signed withdrawal and pay the fee, but the asset, amount and recipient are fixed by the signature.</p>
     </section>
     <section aria-labelledby="can-someone-replay-my-proof" class="docs-section">
-      <h2 id="can-someone-replay-my-proof">Can someone replay my proof or transfer?<a class="docs-heading-anchor" href="#can-someone-replay-my-proof" aria-label="Link to Can someone replay my proof or transfer?">#</a></h2>
+      <div class="docs-heading"><h2 id="can-someone-replay-my-proof">Can someone replay my proof or transfer?</h2><a class="docs-heading-anchor" href="#can-someone-replay-my-proof" aria-label="Link to section: Can someone replay my proof or transfer?">#</a></div>
       <p>No. Each signature covers a nonce that increases when it is used, plus the chain ID and the contract address. Expired signatures are refused.</p>
     </section>
     <section aria-labelledby="why-does-scanner-say-public-key-exposed" class="docs-section">
-      <h2 id="why-does-scanner-say-public-key-exposed">Why does Scanner say my public key is exposed?<a class="docs-heading-anchor" href="#why-does-scanner-say-public-key-exposed" aria-label="Link to Why does Scanner say my public key is exposed?">#</a></h2>
+      <div class="docs-heading"><h2 id="why-does-scanner-say-public-key-exposed">Why does Scanner say my public key is exposed?</h2><a class="docs-heading-anchor" href="#why-does-scanner-say-public-key-exposed" aria-label="Link to section: Why does Scanner say my public key is exposed?">#</a></div>
       <p>Your address has sent a transaction, or set an EIP-7702 delegation. Every such signature lets anyone recover your secp256k1 public key.</p>
     </section>
     <section aria-labelledby="are-the-contracts-audited" class="docs-section">
-      <h2 id="are-the-contracts-audited">Are the contracts audited?<a class="docs-heading-anchor" href="#are-the-contracts-audited" aria-label="Link to Are the contracts audited?">#</a></h2>
-      <p>Not by an outside firm yet. An internal review in December 2026 found no critical or high-severity issues, and its fixes are in the current contracts. An internal review is not an audit, so keep amounts small. The contracts have no owner and no upgrade path.</p>
+      <div class="docs-heading"><h2 id="are-the-contracts-audited">Are the contracts audited?</h2><a class="docs-heading-anchor" href="#are-the-contracts-audited" aria-label="Link to section: Are the contracts audited?">#</a></div>
+      <p>No. The contracts have had one internal, AI-assisted review (not an external audit), in December 2026. It found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the <a href="{{REPO_URL}}/blob/main/audit/internal-review.md" target="_blank" rel="noopener noreferrer">review report</a>.<!--endif:repo--> A review like this is not an audit, so keep amounts small. The contracts have no owner and no upgrade path.</p>
     </section>
     <section aria-labelledby="who-deploys-the-contracts" class="docs-section">
-      <h2 id="who-deploys-the-contracts">Who deploys the contracts?<a class="docs-heading-anchor" href="#who-deploys-the-contracts" aria-label="Link to Who deploys the contracts?">#</a></h2>
+      <div class="docs-heading"><h2 id="who-deploys-the-contracts">Who deploys the contracts?</h2><a class="docs-heading-anchor" href="#who-deploys-the-contracts" aria-label="Link to section: Who deploys the contracts?">#</a></div>
       <p>Anyone could: deployment goes through a public proxy, so the addresses depend only on the code and the deployer gains no control. They have been deployed on {{SCAN_NET}} and on its testnet since December 10, 2026. The <a href="/deploy">deploy page</a> shows their status on the network you have chosen.</p>
+    </section>
+    <section aria-labelledby="is-there-a-token" class="docs-section">
+      <div class="docs-heading"><h2 id="is-there-a-token">Does {{BRAND}} have a token?</h2><a class="docs-heading-anchor" href="#is-there-a-token" aria-label="Link to section: Does {{BRAND}} have a token?">#</a></div>
+      <p>No. {{BRAND}} has not issued a token on any chain. If a token is launched, its contract address will be published only on <a href="/token/">veriqprotocol.com/token/</a>. Any address shared elsewhere as the {{SHORT}} token is not ours.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/glossary"><span>← Previous</span><strong>Glossary</strong></a>

@@ -9,7 +9,7 @@
   if (!main || !V) return;
   const $ = (k) => main.querySelector(`[data-deploy="${k}"]`);
   const items = D?.items || [];
-  const state = { code: {}, gas: {}, gasPrice: null, busy: null, error: "", note: "" };
+  const state = { code: {}, gas: {}, gasPrice: null, busy: null, error: "", note: "", failed: false };
 
   const hashOf = (hex) => "0x" + V.toHex(V.keccak(V.fromHex(hex)));
   const kb = (hex) => ((hex.length - 2) / 2 / 1024).toFixed(1) + " KB";
@@ -19,6 +19,7 @@
     s ? `${s.viaIR ? "via-IR" : "legacy pipeline"} · optimizer ${Number(s.optimizer?.runs || 0).toLocaleString("en-US")} runs · EVM ${s.evmVersion}` : "See contracts/compile.mjs";
 
   async function refresh() {
+    state.failed = false;
     try {
       const [gasPrice, ...codes] = await Promise.all([rpc("eth_gasPrice"), ...items.map((i) => rpc("eth_getCode", [i.address, "latest"]))]);
       state.gasPrice = BigInt(gasPrice);
@@ -34,7 +35,11 @@
         }),
       );
     } catch (err) {
+      // Without an answer from the chain the state of each contract is unknown: say so, offer a retry,
+      // and show no Deploy button.
+      state.failed = true;
       state.error = `${EVM.name} could not be reached: ${err.message}`;
+      $("net").textContent = `${EVM.name} unreachable`;
     }
     render();
   }
@@ -47,16 +52,21 @@
     $("items").innerHTML = items
       .map((i, n) => {
         const done = state.code[i.key];
+        const unknown = done === undefined;
         const waiting = !done && !ready(i);
         const gas = state.gas[i.key];
         const cost = gas && state.gasPrice ? `≈ ${formatEth(gas * state.gasPrice, 6)} ${EVM.currency} (${gas.toLocaleString("en-US")} gas)` : "—";
-        const button = done
+        const button = unknown
+          ? state.failed
+            ? `<button class="deploy-button" type="button" data-retry>Try again</button>`
+            : ""
+          : done
           ? `<a class="deploy-button" href="${esc(explorerUrl("address", i.address))}" target="_blank" rel="noopener noreferrer">View on explorer ↗</a>`
           : `<button class="deploy-button deploy-button--primary" type="button" data-key="${esc(i.key)}"${waiting || state.busy ? " disabled" : ""}>${state.busy === i.key ? "Deploying…" : waiting ? "Deploy the verifier first" : "Deploy"}</button>`;
         return (
           `<li class="deploy-item" data-done="${!!done}"><div class="deploy-item-main"><span class="deploy-index">${n + 1}</span><div><h3>${esc(i.name)}</h3><code>${esc(i.address)}</code></div>` +
-          `<span class="deploy-state">${state.code[i.key] === undefined ? "Checking" : done ? "Deployed" : "Not deployed"}</span></div>` +
-          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${done ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
+          `<span class="deploy-state">${unknown ? (state.failed ? "Unknown" : "Checking") : done ? "Deployed" : "Not deployed"}</span></div>` +
+          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
           `<div class="deploy-actions">${button}</div></li>`
         );
       })
@@ -110,6 +120,12 @@
   main.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-key]");
     if (b) deploy(b.dataset.key);
+    if (e.target.closest("button[data-retry]")) {
+      state.error = "";
+      $("net").textContent = `Reading ${EVM.name}…`;
+      render();
+      refresh();
+    }
   });
   wallet.on(() => refresh());
   render();

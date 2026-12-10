@@ -1,4 +1,4 @@
-<!--{"route":"/docs/scanner","title":"Scanner · Docs | {{BRAND}}","description":"Check the quantum exposure of any {{SCAN_NET}} address.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/scanner","title":"Scanner · Docs | {{BRAND}}","description":"Check the quantum exposure of any {{SCAN_NET}} address: protection level, exposure state, account type, balances and any registered {{SHORT}} identity.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -175,26 +175,26 @@
       <p>Check the quantum exposure of any {{SCAN_NET}} address.</p>
     </header>
     <section aria-labelledby="what-scanner-reports" class="docs-section">
-      <h2 id="what-scanner-reports">What Scanner reports<a class="docs-heading-anchor" href="#what-scanner-reports" aria-label="Link to What Scanner reports">#</a></h2>
+      <div class="docs-heading"><h2 id="what-scanner-reports">What Scanner reports</h2><a class="docs-heading-anchor" href="#what-scanner-reports" aria-label="Link to section: What Scanner reports">#</a></div>
       <ul>
         <li><strong>Protection level</strong>: a one-line summary of the evidence. See <a href="/docs/scanner#protection-levels">Protection levels</a>.</li>
         <li><strong>Quantum exposure</strong>: whether the address's secp256k1 public key is public.</li>
         <li><strong>Account type</strong>: externally owned account, EIP-7702 delegated account or contract.</li>
         <li><strong>Activity</strong>: transactions sent, ETH balance and code size.</li>
         <li><strong>ERC-20 balances</strong>.</li>
-        <li><strong>{{SHORT}} identity</strong>: whether the address has a registered identity, with its proof and attested transfer counts.</li>
+        <li><strong>{{SHORT}} identity</strong>: whether the address has a registered identity, with its proof and attested transfer counts and the ETH it holds in the vault.</li>
       </ul>
       <p>Scanner is read-only. It needs no wallet connection and reads public data from the RPC and the block explorer.</p>
     </section>
     <section aria-labelledby="protection-levels" class="docs-section">
-      <h2 id="protection-levels">Protection levels<a class="docs-heading-anchor" href="#protection-levels" aria-label="Link to Protection levels">#</a></h2>
+      <div class="docs-heading"><h2 id="protection-levels">Protection levels</h2><a class="docs-heading-anchor" href="#protection-levels" aria-label="Link to section: Protection levels">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
             <tr><th scope="col">Level</th><th scope="col">When Scanner shows it</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">PQ Enforced</th><td>A contract requires a post-quantum signature to move the assets. Scanner lists this level but does not assign it today, because it cannot read a contract's rules. ETH in the {{SHORT}} vault is in this position, but the vault balance is not part of a wallet scan.</td></tr>
+            <tr><th scope="row">PQ Enforced</th><td>A contract requires a post-quantum signature to move the assets. Wallet scans do not assign this level, because Scanner cannot read the rules of a contract that holds a wallet's assets. A scan of the {{SHORT}} vault contract itself shows it. For a registered identity, Scanner shows the ETH the identity holds in the vault as a separate figure; it does not change the address's protection level.</td></tr>
             <tr><th scope="row">PQ Attested</th><td>The registry's <code>transferCount</code> for the wallet is above zero, so at least one <code>transfer</code> or <code>transferToken</code> call was checked against its ML-DSA-44 key. Its ETH is still held by an ECDSA key.</td></tr>
             <tr><th scope="row">Identity Linked</th><td>An identity is registered and no attested transfer was found. ECDSA still authorizes every transfer.</td></tr>
             <tr><th scope="row">Classical</th><td>A secp256k1 key controls the account and no post-quantum control was observed.</td></tr>
@@ -205,7 +205,7 @@
       <p>Levels summarize the evidence at the time of the scan. Only PQ Enforced would mean that a post-quantum signature is required to move funds. PQ Attested and Identity Linked are records, not custody. See <a href="/docs/wallet/attested-transfers">Attested transfers</a> and <a href="/docs/vault">Vault</a>.</p>
     </section>
     <section aria-labelledby="exposure-states" class="docs-section">
-      <h2 id="exposure-states">Exposure states<a class="docs-heading-anchor" href="#exposure-states" aria-label="Link to Exposure states">#</a></h2>
+      <div class="docs-heading"><h2 id="exposure-states">Exposure states</h2><a class="docs-heading-anchor" href="#exposure-states" aria-label="Link to section: Exposure states">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -221,13 +221,13 @@
       <p>Details: <a href="/docs/scanner/classification">Exposure classifications</a>.</p>
     </section>
     <section aria-labelledby="identity-row" class="docs-section">
-      <h2 id="identity-row">Identity row<a class="docs-heading-anchor" href="#identity-row" aria-label="Link to Identity row">#</a></h2>
+      <div class="docs-heading"><h2 id="identity-row">Identity row</h2><a class="docs-heading-anchor" href="#identity-row" aria-label="Link to section: Identity row">#</a></div>
       <p>Scanner calls <code>identityOf(address)</code> on the registry. It returns the identity id, the registration time, the wallet nonce and the proof count. A registered identity shows its address, the number of proofs and the number of attested transfers, and links to Verify.</p>
       <p>Attested transfers come from the registry's <code>transferCount(address)</code>. The wallet nonce cannot be used for this: registering, replacing and revoking an identity consume it too, as do proofs. Proof records and both counters survive a revoke, so the counts cover every identity the wallet has held.</p>
       <p>A registered identity does not protect the ETH in the address. It only shows that the wallet has an ML-DSA-44 key on record.</p>
     </section>
     <section aria-labelledby="limits" class="docs-section">
-      <h2 id="limits">Limits<a class="docs-heading-anchor" href="#limits" aria-label="Link to Limits">#</a></h2>
+      <div class="docs-heading"><h2 id="limits">Limits</h2><a class="docs-heading-anchor" href="#limits" aria-label="Link to section: Limits">#</a></div>
       <p>Scanner sees one chain. The same key may be exposed on another chain, or by a signed message that never touched a chain. See <a href="/docs/scanner/methodology#what-scanner-cannot-see">what Scanner cannot see</a>.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

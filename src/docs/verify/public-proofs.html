@@ -175,7 +175,7 @@
       <p>Share a proof file or point to the on-chain record. Anyone can check either one.</p>
     </header>
     <section aria-labelledby="proof-file" class="docs-section">
-      <h2 id="proof-file">Proof file<a class="docs-heading-anchor" href="#proof-file" aria-label="Link to Proof file">#</a></h2>
+      <div class="docs-heading"><h2 id="proof-file">Proof file</h2><a class="docs-heading-anchor" href="#proof-file" aria-label="Link to section: Proof file">#</a></div>
       <p>After publishing, the page offers the proof as <code>{{HANDLE}}-proof-&lt;nonce&gt;.json</code>:</p>
       <pre class="docs-pre" tabindex="0"><code>{
   <span class="docs-token-string">&quot;version&quot;</span>: <span class="docs-token-number">1</span>,
@@ -194,7 +194,7 @@
       <p>The full field list is in <a href="/docs/developers/proof-format">Public proof format</a>, with a live inspector.</p>
     </section>
     <section aria-labelledby="checks" class="docs-section">
-      <h2 id="checks">Checks<a class="docs-heading-anchor" href="#checks" aria-label="Link to Checks">#</a></h2>
+      <div class="docs-heading"><h2 id="checks">Checks</h2><a class="docs-heading-anchor" href="#checks" aria-label="Link to section: Checks">#</a></div>
       <p>From strongest to weakest:</p>
       <ol>
         <li>The SHA-256 commitment of <code>publicKey</code> equals <code>identity</code>.</li>
@@ -205,16 +205,16 @@
       <p>Checks 1 and 2 need no network. Checks 3 and 4 read the chain.</p>
     </section>
     <section aria-labelledby="find-the-on-chain-record" class="docs-section">
-      <h2 id="find-the-on-chain-record">Find the on-chain record<a class="docs-heading-anchor" href="#find-the-on-chain-record" aria-label="Link to Find the on-chain record">#</a></h2>
+      <div class="docs-heading"><h2 id="find-the-on-chain-record">Find the on-chain record</h2><a class="docs-heading-anchor" href="#find-the-on-chain-record" aria-label="Link to section: Find the on-chain record">#</a></div>
       <p>Call <code>proofOf(wallet, nonce)</code> on the registry. It returns the stored record: <code>nonce</code>, <code>identity</code>, <code>digest</code>, <code>issuedAt</code>, <code>expiresAt</code> and <code>publishedAt</code>. Compare its digest with the digest you computed from the file. A record with <code>publishedAt</code> 0 means no proof used that nonce.</p>
       <p>To list every proof of a wallet, page through <code>proofsOf(wallet, start, count)</code> up to <code>proofCount</code> from <code>identityOf</code>. Its positions are not nonces, because attested transfers use the same nonce counter. Each record carries its own nonce. The <code>ProofPublished</code> event also carries the nonce, the digest and the signature.</p>
     </section>
     <section aria-labelledby="revocation-and-replacement" class="docs-section">
-      <h2 id="revocation-and-replacement">Revocation and replacement<a class="docs-heading-anchor" href="#revocation-and-replacement" aria-label="Link to Revocation and replacement">#</a></h2>
+      <div class="docs-heading"><h2 id="revocation-and-replacement">Revocation and replacement</h2><a class="docs-heading-anchor" href="#revocation-and-replacement" aria-label="Link to section: Revocation and replacement">#</a></div>
       <p>Revoking or replacing an identity does not remove proofs. A proof stays a valid record of what was true when it was published. If <code>identityOf(wallet)</code> names another identity now, show that next to the result.</p>
     </section>
     <section aria-labelledby="privacy" class="docs-section">
-      <h2 id="privacy">Privacy<a class="docs-heading-anchor" href="#privacy" aria-label="Link to Privacy">#</a></h2>
+      <div class="docs-heading"><h2 id="privacy">Privacy</h2><a class="docs-heading-anchor" href="#privacy" aria-label="Link to section: Privacy">#</a></div>
       <p>Publishing links your wallet to your identity in public, for good. The proof file contains no secret. It never includes the seed, the passphrase or the backup ciphertext.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

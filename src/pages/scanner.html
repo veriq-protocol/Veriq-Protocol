@@ -1,4 +1,4 @@
-<!--{"route": "/scanner", "title": "{{SHORT}} Scanner | {{BRAND}}", "description": "Inspect a {{SCAN_NET}} wallet’s public cryptographic evidence.", "css": ["scanner.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "share-card.js", "scanner.js"], "floating": true}-->
+<!--{"route": "/scanner", "title": "Quantum Exposure Scanner for {{SCAN_NET}} | {{BRAND}}", "description": "Inspect any {{SCAN_NET}} wallet for cryptographic exposure, post-quantum identity and verifiable protection. No wallet connection required.", "css": ["scanner.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "share-card.js", "scanner.js"], "floating": true}-->
 <main id="main" class="scan-workspace">
   <div class="scene-hero scan-hero">
   <div>
@@ -30,6 +30,7 @@
       /><button class="scan-submit" type="submit">Scan</button>
     </div>
     <p id="scan-input-note" class="scan-muted">{{SCAN_NOTE}}</p>
+    <p class="sr-only" role="status" aria-live="polite" id="scan-announcer"></p>
   </form>
   </div>
   <figure class="scene" data-scene="radar" aria-label="Animated radar sweep over sampled signals">
@@ -80,7 +81,7 @@
                 <i aria-hidden="true"></i>
                 <div>
                   <strong>PQ attestations</strong>
-                  <p>Count proofs and transfers this address had verified on-chain with ML-DSA-44.</p>
+                  <p>Count the proofs and transfers of this address that were verified on-chain with ML-DSA-44.</p>
                 </div>
               </li>
               <li>
@@ -105,7 +106,7 @@
                 </svg>
                 <div>
                   <strong>PQ Enforced</strong>
-                  <p>A contract requires a post-quantum signature to move the assets.</p>
+                  <p>Funds move only with an ML-DSA-44 signature checked on-chain, as in the {{SHORT}} vault. Wallet scans never assign this level.</p>
                 </div>
               </li>
               <li>
@@ -186,9 +187,9 @@
         </li>
         <li>
           PQ Attested means at least one outgoing transfer was gated by a verified ML-DSA-44 signature. Identity Linked means a key is registered. Classical
-          means ECDSA only. Contracts are Undetermined, because their rules decide who can move funds.
+          means ECDSA only. Contracts are Undetermined, because their rules decide who can move funds; the one exception is the {{SHORT}} vault contract, which is PQ Enforced. Wallet scans never assign PQ Enforced.
         </li>
-        <li>Token balances come from the Blockscout explorer when it answers, otherwise only the project token is read from the chain. RPC outages can limit coverage.</li>
+        <li>Token balances come from the Blockscout explorer. When the explorer does not answer, token balances are not shown. RPC outages can limit coverage.</li>
       </ul>
       <p>
         <a href="https://ethereum.org/en/developers/docs/accounts/">Ethereum accounts</a> ·

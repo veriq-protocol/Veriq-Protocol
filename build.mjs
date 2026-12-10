@@ -2,6 +2,8 @@
 // Reads src/ + public/ and writes the finished site to dist/.
 // Brand name, links and RPC endpoint come from site.config.json.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPrivy } from "./scripts/build-privy.mjs";
@@ -30,6 +32,9 @@ const NAV = [
 
 const X_ICON =
   '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933Zm-1.29 19.492h2.039L6.488 3.24H4.3L17.61 20.645Z"></path></svg>';
+
+// "@handle" for twitter:site, from an x.com or twitter.com profile URL.
+const X_HANDLE = ((config.x || "").trim().match(/^https:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/?$/) || [])[1] || "";
 
 function xLink() {
   const url = (config.x || "").trim();
@@ -239,7 +244,23 @@ function ogImage(route) {
   }
   return { url: OG_IMAGE, alt: OG_ALT };
 }
-const BUILD_DATE = new Date().toISOString().slice(0, 10);
+// Sitemap <lastmod>: the date of the last commit that changed a page's source file. Left out when git
+// history is not available (an export, or a shallow CI checkout), rather than stamping the build date.
+const GIT_DATES = (() => {
+  try {
+    if (execFileSync("git", ["rev-parse", "--is-shallow-repository"], { cwd: root, encoding: "utf8" }).trim() !== "false") return null;
+    return (file) => {
+      try {
+        return execFileSync("git", ["log", "-1", "--format=%cs", "--", relative(root, file)], { cwd: root, encoding: "utf8" }).trim() || "";
+      } catch {
+        return "";
+      }
+    };
+  } catch {
+    return null;
+  }
+})();
+const LASTMOD = new Map();
 function webManifest() {
   return JSON.stringify(
     {
@@ -269,7 +290,7 @@ function sitemap(routes) {
   const urls = routes
     .filter((r) => r !== "/404")
     .sort((a, b) => (a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b)))
-    .map((r) => `  <url><loc>${esc(pageUrl(r))}</loc><lastmod>${BUILD_DATE}</lastmod></url>`);
+    .map((r) => `  <url><loc>${esc(pageUrl(r))}</loc>${LASTMOD.get(r) ? `<lastmod>${LASTMOD.get(r)}</lastmod>` : ""}</url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
@@ -282,8 +303,8 @@ function sitemap(routes) {
    none of these they say contact details will be published. Without a
    jurisdiction the governing-law clause is left out. */
 /* ---------- Privy ----------
-   With privy.appId set, "Connect Wallet" signs in through Privy (email or an external wallet) and the
-   build bundles Privy into dist/js/privy/. Without it, the site lists browser wallets itself.
+   With privy.appId set, "Connect Wallet" signs in through Privy (privy.loginMethods: ["wallet"] limits it to
+   external wallets) and the build bundles Privy into dist/js/privy/. Without it, the site lists browser wallets itself.
    `node build.mjs --no-privy` builds without it even when it is set: the offline export uses that,
    because Privy cannot run from file://. */
 const PRIVY_CFG = config.privy || {};
@@ -400,6 +421,84 @@ function tokens(html, extra = {}) {
 
 const header = readFileSync(join(root, "src/partials/header.html"), "utf8");
 
+/* ---------- Every page's front matter, read up front ----------
+   Page links get a trailing slash ("/docs" → "/docs/"): GitHub Pages serves each page at <route>/ and answers
+   "/docs" with a redirect. Docs breadcrumbs (structured data) need the other pages' titles. */
+const SOURCES = [...walk(join(root, "src/pages")), ...walk(join(root, "src/docs"))];
+const FRONT = new Map(
+  SOURCES.map((f) => {
+    const m = readFileSync(f, "utf8").match(/^<!--(\{.*?\})-->/);
+    if (!m) throw new Error(`Missing front matter in ${f}`);
+    const meta = JSON.parse(m[1]);
+    return [meta.route, meta];
+  }),
+);
+function slashPath(path) {
+  const m = String(path).match(/^(\/[^?#]*)(.*)$/);
+  return m && m[1] !== "/" && FRONT.has(m[1]) ? `${m[1]}/${m[2]}` : path;
+}
+const slashLinks = (html) => html.replace(/(\shref=")(\/[^"]*)"/g, (m, pre, path) => `${pre}${slashPath(path)}"`);
+
+/* ---------- Content-Security-Policy ----------
+   Sent as a <meta> tag (GitHub Pages cannot set response headers). Scripts run only from this site, plus the
+   page's own inline bootstrap by its hash, and Cloudflare's bot check that Privy may show. The other lists name
+   the services the pages talk to: the networks' RPC and explorer, Privy, WalletConnect and Coinbase's wallet
+   connection. frame-ancestors is ignored in a meta tag, so the bootstrap hides a page that is framed. */
+const ORIGIN = (u) => {
+  try {
+    return u ? new URL(u).origin : "";
+  } catch {
+    return "";
+  }
+};
+const CHAIN_HOSTS = [...new Set([EVM_NET?.rpc, EVM_NET?.explorer, config.rpc, TESTNET?.rpc, TESTNET?.explorer].map(ORIGIN).filter(Boolean))];
+const PRIVY_HOSTS = {
+  connect: ["https://auth.privy.io", "https://*.privy.io", "https://*.rpc.privy.systems", "https://*.walletconnect.com", "https://*.walletconnect.org", "wss://*.walletconnect.com", "wss://*.walletconnect.org", "https://*.web3modal.org", "https://*.web3modal.com", "https://*.reown.com", "https://www.walletlink.org", "wss://www.walletlink.org", "https://*.coinbase.com", "wss://*.coinbase.com"],
+  frame: ["https://auth.privy.io", "https://*.privy.io", "https://*.walletconnect.com", "https://*.walletconnect.org", "https://*.coinbase.com", "https://challenges.cloudflare.com"],
+};
+function csp(inlineScript) {
+  const hash = createHash("sha256").update(inlineScript).digest("base64");
+  const privy = !!PRIVY_CLIENT;
+  const frames = privy ? PRIVY_HOSTS.frame.join(" ") : "'none'";
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'sha256-${hash}'${privy ? " https://challenges.cloudflare.com" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    `font-src 'self' data:${privy ? " https://fonts.reown.com" : ""}`,
+    "media-src 'self'",
+    `connect-src 'self' ${[...CHAIN_HOSTS, ...(privy ? PRIVY_HOSTS.connect : [])].join(" ")}`.trim(),
+    `frame-src ${frames}`,
+    `child-src ${frames}`,
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
+/* ---------- Structured data (JSON-LD) ----------
+   Only facts from site.config.json: the site, its name, logo and source repository; docs pages add breadcrumbs. */
+const shortTitle = (t) => tokens(String(t)).split(" | ")[0].split(" · ")[0];
+function structuredData(route) {
+  if (!SITE_URL) return "";
+  let data = null;
+  if (route === "/") {
+    const org = { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: config.brand, url: `${SITE_URL}/`, logo: `${SITE_URL}/brand/icon-512.png`, ...(REPO || config.x ? { sameAs: [REPO, (config.x || "").trim()].filter(Boolean) } : {}) };
+    const site = { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: config.brand, ...(config.short && config.short !== config.brand ? { alternateName: config.short } : {}), url: `${SITE_URL}/`, publisher: { "@id": `${SITE_URL}/#organization` } };
+    data = { "@context": "https://schema.org", "@graph": [site, org] };
+  } else if (route.startsWith("/docs")) {
+    const parts = route.split("/").filter(Boolean);
+    const items = parts
+      .map((_, i) => "/" + parts.slice(0, i + 1).join("/"))
+      .filter((r) => FRONT.has(r))
+      .map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r === "/docs" ? "Docs" : shortTitle(FRONT.get(r).title), item: pageUrl(r) }));
+    if (items.length > 1) data = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items };
+  }
+  return data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>` : "";
+}
+
 function page(file) {
   const raw = readFileSync(file, "utf8");
   const match = raw.match(/^<!--(\{.*?\})-->\n?/);
@@ -437,14 +536,24 @@ function page(file) {
     privy: PRIVY_CLIENT,
     route,
   };
+  // The inline bootstrap: hide the page when another site frames it (clickjacking), apply the saved theme
+  // (and the matching browser toolbar colour) before the first paint, and hand the page its settings.
+  const bootstrap =
+    'try{if(window.top!==window.self)document.documentElement.style.display="none"}catch(e){document.documentElement.style.display="none"}' +
+    'try{if(localStorage.getItem("site-theme")==="dark"){document.documentElement.dataset.theme="dark";var t=document.querySelector(\'meta[name="theme-color"]\');if(t)t.content=t.dataset.dark}}catch{}' +
+    `window.SITE=${JSON.stringify(client)};`;
+  const ld = structuredData(route);
+  if (GIT_DATES) LASTMOD.set(route, GIT_DATES(file));
   const head = [
     '<meta charset="utf-8" />',
+    `<meta http-equiv="Content-Security-Policy" content="${esc(csp(bootstrap))}" />`,
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
     `<meta name="application-name" content="${esc(config.brand)}" />`,
-    `<meta name="theme-color" content="${PAGE_LIGHT}" media="(prefers-color-scheme: light)" />`,
-    `<meta name="theme-color" content="${PAGE_DARK}" media="(prefers-color-scheme: dark)" />`,
+    // One toolbar colour, set to the theme the page shows (the bootstrap and site.js switch it to dark).
+    `<meta name="theme-color" content="${PAGE_LIGHT}" data-light="${PAGE_LIGHT}" data-dark="${PAGE_DARK}" />`,
+    ...(route === "/404" ? ['<meta name="robots" content="noindex" />'] : []),
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:site_name" content="${esc(config.brand)}" />`,
@@ -456,6 +565,7 @@ function page(file) {
     '<meta property="og:image:height" content="630" />',
     `<meta property="og:image:alt" content="${esc(og.alt)}" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
+    ...(X_HANDLE ? [`<meta name="twitter:site" content="@${esc(X_HANDLE)}" />`] : []),
     `<meta name="twitter:image" content="${esc(og.url)}" />`,
     `<meta name="twitter:image:alt" content="${esc(og.alt)}" />`,
     ...(canonical ? [`<link rel="canonical" href="${esc(canonical)}" />`] : []),
@@ -463,17 +573,19 @@ function page(file) {
     '<link rel="icon" href="/brand/logo-mark.svg" type="image/svg+xml" />',
     '<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />',
     '<link rel="manifest" href="/site.webmanifest" />',
+    '<link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />',
     '<link rel="preload" href="/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />',
     '<link rel="preload" href="/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />',
     ...css.map((c) => `<link rel="stylesheet" href="/css/${c}" />`),
-    `<script>try{if(localStorage.getItem("site-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}window.SITE=${JSON.stringify(client)};</script>`,
+    `<script>${bootstrap}</script>`,
     ...js.map((s) => `<script src="/js/${s}" defer></script>`),
+    ...(ld ? [ld] : []),
   ].join("\n    ");
   // "headerOver": "dark" in a page's front matter: the page opens on a dark hero, so the
   // header uses the dark colours until it floats (see themeCss).
   const HEADER_ATTRS = meta.headerOver === "dark" ? ' data-over="dark"' : "";
   const headerHtml = tokens(header, { FLOATING: String(!!meta.floating), HEADER_ATTRS, NAV_LINKS: navLinks(route) });
-  const html = `<!DOCTYPE html>
+  const html = slashLinks(`<!DOCTYPE html>
 <html lang="en">
   <head>
     ${head}
@@ -483,7 +595,7 @@ ${skipLink}${headerHtml}
 ${tokens(/<footer\b/.test(pageBody) ? pageBody : pageBody + SITE_FOOTER)}
   </body>
 </html>
-`;
+`);
   const out = route === "/" ? join(dist, "index.html") : route === "/404" ? join(dist, "404.html") : join(dist, route.slice(1), "index.html");
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, html);
@@ -504,7 +616,7 @@ function docsIndex() {
   };
   const fill = (s) => conditionals(s).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m));
   const entries = JSON.parse(readFileSync(join(root, "src/docs-index.json"), "utf8"));
-  return entries.map((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, fill(v)])));
+  return entries.map((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, k === "href" ? slashPath(fill(v)) : fill(v)])));
 }
 
 function walk(dir) {
@@ -520,7 +632,7 @@ cpSync(join(root, "public"), dist, { recursive: true });
 writeFileSync(join(dist, "css", "theme.css"), themeCss());
 // Post-quantum crypto + contract bundle (window.Veriq) and the contract deploy data.
 const CORE = await buildCore(root, dist, Number((config.evm && config.evm.chainId) || 4663));
-const routes = [...walk(join(root, "src/pages")), ...walk(join(root, "src/docs"))].map(page);
+const routes = SOURCES.map(page);
 if (PRIVY_CLIENT) await buildPrivy(root, dist);
 writeFileSync(join(dist, "docs-index.json"), JSON.stringify(docsIndex()));
 writeFileSync(join(dist, "site.webmanifest"), webManifest());

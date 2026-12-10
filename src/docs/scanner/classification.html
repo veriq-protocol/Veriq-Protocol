@@ -1,4 +1,4 @@
-<!--{"route":"/docs/scanner/classification","title":"Exposure classifications · Docs | {{BRAND}}","description":"How Scanner decides the exposure state of an address.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/scanner/classification","title":"Exposure classifications · Docs | {{BRAND}}","description":"How Scanner decides the exposure state and protection level of an address, from its code, nonce, EIP-7702 delegation and {{SHORT}} registry records.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -171,7 +171,7 @@
       <p>How Scanner decides the exposure state of an address.</p>
     </header>
     <section aria-labelledby="classification-explorer" class="docs-section">
-      <h2 id="classification-explorer">Classification explorer<a class="docs-heading-anchor" href="#classification-explorer" aria-label="Link to Classification explorer">#</a></h2>
+      <div class="docs-heading"><h2 id="classification-explorer">Classification explorer</h2><a class="docs-heading-anchor" href="#classification-explorer" aria-label="Link to section: Classification explorer">#</a></div>
       <p>Toggle the evidence to see the result. This uses the same rules as Scanner.</p>
       <div class="docs-panel">
         <div class="docs-panel-head"><span>Illustrative evidence</span><span class="docs-muted">Local classifier</span></div>
@@ -194,7 +194,7 @@
       </div>
     </section>
     <section aria-labelledby="rules" class="docs-section">
-      <h2 id="rules">Rules<a class="docs-heading-anchor" href="#rules" aria-label="Link to Rules">#</a></h2>
+      <div class="docs-heading"><h2 id="rules">Rules</h2><a class="docs-heading-anchor" href="#rules" aria-label="Link to section: Rules">#</a></div>
       <ol>
         <li>Code that is not a delegation: <strong>No key pair</strong>.</li>
         <li>An EIP-7702 delegation, or a nonce above zero: <strong>Public key exposed</strong>.</li>
@@ -211,14 +211,14 @@
       <p>A wallet that revoked its identity after an attested transfer still reads PQ Attested, because the registry keeps its transfer count and proof records.</p>
     </section>
     <section aria-labelledby="what-to-do" class="docs-section">
-      <h2 id="what-to-do">What to do<a class="docs-heading-anchor" href="#what-to-do" aria-label="Link to What to do">#</a></h2>
+      <div class="docs-heading"><h2 id="what-to-do">What to do</h2><a class="docs-heading-anchor" href="#what-to-do" aria-label="Link to section: What to do">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
             <tr><th scope="col">State</th><th scope="col">Suggested step</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Public key exposed</th><td>Move long-term holdings to the vault, or to a fresh address that has never signed. Publish a proof with Identity if you want a post-quantum record.</td></tr>
+            <tr><th scope="row">Public key exposed</th><td>Move long-term holdings to a fresh address that has never signed. Once the contracts have had an external audit, the vault is meant for long-term holdings. Until then, deposit only small amounts you can afford to lose. Publish a proof with Identity if you want a post-quantum record.</td></tr>
             <tr><th scope="row">Public key not revealed</th><td>Keep this address receive-only for long-term holdings and spend from another address.</td></tr>
             <tr><th scope="row">No key pair</th><td>Review who can upgrade or administer the contract, and how their keys are held.</td></tr>
           </tbody>

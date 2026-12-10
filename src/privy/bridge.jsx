@@ -1,5 +1,5 @@
-// Privy sign-in for the static site: email (with a wallet Privy creates for the user) or an external
-// wallet. public/js/site.js loads this bundle (dist/js/privy/privy.js) only when it is needed and calls
+// Privy sign-in for the static site, with an external wallet (site.config.json → privy.loginMethods
+// limits the methods; the site uses ["wallet"]). public/js/site.js loads this bundle (dist/js/privy/privy.js) only when it is needed and calls
 // mount(). The bundle reports one state at a time; site.js then uses the Privy wallet's EIP-1193 provider
 // exactly like a browser wallet's.
 //
@@ -106,8 +106,8 @@ export function mount(opts) {
       landingHeader: opts.header,
       walletChainType: "ethereum-only",
     },
-    // Email users get a wallet from Privy; people who sign in with a wallet keep using their own.
-    embeddedWallets: { ethereum: { createOnLogin: "users-without-wallets" } },
+    // People sign in with their own wallet, so Privy creates no wallet for anyone.
+    embeddedWallets: { ethereum: { createOnLogin: "off" } },
     defaultChain: chain,
     supportedChains: [chain],
     legal: { termsAndConditionsUrl: opts.terms || null, privacyPolicyUrl: opts.privacy || null },

@@ -257,3 +257,8 @@
     border-bottom: 1px solid var(--border);
   }
 }
+@media (max-width: 860px) {
+  .monitor-cards article > a {
+    font-size: 0.75rem;
+  }
+}

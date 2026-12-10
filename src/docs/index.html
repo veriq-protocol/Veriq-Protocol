@@ -172,7 +172,7 @@
       <p>How {{BRAND}} adds a post-quantum key to an EVM wallet on {{SCAN_NET}}, and how to use and check it.</p>
     </header>
     <section aria-labelledby="what-{{SLUG}}-does" class="docs-section">
-      <h2 id="what-{{SLUG}}-does">What {{BRAND}} does<a class="docs-heading-anchor" href="#what-{{SLUG}}-does" aria-label="Link to What {{BRAND}} does">#</a></h2>
+      <div class="docs-heading"><h2 id="what-{{SLUG}}-does">What {{BRAND}} does</h2><a class="docs-heading-anchor" href="#what-{{SLUG}}-does" aria-label="Link to section: What {{BRAND}} does">#</a></div>
       <p>Wallets on {{SCAN_NET}} sign with secp256k1 ECDSA. A large quantum computer running Shor's algorithm could derive an ECDSA private key from its public key. The public key of any account that has sent a transaction can be recovered from its signatures.</p>
       <p>{{BRAND}} adds a second key next to your wallet: an ML-DSA-44 key (NIST FIPS 204). Your browser generates it and keeps it encrypted. Three contracts on {{SCAN_NET}} verify every ML-DSA-44 signature on-chain:</p>
       <ul>
@@ -180,11 +180,12 @@
         <li><strong>VeriqVault</strong> holds ETH and ERC-20 tokens that only the ML-DSA-44 key can withdraw.</li>
         <li><strong>MLDSA44Verifier</strong> checks ML-DSA-44 signatures for both.</li>
       </ul>
-      <p>There is no server and no HTTP API. The site is static HTML and JavaScript. It reads the chain through a public RPC and sends transactions through your wallet.</p>
+      <p>There is no {{SHORT}} server and no HTTP API. The site is static HTML and JavaScript. It reads the chain through a public RPC and sends transactions through your wallet.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see <a href="/privacy">Privacy</a>).<!--endif:privy--></p>
       <p><a href="/docs/quickstart">Start the quickstart</a> or <a href="/docs/contracts">open the contracts reference</a>.</p>
+      <!--if:repo--><p>For an overview of the design, read the <a href="{{REPO_URL}}/blob/main/launch/whitepaper.pdf" target="_blank" rel="noopener noreferrer">Whitepaper (PDF)</a> or the <a href="{{REPO_URL}}/blob/main/launch/one-pager.pdf" target="_blank" rel="noopener noreferrer">One-pager (PDF)</a>.</p><!--endif:repo-->
     </section>
     <section aria-labelledby="explore-the-protocol" class="docs-section">
-      <h2 id="explore-the-protocol">Explore the protocol<a class="docs-heading-anchor" href="#explore-the-protocol" aria-label="Link to Explore the protocol">#</a></h2>
+      <div class="docs-heading"><h2 id="explore-the-protocol">Explore the protocol</h2><a class="docs-heading-anchor" href="#explore-the-protocol" aria-label="Link to section: Explore the protocol">#</a></div>
       <p>Select a component to see what it receives, what it produces and what it connects to. Secrets stay on the user device. Everything on the chain is public.</p>
       <div class="docs-panel docs-architecture">
         <div class="docs-panel-head"><span>Protocol map</span><span class="docs-muted">Select a component</span></div>
@@ -250,7 +251,7 @@
       </div>
     </section>
     <section aria-labelledby="core-utilities" class="docs-section">
-      <h2 id="core-utilities">Core utilities<a class="docs-heading-anchor" href="#core-utilities" aria-label="Link to Core utilities">#</a></h2>
+      <div class="docs-heading"><h2 id="core-utilities">Core utilities</h2><a class="docs-heading-anchor" href="#core-utilities" aria-label="Link to section: Core utilities">#</a></div>
       <p>Each utility is a page on this site. All of them run in your browser.</p>
       <ul class="docs-utilities">
         <li><a href="/docs/identity"><strong>Identity</strong><span>Generate, back up and register an ML-DSA-44 key.</span><span aria-hidden="true">↗</span></a></li>
@@ -261,7 +262,7 @@
       </ul>
     </section>
     <section aria-labelledby="what-each-layer-proves" class="docs-section">
-      <h2 id="what-each-layer-proves">What each layer proves<a class="docs-heading-anchor" href="#what-each-layer-proves" aria-label="Link to What each layer proves">#</a></h2>
+      <div class="docs-heading"><h2 id="what-each-layer-proves">What each layer proves</h2><a class="docs-heading-anchor" href="#what-each-layer-proves" aria-label="Link to section: What each layer proves">#</a></div>
       <p>Each feature proves something narrow. Read the <a href="/docs/security">security model</a> before you rely on any of them.</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
@@ -279,9 +280,9 @@
       </div>
     </section>
     <section aria-labelledby="status" class="docs-section">
-      <h2 id="status">Status<a class="docs-heading-anchor" href="#status" aria-label="Link to Status">#</a></h2>
+      <div class="docs-heading"><h2 id="status">Status</h2><a class="docs-heading-anchor" href="#status" aria-label="Link to section: Status">#</a></div>
       <p class="docs-note"><strong>Unaudited.</strong> The contracts have not had an external audit. Keep amounts small until they have.</p>
-      <p>The contracts are live on {{SCAN_NET}} and on its testnet, at the same addresses, with their source verified. The addresses depend only on the code, and the site turns the on-chain features on when it finds code at them. The <a href="/deploy">deploy page</a> shows their status on the network you have chosen. See <a href="/docs/contracts#deterministic-deployment">deterministic deployment</a>.</p>
+      <p>The contracts are live on {{SCAN_NET}} and on its testnet, at the same addresses, with their source <a href="/docs/contracts#deployments">verified on the explorer and on Sourcify</a>. The addresses depend only on the code, and the site turns the on-chain features on when it finds code at them. The <a href="/deploy">deploy page</a> shows their status on the network you have chosen. See <a href="/docs/contracts#deterministic-deployment">deterministic deployment</a>.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <span></span><a href="/docs/quickstart"><span>Next →</span><strong>Quickstart</strong></a>

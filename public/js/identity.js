@@ -70,6 +70,7 @@
     const rec = await V.registry.identityOf(identity.wallet, signal);
     signal.throwIfAborted();
     S.record = rec;
+    S.walletReg = rec.registered ? { address: rec.address } : "unregistered";
     if (!rec.registered) S.registry = "unregistered";
     else if (rec.address !== identity.address) S.registry = "other";
     else S.registry = "registered";
@@ -174,18 +175,36 @@
       req.onsuccess = () => resolve(req.result);
     });
   }
-  async function saveBackup(backup) {
+  // replace: overwrite the identity saved for this wallet (only after the user confirmed it).
+  async function saveBackup(backup, replace = false) {
     const db = await openIdentityDb();
     try {
       await new Promise((resolve, reject) => {
         const tx = db.transaction("encrypted-identities", "readwrite");
-        tx.objectStore("encrypted-identities").add(JSON.stringify(backup), backup.identity.wallet);
+        const store = tx.objectStore("encrypted-identities");
+        store[replace ? "put" : "add"](JSON.stringify(backup), backup.identity.wallet);
         tx.oncomplete = () => resolve();
         tx.onabort = () => reject(Error("An identity is already saved for this wallet or local storage is unavailable."));
       });
     } finally {
       db.close();
     }
+    // Ask the browser not to clear this site's storage under pressure. It may say no; the backup file is the real safeguard.
+    S.persisted = await navigator.storage?.persist?.().catch(() => false) ?? false;
+  }
+  // Whether an encrypted backup of this identity left the device (exported, or restored from a file).
+  const EXPORT_KEY = (address) => `veriq-identity-exported:${address}`;
+  function hasExport(address) {
+    try {
+      return !!localStorage.getItem(EXPORT_KEY(address));
+    } catch {
+      return false;
+    }
+  }
+  function markExported(address) {
+    try {
+      localStorage.setItem(EXPORT_KEY(address), new Date().toISOString());
+    } catch {}
   }
   async function loadBackup(walletAddress) {
     const db = await openIdentityDb();
@@ -391,6 +410,10 @@
       history: EMPTY_HISTORY,
       historyReady: false,
       challenge: null,
+      // Registry record of the connected wallet, read before unlock so a returning user is sent to Restore.
+      walletReg: "unknown",
+      exported: false,
+      persisted: null,
     };
   }
   const unlocked = () => !!(S.backup && signing.state?.identity === S.backup.identity.address);
@@ -426,20 +449,25 @@
     return res;
   }
 
-  function open(passphrase, file) {
+  function open(passphrase, file, replace = false) {
     const account = S.account;
     if (!account) return;
     run(async (signal) => {
-      const saved = S.backup;
+      let saved = S.backup;
       let backup = saved;
+      let replacing = false;
       try {
         if (file) {
           if (file.size > 1e4) throw Error("Backup exceeds the supported size.");
           backup = parseBackup(await file.text());
           signal.throwIfAborted();
           if (backup.identity.wallet !== account) throw Error("This backup belongs to a different wallet.");
-          if (saved && saved.identity.address !== backup.identity.address)
-            throw Error("This device already has a different identity saved for this wallet.");
+          if (saved && saved.identity.address !== backup.identity.address) {
+            if (!replace)
+              throw Error("This device already has a different identity saved for this wallet. Tick “Replace the identity saved on this device” to use this backup instead.");
+            replacing = true;
+            saved = null;
+          }
         }
         const res = await request(
           backup ? { type: "unlock", backup, passphrase } : { type: "create", wallet: account, passphrase },
@@ -450,14 +478,23 @@
         if (!saved) {
           S.stage = "Saving your encrypted vault on this device";
           update();
-          await saveBackup(res.backup);
+          await saveBackup(res.backup, replacing);
         }
         signal.throwIfAborted();
         const identity = res.backup.identity;
+        // A backup restored from a file already exists off this device.
+        if (file) markExported(identity.address);
+        S.exported = hasExport(identity.address);
         captureFlip();
         S.backup = saved ?? res.backup;
         update();
-        S.message = saved ? "Identity unlocked." : "Identity created and saved, encrypted, on this device. Export a backup next.";
+        S.message = saved
+          ? "Identity unlocked."
+          : file
+            ? replacing
+              ? "Backup restored. It replaced the identity that was saved on this device."
+              : "Backup restored and saved, encrypted, on this device."
+            : "Identity created and saved, encrypted, on this device. Export a backup next: it is the only way to recover this key.";
         signing.activate(identity.address, null, signal);
       } catch (err) {
         if (!signal.aborted) signing.lock();
@@ -495,14 +532,32 @@
         if (ctl.signal.aborted) return;
         if (backup && backup.identity.wallet !== account) throw Error("The saved vault belongs to a different wallet.");
         S.backup = backup;
+        S.exported = !!backup && hasExport(backup.identity.address);
         S.storage = "ready";
         update();
+        if (backup) navigator.storage?.persisted?.().then((p) => !ctl.signal.aborted && ((S.persisted = p), update()), () => {});
       })
       .catch(() => {
         if (ctl.signal.aborted) return;
         S.storage = "unavailable";
         update();
       });
+    checkWallet(account, ctl.signal);
+  }
+  // Is this wallet already registered, and with which key? Decides whether onboarding offers Restore or Generate first.
+  async function checkWallet(account, signal) {
+    S.walletReg = "checking";
+    try {
+      if (!(await chainReady(signal))) S.walletReg = "undeployed";
+      else {
+        const rec = await V.registry.identityOf(account, signal);
+        S.walletReg = rec.registered ? { address: rec.address } : "unregistered";
+      }
+    } catch {
+      S.walletReg = "error";
+    }
+    if (signal.aborted) return;
+    update();
   }
 
   // Effect: once unlocked, look up the identity in the public registry.
@@ -631,18 +686,65 @@
     unlocked() ? "Unlocked in this tab" : S.backup ? "Locked" : S.account ? "Wallet connected" : "Wallet disconnected";
   // Next step for the status line under the console head, so it does not repeat the head's state label.
   const nextStep = () =>
-    unlocked() ? "Ready to sign" : S.backup ? "Enter your passphrase to unlock" : S.account ? "Generate a key to begin" : "Connect a wallet to begin";
+    unlocked()
+      ? "Ready to sign"
+      : S.backup
+        ? "Enter your passphrase to unlock"
+        : typeof S.walletReg === "object"
+          ? "Restore your backup to begin"
+          : S.account
+            ? "Generate a key to begin"
+            : "Connect a wallet to begin";
   const disabled = (flag) => (flag ? ' disabled=""' : "");
 
+  function generateHtml() {
+    return (
+      `<form class="identity-form"><label>Passphrase<input name="passphrase" type="password" required="" minlength="${MIN_PASSPHRASE}" maxlength="1024" autocomplete="new-password" aria-describedby="identity-passphrase-hint"></label>` +
+      `<p class="identity-support" id="identity-passphrase-hint">Use at least 12 characters. Save the passphrase with your recovery plan.</p><label>Confirm passphrase<input name="confirmation" type="password" required="" maxlength="1024" autocomplete="new-password"></label>` +
+      `<button class="identity-button" type="submit"${disabled(S.busy)}>Generate a new identity</button></form>`
+    );
+  }
+
+  function restoreHtml(primary) {
+    const { backup, busy, walletReg } = S;
+    const differs = backup && typeof walletReg === "object" && walletReg.address !== backup.identity.address;
+    const replace = backup
+      ? `<label class="identity-check"><input name="replace" type="checkbox"${differs ? ' checked=""' : ""}> Replace the identity saved on this device</label>` +
+        `<p class="identity-support">Replacing deletes the other encrypted key from this browser. <button class="identity-link" type="button" data-action="export">Download it first</button> if you might need it.</p>`
+      : "";
+    return (
+      // A different summary when Restore is the main action: patch() keeps <details> state by summary text,
+      // so the panel opens even if the user had closed the secondary "Restore encrypted backup" panel.
+      `<details class="identity-security"${primary ? ' open=""' : ""}><summary>${primary ? "Restore your encrypted backup" : "Restore encrypted backup"}</summary><form class="identity-form"><label>Backup file<input name="backup" type="file" accept=".json,application/json" required=""></label><label>Backup passphrase<input name="passphrase" type="password" maxlength="1024" required="" autocomplete="current-password"></label>` +
+      replace +
+      `<button class="identity-button${primary ? " identity-button--primary" : ""}" type="submit"${disabled(busy)}>Restore and unlock${primary ? ' <span aria-hidden="true">→</span>' : ""}</button></form></details>`
+    );
+  }
+
   function onboardingHtml() {
-    const { backup, account, storage, busy, canSign } = S;
+    const { backup, account, storage, busy, canSign, walletReg } = S;
+    const net = esc(window.Site.EVM.name);
+    // The wallet is registered and this device holds no key, or holds a different one: Restore comes first.
+    const registered = typeof walletReg === "object" ? walletReg.address : null;
+    const returning = !!registered && !backup;
+    const mismatch = !!registered && !!backup && registered !== backup.identity.address;
     let body;
     if (!account) {
       body = `<div class="identity-initialize"><button class="identity-button identity-button--primary" type="button" aria-haspopup="dialog" aria-controls="wallet-selection" data-wallet-connect="">Connect Wallet <span aria-hidden="true">↗</span></button></div>`;
     } else if (storage !== "ready") {
       body = `<p class="identity-support">${storage === "loading" ? "Reading local vault…" : "Local storage is unavailable. Enable IndexedDB and reload this page."}</p>`;
+    } else if (returning) {
+      body =
+        `<p class="identity-notice" role="note">This wallet is already registered on ${net} with <code>${esc(registered.slice(0, 26))}…</code>. Restore that identity's encrypted backup to use it here. A new key would not replace the registration: only the registered key can approve a change.</p>` +
+        restoreHtml(true) +
+        (canSign
+          ? `<details class="identity-security"><summary>Create a new key instead</summary><p class="identity-support">Only if the registered key is lost. A new key cannot take over this wallet's registration; you could register it with another wallet.</p>${generateHtml()}</details>`
+          : "");
     } else {
       body =
+        (mismatch
+          ? `<p class="identity-notice" role="note">This wallet is registered with a different key (<code>${esc(registered.slice(0, 26))}…</code>) than the one saved on this device. To use the registered key here, restore its backup below and replace the saved one.</p>`
+          : "") +
         (backup || canSign
           ? `<form class="identity-form"><label>Passphrase<input name="passphrase" type="password" required=""${backup ? "" : ` minlength="${MIN_PASSPHRASE}"`} maxlength="1024" autocomplete="${backup ? "current-password" : "new-password"}"${backup ? "" : ' aria-describedby="identity-passphrase-hint"'}></label>` +
             (backup
@@ -650,11 +752,11 @@
               : `<p class="identity-support" id="identity-passphrase-hint">Use at least 12 characters. Save the passphrase with your recovery plan.</p><label>Confirm passphrase<input name="confirmation" type="password" required="" maxlength="1024" autocomplete="new-password"></label>`) +
             `<button class="identity-button identity-button--primary" type="submit"${disabled(busy)}>${backup ? "Unlock identity" : "Generate identity"} <span aria-hidden="true">→</span></button></form>`
           : "") +
-        `<details class="identity-security"><summary>Restore encrypted backup</summary><form class="identity-form"><label>Backup file<input name="backup" type="file" accept=".json,application/json" required=""></label><label>Backup passphrase<input name="passphrase" type="password" maxlength="1024" required="" autocomplete="current-password"></label><button class="identity-button" type="submit"${disabled(busy)}>Restore and unlock</button></form></details>`;
+        restoreHtml(mismatch);
     }
     return (
-      `<div class="identity-onboarding"><h2>${backup ? "Unlock your identity." : "Create your post-quantum identity."}</h2>` +
-      `<p class="identity-support">${backup ? "Decrypt the saved key on this device to sign proofs." : `Generate an ML-DSA-44 key on this device. Your wallet then registers it on ${esc(window.Site.EVM.name)}.`}</p>` +
+      `<div class="identity-onboarding"><h2>${backup ? "Unlock your identity." : returning ? "Restore your registered identity." : "Create your post-quantum identity."}</h2>` +
+      `<p class="identity-support">${backup ? "Decrypt the saved key on this device to sign proofs." : returning ? "Your key is not saved in this browser. Load the encrypted backup you exported." : `Generate an ML-DSA-44 key on this device. Your wallet then registers it on ${net}.`}</p>` +
       `<div class="identity-account" data-connected="${!!account}"><span><i aria-hidden="true"></i>${esc(S.walletName ?? "Wallet disconnected")}</span>${account ? `<code>${esc(account)}</code>` : ""}</div>` +
       `<details class="identity-security" open=""><summary>Key custody and recovery</summary><p>Keep your passphrase and an encrypted backup. Your passphrase protects the signing key in this browser and in the backup file.</p></details>` +
       body +
@@ -690,8 +792,8 @@
       `<div><dt>Public commitment</dt><dd>${esc(identity.address.slice(PREFIX.length))}</dd></div>` +
       `<div><dt>Associated wallet</dt><dd>${esc(identity.wallet)}</dd></div>` +
       `<div><dt>Signature scheme</dt><dd>${SCHEME} · identity format v1</dd></div>` +
-      `<div><dt>Created on this device</dt><dd><time datetime="${esc(identity.createdAt)}">${esc(new Date(identity.createdAt).toLocaleString())}</time></dd></div>` +
-      `<div><dt>Public key</dt><dd>${reg === "registered" ? `<a href="/verify?identity=${encodeURIComponent(identity.address)}">1,312 bytes · view the registry record →</a>` : "1,312 bytes · on this device only"}</dd></div>` +
+      `<div><dt>Created on this device</dt><dd><time datetime="${esc(identity.createdAt)}">${esc(new Date(identity.createdAt).toLocaleString("en-US"))}</time></dd></div>` +
+      `<div><dt>Public key</dt><dd>${reg === "registered" ? `<a href="/verify/?identity=${encodeURIComponent(identity.address)}">1,312 bytes · view the registry record →</a>` : "1,312 bytes · on this device only"}</dd></div>` +
       `</dl></section>`
     );
   }
@@ -705,22 +807,25 @@
       note = "Registered";
       body =
         `<p>Your wallet and this public key are linked in the registry contract on ${net}. The contract checked the ML-DSA-44 signature before it accepted the link.</p>` +
-        `<dl class="identity-chain-facts"><div><dt>Registered</dt><dd>${record?.registeredAt ? esc(new Date(record.registeredAt * 1e3).toLocaleString()) : "—"}</dd></div><div><dt>Proofs published</dt><dd>${record?.proofCount ?? 0}</dd></div>${lastTx ? `<div><dt>Last transaction</dt><dd>${txLink(lastTx)}</dd></div>` : ""}</dl>` +
+        `<dl class="identity-chain-facts"><div><dt>Registered</dt><dd>${record?.registeredAt ? esc(new Date(record.registeredAt * 1e3).toLocaleString("en-US")) : "—"}</dd></div><div><dt>Proofs published</dt><dd>${record?.proofCount ?? 0}</dd></div>${lastTx ? `<div><dt>Last transaction</dt><dd>${txLink(lastTx)}</dd></div>` : ""}</dl>` +
         `<details class="identity-security"><summary>Remove this registration</summary><p>Revoking deletes the link from the registry. This key signs the request, so a wallet key alone cannot remove it. Proofs you already published stay valid as history. Your local key is not touched.</p><button class="identity-button" type="button"${disabled(busy)} data-action="revoke">Revoke registration</button></details>`;
     } else if (registry === "undeployed") {
       note = "Contracts not deployed";
-      body = `<p>The registry contract is not on ${net} yet, so the key stays on this device for now. Anyone can deploy the contracts to their fixed addresses.</p><a class="identity-button" href="/deploy">Deploy the contracts →</a>`;
+      body = `<p>The registry contract is not on ${net} yet, so the key stays on this device for now. Anyone can deploy the contracts to their fixed addresses.</p><a class="identity-button" href="/deploy/">Deploy the contracts →</a>`;
     } else if (registry === "other") {
       note = "Wallet linked to another key";
       body =
         `<p>This wallet is registered with a different identity (<code>${esc(record?.address?.slice(0, 30) ?? "")}…</code>). Only that key can approve a change, so a wallet key alone can never swap it.</p>` +
         `<form class="identity-form" data-form="rotate"><label>Backup of the registered identity<input name="backup" type="file" accept=".json,application/json" required=""></label><label>Its passphrase<input name="passphrase" type="password" maxlength="1024" required="" autocomplete="off"></label><button class="identity-button identity-button--primary" type="submit"${disabled(busy)}>Replace with this key <span aria-hidden="true">→</span></button></form>` +
-        `<p class="identity-support">The registered key is decrypted in this tab only to sign the approval, then wiped. If that key is lost, this wallet's registration cannot change: register this key with another wallet.</p>`;
+        `<p class="identity-support">The registered key is decrypted in this tab only to sign the approval, then wiped. If that key is lost, this wallet's registration cannot change: register this key with another wallet. To use the registered key on this device instead, lock this tab and restore its backup.</p>`;
     } else if (registry === "unregistered") {
       note = "Not registered";
       body =
         `<p>Link this key to your wallet on ${net}. Your new key signs the link on this device, then your wallet sends one transaction. The contract verifies the ML-DSA-44 signature on-chain.</p>` +
-        `<button class="identity-button identity-button--primary" type="button"${disabled(busy)} data-action="prepare">Register on ${net} <span aria-hidden="true">→</span></button>`;
+        (S.exported
+          ? `<button class="identity-button identity-button--primary" type="button"${disabled(busy)} data-action="prepare">Register on ${net} <span aria-hidden="true">→</span></button>`
+          : `<p class="identity-notice" role="note">Export an encrypted backup first. If this browser's storage is cleared, the backup file is the only way to use this key again, and only this key can later change or remove the registration.</p>` +
+            `<div class="identity-actions"><button class="identity-button identity-button--primary" type="button" data-action="export">Export encrypted backup</button><button class="identity-button" type="button" disabled="" data-action="prepare">Register on ${net}</button></div>`);
     } else if (registry === "error") {
       note = "Registry unreachable";
       body = `<button class="identity-button"${disabled(busy)} type="button" data-action="refresh">Check the registry again</button>`;
@@ -738,7 +843,7 @@
     const rows = history.records
       .map(
         (r) =>
-          `<li><a href="/verify?wallet=${esc(wallet)}&amp;nonce=${r.nonce}"><span>Proof #${r.nonce}</span><code>${esc(r.digest.slice(0, 14))}…</code><time datetime="${new Date(r.publishedAt * 1e3).toISOString()}">${esc(new Date(r.publishedAt * 1e3).toLocaleString())}</time></a></li>`,
+          `<li><a href="/verify/?wallet=${esc(wallet)}&amp;nonce=${r.nonce}"><span>Proof #${r.nonce}</span><code>${esc(r.digest.slice(0, 14))}…</code><time datetime="${new Date(r.publishedAt * 1e3).toISOString()}">${esc(new Date(r.publishedAt * 1e3).toLocaleString("en-US"))}</time></a></li>`,
       )
       .join("");
     return (
@@ -747,7 +852,7 @@
         ? `<ol class="identity-proof-list">${rows}</ol>`
         : `<p class="identity-empty">${historyReady ? "No proofs published yet." : registry === "undeployed" ? "Proofs are recorded on-chain once the registry is deployed." : "Proofs appear here after registration."}</p>`) +
       (lastProof
-        ? `<div class="identity-card-body"><p>Proof #${esc(lastProof.nonce)} is on-chain. Anyone can check it with the file or the link.</p><div class="identity-actions"><button class="identity-button" type="button" data-action="download-proof">Download proof file</button><a class="identity-button" href="/verify?wallet=${esc(lastProof.wallet)}&amp;nonce=${esc(lastProof.nonce)}">Open in Verify →</a></div></div>`
+        ? `<div class="identity-card-body"><p>Proof #${esc(lastProof.nonce)} is on-chain. Anyone can check it with the file or the link.</p><div class="identity-actions"><button class="identity-button" type="button" data-action="download-proof">Download proof file</button><a class="identity-button" href="/verify/?wallet=${esc(lastProof.wallet)}&amp;nonce=${esc(lastProof.nonce)}">Open in Verify →</a></div></div>`
         : "") +
       (registry === "error" ? `<div class="identity-card-body"><button class="identity-button"${disabled(busy)} type="button" data-action="refresh">Reload</button></div>` : "") +
       `</section>`
@@ -755,11 +860,16 @@
   }
 
   function recoveryHtml() {
-    return `<section class="identity-recovery identity-card" aria-labelledby="identity-recovery-title"><div class="identity-pane-head"><h2 id="identity-recovery-title">Backup &amp; Recovery</h2><span>AES-256-GCM</span></div><div class="identity-card-body"><p>Export an encrypted copy of your key. To restore on another device, connect the same wallet and enter the backup passphrase.</p><button class="identity-button" type="button" data-action="export">Export encrypted backup</button></div></section>`;
+    const status = S.exported ? "Backup exported" : "No backup exported yet";
+    const storage =
+      S.persisted === true
+        ? "This browser has agreed to keep the saved key unless you clear site data."
+        : "This browser may clear the saved key, for example when space runs low or site data is cleared.";
+    return `<section class="identity-recovery identity-card" aria-labelledby="identity-recovery-title"><div class="identity-pane-head"><h2 id="identity-recovery-title">Backup &amp; Recovery</h2><span>${status}</span></div><div class="identity-card-body"><p>Export an encrypted copy of your key (AES-256-GCM). To restore on another device, connect the same wallet and enter the backup passphrase. ${storage}</p><button class="identity-button${S.exported ? "" : " identity-button--primary"}" type="button" data-action="export">Export encrypted backup</button></div></section>`;
   }
 
   function utilitiesHtml() {
-    return `<div class="identity-actions identity-utilities"><button class="identity-button identity-button--primary" type="button"${disabled(S.busy || S.registry !== "registered")} data-action="prove">Publish a proof of possession <span aria-hidden="true">→</span></button><a class="identity-button" href="/wallet">Wallet</a><a class="identity-button" href="/vault">Vault</a><a class="identity-button" href="/verify">Verify</a></div>`;
+    return `<div class="identity-actions identity-utilities"><button class="identity-button identity-button--primary" type="button"${disabled(S.busy || S.registry !== "registered")} data-action="prove">Publish a proof of possession <span aria-hidden="true">→</span></button><a class="identity-button" href="/wallet/">Wallet</a><a class="identity-button" href="/vault/">Vault</a><a class="identity-button" href="/verify/">Verify</a></div>`;
   }
 
   function consoleHtml() {
@@ -809,6 +919,16 @@
     syncRegistry();
   }
 
+  function exportBackup() {
+    const address = S.backup.identity.address;
+    download(S.backup, `${SITE.handle}-identity-${address.slice(PREFIX.length, PREFIX.length + 8)}-v1.json`);
+    if (!unlocked()) return; // a locked key downloaded before it is replaced: no status to change
+    markExported(address);
+    S.exported = true;
+    S.message = "Encrypted backup downloaded. Keep the file and your passphrase somewhere safe, off this device.";
+    update();
+  }
+
   /* ---------- Events (delegated so they survive re-renders and remounts) ---------- */
   function matrixButtons() {
     return [...consoleEl.querySelectorAll(".identity-matrix button")];
@@ -823,7 +943,7 @@
       const action = e.target.closest("[data-action]")?.dataset.action;
       if (action === "lock") lock();
       else if (action === "refresh") refresh();
-      else if (action === "export" && S.backup) download(S.backup, `${SITE.handle}-identity-v1.json`);
+      else if (action === "export" && S.backup) exportBackup();
       else if (action === "prepare" && S.backup && unlocked()) run(registerIdentity);
       else if (action === "revoke" && S.backup && unlocked()) run(revokeIdentity);
       else if (action === "prove" && S.backup && unlocked()) run(publishProof);
@@ -891,7 +1011,8 @@
       if (form.querySelector('input[type="file"]')) {
         const file = data.get("backup");
         form.reset();
-        if (file instanceof File && file.size) open(passphrase, file);
+        const replace = data.get("replace") === "on";
+        if (file instanceof File && file.size) open(passphrase, file, replace);
         return;
       }
       const confirmation = form.elements.namedItem("confirmation");
@@ -965,7 +1086,7 @@
     const rec = await V.registry.proofOf(walletAddr, BigInt(p.nonce));
     if (!rec) return `${sigOk} · not published on-chain.`;
     if (rec.digest !== "0x" + V.toHex(digest)) return `${sigOk} · but the on-chain record #${p.nonce} is a different proof.`;
-    return `${sigOk} · published on-chain ${new Date(rec.publishedAt * 1e3).toLocaleString()}.`;
+    return `${sigOk} · published on-chain ${new Date(rec.publishedAt * 1e3).toLocaleString("en-US")}.`;
   }
 
   /* ---------- Public proof verification form ---------- */

@@ -177,12 +177,12 @@
       <p>What {{BRAND}} protects, what it does not, and what you have to protect yourself.</p>
     </header>
     <section aria-labelledby="status" class="docs-section">
-      <h2 id="status">Status<a class="docs-heading-anchor" href="#status" aria-label="Link to Status">#</a></h2>
+      <div class="docs-heading"><h2 id="status">Status</h2><a class="docs-heading-anchor" href="#status" aria-label="Link to section: Status">#</a></div>
       <p class="docs-note"><strong>Unaudited.</strong> The contracts and the verifier have not had an external audit. Keep amounts small until they have.</p>
-      <p>The contracts are live on {{SCAN_NET}} and on its testnet, at the same addresses, with their source verified on the explorer and on Sourcify.<!--if:repo--> To report a vulnerability, use the <a href="{{REPO_URL}}/security/advisories/new" target="_blank" rel="noopener noreferrer">private reporting form on GitHub</a> rather than a public issue. The <a href="{{REPO_URL}}/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">security policy</a> says what to include.<!--endif:repo--></p>
+      <p>The contracts are live on {{SCAN_NET}} and on its testnet, at the same addresses, with their source <a href="/docs/contracts#deployments">verified on the explorer and on Sourcify</a>.<!--if:repo--> To report a vulnerability, use the <a href="{{REPO_URL}}/security/advisories/new" target="_blank" rel="noopener noreferrer">private reporting form on GitHub</a> rather than a public issue. The <a href="{{REPO_URL}}/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">security policy</a> says what to include.<!--endif:repo--></p>
     </section>
     <section aria-labelledby="what-protects-what" class="docs-section">
-      <h2 id="what-protects-what">What protects what<a class="docs-heading-anchor" href="#what-protects-what" aria-label="Link to What protects what">#</a></h2>
+      <div class="docs-heading"><h2 id="what-protects-what">What protects what</h2><a class="docs-heading-anchor" href="#what-protects-what" aria-label="Link to section: What protects what">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -200,7 +200,7 @@
       <p>The vault is the quantum-safe custody. The registry features are records and gates on top of an ECDSA wallet.</p>
     </section>
     <section aria-labelledby="assumptions" class="docs-section">
-      <h2 id="assumptions">Assumptions<a class="docs-heading-anchor" href="#assumptions" aria-label="Link to Assumptions">#</a></h2>
+      <div class="docs-heading"><h2 id="assumptions">Assumptions</h2><a class="docs-heading-anchor" href="#assumptions" aria-label="Link to section: Assumptions">#</a></div>
       <ul>
         <li>ML-DSA-44 is secure, as specified in FIPS 204.</li>
         <li>SHA-256 and keccak256 are collision resistant.</li>
@@ -212,15 +212,15 @@
       </ul>
     </section>
     <section aria-labelledby="local-keys" class="docs-section">
-      <h2 id="local-keys">Local keys<a class="docs-heading-anchor" href="#local-keys" aria-label="Link to Local keys">#</a></h2>
+      <div class="docs-heading"><h2 id="local-keys">Local keys</h2><a class="docs-heading-anchor" href="#local-keys" aria-label="Link to section: Local keys">#</a></div>
       <p>The seed is encrypted with PBKDF2-SHA-256 (600,000 iterations) and AES-256-GCM. That slows guessing but does not stop it: a weak passphrase can be found by anyone who gets the file. While a session is unlocked, the secret key is in page memory. A local key is only as safe as the passphrase and the device.</p>
     </section>
     <section aria-labelledby="when-it-matters" class="docs-section">
-      <h2 id="when-it-matters">When it matters<a class="docs-heading-anchor" href="#when-it-matters" aria-label="Link to When it matters">#</a></h2>
+      <div class="docs-heading"><h2 id="when-it-matters">When it matters</h2><a class="docs-heading-anchor" href="#when-it-matters" aria-label="Link to section: When it matters">#</a></div>
       <p>No one can break secp256k1 with a quantum computer today. The risk is in the future, but exposure happens now: an account's public key is on the chain from its first transaction, permanently. Funds that should stay safe in that future need custody that does not depend on ECDSA, which is what the vault provides.</p>
     </section>
     <section aria-labelledby="read-next" class="docs-section">
-      <h2 id="read-next">Read next<a class="docs-heading-anchor" href="#read-next" aria-label="Link to Read next">#</a></h2>
+      <div class="docs-heading"><h2 id="read-next">Read next</h2><a class="docs-heading-anchor" href="#read-next" aria-label="Link to section: Read next">#</a></div>
       <ul>
         <li><a href="/docs/security/threat-model">Threat model</a>: scenarios and precautions.</li>
         <li><a href="/docs/security/limitations">Implementation limitations</a>: known limits of this build.</li>

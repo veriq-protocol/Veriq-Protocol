@@ -45,8 +45,28 @@ export function deployments(root, chainId) {
   return { chainId, factory: FACTORY, salt: SALT, contracts, list };
 }
 
+// The deployed addresses are pinned in contracts/deployments.json. A build whose compiled contracts would
+// give other addresses stops here, instead of silently pointing the site at contracts that do not exist.
+function checkPinned(root, d) {
+  const file = join(root, "contracts", "deployments.json");
+  if (!existsSync(file)) return;
+  const pinned = JSON.parse(readFileSync(file, "utf8")).networks || {};
+  for (const [chain, net] of Object.entries(pinned)) {
+    for (const key of ["verifier", "registry", "vault"]) {
+      const want = String(net[key] || "").toLowerCase();
+      const got = String(d.contracts[key]?.address || "").toLowerCase();
+      if (want && got !== want)
+        throw new Error(
+          `The ${key} address derived from contracts/out (${got || "none"}) is not the deployed one on chain ${chain} (${want}), pinned in contracts/deployments.json. ` +
+            "Restore the deployed contracts, or redeploy and update that file in the same change.",
+        );
+    }
+  }
+}
+
 export async function buildCore(root, dist, chainId) {
   const d = deployments(root, chainId);
+  checkPinned(root, d);
   const pub = { chainId: d.chainId, factory: d.factory, salt: d.salt, contracts: d.contracts };
   mkdirSync(join(root, "src", "lib"), { recursive: true });
   writeFileSync(join(root, "src", "lib", "deployments.gen.json"), JSON.stringify(pub, null, 2) + "\n");

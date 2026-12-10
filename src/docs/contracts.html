@@ -149,6 +149,7 @@
         <li><a href="#the-three-contracts" aria-current="location">The three contracts</a></li>
         <li><a href="#deterministic-deployment">Deterministic deployment</a></li>
         <li><a href="#addresses">Addresses</a></li>
+        <li><a href="#deployments">Deployments</a></li>
         <li><a href="#calling-the-contracts">Calling the contracts</a></li>
         <li><a href="#read-playground">Read playground</a></li>
         <li><a href="#errors">Errors</a></li>
@@ -162,6 +163,7 @@
             <li><a href="#the-three-contracts" aria-current="location">The three contracts</a></li>
             <li><a href="#deterministic-deployment">Deterministic deployment</a></li>
             <li><a href="#addresses">Addresses</a></li>
+            <li><a href="#deployments">Deployments</a></li>
             <li><a href="#calling-the-contracts">Calling the contracts</a></li>
             <li><a href="#read-playground">Read playground</a></li>
             <li><a href="#errors">Errors</a></li>
@@ -179,7 +181,7 @@
       <p>There is no HTTP API. Everything goes through three contracts on {{SCAN_NET}}.</p>
     </header>
     <section aria-labelledby="the-three-contracts" class="docs-section">
-      <h2 id="the-three-contracts">The three contracts<a class="docs-heading-anchor" href="#the-three-contracts" aria-label="Link to The three contracts">#</a></h2>
+      <div class="docs-heading"><h2 id="the-three-contracts">The three contracts</h2><a class="docs-heading-anchor" href="#the-three-contracts" aria-label="Link to section: The three contracts">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -196,7 +198,7 @@
       <p class="docs-note"><strong>Unaudited.</strong> The contracts have not had an external audit.</p>
     </section>
     <section aria-labelledby="deterministic-deployment" class="docs-section">
-      <h2 id="deterministic-deployment">Deterministic deployment<a class="docs-heading-anchor" href="#deterministic-deployment" aria-label="Link to Deterministic deployment">#</a></h2>
+      <div class="docs-heading"><h2 id="deterministic-deployment">Deterministic deployment</h2><a class="docs-heading-anchor" href="#deterministic-deployment" aria-label="Link to section: Deterministic deployment">#</a></div>
       <p>All three contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on {{SCAN_NET}}, with one fixed salt:</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
@@ -211,10 +213,10 @@
           </tbody>
         </table>
       </div>
-      <p>So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. Anyone can deploy the contracts from the <a href="/deploy">deploy page</a>: the verifier first, then the registry and the vault. The site checks <code>eth_getCode</code> and turns the on-chain features on once the code exists.</p>
+      <p>So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. The contracts have been deployed on {{SCAN_NET}}<!--if:testnet--> and on its testnet<!--endif:testnet--> since December 10, 2026 (see <a href="#deployments">Deployments</a>). The <a href="/deploy">deploy page</a> shows their status, and lets anyone deploy them on a network where they are missing: the verifier first, then the registry and the vault. The site checks <code>eth_getCode</code> and turns the on-chain features on once the code exists.</p>
     </section>
     <section aria-labelledby="addresses" class="docs-section">
-      <h2 id="addresses">Addresses<a class="docs-heading-anchor" href="#addresses" aria-label="Link to Addresses">#</a></h2>
+      <div class="docs-heading"><h2 id="addresses">Addresses</h2><a class="docs-heading-anchor" href="#addresses" aria-label="Link to section: Addresses">#</a></div>
       <p>The addresses this build expects, and whether code exists there now. They come from <code>src/lib/deployments.gen.json</code>, which the build writes.</p>
       <div class="docs-panel docs-deployments">
         <div class="docs-panel-head"><span>Addresses in this build</span><span class="docs-muted" data-net="">{{SCAN_NET}} · chain {{EVM_CHAIN_ID}}</span></div>
@@ -222,16 +224,47 @@
           <table>
             <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Code on-chain</th></tr></thead>
             <tbody>
-            <tr data-key="verifier"><th scope="row">MLDSA44Verifier</th><td><code data-address="">Not listed in this build</code></td><td data-state="">Not checked</td></tr>
-            <tr data-key="registry"><th scope="row">VeriqRegistry</th><td><code data-address="">Not listed in this build</code></td><td data-state="">Not checked</td></tr>
-            <tr data-key="vault"><th scope="row">VeriqVault</th><td><code data-address="">Not listed in this build</code></td><td data-state="">Not checked</td></tr>
+            <tr data-key="verifier"><th scope="row">MLDSA44Verifier</th><td><a href="{{EVM_EXPLORER}}/address/{{VERIFIER_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{VERIFIER_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
+            <tr data-key="registry"><th scope="row">VeriqRegistry</th><td><a href="{{EVM_EXPLORER}}/address/{{REGISTRY_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{REGISTRY_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
+            <tr data-key="vault"><th scope="row">VeriqVault</th><td><a href="{{EVM_EXPLORER}}/address/{{VAULT_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{VAULT_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
+    <section aria-labelledby="deployments" class="docs-section">
+      <div class="docs-heading"><h2 id="deployments">Deployments</h2><a class="docs-heading-anchor" href="#deployments" aria-label="Link to section: Deployments">#</a></div>
+      <p>The contracts were deployed on December 10, 2026, through the deployment proxy. The account that paid the gas holds no rights over them. Their source is verified on the explorer and on Sourcify. Both report a partial match, which is expected: the build turns off the metadata hash. The creation code and the runtime code both match.</p>
+      <div class="docs-panel">
+        <div class="docs-panel-head"><span>{{SCAN_NET}}</span><span class="docs-muted">chain {{EVM_CHAIN_ID}}</span></div>
+        <div class="docs-table-wrap" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Block</th><th scope="col">Deployment transaction</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">MLDSA44Verifier</th><td><a href="{{EVM_EXPLORER}}/address/0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832" target="_blank" rel="noopener noreferrer"><code>0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832</code></a></td><td>134805431</td><td><a href="{{EVM_EXPLORER}}/tx/0xf8dbd52ad94d018550891592fda526bc8abf52154bfa7f3bbd0d2b6ab469dae9" target="_blank" rel="noopener noreferrer"><code>0xf8dbd52a…69dae9</code></a></td><td><a href="https://repo.sourcify.dev/4663/0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
+            <tr><th scope="row">VeriqRegistry</th><td><a href="{{EVM_EXPLORER}}/address/0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a" target="_blank" rel="noopener noreferrer"><code>0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a</code></a></td><td>134805443</td><td><a href="{{EVM_EXPLORER}}/tx/0xedabbd7f6ce10910da5e1efd51243f186729aa709e9aa2a4a5963128c5ab85f8" target="_blank" rel="noopener noreferrer"><code>0xedabbd7f…ab85f8</code></a></td><td><a href="https://repo.sourcify.dev/4663/0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
+            <tr><th scope="row">VeriqVault</th><td><a href="{{EVM_EXPLORER}}/address/0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b" target="_blank" rel="noopener noreferrer"><code>0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b</code></a></td><td>134805455</td><td><a href="{{EVM_EXPLORER}}/tx/0xd4626aed64e876a7fce77ea13870558fed424962a5010beb98a4ef5a94b083a8" target="_blank" rel="noopener noreferrer"><code>0xd4626aed…b083a8</code></a></td><td><a href="https://repo.sourcify.dev/4663/0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <!--if:testnet--><div class="docs-panel">
+        <div class="docs-panel-head"><span>{{TESTNET_NAME}}</span><span class="docs-muted">chain {{TESTNET_CHAIN_ID}}</span></div>
+        <div class="docs-table-wrap" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Block</th><th scope="col">Deployment transaction</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">MLDSA44Verifier</th><td><a href="{{TESTNET_EXPLORER}}/address/0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832" target="_blank" rel="noopener noreferrer"><code>0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832</code></a></td><td>163407912</td><td><a href="{{TESTNET_EXPLORER}}/tx/0x6c48a1ba1de32be99375fb3b2e5ba4f311c495c8720048aeea768d77bcde0f39" target="_blank" rel="noopener noreferrer"><code>0x6c48a1ba…de0f39</code></a></td><td><a href="https://repo.sourcify.dev/46630/0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
+            <tr><th scope="row">VeriqRegistry</th><td><a href="{{TESTNET_EXPLORER}}/address/0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a" target="_blank" rel="noopener noreferrer"><code>0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a</code></a></td><td>163407921</td><td><a href="{{TESTNET_EXPLORER}}/tx/0x2194ed219546b7e1499899b36c9f232dd40869ac44a560a5d32084bd2f449183" target="_blank" rel="noopener noreferrer"><code>0x2194ed21…449183</code></a></td><td><a href="https://repo.sourcify.dev/46630/0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
+            <tr><th scope="row">VeriqVault</th><td><a href="{{TESTNET_EXPLORER}}/address/0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b" target="_blank" rel="noopener noreferrer"><code>0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b</code></a></td><td>163407925</td><td><a href="{{TESTNET_EXPLORER}}/tx/0x635279bd1c68df0e95e2f3f00291dad0a489dc27bd75c300db61871aa461d6c2" target="_blank" rel="noopener noreferrer"><code>0x635279bd…61d6c2</code></a></td><td><a href="https://repo.sourcify.dev/46630/0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div><!--endif:testnet-->
+      <p>To read the registry's events, start at its deployment block: 134805443 on {{SCAN_NET}}<!--if:testnet-->, 163407921 on the testnet<!--endif:testnet-->. See <a href="/docs/developers/integration#events">Events</a> in the integration guide.<!--if:repo--> The full record, with the checks run after deployment, is in <a href="{{REPO_URL}}/blob/main/contracts/DEPLOYMENTS.md" target="_blank" rel="noopener noreferrer">contracts/DEPLOYMENTS.md</a>.<!--endif:repo--></p>
+    </section>
     <section aria-labelledby="calling-the-contracts" class="docs-section">
-      <h2 id="calling-the-contracts">Calling the contracts<a class="docs-heading-anchor" href="#calling-the-contracts" aria-label="Link to Calling the contracts">#</a></h2>
+      <div class="docs-heading"><h2 id="calling-the-contracts">Calling the contracts</h2><a class="docs-heading-anchor" href="#calling-the-contracts" aria-label="Link to section: Calling the contracts">#</a></div>
       <p>Use any EVM library, or raw JSON-RPC. The examples read <code>identityOf(wallet)</code>. The <a href="/docs/developers/integration">integration guide</a> covers writes, events and proof checks.</p>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
@@ -320,7 +353,7 @@ export const vaultAbi = [
       </div>
     </section>
     <section aria-labelledby="read-playground" class="docs-section">
-      <h2 id="read-playground">Read playground<a class="docs-heading-anchor" href="#read-playground" aria-label="Link to Read playground">#</a></h2>
+      <div class="docs-heading"><h2 id="read-playground">Read playground</h2><a class="docs-heading-anchor" href="#read-playground" aria-label="Link to section: Read playground">#</a></div>
       <p>Build an <code>eth_call</code>, see the exact JSON-RPC request and send it to the public RPC. Reads cost nothing and need no wallet.</p>
       <div class="docs-panel docs-playground">
         <div class="docs-panel-head"><span>Read playground</span><span class="docs-muted">eth_call through the public RPC</span></div>
@@ -354,7 +387,7 @@ export const vaultAbi = [
       </div>
     </section>
     <section aria-labelledby="errors" class="docs-section">
-      <h2 id="errors">Errors<a class="docs-heading-anchor" href="#errors" aria-label="Link to Errors">#</a></h2>
+      <div class="docs-heading"><h2 id="errors">Errors</h2><a class="docs-heading-anchor" href="#errors" aria-label="Link to section: Errors">#</a></div>
       <p>The contracts revert with custom errors. The first 4 bytes of the revert data name the error.</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
@@ -364,6 +397,7 @@ export const vaultAbi = [
           <tbody>
             <tr><th scope="row"><code>InvalidSignature()</code></th><td><code>0x8baa579f</code></td><td>The ML-DSA-44 signature does not verify, or a length is wrong. Registry and vault.</td></tr>
             <tr><th scope="row"><code>NotRegistered()</code></th><td><code>0xaba47339</code></td><td>The wallet has no identity. Registry.</td></tr>
+            <tr><th scope="row"><code>AlreadyRegistered()</code></th><td><code>0x3a81d6fc</code></td><td><code>register()</code> on a wallet that already has an identity. Use <code>rotate()</code>. Registry.</td></tr>
             <tr><th scope="row"><code>IdentityInUse()</code></th><td><code>0xf48973bc</code></td><td>The key is registered to another wallet. Registry.</td></tr>
             <tr><th scope="row"><code>Expired()</code></th><td><code>0x203d82d8</code></td><td>The block time is after <code>expiresAt</code>. Registry and vault.</td></tr>
             <tr><th scope="row"><code>BadWindow()</code></th><td><code>0x5419376a</code></td><td>The window is longer than one day, or <code>issuedAt</code> is invalid. Registry and vault.</td></tr>
@@ -377,7 +411,7 @@ export const vaultAbi = [
       </div>
     </section>
     <section aria-labelledby="gas" class="docs-section">
-      <h2 id="gas">Gas<a class="docs-heading-anchor" href="#gas" aria-label="Link to Gas">#</a></h2>
+      <div class="docs-heading"><h2 id="gas">Gas</h2><a class="docs-heading-anchor" href="#gas" aria-label="Link to section: Gas">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>

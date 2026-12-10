@@ -1,10 +1,11 @@
-<!--{"route": "/wallet", "title": "{{SHORT}} Wallet | {{BRAND}}", "description": "Send ETH and tokens on {{SCAN_NET}} with a post-quantum attestation. The {{SHORT}} registry moves the funds only if your ML-DSA-44 key signed that exact transfer.", "css": ["wallet.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "wallet.js"], "floating": true}-->
+<!--{"route": "/wallet", "title": "Post-Quantum Wallet on {{SCAN_NET}} | {{BRAND}}", "description": "Send ETH and tokens on {{SCAN_NET}} with a post-quantum attestation. The {{SHORT}} registry moves funds only if your ML-DSA-44 key signed that transfer.", "css": ["wallet.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "wallet.js"], "floating": true}-->
 <main id="main" class="pq-wallet pq-wallet-workspace">
   <div class="scene-hero">
     <header class="pq-intro">
       <p class="pq-eyebrow"><i></i>Attested transfers</p>
       <h1>{{SHORT}} Wallet</h1>
       <p>Send ETH and tokens on {{SCAN_NET}} with a post-quantum signature attached. The {{SHORT}} registry moves the funds only if your ML-DSA-44 key signed that exact transfer.</p>
+      <p class="pq-warning" role="note"><strong>Unaudited, experimental.</strong> No one has audited these contracts. Send only what you can afford to lose. <a href="/docs/security/limitations/">Read the implementation limitations</a>.</p>
       <dl class="scene-facts"><div><dt>Authorization</dt><dd>Wallet ECDSA</dd></div><div><dt>Attestation</dt><dd>ML-DSA-44</dd></div><div><dt>Checked</dt><dd>On-chain</dd></div></dl>
     </header>
     <figure class="scene" data-scene="gyro" aria-label="Animated gimbal of three signature rings">

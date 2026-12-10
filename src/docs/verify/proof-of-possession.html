@@ -175,12 +175,12 @@
       <p>A fresh ML-DSA-44 signature over an on-chain nonce, verified and stored by the registry.</p>
     </header>
     <section aria-labelledby="what-it-proves" class="docs-section">
-      <h2 id="what-it-proves">What it proves<a class="docs-heading-anchor" href="#what-it-proves" aria-label="Link to What it proves">#</a></h2>
+      <div class="docs-heading"><h2 id="what-it-proves">What it proves</h2><a class="docs-heading-anchor" href="#what-it-proves" aria-label="Link to section: What it proves">#</a></div>
       <p>A published proof shows that, at the block time of publication, someone held the secret key of the identity registered to the wallet, and signed a challenge that could not have existed earlier.</p>
       <p>It does not show who that person is, that they control the wallet's ECDSA key, or that they still hold the key today.</p>
     </section>
     <section aria-labelledby="the-challenge" class="docs-section">
-      <h2 id="the-challenge">The challenge<a class="docs-heading-anchor" href="#the-challenge" aria-label="Link to The challenge">#</a></h2>
+      <div class="docs-heading"><h2 id="the-challenge">The challenge</h2><a class="docs-heading-anchor" href="#the-challenge" aria-label="Link to section: The challenge">#</a></div>
       <pre class="docs-pre" tabindex="0"><code>Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)</code></pre>
       <div class="docs-table-wrap" tabindex="0">
         <table>
@@ -200,7 +200,7 @@
       </div>
     </section>
     <section aria-labelledby="window-rules" class="docs-section">
-      <h2 id="window-rules">Window rules<a class="docs-heading-anchor" href="#window-rules" aria-label="Link to Window rules">#</a></h2>
+      <div class="docs-heading"><h2 id="window-rules">Window rules</h2><a class="docs-heading-anchor" href="#window-rules" aria-label="Link to section: Window rules">#</a></div>
       <p>Verify uses a 5-minute window. The contract accepts any window that meets these rules:</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
@@ -217,15 +217,15 @@
       </div>
     </section>
     <section aria-labelledby="publishing" class="docs-section">
-      <h2 id="publishing">Publishing<a class="docs-heading-anchor" href="#publishing" aria-label="Link to Publishing">#</a></h2>
+      <div class="docs-heading"><h2 id="publishing">Publishing</h2><a class="docs-heading-anchor" href="#publishing" aria-label="Link to section: Publishing">#</a></div>
       <p><code>publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature)</code> takes the current nonce, rebuilds the digest, verifies the signature with the registered key and stores:</p>
-      <pre class="docs-pre" tabindex="0"><code>struct Proof { bytes32 digest; uint64 issuedAt; uint64 expiresAt; uint64 publishedAt; }</code></pre>
-      <p>It emits <code>ProofPublished(wallet, identity, nonce, digest, signature)</code> and returns the nonce. Anyone may submit the transaction and pay the fee. The signature alone authorizes it.</p>
+      <pre class="docs-pre" tabindex="0"><code>struct Proof { uint256 nonce; bytes32 identity; bytes32 digest; uint64 issuedAt; uint64 expiresAt; uint64 publishedAt; }</code></pre>
+      <p>The <a href="/docs/contracts/registry#read-functions">registry reference</a> describes each field. The call emits <code>ProofPublished(wallet, identity, nonce, digest, signature)</code> and returns the nonce. Anyone may submit the transaction and pay the fee. The signature alone authorizes it.</p>
     </section>
     <section aria-labelledby="freshness-and-replay" class="docs-section">
-      <h2 id="freshness-and-replay">Freshness and replay<a class="docs-heading-anchor" href="#freshness-and-replay" aria-label="Link to Freshness and replay">#</a></h2>
+      <div class="docs-heading"><h2 id="freshness-and-replay">Freshness and replay</h2><a class="docs-heading-anchor" href="#freshness-and-replay" aria-label="Link to section: Freshness and replay">#</a></div>
       <ul>
-        <li>The nonce increases with every proof and every attested transfer, so a signature works once.</li>
+        <li>The nonce increases with every registration, rotation, revocation, proof and attested transfer, so a signature works once.</li>
         <li>The nonce is on-chain and public, but no one can sign for it before it is current.</li>
         <li>If another proof or transfer uses the nonce first, the pending signature fails with <code>InvalidSignature</code>. Sign again.</li>
         <li>The chain ID and registry address in the digest stop reuse on another chain or contract.</li>

@@ -9,6 +9,10 @@ The three contracts have the same addresses on every network that has the standa
 
 On both networks the runtime code at each address is byte-for-byte the same. The contracts have not had an external audit. Testnet ETH has no value.
 
+## Source
+
+The deployed source is `contracts/src` as of commit `d8517fa` ("Fix the internal security review's findings before deployment"), the last commit that changed `contracts/src`. It is unchanged at `HEAD`. The verification inputs are the solc standard JSON files `contracts/out/<Contract>.input.json` (added in `8dbe789`, unchanged since); the sources they contain are identical to the files in `contracts/src`.
+
 ## Robinhood Chain Testnet (46630)
 
 Deployed on December 10, 2026, between 14:45:26 and 14:45:29 UTC, from `0x1DAC3Ad98Dfa6fC925470CC964c8798BB3768a9C`. That address paid the gas and holds no rights over the contracts, which have no owner, admin key or upgrade path. Anyone sending the same init code through the proxy gets the same contracts at the same addresses.

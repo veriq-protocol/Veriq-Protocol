@@ -46,8 +46,8 @@
   const fmtUnits = (v, d) => V.formatUnits(v, d, Math.min(d, 6));
   const fmtAsset = (v, meta) => `${fmtUnits(v, meta.decimals)} ${meta.symbol}`;
   const fmtEth = (v) => `${fmtUnits(v, 18)} ${CURRENCY}`;
-  const fmtTime = (sec) => new Date(sec * 1000).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  const fmtClock = (sec) => new Date(sec * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const fmtTime = (sec) => new Date(sec * 1000).toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const fmtClock = (sec) => new Date(sec * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
   const facts = (rows, cls = "") => `<dl class="vault-facts${cls ? " " + cls : ""}">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
   const hidden = (yes) => (yes ? " hidden" : "");
   const disabled = (yes) => (yes ? " disabled" : "");
@@ -596,6 +596,9 @@
     if (!asset) return fail(w, "Enter the token contract address (0x followed by 40 hexadecimal characters).");
     const to = validAddress(w.to);
     if (!to) return fail(w, "Enter the recipient address (0x followed by 40 hexadecimal characters).");
+    // The vault sends to any address it is given; funds sent to the zero address or back to the vault are lost.
+    if (/^0x0{40}$/.test(to)) return fail(w, "The zero address cannot receive funds: anything sent there is lost.");
+    if (VAULT && to === String(VAULT).toLowerCase()) return fail(w, "Withdraw to a wallet, not to the vault contract itself.");
     if (submit && !wallet.address) return fail(w, "Connect a wallet to submit, or use Copy signed withdrawal.");
     const steps = ["Read nonce and balance", "Sign with ML-DSA-44", "Verify locally", ...(submit ? ["Submit (wallet pays gas)", "Confirmed"] : ["Copy"])];
     w.signed = "";
@@ -862,7 +865,7 @@
       ["Network", esc(`${EVM.name} · chain ${EVM.chainId}`)],
       ["Vault contract", codeNote(VAULT)],
       ["Verifier", codeNote(VERIFIER)],
-      ["Total ETH held", st === "live" && S.chain.total != null ? esc(fmtEth(S.chain.total)) : st === "live" ? "Loading…" : "None"],
+      ["Total ETH held", st === "live" && S.chain.total != null ? esc(fmtEth(S.chain.total)) : st === "live" || st === "checking" ? "Loading…" : st === "error" ? "Unavailable" : "None"],
       ["Control", "No owner, no admin, no upgrade"],
     ];
     let lead = "";
@@ -870,7 +873,7 @@
     else if (st === "missing")
       lead =
         `<p class="vault-missing"><strong>Contracts not deployed yet.</strong> The vault contract has no code on ${esc(EVM.name)}, so deposits and withdrawals are off. Anyone can deploy the contracts, at fixed addresses.</p>` +
-        `<div class="vault-actions"><a class="vault-button-link" href="/deploy">Deploy the contracts →</a><button type="button" data-action="recheck">Check again</button></div>`;
+        `<div class="vault-actions"><a class="vault-button-link" href="/deploy/">Deploy the contracts →</a><button type="button" data-action="recheck">Check again</button></div>`;
     else if (st === "error")
       lead = `<p class="vault-error" role="alert">${esc(S.chain.error || "The contract state could not be read.")}</p><div class="vault-actions"><button type="button" data-action="recheck">Try again</button></div>`;
     return (
@@ -902,11 +905,11 @@
     } else if (S.storage === "none") {
       title = "No identity on this device";
       body = `${walletLine}<p>This browser has no saved identity for this wallet. Create one, or restore a backup, on the Identity page.</p>`;
-      action = `<a class="vault-button-link" href="/identity">Open Identity →</a>`;
+      action = `<a class="vault-button-link" href="/identity/">Open Identity →</a>`;
     } else if (S.storage === "error") {
       title = "Identity unavailable";
       body = `${walletLine}<p>${esc(S.storageError)}</p>`;
-      action = `<a class="vault-button-link" href="/identity">Open Identity →</a>`;
+      action = `<a class="vault-button-link" href="/identity/">Open Identity →</a>`;
     } else {
       body = `<code title="${esc(S.backup.identity.address)}">${esc(S.backup.identity.address)}</code>${walletLine}`;
       action =
@@ -977,6 +980,12 @@
     const walletBal = !wallet.address ? "Connect a wallet to deposit." : token ? "" : S.walletEth != null ? `Wallet balance: ${fmtEth(S.walletEth)}` : "";
     const symbol = token ? info?.meta?.symbol || "tokens" : CURRENCY;
     const label = token ? `Approve and deposit ${symbol}` : `Deposit ${CURRENCY}`;
+    // The Identity page records an export (or a restore from a file) per key in this browser.
+    let backedUp = true;
+    if (target === "mine" && S.key)
+      try {
+        backedUp = !!localStorage.getItem(`veriq-identity-exported:${S.key.address}`);
+      } catch {}
     return (
       `<form class="vault-operation-form" data-form="deposit" novalidate>` +
       `<fieldset class="vault-choice"><legend>Deposit to</legend>` +
@@ -991,6 +1000,9 @@
       `<label>Amount<input name="amount" value="${esc(d.amount)}" inputmode="decimal" placeholder="0.0" autocomplete="off"></label>` +
       `<p class="vault-muted vault-hint"${hidden(!walletBal)}>${esc(walletBal)}</p>` +
       `<p class="vault-muted"${hidden(!token)}>Token deposits take two transactions: an approval, then the deposit. The vault credits what it actually receives.</p>` +
+      (backedUp
+        ? ""
+        : `<p class="vault-warning" role="note"><strong>No backup recorded.</strong> This browser has no record of an exported backup for this key. Only this key can withdraw from your vault: <a href="/identity/">export an encrypted backup on the Identity page</a> before you deposit.</p>`) +
       `<div class="vault-actions">${walletButton(d.busy ? "Depositing…" : label, d.busy)}</div>` +
       flowHtml(d) +
       `</form>`
@@ -1000,7 +1012,7 @@
     const w = S.wd;
     if (!S.key) return `<div class="vault-empty"><h3>Unlock to withdraw</h3><p class="vault-muted">A withdrawal needs your ML-DSA-44 key. Unlock your identity above. It is signed on this device.</p></div>`;
     if (!live())
-      return `<div class="vault-empty"><h3>Withdrawals are off</h3><p class="vault-muted">The vault contract is not deployed yet.</p><a class="vault-button-link" href="/deploy">Deploy the contracts →</a></div>`;
+      return `<div class="vault-empty"><h3>Withdrawals are off</h3><p class="vault-muted">The vault contract is not deployed yet.</p><a class="vault-button-link" href="/deploy/">Deploy the contracts →</a></div>`;
     const tokens = S.mine.tokens;
     const options = [
       `<option value="eth"${w.asset === "eth" ? " selected" : ""}>${esc(CURRENCY)}${S.mine.eth != null ? ` · ${esc(fmtUnits(S.mine.eth, 18))} in vault` : ""}</option>`,
@@ -1118,7 +1130,7 @@
         ["Supported assets", "ETH and standard ERC-20"],
         ["Signature window", "15 minutes (contract limit: 1 day)"],
         ["Identity key", "Encrypted on this device"],
-      ]) + `<a href="/docs/vault">Read the Vault documentation →</a>`
+      ]) + `<a href="/docs/vault/">Read the Vault documentation →</a>`
     );
   }
 

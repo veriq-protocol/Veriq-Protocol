@@ -1,4 +1,4 @@
-<!--{"route":"/docs/wallet/receive","title":"Receive ETH and tokens · Docs | {{BRAND}}","description":"Your receiving address is your ordinary wallet address.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/wallet/receive","title":"Receive ETH and tokens · Docs | {{BRAND}}","description":"Receive ETH and ERC-20 tokens at your ordinary wallet address on {{SCAN_NET}}. Receiving does not reveal your public key. Anyone can deposit to your vault.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -175,23 +175,23 @@
       <p>Your receiving address is your ordinary wallet address.</p>
     </header>
     <section aria-labelledby="your-address" class="docs-section">
-      <h2 id="your-address">Your address<a class="docs-heading-anchor" href="#your-address" aria-label="Link to Your address">#</a></h2>
+      <div class="docs-heading"><h2 id="your-address">Your address</h2><a class="docs-heading-anchor" href="#your-address" aria-label="Link to section: Your address">#</a></div>
       <p>{{BRAND}} does not create a new account. You receive ETH and ERC-20 tokens at your usual <code>0x</code> address. Registering an identity does not change how anyone sends to you.</p>
     </section>
     <section aria-labelledby="check-the-network" class="docs-section">
-      <h2 id="check-the-network">Check the network<a class="docs-heading-anchor" href="#check-the-network" aria-label="Link to Check the network">#</a></h2>
+      <div class="docs-heading"><h2 id="check-the-network">Check the network</h2><a class="docs-heading-anchor" href="#check-the-network" aria-label="Link to section: Check the network">#</a></div>
       <p>Make sure the sender uses {{SCAN_NET}}, chain ID {{EVM_CHAIN_ID}}. The same <code>0x</code> address exists on every EVM chain. Funds sent on another chain stay on that chain.</p>
     </section>
     <section aria-labelledby="receiving-and-exposure" class="docs-section">
-      <h2 id="receiving-and-exposure">Receiving and exposure<a class="docs-heading-anchor" href="#receiving-and-exposure" aria-label="Link to Receiving and exposure">#</a></h2>
+      <div class="docs-heading"><h2 id="receiving-and-exposure">Receiving and exposure</h2><a class="docs-heading-anchor" href="#receiving-and-exposure" aria-label="Link to section: Receiving and exposure">#</a></div>
       <p>Receiving does not reveal your public key. Sending does: every transaction carries an ECDSA signature from which the key can be recovered. An address that has only ever received keeps its key hidden behind a keccak256 hash. <a href="/docs/scanner">Scanner</a> shows which case applies.</p>
     </section>
     <section aria-labelledby="receive-into-the-vault" class="docs-section">
-      <h2 id="receive-into-the-vault">Receive into the vault<a class="docs-heading-anchor" href="#receive-into-the-vault" aria-label="Link to Receive into the vault">#</a></h2>
+      <div class="docs-heading"><h2 id="receive-into-the-vault">Receive into the vault</h2><a class="docs-heading-anchor" href="#receive-into-the-vault" aria-label="Link to section: Receive into the vault">#</a></div>
       <p>Anyone can deposit into your vault with <code>deposit(identity)</code> or <code>depositToken(identity, token, amount)</code>. Share your identity address, or its <code>bytes32</code> form. Funds in the vault can only leave with an ML-DSA-44 signature. Check the identity carefully: a deposit to the wrong identity cannot be returned.</p>
     </section>
     <section aria-labelledby="portfolio" class="docs-section">
-      <h2 id="portfolio">Portfolio<a class="docs-heading-anchor" href="#portfolio" aria-label="Link to Portfolio">#</a></h2>
+      <div class="docs-heading"><h2 id="portfolio">Portfolio</h2><a class="docs-heading-anchor" href="#portfolio" aria-label="Link to section: Portfolio">#</a></div>
       <p>Wallet reads the ETH balance with <code>eth_getBalance</code> and token balances with ERC-20 <code>balanceOf</code>, live from the public RPC. A token that Wallet does not know about may not be listed. Your balance on the explorer is the reference.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

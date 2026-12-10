@@ -70,7 +70,8 @@ try {
     if (!fontsOk) throw new Error(`${name}: the fonts did not load`);
     if (problems.length) throw new Error(`${name}:\n  ${problems.join("\n  ")}`);
     const out = join(launch, `${name}.pdf`);
-    await page.pdf({ path: out, printBackground: true, preferCSSPageSize: true });
+    // Tagged, with an outline from the headings, so screen readers and PDF navigation can follow the structure.
+    await page.pdf({ path: out, printBackground: true, preferCSSPageSize: true, tagged: true, outline: true });
     await page.close();
     const pdf = readFileSync(out);
     const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;

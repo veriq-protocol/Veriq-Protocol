@@ -4,10 +4,16 @@
 //   (clean URLs resolve the way GitHub Pages and scripts/serve.mjs resolve them);
 // - every #fragment on an internal link names an id on the target page;
 // - no template token ({{NAME}}, or {NAME} written by mistake) or build marker (<!--if:...-->) is left in pages, scripts or the docs index;
-// - every page has a title, a description, a canonical link and a preview image that exists;
+// - every page has a title, a description, a canonical link (and og:url) naming the page's own address and a
+//   preview image that exists;
+// - links to pages end with a slash ("/docs/"): GitHub Pages answers "/docs" with a redirect;
+// - the Content-Security-Policy allows the page's inline script by its exact hash;
+// - the docs search index points at pages and sections that exist;
 // - sitemap.xml lists only pages that exist, and lists every page except 404.
+// Meta descriptions outside 70-160 characters are reported as notes, not problems.
 // Exits non-zero with a list of problems.
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, dirname, relative, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -58,6 +64,8 @@ const urlPathOf = (file) => {
 // {{NAME}} tokens, a token written with single braces by mistake ({NAME}), and build markers.
 const LEFTOVER = /\{\{[A-Z_]+\}\}|(?<![{$\w])\{[A-Z][A-Z0-9_]{2,}\}(?!\})|<!--(?:if|else|endif):[a-z]+-->/;
 let links = 0;
+const notes = [];
+const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 for (const file of pages) {
   const html = readFileSync(file, "utf8");
@@ -70,6 +78,29 @@ for (const file of pages) {
   if (!/<meta name="description" content="[^"]+"/.test(html)) problem(file, "no meta description");
   const is404 = relative(dist, file) === "404.html";
   if (SITE_URL && !is404 && !/<link rel="canonical" href="https:\/\/[^"]+\/"/.test(html)) problem(file, "no canonical link ending in / (Pages redirects addresses without it)");
+  if (SITE_URL && !is404) {
+    const own = SITE_URL + here;
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
+    if (canonical && canonical !== own) problem(file, `canonical link ${canonical} is not the page's own address ${own}`);
+    if (ogUrl !== own) problem(file, `og:url ${ogUrl || "(missing)"} is not the page's own address ${own}`);
+  }
+  const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1];
+  if (description && !is404) {
+    const n = [...unescape(description)].length;
+    if (n < 70 || n > 160) notes.push(`${relative(dist, file)}: meta description is ${n} characters (aim for 70-160)`);
+  }
+  // The CSP allows exactly one inline script, by hash; a changed bootstrap without a new hash would stop the page.
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
+  if (!csp) problem(file, "no Content-Security-Policy");
+  else {
+    const policy = unescape(csp);
+    for (const [, inline] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+      const hash = createHash("sha256").update(inline).digest("base64");
+      if (!policy.includes(`'sha256-${hash}'`)) problem(file, "an inline script is not allowed by the Content-Security-Policy hash");
+    }
+    if (html.indexOf("Content-Security-Policy") > html.indexOf("<script")) problem(file, "the Content-Security-Policy comes after a script");
+  }
   const og = html.match(/<meta property="og:image" content="([^"]+)"/);
   if (!og) problem(file, "no og:image");
   else {
@@ -95,6 +126,8 @@ for (const file of pages) {
       problem(file, `${attr}="${value}" points at nothing`);
       continue;
     }
+    if (attr === "href" && value.startsWith("/") && target.endsWith("index.html") && !url.pathname.endsWith("/"))
+      problem(file, `href="${value}" needs a trailing slash (${url.pathname}/): Pages redirects the address without it`);
     const frag = decodeURIComponent(url.hash.slice(1));
     if (frag && target.endsWith(".html") && !idsOf(target).has(frag)) problem(file, `${attr}="${value}": no id="${frag}" on ${relative(dist, target)}`);
   }
@@ -105,6 +138,23 @@ for (const file of files.filter((f) => [".js", ".json", ".css", ".webmanifest", 
   if (file.includes(`${join("js", "privy")}`)) continue; // third-party bundle
   const m = readFileSync(file, "utf8").match(LEFTOVER);
   if (m) problem(file, `template text left: ${m[0]}`);
+}
+
+// Docs search index: every entry opens a page (with a trailing slash) and, with a #fragment, a section on it.
+{
+  const indexFile = join(dist, "docs-index.json");
+  if (existsSync(indexFile)) {
+    for (const e of JSON.parse(readFileSync(indexFile, "utf8"))) {
+      const url = new URL(e.href, "http://site.invalid/");
+      const target = resolve(url.pathname);
+      if (!target) problem(indexFile, `${e.href} points at nothing`);
+      else {
+        if (!url.pathname.endsWith("/")) problem(indexFile, `${e.href} needs a trailing slash`);
+        const frag = decodeURIComponent(url.hash.slice(1));
+        if (frag && !idsOf(target).has(frag)) problem(indexFile, `${e.href}: no id="${frag}" on ${relative(dist, target)}`);
+      }
+    }
+  }
 }
 
 // Sitemap: every listed URL exists; every page except 404 is listed.
@@ -124,6 +174,7 @@ if (SITE_URL) {
   }
 }
 
+if (notes.length) console.log(`Notes (not problems):\n` + notes.map((n) => "  - " + n).join("\n"));
 if (problems.length) {
   console.error(`${problems.length} problem${problems.length === 1 ? "" : "s"} in dist/:\n` + problems.map((p) => "  - " + p).join("\n"));
   process.exit(1);

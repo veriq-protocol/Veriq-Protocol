@@ -175,14 +175,14 @@
       <p>Generate an ML-DSA-44 key in your browser, keep it encrypted and register it to your wallet.</p>
     </header>
     <section aria-labelledby="what-an-identity-is" class="docs-section">
-      <h2 id="what-an-identity-is">What an identity is<a class="docs-heading-anchor" href="#what-an-identity-is" aria-label="Link to What an identity is">#</a></h2>
+      <div class="docs-heading"><h2 id="what-an-identity-is">What an identity is</h2><a class="docs-heading-anchor" href="#what-an-identity-is" aria-label="Link to section: What an identity is">#</a></div>
       <p>An identity is an ML-DSA-44 key pair bound to one wallet. It is named by a SHA-256 commitment of its public key:</p>
       <pre class="docs-pre" tabindex="0"><code>veriq:v1:ml-dsa-<span class="docs-token-number">44</span>:a84a0ac8342f7ceb38bcb11eca943a71cab56ddcaa2507bf599ed143cbb94506</code></pre>
       <p>On-chain the same commitment is a <code>bytes32</code>: <code>0xa84a0ac8342f7ceb…</code>. See <a href="/docs/cryptography/identity-address">Identity address</a>.</p>
       <p>The identity is separate from your wallet key. Your wallet cannot derive it, and it cannot derive your wallet key.</p>
     </section>
     <section aria-labelledby="lifecycle" class="docs-section">
-      <h2 id="lifecycle">Lifecycle<a class="docs-heading-anchor" href="#lifecycle" aria-label="Link to Lifecycle">#</a></h2>
+      <div class="docs-heading"><h2 id="lifecycle">Lifecycle</h2><a class="docs-heading-anchor" href="#lifecycle" aria-label="Link to section: Lifecycle">#</a></div>
       <div class="docs-panel docs-sequence">
         <div class="docs-panel-head"><span>Identity lifecycle</span><span class="docs-muted">1 / 7</span></div>
         <div class="docs-sequence-grid">
@@ -221,7 +221,7 @@
       </div>
     </section>
     <section aria-labelledby="registration" class="docs-section">
-      <h2 id="registration">Registration<a class="docs-heading-anchor" href="#registration" aria-label="Link to Registration">#</a></h2>
+      <div class="docs-heading"><h2 id="registration">Registration</h2><a class="docs-heading-anchor" href="#registration" aria-label="Link to section: Registration">#</a></div>
       <p><code>register(bytes publicKey, bytes signature)</code> needs both keys. Your wallet signs the transaction. The ML-DSA-44 key signs the Binding digest:</p>
       <pre class="docs-pre" tabindex="0"><code>Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce)</code></pre>
       <ul>
@@ -233,7 +233,7 @@
       <p>Step by step: <a href="/docs/wallet/register">Register an identity</a>.</p>
     </section>
     <section aria-labelledby="signing-sessions" class="docs-section">
-      <h2 id="signing-sessions">Signing sessions<a class="docs-heading-anchor" href="#signing-sessions" aria-label="Link to Signing sessions">#</a></h2>
+      <div class="docs-heading"><h2 id="signing-sessions">Signing sessions</h2><a class="docs-heading-anchor" href="#signing-sessions" aria-label="Link to section: Signing sessions">#</a></div>
       <p>To sign, you unlock the identity with your passphrase. The page decrypts the seed, derives the key pair again and checks that it matches the stored public key and address.</p>
       <ul>
         <li>The secret key stays in page memory only.</li>
@@ -243,7 +243,7 @@
       </ul>
     </section>
     <section aria-labelledby="related" class="docs-section">
-      <h2 id="related">Related<a class="docs-heading-anchor" href="#related" aria-label="Link to Related">#</a></h2>
+      <div class="docs-heading"><h2 id="related">Related</h2><a class="docs-heading-anchor" href="#related" aria-label="Link to section: Related">#</a></div>
       <ul>
         <li><a href="/docs/identity/key-management">Key management</a>: generation, encryption and storage.</li>
         <li><a href="/docs/identity/backup-recovery">Backup and recovery</a>: the backup file and what happens without it.</li>

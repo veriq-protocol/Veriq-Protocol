@@ -162,7 +162,7 @@ const cardHtml = (card) => `${head(`
     <canvas width="${FIG.w - 2}" height="${FIG.h - 2 - 35 - 33}"></canvas>
     <div class="fig-foot"><span class="formula">${esc(card ? card.formula : "t = As + e")}</span><span>${esc(card ? card.right : "FIPS 204")}</span></div>
   </figure>
-  <div class="foot"><span>${esc(host || "No accounts · No tracking · Keys stay on your device")}</span><span>Docs · Scanner · Token</span></div>
+  <div class="foot"><span>${esc(host || "No tracking · Keys stay on your device")}</span><span>Docs · Scanner · Token</span></div>
 </div>
 <script>window.SITE = ${JSON.stringify({ brand, short: config.short, route: "/og" })};</script>
 <script src="/js/site.js"></script>

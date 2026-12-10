@@ -185,14 +185,14 @@
       <p>Read the registry, check proofs and send transactions from your own code.</p>
     </header>
     <section aria-labelledby="install" class="docs-section">
-      <h2 id="install">Install<a class="docs-heading-anchor" href="#install" aria-label="Link to Install">#</a></h2>
+      <div class="docs-heading"><h2 id="install">Install</h2><a class="docs-heading-anchor" href="#install" aria-label="Link to section: Install">#</a></div>
       <pre class="docs-pre" tabindex="0"><code>npm install viem @noble/post-quantum @noble/hashes
 <span class="docs-token-comment"># or, with ethers v6</span>
 npm install ethers @noble/post-quantum</code></pre>
       <p>The examples are ES modules. They split into three small files: <code>chain.js</code> (network and addresses), <code>abi.js</code> (contract ABIs) and <code>veriq.js</code> (identity, digests and proof checks).</p>
     </section>
     <section aria-labelledby="network-setup" class="docs-section">
-      <h2 id="network-setup">Network setup<a class="docs-heading-anchor" href="#network-setup" aria-label="Link to Network setup">#</a></h2>
+      <div class="docs-heading"><h2 id="network-setup">Network setup</h2><a class="docs-heading-anchor" href="#network-setup" aria-label="Link to section: Network setup">#</a></div>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
           <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button><button type="button" aria-pressed="false">ethers</button><button type="button" aria-pressed="false">abi.js</button></div>
@@ -256,7 +256,7 @@ export const vaultAbi = [
       </div>
     </section>
     <section aria-labelledby="read-an-identity" class="docs-section">
-      <h2 id="read-an-identity">Read an identity<a class="docs-heading-anchor" href="#read-an-identity" aria-label="Link to Read an identity">#</a></h2>
+      <div class="docs-heading"><h2 id="read-an-identity">Read an identity</h2><a class="docs-heading-anchor" href="#read-an-identity" aria-label="Link to section: Read an identity">#</a></div>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
           <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button><button type="button" aria-pressed="false">ethers</button><button type="button" aria-pressed="false">JSON-RPC</button></div>
@@ -289,7 +289,7 @@ curl -s {{EVM_RPC}} \
       </div>
     </section>
     <section aria-labelledby="verify-a-proof-file" class="docs-section">
-      <h2 id="verify-a-proof-file">Verify a proof file<a class="docs-heading-anchor" href="#verify-a-proof-file" aria-label="Link to Verify a proof file">#</a></h2>
+      <div class="docs-heading"><h2 id="verify-a-proof-file">Verify a proof file</h2><a class="docs-heading-anchor" href="#verify-a-proof-file" aria-label="Link to section: Verify a proof file">#</a></div>
       <p>Checks 1 and 2 need no network: recompute the commitment, rebuild the Proof digest and verify the ML-DSA-44 signature with <code>@noble/post-quantum</code>.</p>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
@@ -358,7 +358,7 @@ V.pq.verify(V.fromHex(file.signature), d, pk)                 // check 2</templa
       </div>
     </section>
     <section aria-labelledby="find-the-on-chain-record" class="docs-section">
-      <h2 id="find-the-on-chain-record">Find the on-chain record<a class="docs-heading-anchor" href="#find-the-on-chain-record" aria-label="Link to Find the on-chain record">#</a></h2>
+      <div class="docs-heading"><h2 id="find-the-on-chain-record">Find the on-chain record</h2><a class="docs-heading-anchor" href="#find-the-on-chain-record" aria-label="Link to section: Find the on-chain record">#</a></div>
       <p>Checks 3 and 4 read the chain. Look the proof up with <code>proofOf(wallet, nonce)</code> and compare its digest with the one you computed. A record with <code>publishedAt</code> 0 means no proof used that nonce.</p>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
@@ -383,18 +383,22 @@ console.log(stored ? <span class="docs-token-string">&quot;Published at &quot;</
 <span class="docs-token-keyword">const</span> [current] = <span class="docs-token-keyword">await</span> client.readContract({ ...registry, functionName: <span class="docs-token-string">&quot;identityOf&quot;</span>, args: [p.wallet] })
 console.log(<span class="docs-token-string">&quot;veriq:v1:ml-dsa-44:&quot;</span> + current.slice(<span class="docs-token-number">2</span>) === p.identity ? <span class="docs-token-string">&quot;Current identity&quot;</span> : <span class="docs-token-string">&quot;Identity replaced or revoked&quot;</span>)
 
-<span class="docs-token-comment">// The same record as an event (the public RPC accepts ranges of up to 10,000,000 blocks per query).</span>
-<span class="docs-token-keyword">const</span> logs = <span class="docs-token-keyword">await</span> client.getLogs({
-  address: REGISTRY,
-  event: parseAbiItem(<span class="docs-token-string">&quot;event ProofPublished(address indexed wallet, bytes32 indexed identity, uint256 nonce, bytes32 digest, bytes signature)&quot;</span>),
-  args: { wallet: p.wallet },
-  fromBlock: <span class="docs-token-number">0n</span>,
-})
+<span class="docs-token-comment">// The same record as an event. The public RPC answers at most 10,000,000 blocks per eth_getLogs query,</span>
+<span class="docs-token-comment">// so read from the registry's deployment block to the latest block in windows.</span>
+<span class="docs-token-keyword">const</span> FIRST_BLOCK = <span class="docs-token-number">134805443n</span> <span class="docs-token-comment">// registry deployment block on {{SCAN_NET}} (163407921n on the testnet)</span>
+<span class="docs-token-keyword">const</span> WINDOW = 10_000_000n
+<span class="docs-token-keyword">const</span> event = parseAbiItem(<span class="docs-token-string">&quot;event ProofPublished(address indexed wallet, bytes32 indexed identity, uint256 nonce, bytes32 digest, bytes signature)&quot;</span>)
+<span class="docs-token-keyword">const</span> latest = <span class="docs-token-keyword">await</span> client.getBlockNumber()
+<span class="docs-token-keyword">const</span> logs = []
+<span class="docs-token-keyword">for</span> (<span class="docs-token-keyword">let</span> start = FIRST_BLOCK; start &lt;= latest; start += WINDOW) {
+  <span class="docs-token-keyword">const</span> end = start + WINDOW - <span class="docs-token-number">1n</span> &lt; latest ? start + WINDOW - <span class="docs-token-number">1n</span> : latest
+  logs.push(...(<span class="docs-token-keyword">await</span> client.getLogs({ address: REGISTRY, event, args: { wallet: p.wallet }, fromBlock: start, toBlock: end })))
+}
 console.log(logs.find((l) =&gt; l.args.digest === digest)?.transactionHash)</code></pre>
       </div>
     </section>
     <section aria-labelledby="register-from-a-script" class="docs-section">
-      <h2 id="register-from-a-script">Register from a script<a class="docs-heading-anchor" href="#register-from-a-script" aria-label="Link to Register from a script">#</a></h2>
+      <div class="docs-heading"><h2 id="register-from-a-script">Register from a script</h2><a class="docs-heading-anchor" href="#register-from-a-script" aria-label="Link to section: Register from a script">#</a></div>
       <p>For tests and tooling. The Identity page does the same in the browser and keeps the seed encrypted.</p>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
@@ -428,7 +432,7 @@ console.log(logs.find((l) =&gt; l.args.digest === digest)?.transactionHash)</cod
       </div>
     </section>
     <section aria-labelledby="attested-transfers" class="docs-section">
-      <h2 id="attested-transfers">Attested transfers<a class="docs-heading-anchor" href="#attested-transfers" aria-label="Link to Attested transfers">#</a></h2>
+      <div class="docs-heading"><h2 id="attested-transfers">Attested transfers</h2><a class="docs-heading-anchor" href="#attested-transfers" aria-label="Link to section: Attested transfers">#</a></div>
       <p>Continues the script above: <code>wallet</code>, <code>registry</code>, <code>identity</code> and <code>secretKey</code> are already defined.</p>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
@@ -458,7 +462,7 @@ await wallet.writeContract({ ...registry, functionName: &quot;transferToken&quot
       </div>
     </section>
     <section aria-labelledby="vault-deposits-and-withdrawals" class="docs-section">
-      <h2 id="vault-deposits-and-withdrawals">Vault deposits and withdrawals<a class="docs-heading-anchor" href="#vault-deposits-and-withdrawals" aria-label="Link to Vault deposits and withdrawals">#</a></h2>
+      <div class="docs-heading"><h2 id="vault-deposits-and-withdrawals">Vault deposits and withdrawals</h2><a class="docs-heading-anchor" href="#vault-deposits-and-withdrawals" aria-label="Link to section: Vault deposits and withdrawals">#</a></div>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
           <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">Deposit</button><button type="button" aria-pressed="false">Withdraw</button></div>
@@ -489,7 +493,8 @@ await feePayer.writeContract({
       </div>
     </section>
     <section aria-labelledby="events" class="docs-section">
-      <h2 id="events">Events<a class="docs-heading-anchor" href="#events" aria-label="Link to Events">#</a></h2>
+      <div class="docs-heading"><h2 id="events">Events</h2><a class="docs-heading-anchor" href="#events" aria-label="Link to section: Events">#</a></div>
+      <p>Event queries start at the registry's deployment block: 134805443 on {{SCAN_NET}}<!--if:testnet-->, 163407921 on the testnet<!--endif:testnet--> (see <a href="/docs/contracts#deployments">Deployments</a>). The public RPC answers at most 10,000,000 blocks per <code>eth_getLogs</code> query and no block past the latest one, so the examples read in windows up to the latest block.</p>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
           <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button><button type="button" aria-pressed="false">ethers</button><button type="button" aria-pressed="false">JSON-RPC</button></div>
@@ -498,11 +503,20 @@ await feePayer.writeContract({
         <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
 <span class="docs-token-keyword">import</span> { registryAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
 
-<span class="docs-token-comment">// Attested transfers sent by one wallet, newest last</span>
-<span class="docs-token-keyword">const</span> logs = <span class="docs-token-keyword">await</span> client.getContractEvents({
-  address: REGISTRY, abi: parseAbi(registryAbi), eventName: <span class="docs-token-string">&quot;TransferAttested&quot;</span>,
-  args: { wallet }, fromBlock: <span class="docs-token-number">0n</span>,
-})
+<span class="docs-token-comment">// Attested transfers sent by one wallet, newest last.</span>
+<span class="docs-token-comment">// The public RPC answers at most 10,000,000 blocks per eth_getLogs query, so read from the</span>
+<span class="docs-token-comment">// registry's deployment block to the latest block in windows.</span>
+<span class="docs-token-keyword">const</span> FIRST_BLOCK = <span class="docs-token-number">134805443n</span> <span class="docs-token-comment">// registry deployment block on {{SCAN_NET}} (163407921n on the testnet)</span>
+<span class="docs-token-keyword">const</span> WINDOW = 10_000_000n
+<span class="docs-token-keyword">const</span> latest = <span class="docs-token-keyword">await</span> client.getBlockNumber()
+<span class="docs-token-keyword">const</span> logs = []
+<span class="docs-token-keyword">for</span> (<span class="docs-token-keyword">let</span> start = FIRST_BLOCK; start &lt;= latest; start += WINDOW) {
+  <span class="docs-token-keyword">const</span> end = start + WINDOW - <span class="docs-token-number">1n</span> &lt; latest ? start + WINDOW - <span class="docs-token-number">1n</span> : latest
+  logs.push(...(<span class="docs-token-keyword">await</span> client.getContractEvents({
+    address: REGISTRY, abi: parseAbi(registryAbi), eventName: <span class="docs-token-string">&quot;TransferAttested&quot;</span>,
+    args: { wallet }, fromBlock: start, toBlock: end,
+  })))
+}
 <span class="docs-token-keyword">for</span> (<span class="docs-token-keyword">const</span> { args, transactionHash } <span class="docs-token-keyword">of</span> logs) console.log(args.to, args.asset, args.amount, args.nonce, transactionHash)
 
 <span class="docs-token-comment">// Watch for identity changes of a wallet you rely on</span>
@@ -514,18 +528,30 @@ client.watchContractEvent({
 import { registryAbi } from &quot;./abi.js&quot;
 
 const registry = new Contract(REGISTRY, registryAbi, provider)
-const logs = await registry.queryFilter(registry.filters.TransferAttested(wallet))
+// The public RPC answers at most 10,000,000 blocks per eth_getLogs query, so read from the
+// registry's deployment block to the latest block in windows.
+const FIRST_BLOCK = 134805443 // registry deployment block on {{SCAN_NET}} (163407921 on the testnet)
+const WINDOW = 10_000_000
+const latest = await provider.getBlockNumber()
+const logs = []
+for (let start = FIRST_BLOCK; start &lt;= latest; start += WINDOW) {
+  logs.push(...(await registry.queryFilter(registry.filters.TransferAttested(wallet), start, Math.min(start + WINDOW - 1, latest))))
+}
 for (const { args, transactionHash } of logs) console.log(args.to, args.asset, args.amount, args.nonce, transactionHash)
 
 registry.on(registry.filters.IdentityRegistered(wallet), (wallet, identity, previous) =&gt; console.log(&quot;Identity changed&quot;, identity))</template>
-        <template data-tab="JSON-RPC"># ProofPublished for one wallet: topic 0 is the event, topic 1 the indexed wallet
+        <template data-tab="JSON-RPC"># ProofPublished for one wallet: topic 0 is the event, topic 1 the indexed wallet.
+# One query covers at most 10,000,000 blocks and cannot end past the latest block.
+# Start at the registry's deployment block: 134805443 = 0x808f7c3 (163407921 = 0x9bd6831 on the testnet).
+# &quot;latest&quot; works until the chain passes 0x8a18e42 (9,999,999 blocks after the start). After that,
+# end each query at most 9,999,999 blocks after its fromBlock and continue from toBlock + 1.
 curl -s {{EVM_RPC}} \
   -H 'Content-Type: application/json' \
-  --data '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;eth_getLogs&quot;,&quot;params&quot;:[{&quot;address&quot;:&quot;&lt;registry address&gt;&quot;,&quot;fromBlock&quot;:&quot;0x0&quot;,&quot;toBlock&quot;:&quot;latest&quot;,&quot;topics&quot;:[&quot;0x326aabbb8ff00c8a5cafa60c845f7dbbfa1b65a9a543bb2a87cc3e79a3cc9389&quot;,&quot;0x000000000000000000000000&lt;wallet, 40 hex&gt;&quot;]}]}'</template>
+  --data '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;eth_getLogs&quot;,&quot;params&quot;:[{&quot;address&quot;:&quot;&lt;registry address&gt;&quot;,&quot;fromBlock&quot;:&quot;0x808f7c3&quot;,&quot;toBlock&quot;:&quot;latest&quot;,&quot;topics&quot;:[&quot;0x326aabbb8ff00c8a5cafa60c845f7dbbfa1b65a9a543bb2a87cc3e79a3cc9389&quot;,&quot;0x000000000000000000000000&lt;wallet, 40 hex&gt;&quot;]}]}'</template>
       </div>
     </section>
     <section aria-labelledby="link-to-a-utility" class="docs-section">
-      <h2 id="link-to-a-utility">Link to a utility<a class="docs-heading-anchor" href="#link-to-a-utility" aria-label="Link to Link to a utility">#</a></h2>
+      <div class="docs-heading"><h2 id="link-to-a-utility">Link to a utility</h2><a class="docs-heading-anchor" href="#link-to-a-utility" aria-label="Link to section: Link to a utility">#</a></div>
       <p>Use <code>/scanner?address=0x…</code> to open a scan, and <code>/verify?wallet=0x…&amp;nonce=N</code> to open a published proof. Both links carry only public data.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

@@ -1,12 +1,16 @@
-<!--{"route": "/deploy", "title": "Deploy the contracts | {{BRAND}}", "description": "Deploy the {{SHORT}} verifier, registry and vault contracts to their fixed addresses on {{SCAN_NET}}.", "css": ["deploy.css"], "js": ["deploy-data.js", "veriq-core.js", "deploy.js"], "floating": true}-->
+<!--{"route": "/deploy", "title": "Contracts and deployment status | {{BRAND}}", "description": "The {{SHORT}} verifier, registry and vault contracts: deployed on {{SCAN_NET}} and its testnet at fixed CREATE2 addresses, with no owner or admin key.", "css": ["deploy.css"], "js": ["deploy-data.js", "veriq-core.js", "deploy.js"], "floating": true}-->
 <main class="deploy-page" id="main">
   <header class="deploy-head">
     <p class="pq-eyebrow"><i></i>Contracts on <span data-network-name>{{SCAN_NET}}</span></p>
-    <h1>Deploy the contracts</h1>
+    <h1>Contracts and deployment status</h1>
     <p>
-      {{BRAND}} runs on three contracts. Each one has a fixed address that only depends on its code, because it is created through the standard CREATE2
-      deployment proxy with a fixed salt. Anyone can deploy them, and the result is the same whoever pays: there is no owner, no admin key and no upgrade
-      path. The site switches its on-chain features on as soon as the code is there.
+      The three {{BRAND}} contracts were deployed on {{SCAN_NET}} and its testnet on December 10, 2026. Each one has a fixed CREATE2 address, the same on both
+      networks. There is no owner, no admin key and no upgrade path.<!--if:repo--> Transactions, blocks and checks are in the
+      <a href="{{REPO_URL}}/blob/main/contracts/DEPLOYMENTS.md" target="_blank" rel="noopener noreferrer">deployment record</a>.<!--endif:repo-->
+    </p>
+    <p>
+      An address depends only on the contract’s code, the standard CREATE2 deployment proxy and a fixed salt, so anyone who sends the same code gets the same
+      contracts. The status below is read from the network you are on.
     </p>
   </header>
 
@@ -24,16 +28,22 @@
   </section>
 
   <section class="deploy-notes" aria-labelledby="deploy-notes-title">
-    <h2 id="deploy-notes-title">Before you deploy</h2>
+    <h2 id="deploy-notes-title">Checking the contracts</h2>
     <ul>
-      <li>Deploy the verifier first. The registry and the vault both point at its address, so their buttons wait for it.</li>
-      <li>Your wallet pays the network fee. The estimate below each contract comes from the network right now.</li>
-      <li>The contracts have not had an external audit. Keep amounts in the vault small until they have.</li>
+      <li>No one has audited these contracts. Deposit only what you can afford to lose.</li>
       <li>
         To check the code yourself: compile <!--if:repo--><a href="{{REPO_URL}}/tree/main/contracts/src" target="_blank" rel="noopener noreferrer"><code>contracts/src</code></a><!--else:repo--><code>contracts/src</code><!--endif:repo--> with the settings shown (or run <code>npm run contracts</code>), then compare the init code hash. The full specification is in
         the <a href="/docs">documentation</a>.
       </li>
     </ul>
     <dl class="deploy-facts" data-deploy="facts"></dl>
+    <details class="deploy-howto">
+      <summary>Deploying on a network where the contracts are missing</summary>
+      <p>Anyone can deploy the contracts, and the result is the same whoever pays. The site switches its on-chain features on as soon as the code is there.</p>
+      <ul>
+        <li>Deploy the verifier first. The registry and the vault both point at its address, so their buttons wait for it.</li>
+        <li>Your wallet pays the network fee. The estimated fee shown with each contract comes from the network right now.</li>
+      </ul>
+    </details>
   </section>
 </main>

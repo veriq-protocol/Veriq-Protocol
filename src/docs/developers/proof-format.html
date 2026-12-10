@@ -1,4 +1,4 @@
-<!--{"route":"/docs/developers/proof-format","title":"Public proof format · Docs | {{BRAND}}","description":"The version 1 proof file and how to check it.","css":["docs.css"],"js":["veriq-core.js","docs.js"],"floating":true}-->
+<!--{"route":"/docs/developers/proof-format","title":"Public proof format · Docs | {{BRAND}}","description":"The version 1 proof file: its fields, the four checks that confirm a proof, the input the inspector accepts, and a test fixture anyone can rebuild.","css":["docs.css"],"js":["veriq-core.js","docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -175,7 +175,7 @@
       <p>The version 1 proof file and how to check it.</p>
     </header>
     <section aria-labelledby="inspect-a-public-proof" class="docs-section">
-      <h2 id="inspect-a-public-proof">Inspect a public proof<a class="docs-heading-anchor" href="#inspect-a-public-proof" aria-label="Link to Inspect a public proof">#</a></h2>
+      <div class="docs-heading"><h2 id="inspect-a-public-proof">Inspect a public proof</h2><a class="docs-heading-anchor" href="#inspect-a-public-proof" aria-label="Link to section: Inspect a public proof">#</a></div>
       <p>The example is a test fixture. Its key comes from a seed of 32 bytes of <code>0x07</code>, and its wallet and registry are placeholder addresses. It was signed offline and never published. <strong>Verify proof</strong> runs checks 1 and 2 in your browser, then reads the chain if the file names this build's registry. You can also open your own proof file.</p>
       <div class="docs-panel docs-inspector">
         <div class="docs-panel-head"><span>Public proof inspector</span><span class="docs-muted">Unpublished test fixture</span></div>
@@ -194,7 +194,7 @@
       </div>
     </section>
     <section aria-labelledby="fields" class="docs-section">
-      <h2 id="fields">Fields<a class="docs-heading-anchor" href="#fields" aria-label="Link to Fields">#</a></h2>
+      <div class="docs-heading"><h2 id="fields">Fields</h2><a class="docs-heading-anchor" href="#fields" aria-label="Link to section: Fields">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -217,7 +217,7 @@
       </div>
     </section>
     <section aria-labelledby="checks" class="docs-section">
-      <h2 id="checks">Checks<a class="docs-heading-anchor" href="#checks" aria-label="Link to Checks">#</a></h2>
+      <div class="docs-heading"><h2 id="checks">Checks</h2><a class="docs-heading-anchor" href="#checks" aria-label="Link to section: Checks">#</a></div>
       <ol>
         <li>The commitment of <code>publicKey</code> equals <code>identity</code>.</li>
         <li>The ML-DSA-44 signature verifies over the Proof digest of the file's fields.</li>
@@ -227,11 +227,11 @@
       <p>Code for each check is in the <a href="/docs/developers/integration#verify-a-proof-file">integration guide</a>.</p>
     </section>
     <section aria-labelledby="accepted-input" class="docs-section">
-      <h2 id="accepted-input">Accepted input<a class="docs-heading-anchor" href="#accepted-input" aria-label="Link to Accepted input">#</a></h2>
+      <div class="docs-heading"><h2 id="accepted-input">Accepted input</h2><a class="docs-heading-anchor" href="#accepted-input" aria-label="Link to section: Accepted input">#</a></div>
       <p>A proof file is about 7.7 KB. The inspector reads files up to 16 KiB and refuses any file that contains a field named like a secret, such as <code>ciphertext</code>, <code>seed</code>, <code>secretKey</code> or <code>passphrase</code>. A backup file is not a proof.</p>
     </section>
     <section aria-labelledby="test-fixture" class="docs-section">
-      <h2 id="test-fixture">Test fixture<a class="docs-heading-anchor" href="#test-fixture" aria-label="Link to Test fixture">#</a></h2>
+      <div class="docs-heading"><h2 id="test-fixture">Test fixture</h2><a class="docs-heading-anchor" href="#test-fixture" aria-label="Link to section: Test fixture">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>

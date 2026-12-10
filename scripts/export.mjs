@@ -90,6 +90,8 @@ for (const page of pages) {
   let html = readFileSync(page.src, "utf8");
   html = html.replace(/\b(href|src|poster|data-src-[a-z0-9-]+)="(\/[^"]*)"/g, (m, attr, url) => `${attr}="${relativeUrl(url, page.file)}"`);
   html = html.replace(/\s*<link rel="preload"[^>]*as="font"[^>]*>/g, "");
+  // The page's Content-Security-Policy allows its inline script by hash, and the script changes below.
+  html = html.replace(/\s*<meta http-equiv="Content-Security-Policy"[^>]*>/g, "");
   // A web app manifest cannot load from file://, and its icon paths are site-root paths.
   html = html.replace(/\s*<link rel="manifest"[^>]*>/g, "");
   html = html.replace(/window\.SITE=\{/, `window.SITE={"root":${JSON.stringify(rootPrefix)},`);

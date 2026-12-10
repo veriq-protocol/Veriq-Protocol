@@ -175,7 +175,7 @@
       <p>The SHA-256 commitment that names an identity, off-chain and on-chain.</p>
     </header>
     <section aria-labelledby="address-anatomy" class="docs-section">
-      <h2 id="address-anatomy">Address anatomy<a class="docs-heading-anchor" href="#address-anatomy" aria-label="Link to Address anatomy">#</a></h2>
+      <div class="docs-heading"><h2 id="address-anatomy">Address anatomy</h2><a class="docs-heading-anchor" href="#address-anatomy" aria-label="Link to section: Address anatomy">#</a></div>
       <p>Select a part of the address. The example is the test fixture key, derived from a seed of 32 bytes of <code>0x07</code>. Never use that key for anything real.</p>
       <div class="docs-panel">
         <div class="docs-panel-head"><span>Test fixture address</span><span class="docs-muted">Unpublished test fixture</span></div>
@@ -189,7 +189,7 @@
       </div>
     </section>
     <section aria-labelledby="computing-the-commitment" class="docs-section">
-      <h2 id="computing-the-commitment">Computing the commitment<a class="docs-heading-anchor" href="#computing-the-commitment" aria-label="Link to Computing the commitment">#</a></h2>
+      <div class="docs-heading"><h2 id="computing-the-commitment">Computing the commitment</h2><a class="docs-heading-anchor" href="#computing-the-commitment" aria-label="Link to section: Computing the commitment">#</a></div>
       <p>The hash input is the UTF-8 prefix followed by the raw public key bytes, not their hex text. The contracts compute the same value with <code>sha256(abi.encodePacked(PREFIX, publicKey))</code>.</p>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">
@@ -212,7 +212,7 @@ function commitment(bytes calldata publicKey) internal pure returns (bytes32) {
       </div>
     </section>
     <section aria-labelledby="two-encodings" class="docs-section">
-      <h2 id="two-encodings">Two encodings<a class="docs-heading-anchor" href="#two-encodings" aria-label="Link to Two encodings">#</a></h2>
+      <div class="docs-heading"><h2 id="two-encodings">Two encodings</h2><a class="docs-heading-anchor" href="#two-encodings" aria-label="Link to section: Two encodings">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -227,11 +227,11 @@ function commitment(bytes calldata publicKey) internal pure returns (bytes32) {
       <p>To convert, drop the prefix and add <code>0x</code>, or the reverse. Both forms always use lowercase hex.</p>
     </section>
     <section aria-labelledby="verify-the-commitment" class="docs-section">
-      <h2 id="verify-the-commitment">Verify the commitment<a class="docs-heading-anchor" href="#verify-the-commitment" aria-label="Link to Verify the commitment">#</a></h2>
+      <div class="docs-heading"><h2 id="verify-the-commitment">Verify the commitment</h2><a class="docs-heading-anchor" href="#verify-the-commitment" aria-label="Link to section: Verify the commitment">#</a></div>
       <p>Recompute the SHA-256 commitment from the public key and compare all 32 bytes. A substituted key gives a different commitment. The registry computes the identity itself in <code>register()</code>, and the vault refuses a withdrawal whose key does not hash to the vault's identity (<code>WrongKey</code>).</p>
     </section>
     <section aria-labelledby="not-an-account" class="docs-section">
-      <h2 id="not-an-account">Not an account<a class="docs-heading-anchor" href="#not-an-account" aria-label="Link to Not an account">#</a></h2>
+      <div class="docs-heading"><h2 id="not-an-account">Not an account</h2><a class="docs-heading-anchor" href="#not-an-account" aria-label="Link to section: Not an account">#</a></div>
       <p>An identity is not an EVM address. It cannot hold funds or send transactions. To put funds under an identity, deposit them into the <a href="/docs/vault">vault</a> with <code>deposit(identity)</code>.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

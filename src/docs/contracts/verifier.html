@@ -1,4 +1,4 @@
-<!--{"route":"/docs/contracts/verifier","title":"Verifier · Docs | {{BRAND}}","description":"MLDSA44Verifier: FIPS 204 ML-DSA-44 verification in Solidity.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/contracts/verifier","title":"Verifier · Docs | {{BRAND}}","description":"MLDSA44Verifier: FIPS 204 ML-DSA-44 verification in Solidity. Its interface, how the registry and vault call it, its gas cost, tests and direct calls.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -175,7 +175,7 @@
       <p>MLDSA44Verifier: FIPS 204 ML-DSA-44 verification in Solidity.</p>
     </header>
     <section aria-labelledby="interface" class="docs-section">
-      <h2 id="interface">Interface<a class="docs-heading-anchor" href="#interface" aria-label="Link to Interface">#</a></h2>
+      <div class="docs-heading"><h2 id="interface">Interface</h2><a class="docs-heading-anchor" href="#interface" aria-label="Link to section: Interface">#</a></div>
       <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">function</span> verify(bytes calldata publicKey, bytes calldata message, bytes calldata signature) external view returns (bool)</code></pre>
       <ul>
         <li>Computes ML-DSA.Verify with an empty context, pure mode, as in FIPS 204.</li>
@@ -185,7 +185,7 @@
       </ul>
     </section>
     <section aria-labelledby="how-the-contracts-call-it" class="docs-section">
-      <h2 id="how-the-contracts-call-it">How the contracts call it<a class="docs-heading-anchor" href="#how-the-contracts-call-it" aria-label="Link to How the contracts call it">#</a></h2>
+      <div class="docs-heading"><h2 id="how-the-contracts-call-it">How the contracts call it</h2><a class="docs-heading-anchor" href="#how-the-contracts-call-it" aria-label="Link to section: How the contracts call it">#</a></div>
       <p>The registry and the vault call it through the <code>Veriq.verify</code> library function:</p>
       <ol>
         <li>Return false unless the key is 1,312 bytes and the signature 2,420 bytes.</li>
@@ -194,16 +194,16 @@
       </ol>
     </section>
     <section aria-labelledby="gas" class="docs-section">
-      <h2 id="gas">Gas<a class="docs-heading-anchor" href="#gas" aria-label="Link to Gas">#</a></h2>
+      <div class="docs-heading"><h2 id="gas">Gas</h2><a class="docs-heading-anchor" href="#gas" aria-label="Link to section: Gas">#</a></div>
       <p>One <code>verify</code> over a 32-byte digest used 4,189,531 to 4,193,530 gas inside a <code>staticcall</code>, and <code>eth_estimateGas</code> gave about 4,270,000 for a direct call. The exact figure varies a little with the public key and the message length. It dominates the cost of every registry and vault action that checks a signature. See <a href="/docs/contracts#gas">Gas</a> for whole transactions.</p>
       <p>The runtime bytecode is 14,787 bytes, under the 24,576-byte limit.</p>
     </section>
     <section aria-labelledby="testing" class="docs-section">
-      <h2 id="testing">Testing<a class="docs-heading-anchor" href="#testing" aria-label="Link to Testing">#</a></h2>
+      <div class="docs-heading"><h2 id="testing">Testing</h2><a class="docs-heading-anchor" href="#testing" aria-label="Link to section: Testing">#</a></div>
       <p><code>contracts/test/mldsa.test.mjs</code> checks the verifier against <code>@noble/post-quantum</code> on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. CI runs its 147 cases on every push, and every run so far has matched noble on all of them. <code>contracts/test/protocol.test.mjs</code> checks that the digests built by <code>src/lib/core.js</code> equal the contracts' own <code>*Digest()</code> functions.</p>
     </section>
     <section aria-labelledby="call-it-directly" class="docs-section">
-      <h2 id="call-it-directly">Call it directly<a class="docs-heading-anchor" href="#call-it-directly" aria-label="Link to Call it directly">#</a></h2>
+      <div class="docs-heading"><h2 id="call-it-directly">Call it directly</h2><a class="docs-heading-anchor" href="#call-it-directly" aria-label="Link to section: Call it directly">#</a></div>
       <p>Anyone can call <code>verify</code> with <code>eth_call</code> at no cost, for example to check a signature against the same code the contracts use.</p>
       <div class="docs-panel docs-code">
         <div class="docs-panel-head docs-code-nav">

@@ -4,13 +4,13 @@
   "handle": "veriq",
   "tagline": "Post-Quantum Security Infrastructure",
   "chain": "Robinhood",
-  "chainUrl": "https://robinhood.com/",
+  "chainUrl": "https://docs.robinhood.com/chain/",
   "chainLogo": "",
   "chainLogoDark": "",
   "chainOwner": "Robinhood Markets, Inc.",
   "url": "https://veriqprotocol.com",
   "repo": "https://github.com/veriq-protocol/veriq-protocol",
-  "x": "",
+  "x": "https://x.com/veriqprotocol",
   "ca": "",
   "evm": {
     "name": "Robinhood Chain",
@@ -30,7 +30,7 @@
   "privy": {
     "appId": "cmxhhm5ar00r70hl5e65byoph",
     "clientId": "",
-    "loginMethods": []
+    "loginMethods": ["wallet"]
   },
   "token": {
     "name": "",

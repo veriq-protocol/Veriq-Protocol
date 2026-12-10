@@ -11,3 +11,12 @@
 .identity-proof-list time{color:var(--muted)}
 .identity-card-body code{font:400 .72rem/1.4 var(--identity-mono);overflow-wrap:anywhere}
 .identity-axis{font-size:.66rem}
+/* Risk note in the intro: the contracts are not audited. */
+.identity-workspace .identity-warning{border:1px solid var(--identity-amber);border-left-width:4px;color:var(--ink);background:color-mix(in srgb, var(--identity-amber) 9%, var(--surface));max-width:62ch;margin-top:12px;padding:8px 10px;font-size:.86rem}
+.identity-workspace .identity-warning strong{color:var(--identity-amber);font-family:var(--identity-mono)}
+.identity-workspace .identity-notice{border:1px solid var(--identity-amber);border-left-width:4px;background:color-mix(in srgb, var(--identity-amber) 9%, var(--surface));color:var(--ink);max-width:62ch;margin:1rem 0 0;padding:.6rem .75rem;font-size:.86rem;overflow-wrap:anywhere}
+.identity-workspace .identity-notice code{font:500 .8rem/1.4 var(--identity-mono)}
+.identity-form .identity-check{display:flex;grid-template-columns:none;align-items:center;gap:.55rem;min-height:44px;font:500 .75rem/1.4 var(--identity-mono)}
+.identity-form .identity-check input{width:1.1rem;min-width:1.1rem;height:1.1rem;min-height:0;margin:0;accent-color:var(--ink)}
+.identity-link{color:var(--ink);text-underline-offset:.22em;text-decoration:underline;font:inherit;padding:0;min-height:24px}
+.identity-link:hover{color:var(--identity-amber)}

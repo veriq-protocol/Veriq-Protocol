@@ -316,3 +316,8 @@
   display: grid;
   align-content: center;
 }
+@media (max-width: 900px) {
+  .token-network dd small {
+    font-size: 0.75rem;
+  }
+}

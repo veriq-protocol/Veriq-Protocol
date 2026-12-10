@@ -21,3 +21,4 @@
 .qt-process-status{font-size:.66rem}
 @container quantum-terminal (max-width:465px){.qt-header{grid-template-columns:minmax(2.4rem,1fr) minmax(0,max-content) minmax(5.5rem,1fr)}.qt-title{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-inline:.35rem}}
 @container quantum-terminal (max-width:465px){.qt-title{text-overflow:clip}.qt-title-extra{display:none}}
+@media (max-width:760px){.hero-wallet-control button{font-size:max(.75rem,clamp(.67rem, .94vw, .83rem))}}

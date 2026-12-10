@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security issue privately
+    url: https://github.com/veriq-protocol/veriq-protocol/security/advisories/new
+    about: Please do not report security issues in a public issue. Use GitHub's private vulnerability reporting instead, as described in SECURITY.md.

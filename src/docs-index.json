@@ -9,7 +9,7 @@
 "href":"/docs#what-{{SLUG}}-does",
 "page":"{{SHORT}} Docs",
 "title":"What {{BRAND}} does",
-"text":"Wallets on Robinhood Chain sign with secp256k1 ECDSA. A large quantum computer running Shor's algorithm could derive an ECDSA private key from its public key. The public key of any account that has sent a transaction can be recovered from its signatures. {{BRAND}} adds a second key next to your wallet: an ML-DSA-44 key (NIST FIPS 204). Your browser generates it and keeps it encrypted. Three contracts on Robinhood Chain verify every ML-DSA-44 signature on-chain: VeriqRegistry links your wallet to the key, records proofs of possession and runs attested transfers. VeriqVault holds ETH and ERC-20 tokens that only the ML-DSA-44 key can withdraw. MLDSA44Verifier checks ML-DSA-44 signatures for both. There is no server and no HTTP API. The site is static HTML and JavaScript. It reads the chain through a public RPC and sends transactions through your wallet. Start the quickstart or open the contracts reference ."
+"text":"Wallets on Robinhood Chain sign with secp256k1 ECDSA. A large quantum computer running Shor's algorithm could derive an ECDSA private key from its public key. The public key of any account that has sent a transaction can be recovered from its signatures. {{BRAND}} adds a second key next to your wallet: an ML-DSA-44 key (NIST FIPS 204). Your browser generates it and keeps it encrypted. Three contracts on Robinhood Chain verify every ML-DSA-44 signature on-chain: VeriqRegistry links your wallet to the key, records proofs of possession and runs attested transfers. VeriqVault holds ETH and ERC-20 tokens that only the ML-DSA-44 key can withdraw. MLDSA44Verifier checks ML-DSA-44 signatures for both. There is no {{SHORT}} server and no HTTP API. The site is static HTML and JavaScript. It reads the chain through a public RPC and sends transactions through your wallet.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see Privacy ).<!--endif:privy--> Start the quickstart or open the contracts reference . <!--if:repo-->For an overview of the design, read the Whitepaper (PDF) or the One-pager (PDF) .<!--endif:repo-->"
 },
 {
 "href":"/docs#explore-the-protocol",
@@ -33,7 +33,7 @@
 "href":"/docs#status",
 "page":"{{SHORT}} Docs",
 "title":"Status",
-"text":"Unaudited. The contracts have not had an external audit. Keep amounts small until they have. The contracts are live on Robinhood Chain and on its testnet, at the same addresses, with their source verified. The addresses depend only on the code, and the site turns the on-chain features on when it finds code at them. The deploy page shows their status on the network you have chosen. See deterministic deployment ."
+"text":"Unaudited. The contracts have not had an external audit. Keep amounts small until they have. The contracts are live on Robinhood Chain and on its testnet, at the same addresses, with their source verified on the explorer and on Sourcify . The addresses depend only on the code, and the site turns the on-chain features on when it finds code at them. The deploy page shows their status on the network you have chosen. See deterministic deployment ."
 },
 {
 "href":"/docs/quickstart",
@@ -45,7 +45,7 @@
 "href":"/docs/quickstart#before-you-start",
 "page":"Quickstart",
 "title":"Before you start",
-"text":"<!--if:privy-->You need a wallet and a small amount of ETH on Robinhood Chain to pay fees. Connect a wallet you already have, or sign in with your email address and Privy creates a wallet for you; send it a little ETH before your first transaction. The site asks the wallet to switch to the network, or to add it if it is missing.<!--else:privy-->You need an EVM browser wallet and a small amount of ETH on Robinhood Chain to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.<!--endif:privy--> Setting Value Network name Robinhood Chain Chain ID 4663 Currency ETH RPC URL https://rpc.mainnet.chain.robinhood.com Explorer https://robinhoodchain.blockscout.com The contracts are deployed on Robinhood Chain and on its testnet, at the same addresses. The deploy page shows their status on the network you have chosen.<!--if:testnet--> Try it on the testnet first. Every page also works on Robinhood Chain Testnet (chain ID 46630), where ETH has no value. Open the menu and choose Network → Testnet, or open any page with ?network=testnet. Get testnet ETH from the Robinhood Chain faucet. The contracts have the same addresses on both networks, but each network has its own records.<!--endif:testnet-->"
+"text":"<!--if:privy-->You need an EVM wallet you already have and a small amount of ETH on Robinhood Chain to pay fees. You connect it through Privy, a sign-in service; sign-in is by wallet only. The site asks the wallet to switch to the network, or to add it if it is missing.<!--else:privy-->You need an EVM browser wallet and a small amount of ETH on Robinhood Chain to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.<!--endif:privy--> To move ETH to Robinhood Chain, follow Robinhood Chain's own documentation .<!--if:testnet--> On the testnet, use the faucet named below.<!--endif:testnet--> If your wallet already has a registered identity, for example when you use a new device, restore your encrypted backup instead of generating a new key. A new key cannot register for that wallet and cannot open the registered identity's vault. See Restore . Setting Value Network name Robinhood Chain Chain ID 4663 Currency ETH RPC URL https://rpc.mainnet.chain.robinhood.com Explorer https://robinhoodchain.blockscout.com The contracts are deployed on Robinhood Chain and on its testnet, at the same addresses. The deploy page shows their status on the network you have chosen.<!--if:testnet--> Try it on the testnet first. Every page also works on Robinhood Chain Testnet (chain ID 46630), where ETH has no value. Open the menu and choose Network → Testnet, or open any page with ?network=testnet. Get testnet ETH from the Robinhood Chain faucet. The contracts have the same addresses on both networks, but each network has its own records.<!--endif:testnet-->"
 },
 {
 "href":"/docs/quickstart#setup-walkthrough",
@@ -63,7 +63,7 @@
 "href":"/docs/quickstart#next-steps",
 "page":"Quickstart",
 "title":"Next steps",
-"text":"Move long-term funds into the Vault , where only the ML-DSA-44 key can withdraw them. Send an attested transfer . Read the registry from your own code with the integration guide ."
+"text":"The Vault holds funds that only the ML-DSA-44 key can withdraw. Once the contracts have had an external audit, it is meant for long-term holdings. Until then, deposit only small amounts you can afford to lose. Send an attested transfer . Read the registry from your own code with the integration guide ."
 },
 {
 "href":"/docs/architecture",
@@ -75,7 +75,7 @@
 "href":"/docs/architecture#components",
 "page":"Architecture",
 "title":"Components",
-"text":"{{BRAND}} has no backend. The site, your wallet and three contracts do all the work. Component Runs on Role Static site Any static host HTML, CSS and JavaScript. No server code, database or HTTP API. veriq-core.js Your browser ML-DSA-44 through @noble/post-quantum , SHA-256, keccak256, ABI encoding and contract calls. Your wallet <!--if:privy-->Browser extension or phone app; for email sign-in, Privy<!--else:privy-->Browser extension<!--endif:privy--> Sends every transaction and pays the fee. Signs with secp256k1. IndexedDB Your browser The encrypted seed, one identity per wallet. Public RPC https://rpc.mainnet.chain.robinhood.com Reads: eth_call , eth_getLogs , eth_getCode and receipts. VeriqRegistry Robinhood Chain Identities, proofs of possession and attested transfers. VeriqVault Robinhood Chain Custody keyed by identity. MLDSA44Verifier Robinhood Chain ML-DSA-44 signature verification."
+"text":"{{BRAND}} has no backend of its own. The site, your wallet and three contracts do all the work.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see Privacy ).<!--endif:privy--> Component Runs on Role Static site Any static host HTML, CSS and JavaScript. No server code, database or HTTP API. veriq-core.js Your browser ML-DSA-44 through @noble/post-quantum , SHA-256, keccak256, ABI encoding and contract calls. Your wallet <!--if:privy-->Browser extension or phone app<!--else:privy-->Browser extension<!--endif:privy--> Sends every transaction and pays the fee. Signs with secp256k1. <!--if:privy-->Privy privy.io, a third-party service, and your browser Sign-in for Connect Wallet, by wallet only. Keeps a sign-in account that holds your wallet address. See Privacy . <!--endif:privy-->IndexedDB Your browser The encrypted seed, one identity per wallet. Public RPC https://rpc.mainnet.chain.robinhood.com Reads: eth_call , eth_getLogs , eth_getCode and receipts. VeriqRegistry Robinhood Chain Identities, proofs of possession and attested transfers. VeriqVault Robinhood Chain Custody keyed by identity. MLDSA44Verifier Robinhood Chain ML-DSA-44 signature verification."
 },
 {
 "href":"/docs/architecture#trust-boundaries",
@@ -93,7 +93,7 @@
 "href":"/docs/architecture#storage-and-record-lifecycle",
 "page":"Architecture",
 "title":"Storage and record lifecycle",
-"text":"Data Stored in Lifetime Encrypted seed IndexedDB veriq-identity-v1 , store encrypted-identities , key = wallet address Until you clear the site data Backup file Wherever you save it Until you delete it Secret key Page memory during an unlocked session Wiped when the session locks or the tab closes Public key and identity Registry storage Until rotate() or revoke() , both signed by the current key Proofs of possession Registry storage and ProofPublished events Permanent. Revoking does not remove them. Attested transfers TransferAttested events Permanent Vault balances Vault storage Until withdrawn Everything on the chain is public and permanent. Event logs and old transaction data stay readable after a key is replaced."
+"text":"Data Stored in Lifetime Encrypted seed IndexedDB veriq-identity-v1 , store encrypted-identities , key = wallet address Until you clear the site data, or the browser deletes it. Keep the backup file. Backup file Wherever you save it Until you delete it Secret key Page memory during an unlocked session Wiped when the session locks or the tab closes Public key and identity Registry storage Until rotate() or revoke() , both signed by the current key Proofs of possession Registry storage and ProofPublished events Permanent. Revoking does not remove them. Attested transfers TransferAttested events Permanent Vault balances Vault storage Until withdrawn <!--if:privy-->Sign-in account (your wallet address) Privy, a third-party service Until you ask for it to be deleted. See Privacy . <!--endif:privy-->The site asks the browser to keep the encrypted seed in persistent storage, but browsers can still delete it on their own: Safari removes site storage after 7 days without a visit, private windows discard it when they close, and storage can be evicted when the disk is short. The exported encrypted backup file is the only durable copy. Export it before you register or deposit. Everything on the chain is public and permanent. Event logs and old transaction data stay readable after a key is replaced."
 },
 {
 "href":"/docs/architecture#contract-addresses",
@@ -159,7 +159,7 @@
 "href":"/docs/identity/key-management#storage",
 "page":"Key management",
 "title":"Storage",
-"text":"The encrypted identity is stored in IndexedDB: database veriq-identity-v1 , store encrypted-identities , keyed by the lowercase wallet address. The stored value has the same format as the backup file . Each browser profile keeps its own copy. Clearing site data deletes it."
+"text":"The encrypted identity is stored in IndexedDB: database veriq-identity-v1 , store encrypted-identities , keyed by the lowercase wallet address. The stored value has the same format as the backup file . Each browser profile keeps its own copy. Clearing site data deletes it. The site asks the browser to keep the encrypted seed in persistent storage, but browsers can still delete it on their own: Safari removes site storage after 7 days without a visit, private windows discard it when they close, and storage can be evicted when the disk is short. The exported encrypted backup file is the only durable copy. Export it before you register or deposit."
 },
 {
 "href":"/docs/identity/key-management#unlocking",
@@ -171,7 +171,7 @@
 "href":"/docs/identity/key-management#what-the-key-signs",
 "page":"Key management",
 "title":"What the key signs",
-"text":"The key signs only 32-byte digests built from typed fields. It never signs free text. There are four kinds: Binding, Proof, Transfer and Withdraw. Each one names the chain ID and the contract address. See Signed digests ."
+"text":"The key signs only 32-byte digests built from typed fields. It never signs free text. There are five kinds: Binding, Unbind, Proof, Transfer and Withdraw. Each one names the chain ID and the contract address. See Signed digests ."
 },
 {
 "href":"/docs/identity/key-management#wiping-keys",
@@ -195,19 +195,19 @@
 "href":"/docs/identity/backup-recovery#export",
 "page":"Backup and recovery",
 "title":"Export",
-"text":"Open Identity, unlock and choose Export encrypted backup . Store the file and the passphrase in separate places. Anyone with both can sign as your identity."
+"text":"Open Identity, unlock and choose Export encrypted backup . Store the file and the passphrase in separate places. Anyone with both can sign as your identity. Export it before you register or deposit. The copy in the browser is not durable: browsers can delete site storage on their own (see Key management ), so the backup file is the only durable copy."
 },
 {
 "href":"/docs/identity/backup-recovery#restore",
 "page":"Backup and recovery",
 "title":"Restore",
-"text":"Open Identity and connect the wallet named in the backup. Choose Restore encrypted backup , pick the file and enter the passphrase. The page decrypts the seed, derives the key pair and checks it against the file. The identity is saved to IndexedDB in this browser and unlocked. A backup belongs to one wallet. Connecting another wallet refuses it."
+"text":"Open Identity and connect the wallet named in the backup. Choose Restore encrypted backup , pick the file and enter the passphrase. The page decrypts the seed, derives the key pair and checks it against the file. The identity is saved to IndexedDB in this browser and unlocked. If your wallet already has a registered identity, for example when you use a new device, restore your encrypted backup instead of generating a new key. A new key cannot register for that wallet and cannot open the registered identity's vault. A backup belongs to one wallet. Connecting another wallet refuses it. The contracts would let the key revoke its registration or withdraw from its vault in a transaction sent from any account, but the site does not offer that path yet: it loads a backup only while the wallet that created it is connected."
 },
 {
 "href":"/docs/identity/backup-recovery#no-recovery-without-the-backup",
 "page":"Backup and recovery",
 "title":"No recovery without the backup",
-"text":"There is no server, no admin and no reset. If you lose the browser data and the backup file, or forget the passphrase, the key is gone. Feature Effect of a lost key Registry Your wallet can register a new key. Old proofs stay valid as historical records. Attested transfers Register a new key to continue. Vault Funds in the lost identity's vault are locked forever. No one can withdraw them."
+"text":"There is no server, no admin and no reset. If you lose the browser data and the backup file, or forget the passphrase, the key is gone and nobody can recover it. Feature Effect of a lost key Registry The wallet's identity is frozen. The wallet cannot register again ( AlreadyRegistered ), and rotating or revoking needs a signature from the lost key. To get a new identity, register it from another wallet. Old proofs stay valid as historical records. Attested transfers The wallet can no longer send them. A new identity on another wallet can. Vault Funds in the lost identity's vault are locked forever. No one can withdraw them."
 },
 {
 "href":"/docs/identity/backup-recovery#backup-checklist",
@@ -351,7 +351,7 @@
 "href":"/docs/wallet/attested-transfers#activity",
 "page":"Attested transfers",
 "title":"Activity",
-"text":"event TransferAttested(address indexed wallet, address indexed to, address indexed asset, uint256 amount, uint256 nonce, bytes32 digest, bytes signature) Wallet reads these events with eth_getLogs , filtered by your wallet. Anyone can check one again: rebuild the digest and verify the signature with the public key that was registered at that time. If the key was replaced since, find the old key in the calldata of the earlier register transaction."
+"text":"event TransferAttested(address indexed wallet, address indexed to, address indexed asset, uint256 amount, uint256 nonce, bytes32 digest, bytes signature) Wallet reads these events with eth_getLogs , filtered by your wallet. Anyone can check one again: rebuild the digest and verify the signature with the public key that was registered at that time. If the key was replaced since, find the old key in the calldata of the register or rotate transaction that set it."
 },
 {
 "href":"/docs/wallet/attested-transfers#limits",
@@ -375,7 +375,7 @@
 "href":"/docs/wallet/replace-revoke#revoke",
 "page":"Replace or revoke",
 "title":"Revoke",
-"text":"revoke(wallet, expiresAt, signature) removes the wallet's identity, public key and directory entry, and emits IdentityRevoked(wallet, identity) . The current key signs an Unbind digest with next set to zero. Anyone may submit it, so you can release your key from a wallet whose ECDSA key you no longer trust. A wallet with no identity gets NotRegistered ."
+"text":"revoke(wallet, expiresAt, signature) removes the wallet's identity, public key and directory entry, and emits IdentityRevoked(wallet, identity) . The current key signs an Unbind digest with next set to zero. Anyone may submit it, so the contract lets you release your key from a wallet whose ECDSA key you no longer trust. The site does not offer that path yet: it loads a backup only while the wallet that created it is connected. A wallet with no identity gets NotRegistered ."
 },
 {
 "href":"/docs/wallet/replace-revoke#what-stays",
@@ -387,7 +387,7 @@
 "href":"/docs/wallet/replace-revoke#who-can-do-this",
 "page":"Replace or revoke",
 "title":"Who can do this",
-"text":"Every change needs the current ML-DSA-44 key. Someone who holds only your wallet's ECDSA key cannot replace or remove your identity, so they cannot sign proofs or attested transfers in your name with a key of their own. The flip side: if the current key is lost, nobody can change the wallet's identity again. Keep the encrypted backup and its passphrase. A lost key does not affect the vault, which is keyed by identity; a new identity can use another wallet."
+"text":"Every change needs the current ML-DSA-44 key. Someone who holds only your wallet's ECDSA key cannot replace or remove your identity, so they cannot sign proofs or attested transfers in your name with a key of their own. The flip side: if the current key is lost, nobody can change the wallet's identity again. The wallet cannot register again, rotate or revoke, and it can no longer send attested transfers. To get a new identity, register it from another wallet. A vault tied to the lost identity is locked forever. Keep the encrypted backup and its passphrase."
 },
 {
 "href":"/docs/scanner",
@@ -399,13 +399,13 @@
 "href":"/docs/scanner#what-scanner-reports",
 "page":"Scanner",
 "title":"What Scanner reports",
-"text":"Protection level : a one-line summary of the evidence. See Protection levels . Quantum exposure : whether the address's secp256k1 public key is public. Account type : externally owned account, EIP-7702 delegated account or contract. Activity : transactions sent, ETH balance and code size. ERC-20 balances . {{SHORT}} identity : whether the address has a registered identity, with its proof and attested transfer counts. Scanner is read-only. It needs no wallet connection and reads public data from the RPC and the block explorer."
+"text":"Protection level : a one-line summary of the evidence. See Protection levels . Quantum exposure : whether the address's secp256k1 public key is public. Account type : externally owned account, EIP-7702 delegated account or contract. Activity : transactions sent, ETH balance and code size. ERC-20 balances . {{SHORT}} identity : whether the address has a registered identity, with its proof and attested transfer counts and the ETH it holds in the vault. Scanner is read-only. It needs no wallet connection and reads public data from the RPC and the block explorer."
 },
 {
 "href":"/docs/scanner#protection-levels",
 "page":"Scanner",
 "title":"Protection levels",
-"text":"Level When Scanner shows it PQ Enforced A contract requires a post-quantum signature to move the assets. Scanner lists this level but does not assign it today, because it cannot read a contract's rules. ETH in the {{SHORT}} vault is in this position, but the vault balance is not part of a wallet scan. PQ Attested The registry's transferCount for the wallet is above zero, so at least one transfer or transferToken call was checked against its ML-DSA-44 key. Its ETH is still held by an ECDSA key. Identity Linked An identity is registered and no attested transfer was found. ECDSA still authorizes every transfer. Classical A secp256k1 key controls the account and no post-quantum control was observed. Undetermined The address holds contract code. Its protection depends on rules Scanner cannot read. Levels summarize the evidence at the time of the scan. Only PQ Enforced would mean that a post-quantum signature is required to move funds. PQ Attested and Identity Linked are records, not custody. See Attested transfers and Vault ."
+"text":"Level When Scanner shows it PQ Enforced A contract requires a post-quantum signature to move the assets. Wallet scans do not assign this level, because Scanner cannot read the rules of a contract that holds a wallet's assets. A scan of the {{SHORT}} vault contract itself shows it. For a registered identity, Scanner shows the ETH the identity holds in the vault as a separate figure; it does not change the address's protection level. PQ Attested The registry's transferCount for the wallet is above zero, so at least one transfer or transferToken call was checked against its ML-DSA-44 key. Its ETH is still held by an ECDSA key. Identity Linked An identity is registered and no attested transfer was found. ECDSA still authorizes every transfer. Classical A secp256k1 key controls the account and no post-quantum control was observed. Undetermined The address holds contract code. Its protection depends on rules Scanner cannot read. Levels summarize the evidence at the time of the scan. Only PQ Enforced would mean that a post-quantum signature is required to move funds. PQ Attested and Identity Linked are records, not custody. See Attested transfers and Vault ."
 },
 {
 "href":"/docs/scanner#exposure-states",
@@ -435,7 +435,7 @@
 "href":"/docs/scanner/methodology#requests",
 "page":"Scanner methodology",
 "title":"Requests",
-"text":"Call Used for eth_chainId Must answer 4663. Any other chain stops the scan. eth_blockNumber The block the scan reflects eth_getTransactionCount The nonce: transactions sent by the account eth_getBalance ETH balance eth_getCode Contract code or an EIP-7702 delegation Explorer token balances ERC-20 balances from the Blockscout explorer. When it does not answer, Scanner reads only the project token with balanceOf . Registry identityOf Registered identity, nonce and proof count, when the registry is deployed Registry transferCount Attested transfers the wallet has made, when its registry nonce is above zero Vault balanceOf ETH the registered identity holds in the vault, which only its ML-DSA-44 key can withdraw. Shown as a figure for the identity; it does not change the address's protection level, because the address's own balance is still held by its ECDSA key"
+"text":"Call Used for eth_chainId Must answer 4663. Any other chain stops the scan. eth_blockNumber The block the scan reflects eth_getTransactionCount The nonce: transactions sent by the account eth_getBalance ETH balance eth_getCode Contract code or an EIP-7702 delegation Explorer token balances ERC-20 balances from the Blockscout explorer. When the explorer does not answer, token balances are not shown. A project token, once published, is read from the chain directly with balanceOf . Registry identityOf Registered identity, nonce and proof count, when the registry is deployed Registry transferCount Attested transfers the wallet has made, when its registry nonce is above zero Vault balanceOf ETH the registered identity holds in the vault, which only its ML-DSA-44 key can withdraw. Shown as a figure for the identity; it does not change the address's protection level, because the address's own balance is still held by its ECDSA key"
 },
 {
 "href":"/docs/scanner/methodology#why-the-nonce-matters",
@@ -489,7 +489,7 @@
 "href":"/docs/scanner/classification#what-to-do",
 "page":"Exposure classifications",
 "title":"What to do",
-"text":"State Suggested step Public key exposed Move long-term holdings to the vault, or to a fresh address that has never signed. Publish a proof with Identity if you want a post-quantum record. Public key not revealed Keep this address receive-only for long-term holdings and spend from another address. No key pair Review who can upgrade or administer the contract, and how their keys are held."
+"text":"State Suggested step Public key exposed Move long-term holdings to a fresh address that has never signed. Once the contracts have had an external audit, the vault is meant for long-term holdings. Until then, deposit only small amounts you can afford to lose. Publish a proof with Identity if you want a post-quantum record. Public key not revealed Keep this address receive-only for long-term holdings and spend from another address. No key pair Review who can upgrade or administer the contract, and how their keys are held."
 },
 {
 "href":"/docs/verify",
@@ -549,13 +549,13 @@
 "href":"/docs/verify/proof-of-possession#publishing",
 "page":"Proof of possession",
 "title":"Publishing",
-"text":"publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature) takes the current nonce, rebuilds the digest, verifies the signature with the registered key and stores: struct Proof { bytes32 digest; uint64 issuedAt; uint64 expiresAt; uint64 publishedAt; } It emits ProofPublished(wallet, identity, nonce, digest, signature) and returns the nonce. Anyone may submit the transaction and pay the fee. The signature alone authorizes it."
+"text":"publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature) takes the current nonce, rebuilds the digest, verifies the signature with the registered key and stores: struct Proof { uint256 nonce; bytes32 identity; bytes32 digest; uint64 issuedAt; uint64 expiresAt; uint64 publishedAt; } The registry reference describes each field. The call emits ProofPublished(wallet, identity, nonce, digest, signature) and returns the nonce. Anyone may submit the transaction and pay the fee. The signature alone authorizes it."
 },
 {
 "href":"/docs/verify/proof-of-possession#freshness-and-replay",
 "page":"Proof of possession",
 "title":"Freshness and replay",
-"text":"The nonce increases with every proof and every attested transfer, so a signature works once. The nonce is on-chain and public, but no one can sign for it before it is current. If another proof or transfer uses the nonce first, the pending signature fails with InvalidSignature . Sign again. The chain ID and registry address in the digest stop reuse on another chain or contract."
+"text":"The nonce increases with every registration, rotation, revocation, proof and attested transfer, so a signature works once. The nonce is on-chain and public, but no one can sign for it before it is current. If another proof or transfer uses the nonce first, the pending signature fails with InvalidSignature . Sign again. The chain ID and registry address in the digest stop reuse on another chain or contract."
 },
 {
 "href":"/docs/verify/public-proofs",
@@ -723,13 +723,13 @@
 "href":"/docs/cryptography/signed-digests",
 "page":"Signed digests",
 "title":"Signed digests",
-"text":"The four 32-byte messages an ML-DSA-44 key signs, and how to rebuild them."
+"text":"The five 32-byte messages an ML-DSA-44 key signs, and how to rebuild them."
 },
 {
 "href":"/docs/cryptography/signed-digests#construction",
 "page":"Signed digests",
 "title":"Construction",
-"text":"TYPEHASH = keccak256(<type string>) digest = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields)) The ML-DSA-44 key signs the 32 digest bytes. Every digest names the chain ID and the contract that will check it, so a signature cannot be reused on another chain or contract. The type hash keeps the four kinds apart."
+"text":"TYPEHASH = keccak256(<type string>) digest = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields)) The ML-DSA-44 key signs the 32 digest bytes. Every digest names the chain ID and the contract that will check it, so a signature cannot be reused on another chain or contract. The type hash keeps the five kinds apart."
 },
 {
 "href":"/docs/cryptography/signed-digests#type-strings",
@@ -777,13 +777,19 @@
 "href":"/docs/contracts#deterministic-deployment",
 "page":"Contracts overview",
 "title":"Deterministic deployment",
-"text":"All three contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on Robinhood Chain, with one fixed salt: Item Value Factory 0x4e59b44847b379578588920ca78fbf26c0b4956c Salt keccak256(\"veriq-protocol/v1\") = 0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404 Address The last 20 bytes of keccak256(0xff ‖ factory ‖ salt ‖ keccak256(initCode)) Init code The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument. So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. Anyone can deploy the contracts from the deploy page : the verifier first, then the registry and the vault. The site checks eth_getCode and turns the on-chain features on once the code exists."
+"text":"All three contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on Robinhood Chain, with one fixed salt: Item Value Factory 0x4e59b44847b379578588920ca78fbf26c0b4956c Salt keccak256(\"veriq-protocol/v1\") = 0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404 Address The last 20 bytes of keccak256(0xff ‖ factory ‖ salt ‖ keccak256(initCode)) Init code The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument. So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. The contracts have been deployed on Robinhood Chain<!--if:testnet--> and on its testnet<!--endif:testnet--> since December 10, 2026 (see Deployments ). The deploy page shows their status, and lets anyone deploy them on a network where they are missing: the verifier first, then the registry and the vault. The site checks eth_getCode and turns the on-chain features on once the code exists."
 },
 {
 "href":"/docs/contracts#addresses",
 "page":"Contracts overview",
 "title":"Addresses",
-"text":"The addresses this build expects, and whether code exists there now. They come from src/lib/deployments.gen.json , which the build writes. Addresses in this build Robinhood Chain · chain 4663 Contract Address Code on-chain MLDSA44Verifier Not listed in this build Not checked VeriqRegistry Not listed in this build Not checked VeriqVault Not listed in this build Not checked"
+"text":"The addresses this build expects, and whether code exists there now. They come from src/lib/deployments.gen.json , which the build writes. Addresses in this build Robinhood Chain · chain 4663 Contract Address Code on-chain MLDSA44Verifier {{VERIFIER_ADDRESS}} Checking… VeriqRegistry {{REGISTRY_ADDRESS}} Checking… VeriqVault {{VAULT_ADDRESS}} Checking…"
+},
+{
+"href":"/docs/contracts#deployments",
+"page":"Contracts overview",
+"title":"Deployments",
+"text":"The contracts were deployed on December 10, 2026, through the deployment proxy. The account that paid the gas holds no rights over them. Their source is verified on the explorer and on Sourcify. Both report a partial match, which is expected: the build turns off the metadata hash. The creation code and the runtime code both match. Robinhood Chain chain 4663 Contract Address Block Deployment transaction Source MLDSA44Verifier 0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832 134805431 0xf8dbd52a…69dae9 Sourcify VeriqRegistry 0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a 134805443 0xedabbd7f…ab85f8 Sourcify VeriqVault 0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b 134805455 0xd4626aed…b083a8 Sourcify <!--if:testnet-->Robinhood Chain Testnet chain 46630 Contract Address Block Deployment transaction Source MLDSA44Verifier 0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832 163407912 0x6c48a1ba…de0f39 Sourcify VeriqRegistry 0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a 163407921 0x2194ed21…449183 Sourcify VeriqVault 0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b 163407925 0x635279bd…61d6c2 Sourcify <!--endif:testnet-->To read the registry's events, start at its deployment block: 134805443 on Robinhood Chain<!--if:testnet-->, 163407921 on the testnet<!--endif:testnet-->. See Events in the integration guide.<!--if:repo--> The full record, with the checks run after deployment, is in contracts/DEPLOYMENTS.md .<!--endif:repo-->"
 },
 {
 "href":"/docs/contracts#calling-the-contracts",
@@ -801,7 +807,7 @@
 "href":"/docs/contracts#errors",
 "page":"Contracts overview",
 "title":"Errors",
-"text":"The contracts revert with custom errors. The first 4 bytes of the revert data name the error. Error Selector When InvalidSignature() 0x8baa579f The ML-DSA-44 signature does not verify, or a length is wrong. Registry and vault. NotRegistered() 0xaba47339 The wallet has no identity. Registry. IdentityInUse() 0xf48973bc The key is registered to another wallet. Registry. Expired() 0x203d82d8 The block time is after expiresAt . Registry and vault. BadWindow() 0x5419376a The window is longer than one day, or issuedAt is invalid. Registry and vault. TransferFailed() 0x90b8ec18 The ETH or token transfer failed, or the token has no code. Registry and vault. WrongKey() 0x431e1648 The public key does not hash to the identity. Vault. InsufficientBalance() 0xf4d678b8 The vault holds less than the amount. Vault. ZeroAmount() 0x1f2a2005 The amount, or the amount received, is zero. Vault. Reentrancy() 0xab143c06 A token called back into the vault. Vault."
+"text":"The contracts revert with custom errors. The first 4 bytes of the revert data name the error. Error Selector When InvalidSignature() 0x8baa579f The ML-DSA-44 signature does not verify, or a length is wrong. Registry and vault. NotRegistered() 0xaba47339 The wallet has no identity. Registry. AlreadyRegistered() 0x3a81d6fc register() on a wallet that already has an identity. Use rotate() . Registry. IdentityInUse() 0xf48973bc The key is registered to another wallet. Registry. Expired() 0x203d82d8 The block time is after expiresAt . Registry and vault. BadWindow() 0x5419376a The window is longer than one day, or issuedAt is invalid. Registry and vault. TransferFailed() 0x90b8ec18 The ETH or token transfer failed, or the token has no code. Registry and vault. WrongKey() 0x431e1648 The public key does not hash to the identity. Vault. InsufficientBalance() 0xf4d678b8 The vault holds less than the amount. Vault. ZeroAmount() 0x1f2a2005 The amount, or the amount received, is zero. Vault. Reentrancy() 0xab143c06 A token called back into the vault. Vault."
 },
 {
 "href":"/docs/contracts#gas",
@@ -993,7 +999,7 @@
 "href":"/docs/developers/integration#find-the-on-chain-record",
 "page":"Integration guide",
 "title":"Find the on-chain record",
-"text":"Checks 3 and 4 read the chain. Look the proof up with proofOf(wallet, nonce) and compare its digest with the one you computed. A record with publishedAt 0 means no proof used that nonce. viem Copy import { parseAbi, parseAbiItem } from \"viem\" import { client, REGISTRY } from \"./chain.js\" import { registryAbi } from \"./abi.js\" import { checkProofFile } from \"./veriq.js\" const registry = { address: REGISTRY, abi: parseAbi(registryAbi) } const { valid, digest } = checkProofFile(p) // checks 1 and 2, offline if (!valid || p.chainId !== 4663 || p.registry !== REGISTRY.toLowerCase()) throw new Error( \"Not valid for this registry\" ) // Check 3: the proof stored under this nonce has the same digest. publishedAt is 0 when there is none. const record = await client.readContract({ ...registry, functionName: \"proofOf\" , args: [p.wallet, BigInt(p.nonce)] }) const stored = record.publishedAt > 0n && record.digest === digest console.log(stored ? \"Published at \" + new Date(Number(record.publishedAt) * 1000 ).toISOString() : \"Not published\" ) // Check 4: does the wallet still use this identity? const [current] = await client.readContract({ ...registry, functionName: \"identityOf\" , args: [p.wallet] }) console.log( \"veriq:v1:ml-dsa-44:\" + current.slice( 2 ) === p.identity ? \"Current identity\" : \"Identity replaced or revoked\" ) // The same record as an event (the public RPC accepts ranges of up to 10,000,000 blocks per query). const logs = await client.getLogs({ address: REGISTRY, event: parseAbiItem( \"event ProofPublished(address indexed wallet, bytes32 indexed identity, uint256 …"
+"text":"Checks 3 and 4 read the chain. Look the proof up with proofOf(wallet, nonce) and compare its digest with the one you computed. A record with publishedAt 0 means no proof used that nonce. viem Copy import { parseAbi, parseAbiItem } from \"viem\" import { client, REGISTRY } from \"./chain.js\" import { registryAbi } from \"./abi.js\" import { checkProofFile } from \"./veriq.js\" const registry = { address: REGISTRY, abi: parseAbi(registryAbi) } const { valid, digest } = checkProofFile(p) // checks 1 and 2, offline if (!valid || p.chainId !== 4663 || p.registry !== REGISTRY.toLowerCase()) throw new Error( \"Not valid for this registry\" ) // Check 3: the proof stored under this nonce has the same digest. publishedAt is 0 when there is none. const record = await client.readContract({ ...registry, functionName: \"proofOf\" , args: [p.wallet, BigInt(p.nonce)] }) const stored = record.publishedAt > 0n && record.digest === digest console.log(stored ? \"Published at \" + new Date(Number(record.publishedAt) * 1000 ).toISOString() : \"Not published\" ) // Check 4: does the wallet still use this identity? const [current] = await client.readContract({ ...registry, functionName: \"identityOf\" , args: [p.wallet] }) console.log( \"veriq:v1:ml-dsa-44:\" + current.slice( 2 ) === p.identity ? \"Current identity\" : \"Identity replaced or revoked\" ) // The same record as an event. The public RPC answers at most 10,000,000 blocks per eth_getLogs query, // so read from the registry's deployment block to the latest block in windows. const FIRST_BLOCK = 134805443n // registry deployment block on Robinhood Chain …"
 },
 {
 "href":"/docs/developers/integration#register-from-a-script",
@@ -1017,7 +1023,7 @@
 "href":"/docs/developers/integration#events",
 "page":"Integration guide",
 "title":"Events",
-"text":"viem ethers JSON-RPC Copy import { parseAbi } from \"viem\" import { registryAbi } from \"./abi.js\" // Attested transfers sent by one wallet, newest last const logs = await client.getContractEvents({ address: REGISTRY, abi: parseAbi(registryAbi), eventName: \"TransferAttested\" , args: { wallet }, fromBlock: 0n , }) for ( const { args, transactionHash } of logs) console.log(args.to, args.asset, args.amount, args.nonce, transactionHash) // Watch for identity changes of a wallet you rely on client.watchContractEvent({ address: REGISTRY, abi: parseAbi(registryAbi), eventName: \"IdentityRegistered\" , args: { wallet }, onLogs: (logs) => console.log( \"Identity changed\" , logs), })"
+"text":"Event queries start at the registry's deployment block: 134805443 on Robinhood Chain<!--if:testnet-->, 163407921 on the testnet<!--endif:testnet--> (see Deployments ). The public RPC answers at most 10,000,000 blocks per eth_getLogs query and no block past the latest one, so the examples read in windows up to the latest block. viem ethers JSON-RPC Copy import { parseAbi } from \"viem\" import { registryAbi } from \"./abi.js\" // Attested transfers sent by one wallet, newest last. // The public RPC answers at most 10,000,000 blocks per eth_getLogs query, so read from the // registry's deployment block to the latest block in windows. const FIRST_BLOCK = 134805443n // registry deployment block on Robinhood Chain (163407921n on the testnet) const WINDOW = 10_000_000n const latest = await client.getBlockNumber() const logs = [] for ( let start = FIRST_BLOCK; start <= latest; start += WINDOW) { const end = start + WINDOW - 1n < latest ? start + WINDOW - 1n : latest logs.push(...( await client.getContractEvents({ address: REGISTRY, abi: parseAbi(registryAbi), eventName: \"TransferAttested\" , args: { wallet }, fromBlock: start, toBlock: end, }))) } for ( const { args, transactionHash } of logs) console.log(args.to, args.asset, args.amount, args.nonce, transactionHash) // Watch for identity changes of a wallet you rely on client.watchContractEvent({ address: REGISTRY, abi: parseAbi(registryAbi), eventName: \"IdentityRegistered\" , args: { wallet }, onLogs: (logs) => console.log( \"Identity changed\" , logs), })"
 },
 {
 "href":"/docs/developers/integration#link-to-a-utility",
@@ -1035,7 +1041,7 @@
 "href":"/docs/security#status",
 "page":"Security model",
 "title":"Status",
-"text":"Unaudited. The contracts and the verifier have not had an external audit. Keep amounts small until they have. The contracts are live on Robinhood Chain and on its testnet, at the same addresses, with their source verified on the explorer and on Sourcify.<!--if:repo--> To report a vulnerability, use the private reporting form on GitHub rather than a public issue. The security policy says what to include.<!--endif:repo-->"
+"text":"Unaudited. The contracts and the verifier have not had an external audit. Keep amounts small until they have. The contracts are live on Robinhood Chain and on its testnet, at the same addresses, with their source verified on the explorer and on Sourcify .<!--if:repo--> To report a vulnerability, use the private reporting form on GitHub rather than a public issue. The security policy says what to include.<!--endif:repo-->"
 },
 {
 "href":"/docs/security#what-protects-what",
@@ -1083,13 +1089,13 @@
 "href":"/docs/security/threat-model#explore-a-threat-scenario",
 "page":"Threat model",
 "title":"Explore a threat scenario",
-"text":"Each scenario lists what an attacker can do and a precaution. Threat scenario Quantum attack on your wallet key Compromised browser or extension Lost passphrase or backup Lost or wiped device Wrong or malicious RPC Replay of a signature Someone else submits your withdrawal Phishing copy of the site Bug in a contract or the verifier Substituted public key Quantum attack on your wallet key An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet directly. They cannot replace or revoke your registered identity, send attested transfers or publish proofs in your name, or withdraw from your vault: each of those needs your ML-DSA-44 key. Precaution. Keep long-term funds in the vault. If you stop trusting the wallet key, your ML-DSA-44 key can revoke the registration from any account and register with a new wallet. An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet directly. They cannot replace or revoke your registered identity, send attested transfers or publish proofs in your name, or withdraw from your vault: each of those needs your ML-DSA-44 key. Keep long-term funds in the vault. If you stop trusting the wallet key, your ML-DSA-44 key can revoke the registration from any account and register with a new wallet. Malicious code in the page or an extension can read your passphrase as you type it, read the secret key during an unlocked session, or ask the key to sign a withdrawal to its own address. Use a dedicated browser profile with no extra extensions. Check the recipient and amount before you sign. Lock the session when you are done. Without the passphrase, the backup …"
+"text":"Each scenario lists what an attacker can do and a precaution. Threat scenario Quantum attack on your wallet key Compromised browser or extension Lost passphrase or backup Lost or wiped device Wrong or malicious RPC Replay of a signature Someone else submits your withdrawal Phishing copy of the site Bug in a contract or the verifier Substituted public key Quantum attack on your wallet key An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet directly. They cannot replace or revoke your registered identity, send attested transfers or publish proofs in your name, or withdraw from your vault: each of those needs your ML-DSA-44 key. Precaution. Once the contracts have had an external audit, the vault is meant for long-term holdings. Until then, deposit only small amounts you can afford to lose. If you stop trusting the wallet key, the contracts let your ML-DSA-44 key revoke the registration and withdraw from the vault in transactions sent from any account, and then register with a new wallet. The site does not offer that path yet: it loads a backup only while the wallet that created it is connected. Malicious code in the page or an extension can read your passphrase as you type it, read the secret key during an unlocked session, or ask the key to sign a withdrawal to its own address. Use a dedicated browser profile with no extra extensions. Check the recipient and amount before you sign. Lock the session when you are done. Without the passphrase, the backup cannot be decrypted. Without the backup and the …"
 },
 {
 "href":"/docs/security/threat-model#residual-risks",
 "page":"Threat model",
 "title":"Residual risks",
-"text":"Funds outside the vault depend on ECDSA. If the ML-DSA-44 key is lost, the wallet's registered identity can never change. Expiry checks trust the chain's sequencer for the block time. The contracts have had an internal review but no external audit, and they are immutable. A compromised device can sign with the key while a session is unlocked."
+"text":"Funds outside the vault depend on ECDSA. If the ML-DSA-44 key is lost, the wallet's registered identity can never change, and the wallet can no longer send attested transfers. A new identity needs another wallet. Expiry checks trust the chain's sequencer for the block time. The contracts have had one internal, AI-assisted review (not an external audit), and they are immutable.<!--if:repo--> Read the review report .<!--endif:repo--> A compromised device can sign with the key while a session is unlocked."
 },
 {
 "href":"/docs/security/limitations",
@@ -1101,7 +1107,7 @@
 "href":"/docs/security/limitations#unaudited-contracts",
 "page":"Implementation limitations",
 "title":"Unaudited contracts",
-"text":"VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against @noble/post-quantum . An internal review found no critical or high-severity issues, and its fixes are in the current contracts. Neither tests nor an internal review prove the absence of bugs."
+"text":"VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against @noble/post-quantum . One internal, AI-assisted review (not an external audit) found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the review report .<!--endif:repo--> Neither tests nor an internal review prove the absence of bugs."
 },
 {
 "href":"/docs/security/limitations#ecdsa-still-guards-your-wallet",
@@ -1131,7 +1137,7 @@
 "href":"/docs/security/limitations#no-recovery",
 "page":"Implementation limitations",
 "title":"No recovery",
-"text":"There is no recovery without the backup file and its passphrase. A vault whose key is lost is locked forever."
+"text":"There is no recovery without the backup file and its passphrase. If the key is lost, the wallet's identity is frozen: the wallet cannot register again, rotate or revoke, and it can no longer send attested transfers. A vault whose key is lost is locked forever."
 },
 {
 "href":"/docs/security/limitations#no-upgrades",
@@ -1149,7 +1155,7 @@
 "href":"/docs/security/limitations#one-chain",
 "page":"Implementation limitations",
 "title":"One chain",
-"text":"Every digest includes chain ID 4663 and a contract address. Signatures and proofs are valid only there."
+"text":"Every digest includes the chain ID (4663 on Robinhood Chain<!--if:testnet-->, 46630 on the testnet<!--endif:testnet-->) and a contract address. A signature or proof is valid only on the chain and contract it names."
 },
 {
 "href":"/docs/security/limitations#tokens",
@@ -1173,7 +1179,7 @@
 "href":"/docs/glossary#protocol",
 "page":"Glossary",
 "title":"Protocol",
-"text":"Digest The 32-byte keccak256 message an ML-DSA-44 key signs. Type string The text that names a digest kind and its fields, such as Veriq.Proof(…) . Its keccak256 is the type hash. Binding The digest that links a wallet to an identity, signed for register() . Proof of possession A signature over a fresh challenge with an on-chain nonce, verified and stored by the registry. Proof file The version 1 JSON export of a proof: fields, public key and signature. Attested transfer A transfer through the registry that runs only if the ML-DSA-44 key signed the exact asset, recipient, amount, nonce and expiry. Vault The contract that holds funds per identity and releases them only for a valid ML-DSA-44 signature. Nonce A counter that only increases. The registry keeps one per wallet, the vault one per identity. Window The time between signing and expiresAt . At most one day. Fee payer Any account that submits a signed proof or withdrawal and pays the gas. Verifier MLDSA44Verifier, the contract that checks ML-DSA-44 signatures."
+"text":"Digest The 32-byte keccak256 message an ML-DSA-44 key signs. Type string The text that names a digest kind and its fields, such as Veriq.Proof(…) . Its keccak256 is the type hash. Binding The digest that links a wallet to an identity, signed for register() and rotate() . Unbind The digest the current key signs to release the wallet's identity, for rotate() (naming the new identity) or revoke() (naming none). Proof of possession A signature over a fresh challenge with an on-chain nonce, verified and stored by the registry. Proof file The version 1 JSON export of a proof: fields, public key and signature. Attested transfer A transfer through the registry that runs only if the ML-DSA-44 key signed the exact asset, recipient, amount, nonce and expiry. Vault The contract that holds funds per identity and releases them only for a valid ML-DSA-44 signature. Nonce A counter that only increases. The registry keeps one per wallet, the vault one per identity. Window The time between signing and expiresAt . At most one day. Fee payer Any account that submits a signed proof or withdrawal and pays the gas. Verifier MLDSA44Verifier, the contract that checks ML-DSA-44 signatures."
 },
 {
 "href":"/docs/glossary#chain-and-scanner",
@@ -1209,13 +1215,13 @@
 "href":"/docs/faq#is-there-a-server-or-api",
 "page":"FAQ",
 "title":"Is there a server or an API?",
-"text":"No. The site is static. It reads the chain through a public RPC and sends transactions through your wallet. The contracts are the only shared state. See the contracts overview ."
+"text":"No. There is no {{SHORT}} server and no API. The site is static. It reads the chain through a public RPC and sends transactions through your wallet. The contracts are the only shared state of the protocol.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see Privacy ).<!--endif:privy--> See the contracts overview ."
 },
 {
 "href":"/docs/faq#what-if-i-lose-my-backup",
 "page":"FAQ",
 "title":"What if I lose my backup?",
-"text":"If you also lose the browser data or the passphrase, the key is gone. You can register a new key to your wallet, but a vault tied to the old identity is locked forever."
+"text":"If you also lose the browser data or the passphrase, the key is gone and nobody can recover it. That wallet's identity is frozen: the wallet cannot register again, rotate or revoke, and it can no longer send attested transfers. To get a new identity, register it from another wallet. Old proofs stay valid as historical records. A vault tied to the old identity is locked forever."
 },
 {
 "href":"/docs/faq#why-are-transactions-expensive-in-gas",
@@ -1245,12 +1251,18 @@
 "href":"/docs/faq#are-the-contracts-audited",
 "page":"FAQ",
 "title":"Are the contracts audited?",
-"text":"Not by an outside firm yet. An internal review in December 2026 found no critical or high-severity issues, and its fixes are in the current contracts. An internal review is not an audit, so keep amounts small. The contracts have no owner and no upgrade path."
+"text":"No. The contracts have had one internal, AI-assisted review (not an external audit), in December 2026. It found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the review report .<!--endif:repo--> A review like this is not an audit, so keep amounts small. The contracts have no owner and no upgrade path."
 },
 {
 "href":"/docs/faq#who-deploys-the-contracts",
 "page":"FAQ",
 "title":"Who deploys the contracts?",
 "text":"Anyone could: deployment goes through a public proxy, so the addresses depend only on the code and the deployer gains no control. They have been deployed on Robinhood Chain and on its testnet since December 10, 2026. The deploy page shows their status on the network you have chosen."
+},
+{
+"href":"/docs/faq#is-there-a-token",
+"page":"FAQ",
+"title":"Does {{BRAND}} have a token?",
+"text":"No. {{BRAND}} has not issued a token on any chain. If a token is launched, its contract address will be published only on veriqprotocol.com/token/ . Any address shared elsewhere as the {{SHORT}} token is not ours."
 }
 ]

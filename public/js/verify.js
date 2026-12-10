@@ -51,8 +51,8 @@
     const d = new Date(Number(sec) * 1000);
     return Number.isFinite(d.getTime()) ? d : null;
   };
-  const when = (sec) => dateOf(sec)?.toLocaleString() ?? `Unix time ${sec}`;
-  const clock = (sec) => dateOf(sec)?.toLocaleTimeString() ?? `Unix time ${sec}`;
+  const when = (sec) => dateOf(sec)?.toLocaleString("en-US") ?? `Unix time ${sec}`;
+  const clock = (sec) => dateOf(sec)?.toLocaleTimeString("en-US") ?? `Unix time ${sec}`;
   const timeTag = (sec) => (dateOf(sec) ? `<time datetime="${dateOf(sec).toISOString()}">${esc(when(sec))}</time>` : esc(when(sec)));
   const plural = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
   const idOf = (address) => V.identityId(address).toLowerCase();
@@ -132,7 +132,9 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const proofName = (p) => `${SITE.handle || "veriq"}-proof-${p.wallet.slice(2, 10)}-${p.nonce}.json`;
-  const sharePath = (w, nonce) => `/verify?${new URLSearchParams(nonce == null ? { wallet: w } : { wallet: w, nonce: String(nonce) })}`;
+  // Links to a result keep the network (?network=testnet on the testnet), so a shared link shows the same result.
+  const sharePath = (w, nonce) => Site.withNetwork(`/verify/?${new URLSearchParams(nonce == null ? { wallet: w } : { wallet: w, nonce: String(nonce) })}`);
+  const identityPath = (identity) => Site.withNetwork(`/verify/?identity=${identity}`);
 
   /* ---------- Deployment status ---------- */
   const chain = { state: REGISTRY ? "checking" : "missing", error: "", promise: null };
@@ -797,12 +799,12 @@
   }
 
   function stepItem(index, title, done, children) {
-    return `<li data-done="${done}"><span class="verify-step-index" aria-label="${done ? "Complete" : `Stage ${index}`}">${done ? "✓" : `0${index}`}</span><div><h3>${esc(title)}</h3>${children}</div></li>`;
+    return `<li data-done="${done}"><span class="verify-step-index">${done ? '<span aria-hidden="true">✓</span><span class="sr-only">Complete</span>' : `<span class="sr-only">Stage </span>0${index}`}</span><div><h3>${esc(title)}</h3>${children}</div></li>`;
   }
 
   function deployNotice() {
     if (chain.state === "missing")
-      return `<div class="verify-banner" role="status"><strong>Contracts not deployed yet</strong><p>The ${esc(SITE.short || "Veriq")} registry is not on ${esc(CHAIN)} yet, so proofs cannot be published. Proof files can still be checked offline in Verify Proof.</p><a class="verify-text" href="/deploy">Deploy page ↗</a></div>`;
+      return `<div class="verify-banner" role="status"><strong>Contracts not deployed yet</strong><p>The ${esc(SITE.short || "Veriq")} registry is not on ${esc(CHAIN)} yet, so proofs cannot be published. Proof files can still be checked offline in Verify Proof.</p><a class="verify-text" href="/deploy/">Deploy page ↗</a></div>`;
     if (chain.state === "error")
       return `<div class="verify-banner" role="status"><strong>${esc(CHAIN)} unreachable</strong><p>${esc(chain.error)}</p><button class="verify-text" type="button" data-action="recheck">Try again</button></div>`;
     return "";
@@ -821,12 +823,12 @@
     } else if (p.storage === "loading") {
       s += `<p role="status">Looking for a saved identity on this device…</p>`;
     } else if (p.storage === "unavailable") {
-      s += `<p class="verify-notice">${esc(p.storageError)}</p><a href="/identity" class="verify-button">Identity page ↗</a>`;
+      s += `<p class="verify-notice">${esc(p.storageError)}</p><a href="/identity/" class="verify-button">Identity page ↗</a>`;
     } else if (!identity) {
       const onChain = p.recordState === "ready" && p.record.registered;
       s += `<p>No identity for <code>${esc(short(p.address))}</code> is saved on this device.${
         p.recordState === "ready" ? (onChain ? " The wallet has a registered identity: restore its encrypted backup to sign with it." : " This wallet has no registered identity yet.") : ""
-      }</p><a href="/identity" class="verify-button verify-primary">${onChain ? "Restore identity" : "Create identity"} ↗</a>`;
+      }</p><a href="/identity/" class="verify-button verify-primary">${onChain ? "Restore identity" : "Create identity"} ↗</a>`;
     } else {
       s += `<code class="verify-id">${esc(identity.address)}</code>`;
       const status =
@@ -842,8 +844,8 @@
                   ? "Not registered on-chain"
                   : `This wallet has a different registered identity (${shortId(p.record.address)})`;
       s += `<p>ML-DSA-44 · ${esc(status)}</p>`;
-      if (match === "none") s += `<p class="verify-notice">This wallet has no registered identity. Register it on the Identity page before proving.</p><a href="/identity" class="verify-button">Register identity ↗</a>`;
-      if (match === "other") s += `<p class="verify-notice">The identity saved here is not the one registered to this wallet. Restore the matching backup, or register this one again.</p><a href="/identity" class="verify-button">Identity page ↗</a>`;
+      if (match === "none") s += `<p class="verify-notice">This wallet has no registered identity. Register it on the Identity page before proving.</p><a href="/identity/" class="verify-button">Register identity ↗</a>`;
+      if (match === "other") s += `<p class="verify-notice">The identity saved here is not the one registered to this wallet. Restore the matching backup, or register this one again.</p><a href="/identity/" class="verify-button">Identity page ↗</a>`;
       if (p.recordState === "error") s += `<button class="verify-text" type="button" data-action="reload-record">Check the registry again</button>`;
       if (L) {
         s += `<button class="verify-text" type="button" data-action="lock">Lock key</button>`;
@@ -1199,7 +1201,7 @@
       const unused = BigInt(nonce) >= rec.nonce;
       step({
         name: "On-chain record",
-        result: unused ? `This wallet has not used nonce ${nonce} yet (next nonce ${rec.nonce}).` : `Nonce ${nonce} was used by an attested transfer, not by a proof.`,
+        result: unused ? `This wallet has not used nonce ${nonce} yet (next nonce ${rec.nonce}).` : `Nonce ${nonce} was used by another registry action (a registration, key rotation, revocation or attested transfer), not by a proof.`,
         state: "fail",
       });
       return {
@@ -1300,7 +1302,7 @@
       title: "Registered identity",
       scope: `${short(w)} is bound to ${shortId(rec.address)}. The binding was signed by both the wallet and the ML-DSA-44 key, and the registry verified it on-chain.`,
       share: sharePath(w),
-      links: [{ href: `/verify?identity=${rec.address}`, text: "Identity link" }],
+      links: [{ href: identityPath(rec.address), text: "Identity link" }],
     };
   }
 
@@ -1317,7 +1319,7 @@
         verdict: r.commitOk ? "Registered" : "Invalid",
         title: "Registered identity",
         scope: `${shortId(identity)} is registered to ${short(w)}, with ${plural(rec.proofCount, "published proof")}.`,
-        share: `/verify?identity=${identity}`,
+        share: identityPath(identity),
         links: [{ href: sharePath(w), text: "Wallet link" }],
       };
     }
@@ -1332,7 +1334,7 @@
         ? `${shortId(identity)} is no longer registered. It was bound to ${short(prev)}; proofs published while it was registered remain valid.`
         : `${shortId(identity)} is not registered to any wallet on ${CHAIN}.`,
       meta: [["Identity", `<code>${esc(identity)}</code>`], ...(prev ? [["Past wallet", `<code>${esc(prev)}</code>`]] : [])],
-      share: `/verify?identity=${identity}`,
+      share: identityPath(identity),
       links: prev ? [{ href: sharePath(prev), text: "Past wallet" }] : [],
       fingerprint: id.slice(2),
     };
@@ -1356,7 +1358,7 @@
     return { source: "record", wallet: w, nonce: BigInt(n).toString() };
   }
   const requestUrl = (r) =>
-    r.source === "record" ? sharePath(r.wallet, r.nonce) : r.source === "wallet" ? sharePath(r.wallet) : r.source === "identity" ? `/verify?identity=${r.identity}` : "/verify?mode=proof";
+    r.source === "record" ? sharePath(r.wallet, r.nonce) : r.source === "wallet" ? sharePath(r.wallet) : r.source === "identity" ? identityPath(r.identity) : Site.withNetwork("/verify/?mode=proof");
 
   function lookup(v, req, { replace = true } = {}) {
     if (req.error) {
@@ -1442,7 +1444,7 @@
     v.status = "";
     v.result = null;
     v.rows = [];
-    window.history.replaceState(null, "", Site.href("/verify?mode=proof"));
+    window.history.replaceState(null, "", Site.href(Site.withNetwork("/verify/?mode=proof")));
     changed();
   }
 
@@ -1510,7 +1512,7 @@
       const next = i === 0 ? "prove" : "verify";
       if (next === mode) return;
       setMode(next);
-      window.history.replaceState(null, "", Site.href(next === "verify" ? "/verify?mode=proof" : "/verify"));
+      window.history.replaceState(null, "", Site.href(Site.withNetwork(next === "verify" ? "/verify/?mode=proof" : "/verify/")));
     }),
   );
 

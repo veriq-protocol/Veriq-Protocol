@@ -1,4 +1,4 @@
-<!--{"route":"/docs/cryptography/ml-dsa-44","title":"ML-DSA-44 · Docs | {{BRAND}}","description":"The post-quantum signature scheme behind every {{SHORT}} key.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/cryptography/ml-dsa-44","title":"ML-DSA-44 · Docs | {{BRAND}}","description":"ML-DSA-44 (NIST FIPS 204), the post-quantum signature scheme behind every {{SHORT}} key: sizes, signing modes, pure mode and on-chain verification.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -177,7 +177,7 @@
       <p>The post-quantum signature scheme behind every {{SHORT}} key.</p>
     </header>
     <section aria-labelledby="parameters" class="docs-section">
-      <h2 id="parameters">Parameters<a class="docs-heading-anchor" href="#parameters" aria-label="Link to Parameters">#</a></h2>
+      <div class="docs-heading"><h2 id="parameters">Parameters</h2><a class="docs-heading-anchor" href="#parameters" aria-label="Link to section: Parameters">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -198,12 +198,12 @@
       </div>
     </section>
     <section aria-labelledby="why-ml-dsa-44" class="docs-section">
-      <h2 id="why-ml-dsa-44">Why ML-DSA-44<a class="docs-heading-anchor" href="#why-ml-dsa-44" aria-label="Link to Why ML-DSA-44">#</a></h2>
+      <div class="docs-heading"><h2 id="why-ml-dsa-44">Why ML-DSA-44</h2><a class="docs-heading-anchor" href="#why-ml-dsa-44" aria-label="Link to section: Why ML-DSA-44">#</a></div>
       <p>ML-DSA rests on the hardness of lattice problems (Module-LWE and Module-SIS). Shor's algorithm, which breaks ECDSA, does not apply to them. ML-DSA-44 is the smallest ML-DSA parameter set. Small keys and signatures keep calldata, storage and on-chain verification cheaper.</p>
       <p>Category 2 is the lowest ML-DSA security level. NIST rates it as at least as hard to break as finding a SHA-256 collision.</p>
     </section>
     <section aria-labelledby="signing-flow" class="docs-section">
-      <h2 id="signing-flow">Signing flow<a class="docs-heading-anchor" href="#signing-flow" aria-label="Link to Signing flow">#</a></h2>
+      <div class="docs-heading"><h2 id="signing-flow">Signing flow</h2><a class="docs-heading-anchor" href="#signing-flow" aria-label="Link to section: Signing flow">#</a></div>
       <div class="docs-panel docs-sequence">
         <div class="docs-panel-head"><span>ML-DSA-44 signing</span><span class="docs-muted">1 / 6</span></div>
         <div class="docs-sequence-grid">
@@ -239,16 +239,16 @@
       </div>
     </section>
     <section aria-labelledby="hedged-and-deterministic-signing" class="docs-section">
-      <h2 id="hedged-and-deterministic-signing">Hedged and deterministic signing<a class="docs-heading-anchor" href="#hedged-and-deterministic-signing" aria-label="Link to Hedged and deterministic signing">#</a></h2>
+      <div class="docs-heading"><h2 id="hedged-and-deterministic-signing">Hedged and deterministic signing</h2><a class="docs-heading-anchor" href="#hedged-and-deterministic-signing" aria-label="Link to section: Hedged and deterministic signing">#</a></div>
       <p>By default <code>@noble/post-quantum</code> signs in hedged mode: it mixes 32 fresh random bytes into each signature, so signing the same digest twice gives two different valid signatures. The site uses this default.</p>
       <p>The test fixtures in these docs use deterministic signing (<code>{ extraEntropy: false }</code>, which sets the random input to 32 zero bytes) so anyone can reproduce them. Verification treats both kinds the same.</p>
     </section>
     <section aria-labelledby="pure-mode-and-context" class="docs-section">
-      <h2 id="pure-mode-and-context">Pure mode and context<a class="docs-heading-anchor" href="#pure-mode-and-context" aria-label="Link to Pure mode and context">#</a></h2>
+      <div class="docs-heading"><h2 id="pure-mode-and-context">Pure mode and context</h2><a class="docs-heading-anchor" href="#pure-mode-and-context" aria-label="Link to section: Pure mode and context">#</a></div>
       <p>FIPS 204 pure mode signs <code>M' = 0x00 ‖ len(ctx) ‖ ctx ‖ M</code>. {{BRAND}} uses an empty context, so <code>M' = 0x00 ‖ 0x00 ‖ digest</code>. This is what <code>ml_dsa44.sign(msg, secretKey)</code> and <code>ml_dsa44.verify(sig, msg, publicKey)</code> do without options, and what the on-chain verifier implements. Pre-hash mode (HashML-DSA) is not used.</p>
     </section>
     <section aria-labelledby="on-chain-verification" class="docs-section">
-      <h2 id="on-chain-verification">On-chain verification<a class="docs-heading-anchor" href="#on-chain-verification" aria-label="Link to On-chain verification">#</a></h2>
+      <div class="docs-heading"><h2 id="on-chain-verification">On-chain verification</h2><a class="docs-heading-anchor" href="#on-chain-verification" aria-label="Link to section: On-chain verification">#</a></div>
       <p>MLDSA44Verifier implements FIPS 204 verification in Solidity. One verification costs about 4.2 million gas, against 3,000 for the <code>ecrecover</code> precompile. See <a href="/docs/contracts/verifier">Verifier</a>.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

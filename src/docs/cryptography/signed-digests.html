@@ -1,4 +1,4 @@
-<!--{"route":"/docs/cryptography/signed-digests","title":"Signed digests · Docs | {{BRAND}}","description":"The four 32-byte messages an ML-DSA-44 key signs, and how to rebuild them.","css":["docs.css"],"js":["veriq-core.js","docs.js"],"floating":true}-->
+<!--{"route":"/docs/cryptography/signed-digests","title":"Signed digests · Docs | {{BRAND}}","description":"The five 32-byte messages an ML-DSA-44 key signs (Binding, Unbind, Proof, Transfer and Withdraw), what each one covers, and how to rebuild them.","css":["docs.css"],"js":["veriq-core.js","docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -174,16 +174,16 @@
         <a href="/docs">Docs</a><span aria-hidden="true">/</span><span aria-current="page">Signed digests</span>
       </nav>
       <h1>Signed digests</h1>
-      <p>The four 32-byte messages an ML-DSA-44 key signs, and how to rebuild them.</p>
+      <p>The five 32-byte messages an ML-DSA-44 key signs, and how to rebuild them.</p>
     </header>
     <section aria-labelledby="construction" class="docs-section">
-      <h2 id="construction">Construction<a class="docs-heading-anchor" href="#construction" aria-label="Link to Construction">#</a></h2>
+      <div class="docs-heading"><h2 id="construction">Construction</h2><a class="docs-heading-anchor" href="#construction" aria-label="Link to section: Construction">#</a></div>
       <pre class="docs-pre" tabindex="0"><code>TYPEHASH = keccak256(&lt;type string&gt;)
 digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code></pre>
-      <p>The ML-DSA-44 key signs the 32 digest bytes. Every digest names the chain ID and the contract that will check it, so a signature cannot be reused on another chain or contract. The type hash keeps the four kinds apart.</p>
+      <p>The ML-DSA-44 key signs the 32 digest bytes. Every digest names the chain ID and the contract that will check it, so a signature cannot be reused on another chain or contract. The type hash keeps the five kinds apart.</p>
     </section>
     <section aria-labelledby="type-strings" class="docs-section">
-      <h2 id="type-strings">Type strings<a class="docs-heading-anchor" href="#type-strings" aria-label="Link to Type strings">#</a></h2>
+      <div class="docs-heading"><h2 id="type-strings">Type strings</h2><a class="docs-heading-anchor" href="#type-strings" aria-label="Link to section: Type strings">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -214,7 +214,7 @@ digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code><
       </div>
     </section>
     <section aria-labelledby="digest-calculator" class="docs-section">
-      <h2 id="digest-calculator">Digest calculator<a class="docs-heading-anchor" href="#digest-calculator" aria-label="Link to Digest calculator">#</a></h2>
+      <div class="docs-heading"><h2 id="digest-calculator">Digest calculator</h2><a class="docs-heading-anchor" href="#digest-calculator" aria-label="Link to section: Digest calculator">#</a></div>
       <p>Change a field to see the digest change. The calculator uses the same code as the site (<code>veriq-core.js</code>). Fields are ABI-encoded as 32-byte words in type-string order, after the type hash.</p>
       <div class="docs-panel docs-digest">
         <div class="docs-panel-head"><span>Digest calculator</span><span class="docs-muted">Prefilled with test fixture values</span></div>
@@ -235,7 +235,7 @@ digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code><
       </div>
     </section>
     <section aria-labelledby="field-rules" class="docs-section">
-      <h2 id="field-rules">Field rules<a class="docs-heading-anchor" href="#field-rules" aria-label="Link to Field rules">#</a></h2>
+      <div class="docs-heading"><h2 id="field-rules">Field rules</h2><a class="docs-heading-anchor" href="#field-rules" aria-label="Link to section: Field rules">#</a></div>
       <ul>
         <li><code>asset</code> is <code>address(0)</code> for ETH, otherwise the token contract.</li>
         <li>Times are Unix seconds.</li>
@@ -248,11 +248,11 @@ digest   = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields))</code><
       </ul>
     </section>
     <section aria-labelledby="not-eip-712" class="docs-section">
-      <h2 id="not-eip-712">Not EIP-712<a class="docs-heading-anchor" href="#not-eip-712" aria-label="Link to Not EIP-712">#</a></h2>
+      <div class="docs-heading"><h2 id="not-eip-712">Not EIP-712</h2><a class="docs-heading-anchor" href="#not-eip-712" aria-label="Link to section: Not EIP-712">#</a></div>
       <p>The digests look like EIP-712 struct hashes, but there is no EIP-712 domain separator and no <code>0x1901</code> prefix. Your wallet never sees them and cannot display them. Only the ML-DSA-44 key signs them, inside the page.</p>
     </section>
     <section aria-labelledby="test-vectors" class="docs-section">
-      <h2 id="test-vectors">Test vectors<a class="docs-heading-anchor" href="#test-vectors" aria-label="Link to Test vectors">#</a></h2>
+      <div class="docs-heading"><h2 id="test-vectors">Test vectors</h2><a class="docs-heading-anchor" href="#test-vectors" aria-label="Link to section: Test vectors">#</a></div>
       <p>Computed with <code>src/lib/core.js</code> for the test fixture identity <code>0xa84a0ac8342f…</code>, chain ID 4663, registry <code>0x2222222222222222222222222222222222222222</code>, vault <code>0x3333333333333333333333333333333333333333</code>, wallet <code>0x1111111111111111111111111111111111111111</code> and recipient <code>0x4444444444444444444444444444444444444444</code>. These are placeholder addresses.</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>

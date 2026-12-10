@@ -8,7 +8,8 @@
   const BRAND = SITE.brand || "Veriq Protocol";
   const SHORT = SITE.short || "Veriq";
   const HANDLE = SITE.handle || "veriq";
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // The OS setting or the site's own Pause button (see site.js).
+  const reducedMotion = window.Site?.reducedMotion || matchMedia("(prefers-reduced-motion: reduce)");
   const TAU = Math.PI * 2;
 
   const smooth = (a, b, x) => {
@@ -991,15 +992,15 @@
      ===================================================================== */
   const PRODUCTS = [
     { name: "Identity", href: "/identity", lead: "The foundation of post-quantum authorization.", detail: "An ML-DSA-44 key generated in your browser and linked to your wallet on Robinhood Chain." },
-    { name: "Wallet", href: "/wallet", lead: "Identity-connected asset management.", detail: "An integrated interface for managing digital assets and cryptographic identities." },
-    { name: "Vault", href: "/vault", lead: "A new approach to asset protection.", detail: "Asset storage designed around post-quantum authorization and on-chain verification." },
+    { name: "Wallet", href: "/wallet", lead: "Transfers your identity signs.", detail: "Send ETH or tokens from your wallet with an ML-DSA-44 signature that the registry checks on-chain." },
+    { name: "Vault", href: "/vault", lead: "Funds only your post-quantum key can move.", detail: "Deposits are held per identity and leave only with an ML-DSA-44 signature that the contract checks on-chain." },
     { name: "Scanner", href: "/scanner", lead: "Understand your cryptographic exposure.", detail: `Check any Robinhood Chain address for public-key exposure, account type and linked ${SHORT} evidence.` },
-    { name: "Verify", href: "/verify", lead: "Independent cryptographic verification.", detail: "Examine cryptographic identities, signatures, and proofs through an independent verification interface." },
+    { name: "Verify", href: "/verify", lead: "Independent cryptographic verification.", detail: "Check an identity, a published proof or a proof file against the registry, without connecting a wallet." },
   ];
   const PT_ENGINES = {
     Identity: { engine: "Identity constructor", command: "identity --generate", steps: ["Initialize key material", "Expand the public matrix", "Derive public commitment", "Prepare registration"], result: "IDENTITY GENERATED" },
-    Wallet: { engine: "Account initializer", command: "wallet --initialize", steps: ["Initialize configuration", `Associate ${SHORT} Identity`, "Prepare authorization policy", "Configure local storage"], result: "ACCOUNT PREPARED" },
-    Vault: { engine: "Withdrawal authorizer", command: "vault --authorize", steps: ["Prepare sample request", "Sign withdrawal digest", "Compare commitments", "Evaluate vault policy"], result: "AUTHORIZATION MATCHED" },
+    Wallet: { engine: "Attested transfer", command: "wallet --send", steps: ["Read registry nonce", "Sign Transfer digest (ML-DSA-44)", "Registry verifies on-chain", "Emit TransferAttested"], result: "TRANSFER ATTESTED" },
+    Vault: { engine: "Withdrawal authorizer", command: "vault --authorize", steps: ["Prepare sample request", "Sign withdrawal digest", "Compare commitments", "Check nonce, expiry and balance"], result: "AUTHORIZATION MATCHED" },
     Scanner: { engine: "Wallet exposure scanner", command: "scan --wallet", steps: ["Inspect account", "Identify signature scheme", "Analyze public-key exposure", "Classify authorization"], result: "CLASSICAL CRYPTOGRAPHIC EXPOSURE" },
     Verify: { engine: "Proof verifier", command: "verify --proof", steps: ["Load sample signature", "Verify the signature", "Compare commitments", "Resolve verification"], result: "PROOF MATCHED" },
   };
@@ -1011,7 +1012,7 @@
     { name: "Request", value: "Withdrawal" },
     { name: "PQ signature", value: "ML-DSA-44" },
     { name: "Verification", value: "On-chain" },
-    { name: "Vault policy", value: "Rule matched" },
+    { name: "Vault checks", value: "Nonce, expiry, balance" },
   ];
   const PT_LEAVES = [
     { label: "Prefix", value: "v1" },
@@ -1058,11 +1059,11 @@
         { label: "Sample address", value: PT_SAMPLE_ADDRESS, at: 1100, type: true },
         { label: "Network", value: "Robinhood Chain", at: 1450 },
         { label: "Account type", value: "Standard wallet", at: 1600 },
-        { label: "Initialization", value: "Prepared", at: 4950, tone: "done" },
+        { label: "Registry link", value: "Registered", at: 4950, tone: "done" },
       ])}</div><div class="pt-association" role="img" aria-label="Account associated with independent ${SHORT} Identity"><i style="${timing(2220, 670)}"></i></div><div class="pt-account"><h6>${SHORT} Identity</h6>${ptData([
         { label: "Public commitment", value: "8f21...a90c", at: 1840, type: true },
         { label: "Scheme", value: "ML-DSA-44", at: 2230 },
-        { label: "Association", value: "Configured", at: 2920, tone: "done" },
+        { label: "Association", value: "Linked on-chain", at: 2920, tone: "done" },
         { label: "Authorization", value: "Independent", at: 3590 },
       ])}</div></div></div><div class="pt-meta"><h5>Configuration</h5>${ptData([
         { label: "Association type", value: "Account linked to identity" },
@@ -1070,7 +1071,7 @@
         { label: "Identity key storage", value: "Local", at: 4630 },
       ])}</div></div>`,
     Vault: () =>
-      `<div class="pt-main"><div class="pt-workspace"><h5>Withdrawal authorization pipeline</h5><ol class="pt-pipeline" aria-label="Sample request, post-quantum signature, verification, and vault policy">${PT_STAGES.map(({ name, value }, d) => {
+      `<div class="pt-main"><div class="pt-workspace"><h5>Withdrawal authorization pipeline</h5><ol class="pt-pipeline" aria-label="Sample request, post-quantum signature, verification, and vault checks">${PT_STAGES.map(({ name, value }, d) => {
         const at = PT_TIMES[d];
         const done = PT_TIMES[d + 1] ?? 5500;
         const conduit = d < PT_STAGES.length - 1 ? `<span class="pt-conduit" aria-hidden="true"><i style="${timing(done - 350, 350)}"></i></span>` : "";

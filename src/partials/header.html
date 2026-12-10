@@ -18,7 +18,7 @@
       </button>
       <dialog class="wallet-dialog" id="wallet-selection" aria-labelledby="wallet-selection-title" aria-describedby="wallet-selection-description">
         <div class="wallet-dialog-inner">
-          <header class="wallet-dialog-heading">
+          <div class="wallet-dialog-heading">
             <div>
               <div class="wallet-dialog-brand">
                 <img alt="" width="36" height="36" class="brand-symbol" src="/brand/logo-mark.svg" /><span>{{BRAND}}</span>
@@ -29,7 +29,7 @@
             <button type="button" aria-label="Close wallet selection" class="wallet-dialog-close">
               <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor"></path></svg>
             </button>
-          </header>
+          </div>
           <div class="wallet-choices">
             <p class="wallet-availability">No browser wallet found. Install one below, or open this page inside your wallet app's browser.</p>
             <a class="wallet-row" href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer"
@@ -43,7 +43,7 @@
               ><span class="wallet-row-arrow" aria-hidden="true">↗</span></a
             >
           </div>
-          <footer>Your keys stay in your wallet. {{BRAND}} only asks it to sign.</footer>
+          <p class="wallet-dialog-footer">Your keys stay in your wallet. {{BRAND}} only asks it to sign.</p>
         </div>
       </dialog>
     </div>

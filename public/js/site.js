@@ -50,11 +50,19 @@
   // Absolute link to a page, for "copy link" buttons; empty when there is no public address.
   function shareUrl(path) {
     const base = (SITE.url || "").replace(/\/$/, "") || (/^https?:$/.test(location.protocol) ? location.origin : "");
-    return base ? base + path : "";
+    return base ? base + pagePath(path) : "";
   }
-  const ASSET = /^\/(css|js|fonts|brand)\/|\.(json|svg|png|ico|woff2?)$/;
+  const ASSET = /^\/(css|js|fonts|brand)\/|\.(json|svg|png|ico|woff2?|mp4|webm|jpg|webp|xml|txt|pdf)$/;
+  // Pages are served at "<route>/" (GitHub Pages redirects "/docs" to "/docs/"), so page links get the
+  // trailing slash: "/scanner?address=…" becomes "/scanner/?address=…". Assets and "/" stay as they are.
+  function pagePath(path) {
+    if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return path;
+    const m = path.match(/^([^?#]*)(.*)$/);
+    if (m[1] === "/" || m[1].endsWith("/") || ASSET.test(m[1])) return path;
+    return m[1] + "/" + m[2];
+  }
   function href(path) {
-    if (!OFFLINE || typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return path;
+    if (!OFFLINE || typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return pagePath(path);
     const m = path.match(/^([^?#]*)(.*)$/);
     const clean = m[1].replace(/\/+$/, "");
     if (ASSET.test(clean)) return SITE.root + clean.slice(1) + m[2];
@@ -74,8 +82,10 @@
      The site runs on an EVM network (site.config.json → evm): accounts are 0x addresses
      (secp256k1 keys), the native currency is ETH and reads go through its public JSON-RPC.
      With a testnet configured (→ testnet), visitors can switch to it in the menu or with
-     ?network=testnet. The choice is kept in localStorage and every page script reads the
-     chosen network as Site.EVM. Contract addresses are the same on both networks. */
+     ?network=testnet. The menu choice is kept in localStorage; a ?network= link lasts only for
+     this browser tab (sessionStorage), so a shared link cannot move later visits to the testnet.
+     Every page script reads the chosen network as Site.EVM. Contract addresses are the same on
+     both networks. */
   const NETWORK_KEY = "veriq-network";
   const NETWORKS = {
     mainnet: { name: "Robinhood Chain", chainId: 4663, currency: "ETH", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com", ...(SITE.evm || {}), testnet: false },
@@ -85,12 +95,21 @@
     let pick = null;
     try {
       const asked = new URLSearchParams(location.search).get("network");
-      if (asked && NETWORKS[asked]) localStorage.setItem(NETWORK_KEY, asked);
-      pick = localStorage.getItem(NETWORK_KEY);
+      if (asked && NETWORKS[asked]) sessionStorage.setItem(NETWORK_KEY, asked);
+      pick = sessionStorage.getItem(NETWORK_KEY) || localStorage.getItem(NETWORK_KEY);
     } catch {}
     return pick && NETWORKS[pick] ? pick : "mainnet";
   })();
   const EVM = NETWORKS[NETWORK];
+  // A page path for links people copy or share: on the testnet it carries ?network=testnet, so the
+  // link opens on the same network as the result it shows.
+  function withNetwork(path) {
+    if (NETWORK === "mainnet" || typeof path !== "string" || !path.startsWith("/")) return path;
+    const m = path.match(/^([^#]*)(.*)$/);
+    const url = new URL(m[1], "https://x.invalid");
+    url.searchParams.set("network", NETWORK);
+    return url.pathname + url.search + m[2];
+  }
   const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
   // Normalised (lowercase) address, or null.
   function validAddress(value) {
@@ -165,13 +184,90 @@
     } catch {}
     window.dispatchEvent(new Event(THEME_EVENT));
   }
+  // The browser's toolbar colour (<meta name="theme-color">) matches the page colour of the current theme.
+  function syncThemeColor() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const color = meta?.dataset[isDark() ? "dark" : "light"];
+    if (color) meta.setAttribute("content", color);
+  }
   window.addEventListener(THEME_EVENT, syncThemeButtons);
+  window.addEventListener(THEME_EVENT, syncThemeColor);
   window.addEventListener("storage", (e) => {
     if (e.key === THEME_KEY || e.key === null) {
       document.documentElement.dataset.theme = e.newValue === "dark" ? "dark" : "light";
       window.dispatchEvent(new Event(THEME_EVENT));
     }
   });
+
+  /* ---------- Motion ----------
+     Animations (3D scenes, the home hero video and sphere) stop when the system asks for reduced motion, or
+     when the visitor presses a "Pause" button, which is remembered in localStorage (site-motion).
+     Site.reducedMotion works like a MediaQueryList for both: .matches and "change" listeners. */
+  const MOTION_KEY = "site-motion";
+  const osReduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let motionPaused = false;
+  try {
+    motionPaused = localStorage.getItem(MOTION_KEY) === "paused";
+  } catch {}
+  const motionListeners = new Set();
+  const reducedMotion = {
+    get matches() {
+      return osReduced.matches || motionPaused;
+    },
+    addEventListener(type, fn) {
+      if (type === "change") motionListeners.add(fn);
+    },
+    removeEventListener(type, fn) {
+      motionListeners.delete(fn);
+    },
+  };
+  const motionChanged = () =>
+    motionListeners.forEach((fn) => {
+      try {
+        fn({ matches: reducedMotion.matches });
+      } catch {}
+    });
+  osReduced.addEventListener("change", motionChanged);
+  function syncMotion() {
+    document.documentElement.dataset.motion = motionPaused ? "paused" : "running";
+    document.querySelectorAll(".motion-toggle").forEach((b) => {
+      b.querySelector(".motion-toggle-text").textContent = motionPaused ? "Play" : "Pause";
+      b.dataset.paused = String(motionPaused);
+    });
+  }
+  function setMotionPaused(on) {
+    motionPaused = !!on;
+    try {
+      if (motionPaused) localStorage.setItem(MOTION_KEY, "paused");
+      else localStorage.removeItem(MOTION_KEY);
+    } catch {}
+    syncMotion();
+    motionChanged();
+  }
+  // A small "Pause / Play" button (its accessible name ends in "animation"); every one controls all animations.
+  function motionToggle() {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "motion-toggle";
+    b.innerHTML =
+      '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path class="motion-icon-pause" d="M3.5 2v8M8.5 2v8" fill="none" stroke="currentColor" stroke-width="1.6"/><path class="motion-icon-play" d="M3 2l7 4-7 4z" fill="currentColor"/></svg><span class="motion-toggle-text">Pause</span><span class="sr-only"> animation</span>';
+    b.addEventListener("click", () => setMotionPaused(!motionPaused));
+    b.querySelector(".motion-toggle-text").textContent = motionPaused ? "Play" : "Pause";
+    b.dataset.paused = String(motionPaused);
+    return b;
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key === MOTION_KEY || e.key === null) {
+      motionPaused = e.newValue === "paused";
+      syncMotion();
+      motionChanged();
+    }
+  });
+  function initMotion() {
+    syncMotion();
+    // The home hero: video backdrop and sphere.
+    document.querySelector(".hero-sphere-caption")?.append(motionToggle());
+  }
 
   /* ---------- Scramble label ---------- */
   const SCRAMBLE = "#%*=+01";
@@ -233,6 +329,8 @@
     const trigger = header.querySelector(".menu-trigger");
     if (menu && trigger) {
       trigger.addEventListener("click", () => {
+        // On wide screens the menu is hidden by CSS: a modal that cannot be seen would block the page.
+        if (menu.open || getComputedStyle(menu).display === "none") return;
         menu.showModal();
         trigger.setAttribute("aria-expanded", "true");
       });
@@ -329,7 +427,11 @@
     // Sends a transaction from the connected account on the configured chain; resolves with its hash.
     async sendTransaction(tx) {
       await this.ensureChain();
-      const clean = { from: this.address, ...tx };
+      // The cached chain ID only changes through chainChanged events, so read it again right before
+      // sending: the contracts have the same addresses on every network.
+      this.chainId = Number.parseInt(await this.request("eth_chainId"), 16);
+      if (!this.onChain) throw new Error(`Switch your wallet to ${EVM.name} to continue.`);
+      const clean = { from: this.address, chainId: CHAIN_HEX, ...tx };
       if (typeof clean.value === "bigint") clean.value = "0x" + clean.value.toString(16);
       if (typeof clean.gas === "bigint") clean.gas = "0x" + clean.gas.toString(16);
       return this.request("eth_sendTransaction", [clean]).catch((e) => {
@@ -574,11 +676,13 @@
   }
 
   /* ---------- Privy ----------
-     With privy.appId in site.config.json, connecting goes through Privy: email sign-in (Privy then creates a
-     wallet for the user) or an external wallet. The bundle in js/privy/ loads only when someone connects, or
-     on a later visit to restore the session. Privy needs HTTPS (or localhost), so the offline export keeps
-     the browser-wallet list. If Privy does not load or does not answer, the browser-wallet list opens instead. */
+     With privy.appId in site.config.json, connecting goes through Privy's sign-in window, limited to external
+     wallets (privy.loginMethods). The bundle in js/privy/ loads only when someone clicks Connect, or on a later
+     visit to a page that uses the wallet, to restore the session. Privy needs HTTPS (or localhost), so the
+     offline export keeps the browser-wallet list. If Privy does not load or does not answer, the browser-wallet
+     list opens instead. */
   const PRIVY_ID = "privy";
+  const WALLET_PAGE = /^\/(identity|wallet|vault|verify|deploy)$/.test(ROUTE);
   const PRIVY =
     SITE.privy && !BUNDLE && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) ? SITE.privy : null;
   let privyLoad = null;
@@ -654,6 +758,12 @@
     wallet.connecting = null;
     const ok = await connectWallet({ id: PRIVY_ID, name: state.name, icon: null, instance: state.provider }, true);
     if (!ok) showFeedback("Privy connected, but the wallet shared no account.");
+    if (returnFocus) {
+      returnFocus = null;
+      requestAnimationFrame(() => {
+        if (!document.activeElement || document.activeElement === document.body) document.querySelector(".site-header .wallet-trigger")?.focus({ preventScroll: true });
+      });
+    }
   }
   // Privy is loaded only on a click or to restore a Privy session, so a Privy sign-in is always wanted,
   // unless a browser wallet was connected through the fallback list meanwhile.
@@ -667,8 +777,18 @@
         wallet.connecting = null;
         renderTrigger();
         if (state.status === "error") showFeedback(state.message);
+        restoreFocus();
       }
     }
+  }
+  // After Privy's window closes, keyboard focus goes back to the button that opened it (or the header
+  // button, when the page has re-drawn that one), unless Privy has already put it somewhere.
+  function restoreFocus() {
+    const target = returnFocus?.isConnected ? returnFocus : document.querySelector(".site-header .wallet-trigger");
+    returnFocus = null;
+    requestAnimationFrame(() => {
+      if (!document.activeElement || document.activeElement === document.body) target?.focus({ preventScroll: true });
+    });
   }
   function privySignOut() {
     privyLoad?.then((ctl) => ctl.logout?.()).catch(() => {});
@@ -713,18 +833,6 @@
         trigger.focus({ preventScroll: true });
       }
     });
-    // With Privy, start loading it as soon as someone points at or focuses a connect button, so the
-    // modal is ready by the time they click.
-    if (PRIVY) {
-      const warm = (e) => {
-        if (wallet.address || privyFailed || !e.target.closest?.(".site-header .wallet-trigger, [data-wallet-connect]")) return;
-        document.removeEventListener("pointerover", warm);
-        document.removeEventListener("focusin", warm);
-        loadPrivy().catch(() => {});
-      };
-      document.addEventListener("pointerover", warm);
-      document.addEventListener("focusin", warm);
-    }
     // Any page button marked data-wallet-connect opens the wallet selection.
     document.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-wallet-connect]");
@@ -739,7 +847,9 @@
       remembered = localStorage.getItem(WALLET_KEY);
     } catch {}
     if (remembered === PRIVY_ID) {
-      if (PRIVY) restorePrivy();
+      // Privy's code is large, so it is restored only on pages that use the wallet. Elsewhere (docs,
+      // legal pages) the header offers Connect, which signs in again at once while the session is valid.
+      if (PRIVY && WALLET_PAGE) restorePrivy();
     } else if (remembered) {
       setTimeout(() => {
         const entry = detectedWallets().find((w) => w.id === remembered);
@@ -859,10 +969,12 @@
      network; the page then reloads so every script starts on the new one. On the testnet a badge
      next to the logo says so, and elements marked data-network-name show the network's name. */
   function setNetwork(name) {
-    if (!NETWORKS[name] || name === NETWORK) return;
+    if (!NETWORKS[name]) return;
     try {
       localStorage.setItem(NETWORK_KEY, name);
+      sessionStorage.removeItem(NETWORK_KEY);
     } catch {}
+    if (name === NETWORK) return;
     const url = new URL(location.href);
     if (url.searchParams.has("network")) {
       url.searchParams.delete("network");
@@ -884,13 +996,14 @@
       badge.type = "button";
       badge.className = "network-badge";
       badge.textContent = "Testnet";
-      badge.title = `${EVM.name} (chain ID ${EVM.chainId}). Its ETH has no value. Open the menu to switch back to mainnet.`;
-      badge.addEventListener("click", () => document.querySelector(".menu-trigger")?.click());
+      badge.title = `${EVM.name} (chain ID ${EVM.chainId}). Its ETH has no value. Click to switch back to ${NETWORKS.mainnet.name}.`;
+      badge.setAttribute("aria-label", `${EVM.name}, test ETH has no value. Switch back to ${NETWORKS.mainnet.name}`);
+      badge.addEventListener("click", () => setNetwork("mainnet"));
       actions.prepend(badge);
     }
   }
 
-  window.Site = { clamp, observeRect, esc, validAddress, rpc, rpcFetch, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, NETWORK, NETWORKS, setNetwork, scanAddress, addressHint };
+  window.Site = { clamp, observeRect, esc, validAddress, rpc, rpcFetch, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, pagePath, withNetwork, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, NETWORK, NETWORKS, setNetwork, scanAddress, addressHint, reducedMotion, motionToggle };
 
   function boot() {
     if (OFFLINE) {
@@ -903,6 +1016,8 @@
       });
     }
     initHeader();
+    syncThemeColor();
+    initMotion();
     initNetwork();
     initWallet();
     bindScramble();

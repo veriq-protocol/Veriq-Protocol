@@ -395,7 +395,7 @@
     </tbody>
   </table>
   <h3>Privacy</h3>
-  <p>No analytics and no tracking. The site talks to the public Robinhood Chain RPC, the Blockscout explorer API and the user's wallet. Wallet sign-in goes through Privy, whose code is served from the site; with an existing wallet, Privy only checks a sign-in message, and with email, Privy creates and secures the ECDSA wallet. Either way the ML-DSA-44 key is generated and kept on the device. The site's privacy page lists every request it makes.</p>
+  <p>No analytics and no tracking. The site talks to the public Robinhood Chain RPC, the Blockscout explorer API and the user's wallet. Wallet sign-in goes through Privy, whose code is served from the site. Sign-in is wallet-only: Privy checks a sign-in message from the user's existing wallet and never creates or holds a wallet. The ML-DSA-44 key is generated and kept on the device. The site's privacy page lists every request it makes.</p>
   <h3>Integration</h3>
   <p>The browser library behind the site exposes the identity commitment, every digest, ABI encoding and contract calls. The specification (<code>contracts/PROTOCOL.md</code>) documents the key and backup formats, every signed digest, the contract interfaces and the public proof file format, so other applications can create and check Veriq evidence without the site.</p>
 </section>
@@ -493,6 +493,7 @@
   <h3>Get involved</h3>
   <ul>
     <li>Website: veriqprotocol.com</li>
+    <li>X: x.com/veriqprotocol (@veriqprotocol)</li>
     <li>Code, specification and review, under the MIT license: github.com/veriq-protocol/veriq-protocol</li>
     <li>Security reports: private vulnerability reporting on the GitHub repository (see <code>SECURITY.md</code>)</li>
   </ul>

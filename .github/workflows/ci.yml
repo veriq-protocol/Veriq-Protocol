@@ -3,7 +3,10 @@
 #   smoke      every page loads in Chromium on a desktop and a phone, with no errors and no sideways scroll
 #   contracts  the verifier generator and the compiler reproduce the committed files, and the contract tests pass
 #   mldsa      the Solidity ML-DSA-44 verifier agrees with the reference implementation on random cases
+#   pages      on a push to main (or a manual run on main), once site, smoke and contracts have passed:
+#              builds the site and publishes it on GitHub Pages (custom domain: veriqprotocol.com)
 # It also runs weekly, so the ML-DSA-44 test meets fresh random cases and dependency drift shows up early.
+# The site is published only from here, so nothing reaches veriqprotocol.com before the tests pass.
 name: CI
 
 on:
@@ -34,6 +37,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: The build changed no committed file (contract addresses, generated sources)
+        run: git diff --exit-code -- src/lib/deployments.gen.json
       - name: Check links, anchors, metadata and sitemap
         run: npm run check
       - name: Offline export (built without Privy)
@@ -99,3 +104,46 @@ jobs:
       - run: npm ci
       - name: Differential test (the seed is printed; set MLDSA_SEED to replay a run)
         run: npm run test:mldsa
+
+  pages-build:
+    name: Build for GitHub Pages
+    needs: [site, smoke, contracts]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: the sitemap's <lastmod> is the date of each page's last commit.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+          # .nojekyll and .well-known/security.txt start with a dot, which the action skips by default.
+          include-hidden-files: true
+
+  pages:
+    name: Publish on GitHub Pages
+    needs: pages-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,4 +1,4 @@
-<!--{"route":"/docs/wallet/register","title":"Register an identity · Docs | {{BRAND}}","description":"Bind your wallet to your ML-DSA-44 key with one transaction.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/wallet/register","title":"Register an identity · Docs | {{BRAND}}","description":"Bind your wallet to your ML-DSA-44 key with one register() transaction: the steps, the checks the registry makes, the gas cost, and how to confirm it.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -175,11 +175,11 @@
       <p>Bind your wallet to your ML-DSA-44 key with one transaction.</p>
     </header>
     <section aria-labelledby="what-registration-does" class="docs-section">
-      <h2 id="what-registration-does">What registration does<a class="docs-heading-anchor" href="#what-registration-does" aria-label="Link to What registration does">#</a></h2>
+      <div class="docs-heading"><h2 id="what-registration-does">What registration does</h2><a class="docs-heading-anchor" href="#what-registration-does" aria-label="Link to section: What registration does">#</a></div>
       <p>Registration stores your ML-DSA-44 public key in VeriqRegistry under your wallet address. Both keys agree to the link: the wallet sends the transaction and the ML-DSA-44 key signs the binding. Attested transfers and proofs of possession need a registered identity.</p>
     </section>
     <section aria-labelledby="steps" class="docs-section">
-      <h2 id="steps">Steps<a class="docs-heading-anchor" href="#steps" aria-label="Link to Steps">#</a></h2>
+      <div class="docs-heading"><h2 id="steps">Steps</h2><a class="docs-heading-anchor" href="#steps" aria-label="Link to section: Steps">#</a></div>
       <ol>
         <li>Connect your wallet in Identity and unlock or generate your identity.</li>
         <li>The page reads your wallet's nonce from the registry and computes the Binding digest from chain ID {{EVM_CHAIN_ID}}, the registry address, your wallet, your identity and that nonce.</li>
@@ -189,7 +189,7 @@
       </ol>
     </section>
     <section aria-labelledby="checks-the-contract-makes" class="docs-section">
-      <h2 id="checks-the-contract-makes">Checks the contract makes<a class="docs-heading-anchor" href="#checks-the-contract-makes" aria-label="Link to Checks the contract makes">#</a></h2>
+      <div class="docs-heading"><h2 id="checks-the-contract-makes">Checks the contract makes</h2><a class="docs-heading-anchor" href="#checks-the-contract-makes" aria-label="Link to section: Checks the contract makes">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -206,11 +206,11 @@
       <p>On success the registry stores the key, sets <code>walletOf[identity]</code>, adds the wallet to the directory and emits <code>IdentityRegistered(wallet, identity, previous)</code>. <code>previous</code> is zero for a first registration. The wallet's nonce goes up by one.</p>
     </section>
     <section aria-labelledby="cost" class="docs-section">
-      <h2 id="cost">Cost<a class="docs-heading-anchor" href="#cost" aria-label="Link to Cost">#</a></h2>
+      <div class="docs-heading"><h2 id="cost">Cost</h2><a class="docs-heading-anchor" href="#cost" aria-label="Link to section: Cost">#</a></div>
       <p>The transaction carries 3,732 bytes of key and signature, stores the key in 42 storage slots and runs one ML-DSA-44 verification. Without the verification it uses about 1.1 million gas. The verification adds about 4.2 million, so expect about 5.3 million in total. That is far more than a plain transfer. See <a href="/docs/contracts#gas">Gas</a>.</p>
     </section>
     <section aria-labelledby="check-a-registration" class="docs-section">
-      <h2 id="check-a-registration">Check a registration<a class="docs-heading-anchor" href="#check-a-registration" aria-label="Link to Check a registration">#</a></h2>
+      <div class="docs-heading"><h2 id="check-a-registration">Check a registration</h2><a class="docs-heading-anchor" href="#check-a-registration" aria-label="Link to section: Check a registration">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>

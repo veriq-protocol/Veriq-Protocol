@@ -20,3 +20,10 @@
 @media (max-width:640px){.docs-table-wrap table:has(tr>:nth-child(3)){min-width:34rem}}
 @media (max-width:900px){.docs-node{grid-template-columns:minmax(0,1fr);gap:16px}.docs-node dl{grid-template-columns:minmax(6.5rem,auto) minmax(0,1fr)}}
 .docs-layout .docs-boundary button{font-size:clamp(.66rem,.88vw,.81rem)}
+/* Section headings: the "#" link sits next to the <h2>, not inside it, so the heading's
+   accessible name is only its text. The wrapper carries the heading's spacing and font size. */
+.docs-section .docs-heading{font-size:clamp(1.12rem,2.5vw,1.45rem);align-items:baseline;gap:7px;margin-bottom:8px;display:flex}
+.docs-section .docs-heading h2{min-width:0;margin-bottom:0}
+.docs-heading .docs-heading-anchor{flex:none;margin-left:0}
+/* Text after a panel gets the same space as text after a table. */
+.docs-section>.docs-panel+:is(p,ul,ol,.docs-note){margin-top:18px}

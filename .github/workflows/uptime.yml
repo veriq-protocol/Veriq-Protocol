@@ -1,5 +1,6 @@
-# Checks the live site every hour: every page in the sitemap, the 404 page, the http:// and www
-# redirects, and the TLS certificate (at least 14 days left). See scripts/uptime.mjs.
+# Checks the live site about every hour (GitHub may delay or skip scheduled runs): every page in the
+# sitemap, the 404 page, the http:// and www redirects, the TLS certificate (at least 14 days left),
+# both networks' RPC and contract code, and the Privy app the sign-in uses. See scripts/uptime.mjs.
 #
 # When a check fails, the run fails and an issue labelled "uptime" is opened, which notifies
 # everyone who watches the repository. While it stays open, a new comment is added only when the
@@ -50,7 +51,9 @@ jobs:
           number=$(gh issue list --label uptime --state open --limit 1 --json number --jq '.[0].number // empty')
           if [ "$OUTCOME" = "failure" ]; then
             [ -s uptime-report.md ] || echo "The check did not finish. See the workflow run." > uptime-report.md
-            signature="uptime:$(sha256sum uptime-failures.txt 2>/dev/null | cut -c1-16)"
+            # The check writes its list of failures only when it finishes.
+            [ -e uptime-failures.txt ] || echo "check-did-not-finish" > uptime-failures.txt
+            signature="uptime:$(sha256sum uptime-failures.txt | cut -c1-16)"
             body=$(printf '%s\n\n[Workflow run](%s)\n\n<!-- %s -->\n' "$(cat uptime-report.md)" "$RUN_URL" "$signature")
             if [ -z "$number" ]; then
               gh issue create --title "Site check failing: $(node -p 'new URL(require("./site.config.json").url).host')" --label uptime --body "$body"

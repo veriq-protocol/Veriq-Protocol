@@ -1,4 +1,4 @@
-<!--{"route":"/docs/scanner/methodology","title":"Scanner methodology · Docs | {{BRAND}}","description":"The RPC calls Scanner makes and how it reads the answers.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/scanner/methodology","title":"Scanner methodology · Docs | {{BRAND}}","description":"The RPC and explorer requests Scanner makes, why a nonce above zero means the public key is exposed, how EIP-7702 is read, and what Scanner cannot see.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -177,7 +177,7 @@
       <p>The RPC calls Scanner makes and how it reads the answers.</p>
     </header>
     <section aria-labelledby="requests" class="docs-section">
-      <h2 id="requests">Requests<a class="docs-heading-anchor" href="#requests" aria-label="Link to Requests">#</a></h2>
+      <div class="docs-heading"><h2 id="requests">Requests</h2><a class="docs-heading-anchor" href="#requests" aria-label="Link to section: Requests">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -189,7 +189,7 @@
             <tr><th scope="row"><code>eth_getTransactionCount</code></th><td>The nonce: transactions sent by the account</td></tr>
             <tr><th scope="row"><code>eth_getBalance</code></th><td>ETH balance</td></tr>
             <tr><th scope="row"><code>eth_getCode</code></th><td>Contract code or an EIP-7702 delegation</td></tr>
-            <tr><th scope="row">Explorer token balances</th><td>ERC-20 balances from the Blockscout explorer. When it does not answer, Scanner reads only the project token with <code>balanceOf</code>.</td></tr>
+            <tr><th scope="row">Explorer token balances</th><td>ERC-20 balances from the Blockscout explorer. When the explorer does not answer, token balances are not shown. A project token, once published, is read from the chain directly with <code>balanceOf</code>.</td></tr>
             <tr><th scope="row">Registry <code>identityOf</code></th><td>Registered identity, nonce and proof count, when the registry is deployed</td></tr>
             <tr><th scope="row">Registry <code>transferCount</code></th><td>Attested transfers the wallet has made, when its registry nonce is above zero</td></tr>
             <tr><th scope="row">Vault <code>balanceOf</code></th><td>ETH the registered identity holds in the vault, which only its ML-DSA-44 key can withdraw. Shown as a figure for the identity; it does not change the address's protection level, because the address's own balance is still held by its ECDSA key</td></tr>
@@ -198,19 +198,19 @@
       </div>
     </section>
     <section aria-labelledby="why-the-nonce-matters" class="docs-section">
-      <h2 id="why-the-nonce-matters">Why the nonce matters<a class="docs-heading-anchor" href="#why-the-nonce-matters" aria-label="Link to Why the nonce matters">#</a></h2>
+      <div class="docs-heading"><h2 id="why-the-nonce-matters">Why the nonce matters</h2><a class="docs-heading-anchor" href="#why-the-nonce-matters" aria-label="Link to section: Why the nonce matters">#</a></div>
       <p>Every transaction carries an ECDSA signature. Anyone can recover the signer's public key from it, which is how <code>ecrecover</code> works. An account's nonce counts the transactions it has sent, so a nonce above zero means its public key is on the chain.</p>
     </section>
     <section aria-labelledby="eip-7702-delegation" class="docs-section">
-      <h2 id="eip-7702-delegation">EIP-7702 delegation<a class="docs-heading-anchor" href="#eip-7702-delegation" aria-label="Link to EIP-7702 delegation">#</a></h2>
+      <div class="docs-heading"><h2 id="eip-7702-delegation">EIP-7702 delegation</h2><a class="docs-heading-anchor" href="#eip-7702-delegation" aria-label="Link to section: EIP-7702 delegation">#</a></div>
       <p>An account that delegates to contract code under EIP-7702 has code of exactly 23 bytes: <code>0xef0100</code> followed by the 20-byte target address. Setting a delegation needs an authorization signed by the account's key, so the key is exposed even if the nonce reads zero. Scanner shows the delegate address.</p>
     </section>
     <section aria-labelledby="contracts" class="docs-section">
-      <h2 id="contracts">Contracts<a class="docs-heading-anchor" href="#contracts" aria-label="Link to Contracts">#</a></h2>
+      <div class="docs-heading"><h2 id="contracts">Contracts</h2><a class="docs-heading-anchor" href="#contracts" aria-label="Link to section: Contracts">#</a></div>
       <p>Any other code means the address is a contract. No private key exists for it. Its safety depends on the code and on the keys of whoever can call, own or upgrade it.</p>
     </section>
     <section aria-labelledby="what-scanner-cannot-see" class="docs-section">
-      <h2 id="what-scanner-cannot-see">What Scanner cannot see<a class="docs-heading-anchor" href="#what-scanner-cannot-see" aria-label="Link to What Scanner cannot see">#</a></h2>
+      <div class="docs-heading"><h2 id="what-scanner-cannot-see">What Scanner cannot see</h2><a class="docs-heading-anchor" href="#what-scanner-cannot-see" aria-label="Link to section: What Scanner cannot see">#</a></div>
       <ul>
         <li>Transactions on other chains from the same address.</li>
         <li>Off-chain signatures, such as signed messages, EIP-712 permits and login signatures.</li>
@@ -220,7 +220,7 @@
       <p>"Public key not revealed" is therefore the best case for this chain only.</p>
     </section>
     <section aria-labelledby="privacy" class="docs-section">
-      <h2 id="privacy">Privacy<a class="docs-heading-anchor" href="#privacy" aria-label="Link to Privacy">#</a></h2>
+      <div class="docs-heading"><h2 id="privacy">Privacy</h2><a class="docs-heading-anchor" href="#privacy" aria-label="Link to section: Privacy">#</a></div>
       <p>Scans go from your browser straight to the public RPC and the block explorer. Their operators see the address you scan. This site has no server and keeps recent scans only in your browser's local storage.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

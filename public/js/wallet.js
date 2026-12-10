@@ -621,7 +621,7 @@
       step("nonce", "done", `Nonce ${id.nonce.toString()} for <code title="${esc(id.address)}">${esc(shortId(id.address))}</code>`);
 
       // 2. Digest of this exact transfer, signed and verified on this device.
-      step("sign", "active", "Signing on this device…");
+      step("sign", "active", `Signing a transfer of ${esc(display)} to <code>${esc(to)}</code> on this device…`);
       await nextFrame();
       const fields = { chainId: CHAIN_ID, registry: REGISTRY, wallet: account, identity: id.identity, asset: asset.address, to, amount, nonce: id.nonce, expiresAt };
       const digest = V.digests.transfer(fields);
@@ -655,7 +655,11 @@
       step("send", "active", "Checking the transfer with the registry…");
       const why = await simulate({ from: account, ...tx }, signal);
       if (why) throw new Error(why);
-      step("send", "active", `Confirm the transfer of ${esc(display)} in your wallet.`);
+      step(
+        "send",
+        "active",
+        `Confirm the transfer of ${esc(display)} to <code>${esc(to)}</code> in your wallet. Your wallet names the ${esc(SITE.short || "")} registry as the recipient: the registry checks the signature, then forwards the funds to this address.`,
+      );
       const hash = await wallet.sendTransaction(tx);
       step("send", "done", `Sent ${txLink(hash)}`);
 
@@ -749,7 +753,7 @@
           "Not registered",
           `This wallet has no ML-DSA-44 key in the ${esc(brand)} registry. Create and register one on the Identity page, then come back to send.`,
         ];
-        action = `<div class="pq-buttons"><a class="pq-button pq-primary" href="/identity">Create identity <span aria-hidden="true">↗</span></a>${button("Check again", 'data-action="retry-id"')}</div>`;
+        action = `<div class="pq-buttons"><a class="pq-button pq-primary" href="/identity/">Create identity <span aria-hidden="true">↗</span></a>${button("Check again", 'data-action="retry-id"')}</div>`;
         break;
       case "nolocal":
         [title, tag, text] = [
@@ -757,11 +761,11 @@
           "Registered",
           `Your identity is registered, but its encrypted key is not saved in this browser. Restore your backup on the Identity page.${S.localError ? ` (${esc(S.localError)})` : ""}`,
         ];
-        action = `<div class="pq-buttons"><a class="pq-button pq-primary" href="/identity">Restore on Identity <span aria-hidden="true">↗</span></a>${button("Check again", 'data-action="retry-id"')}</div>`;
+        action = `<div class="pq-buttons"><a class="pq-button pq-primary" href="/identity/">Restore on Identity <span aria-hidden="true">↗</span></a>${button("Check again", 'data-action="retry-id"')}</div>`;
         break;
       case "mismatch":
         [title, tag, text] = ["Saved key does not match", "Registered", "The key saved in this browser is not the one registered for this wallet. Restore the matching backup on the Identity page."];
-        action = `<a class="pq-button pq-primary" href="/identity">Open Identity <span aria-hidden="true">↗</span></a>`;
+        action = `<a class="pq-button pq-primary" href="/identity/">Open Identity <span aria-hidden="true">↗</span></a>`;
         break;
       case "locked": {
         [title, tag, text] = ["Unlock your identity", "Locked", "Enter your passphrase. The key is decrypted on this device and never leaves it."];
@@ -809,15 +813,19 @@
           .map(
             (t) =>
               `<li data-key="${t.address}"><span><strong>${esc(t.symbol || "Unnamed token")}</strong><small>${esc(t.name || "")}${t.name ? " · " : ""}${ext(explorerUrl("token", t.address), esc(short(t.address)))}</small></span>` +
-              `<span class="pq-holding-value">${esc(units(t.value, t.decimals))}${t.usd != null ? `<small>≈ ${esc(usd(t.usd))}</small>` : ""}</span></li>`,
+              `<span class="pq-holding-value">${esc(units(t.value, t.decimals))}<small>${t.usd != null ? `≈ ${esc(usd(t.usd))}` : "No market price"}</small></span></li>`,
           )
           .join("") +
         `</ul>`;
+    // Anyone can send any token to any address: unknown tokens are often spam that copies a real name or links to a scam site.
+    const spam = tokens.some((t) => t.usd == null)
+      ? " Anyone can send tokens to any address. A token without a market price may be spam that copies a real name: do not visit links in its name or try to sell it."
+      : "";
     const source =
       S.tokenSource === "blockscout"
-        ? `Token balances from Blockscout. USD values only where Blockscout has a price.`
+        ? `Token balances from Blockscout. USD values only where Blockscout has a price.${spam}`
         : S.tokenSource === "rpc"
-          ? `Blockscout is not reachable, so tokens are read from the RPC: the project token and tokens in your attested activity.`
+          ? `Blockscout is not reachable, so tokens are read from the RPC: the project token and tokens in your attested activity.${spam}`
           : "";
     return (
       head +
@@ -886,7 +894,7 @@
     if (!id.registered)
       return (
         head("Not registered") +
-        wrap(`<p class="pq-muted">No ML-DSA-44 key is registered for this wallet.</p><a class="pq-link" href="/identity">Create an identity ↗</a>`)
+        wrap(`<p class="pq-muted">No ML-DSA-44 key is registered for this wallet.</p><a class="pq-link" href="/identity/">Create an identity ↗</a>`)
       );
     const device = S.key
       ? `<span class="pq-green">Unlocked</span>`
@@ -904,7 +912,7 @@
           `<div><dt>Nonce</dt><dd>${id.nonce.toString()}</dd></div>` +
           `<div><dt>Proofs published</dt><dd>${id.proofCount.toLocaleString("en-US")}</dd></div>` +
           `<div><dt>Key on this device</dt><dd>${device}</dd></div>` +
-          `</dl><a class="pq-link" href="/identity">Manage on Identity ↗</a>`,
+          `</dl><a class="pq-link" href="/identity/">Manage on Identity ↗</a>`,
       )
     );
   }
@@ -1105,13 +1113,27 @@
   });
   window.addEventListener("pagehide", wipeKey);
 
-  // Prefill from the address: /wallet?to=0x…&amount=0.1
+  // Prefill from the address: /wallet?to=0x…&amount=0.1. Anyone can make such a link, so the form says where
+  // the values came from until the recipient is changed by hand.
   try {
     const q = new URLSearchParams(Site.search ? Site.search() : location.search);
     const to = validAddress(q.get("to"));
     if (to) form.elements.to.value = to;
     const amount = q.get("amount");
-    if (amount && /^\d+(\.\d+)?$/.test(amount)) form.elements.amount.value = amount;
+    const filledAmount = !!amount && /^\d+(\.\d+)?$/.test(amount);
+    if (filledAmount) form.elements.amount.value = amount;
+    if (to || filledAmount) {
+      const notice = document.createElement("p");
+      notice.className = "pq-hint pq-prefill";
+      notice.dataset.tone = "blocked";
+      notice.setAttribute("role", "note");
+      notice.innerHTML =
+        `<span><strong>Filled in from the link you opened.</strong> ${to ? "Check the full recipient address" : "Check the amount"} before you sign: anyone can make a link like this.</span>` +
+        (to ? `<code class="pq-prefill-address">${esc(to)}</code>` : "");
+      form.elements.to.closest("label").after(notice);
+      form.elements.to.addEventListener("input", () => notice.remove(), { once: true });
+      form.addEventListener("reset", () => notice.remove(), { once: true });
+    }
   } catch {}
 
   /* ---------- Wallet connection ---------- */

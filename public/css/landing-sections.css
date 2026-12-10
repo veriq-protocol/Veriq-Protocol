@@ -14,5 +14,5 @@
 .product-copy{min-block-size:0}
 .wb-specification{border-left:0;border-top:1px solid var(--ink)}}
 .product-tabs button{font-size:max(.66rem,min(2.4vw,.77rem))}
-@media (max-width:760px){.lab-tabs button{font-size:max(.64rem,min(2.35vw,.77rem));letter-spacing:-.01em}}
+@media (max-width:760px){.lab-tabs button{font-size:max(.75rem,min(2.35vw,.77rem));letter-spacing:-.01em;overflow-wrap:anywhere}}
 .footer-copyright{white-space:nowrap}

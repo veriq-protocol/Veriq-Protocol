@@ -1062,7 +1062,7 @@
               "3. On-chain record",
               same ? "pass" : "fail",
               same
-                ? `proofOf(wallet, ${proof.nonce}) holds this digest, published ${new Date(record.publishedAt * 1000).toLocaleString()}.`
+                ? `proofOf(wallet, ${proof.nonce}) holds this digest, published ${new Date(record.publishedAt * 1000).toLocaleString("en-US")}.`
                 : record
                   ? `The proof stored with nonce ${proof.nonce} has a different digest.`
                   : `No proof with nonce ${proof.nonce} is stored for the wallet.`,

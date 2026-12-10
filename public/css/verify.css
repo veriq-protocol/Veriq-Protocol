@@ -31,3 +31,6 @@
 /* Two columns: keep the trace beside the steps while the left column scrolls. */
 @media (min-width:761px){.verify-grid>.verify-column:last-child{position:sticky;top:calc(6.25rem + env(safe-area-inset-top))}}
 .verify-button:disabled{opacity:1;border-color:var(--border);background:color-mix(in srgb,var(--ink) 5%,var(--surface));color:var(--muted)}
+/* Risk note in the intro: the contracts are not audited. */
+.verify-page .verify-warning{border:1px solid var(--vf-amber);border-left-width:4px;color:var(--ink);background:color-mix(in srgb, var(--vf-amber) 9%, var(--surface));max-width:62ch;margin-top:12px;padding:8px 10px;font-size:.86rem}
+.verify-page .verify-warning strong{color:var(--vf-amber);font-family:var(--vf-mono)}

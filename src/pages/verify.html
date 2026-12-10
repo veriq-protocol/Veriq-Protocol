@@ -1,4 +1,4 @@
-<!--{"route": "/verify", "title": "{{SHORT}} Verify | {{BRAND}}", "description": "Prove you hold your {{SHORT}} identity key with an ML-DSA-44 proof on {{SCAN_NET}}, or check any published proof.", "css": ["verify.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "verify.js"], "floating": true}-->
+<!--{"route": "/verify", "title": "Post-Quantum Identity Proofs on {{SCAN_NET}} | {{BRAND}}", "description": "Prove you hold your {{SHORT}} identity key with an ML-DSA-44 proof on {{SCAN_NET}}, or check any published proof.", "css": ["verify.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "verify.js"], "floating": true}-->
 <main id="main" class="verify-page">
   <div class="scene-hero">
   <header class="verify-intro">
@@ -6,6 +6,7 @@
       <p class="pq-eyebrow"><i></i>Public proofs</p>
       <h1>{{SHORT}} Verify</h1>
       <p>Prove that you hold the ML-DSA-44 key of your {{SHORT}} identity, or check a proof someone else published on {{SCAN_NET}}.</p>
+      <p class="verify-warning" role="note"><strong>Unaudited, experimental.</strong> No one has audited these contracts. These transactions cost gas on <span data-network-name>{{SCAN_NET}}</span>. <a href="/docs/security/limitations/">Read the implementation limitations</a>.</p>
     </div>
     <div class="verify-modes" role="group" aria-label="Verification mode">
       <button type="button" aria-pressed="true">Prove Identity</button><button type="button" aria-pressed="false">Verify Proof</button>
@@ -30,7 +31,7 @@
         </div>
         <ol class="verify-workflow">
           <li data-done="false">
-            <span class="verify-step-index" aria-label="Stage 1">01</span>
+            <span class="verify-step-index"><span class="sr-only">Stage </span>01</span>
             <div>
               <h3>Request challenge</h3>
               <p>Reads your wallet's nonce from the registry and opens a five-minute window.</p>
@@ -38,7 +39,7 @@
             </div>
           </li>
           <li data-done="false">
-            <span class="verify-step-index" aria-label="Stage 2">02</span>
+            <span class="verify-step-index"><span class="sr-only">Stage </span>02</span>
             <div>
               <h3>Sign challenge</h3>
               <p>Signs the challenge digest on this device with your ML-DSA-44 key.</p>
@@ -46,7 +47,7 @@
             </div>
           </li>
           <li data-done="false">
-            <span class="verify-step-index" aria-label="Stage 3">03</span>
+            <span class="verify-step-index"><span class="sr-only">Stage </span>03</span>
             <div>
               <h3>Verify and publish</h3>
               <p>Checks the signature here, then sends it from your wallet. The registry verifies it again on-chain and records it.</p>

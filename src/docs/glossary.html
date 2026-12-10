@@ -1,4 +1,4 @@
-<!--{"route":"/docs/glossary","title":"Glossary · Docs | {{BRAND}}","description":"Terms used throughout {{SHORT}} Docs.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/glossary","title":"Glossary · Docs | {{BRAND}}","description":"Definitions of the terms used in {{SHORT}} Docs: keys and identities, protocol terms such as digest, binding and nonce, and chain and Scanner terms.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -171,7 +171,7 @@
       <p>Terms used throughout {{SHORT}} Docs.</p>
     </header>
     <section aria-labelledby="keys-and-identities" class="docs-section">
-      <h2 id="keys-and-identities">Keys and identities<a class="docs-heading-anchor" href="#keys-and-identities" aria-label="Link to Keys and identities">#</a></h2>
+      <div class="docs-heading"><h2 id="keys-and-identities">Keys and identities</h2><a class="docs-heading-anchor" href="#keys-and-identities" aria-label="Link to section: Keys and identities">#</a></div>
       <dl class="docs-terms">
         <dt>ECDSA</dt><dd>The signature scheme of EVM wallets, over the secp256k1 curve. Shor's algorithm on a large quantum computer would break it.</dd>
         <dt>secp256k1</dt><dd>The elliptic curve used by EVM wallet keys.</dd>
@@ -186,11 +186,12 @@
       </dl>
     </section>
     <section aria-labelledby="protocol" class="docs-section">
-      <h2 id="protocol">Protocol<a class="docs-heading-anchor" href="#protocol" aria-label="Link to Protocol">#</a></h2>
+      <div class="docs-heading"><h2 id="protocol">Protocol</h2><a class="docs-heading-anchor" href="#protocol" aria-label="Link to section: Protocol">#</a></div>
       <dl class="docs-terms">
         <dt>Digest</dt><dd>The 32-byte keccak256 message an ML-DSA-44 key signs.</dd>
         <dt>Type string</dt><dd>The text that names a digest kind and its fields, such as <code>Veriq.Proof(…)</code>. Its keccak256 is the type hash.</dd>
-        <dt>Binding</dt><dd>The digest that links a wallet to an identity, signed for <code>register()</code>.</dd>
+        <dt>Binding</dt><dd>The digest that links a wallet to an identity, signed for <code>register()</code> and <code>rotate()</code>.</dd>
+        <dt>Unbind</dt><dd>The digest the current key signs to release the wallet's identity, for <code>rotate()</code> (naming the new identity) or <code>revoke()</code> (naming none).</dd>
         <dt>Proof of possession</dt><dd>A signature over a fresh challenge with an on-chain nonce, verified and stored by the registry.</dd>
         <dt>Proof file</dt><dd>The version 1 JSON export of a proof: fields, public key and signature.</dd>
         <dt>Attested transfer</dt><dd>A transfer through the registry that runs only if the ML-DSA-44 key signed the exact asset, recipient, amount, nonce and expiry.</dd>
@@ -202,7 +203,7 @@
       </dl>
     </section>
     <section aria-labelledby="chain-and-scanner" class="docs-section">
-      <h2 id="chain-and-scanner">Chain and Scanner<a class="docs-heading-anchor" href="#chain-and-scanner" aria-label="Link to Chain and Scanner">#</a></h2>
+      <div class="docs-heading"><h2 id="chain-and-scanner">Chain and Scanner</h2><a class="docs-heading-anchor" href="#chain-and-scanner" aria-label="Link to section: Chain and Scanner">#</a></div>
       <dl class="docs-terms">
         <dt>{{SCAN_NET}}</dt><dd>The EVM layer-2 network {{BRAND}} runs on. Chain ID {{EVM_CHAIN_ID}}, native currency ETH.</dd>
         <dt>EOA</dt><dd>Externally owned account: an address controlled by a private key.</dd>

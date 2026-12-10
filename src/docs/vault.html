@@ -1,4 +1,4 @@
-<!--{"route":"/docs/vault","title":"{{SHORT}} Vault · Docs | {{BRAND}}","description":"Custody that only your ML-DSA-44 key can move.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/vault","title":"{{SHORT}} Vault · Docs | {{BRAND}}","description":"Custody that only your ML-DSA-44 key can move. Anyone can deposit ETH or ERC-20 tokens to an identity; a withdrawal needs a signature checked on-chain.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -179,7 +179,7 @@
       <p>Custody that only your ML-DSA-44 key can move.</p>
     </header>
     <section aria-labelledby="how-the-vault-works" class="docs-section">
-      <h2 id="how-the-vault-works">How the vault works<a class="docs-heading-anchor" href="#how-the-vault-works" aria-label="Link to How the vault works">#</a></h2>
+      <div class="docs-heading"><h2 id="how-the-vault-works">How the vault works</h2><a class="docs-heading-anchor" href="#how-the-vault-works" aria-label="Link to section: How the vault works">#</a></div>
       <ul>
         <li>Each vault is named by an identity: the <code>bytes32</code> SHA-256 commitment of an ML-DSA-44 public key.</li>
         <li>Anyone can deposit ETH or ERC-20 tokens into any vault.</li>
@@ -189,7 +189,7 @@
       </ul>
     </section>
     <section aria-labelledby="deposit" class="docs-section">
-      <h2 id="deposit">Deposit<a class="docs-heading-anchor" href="#deposit" aria-label="Link to Deposit">#</a></h2>
+      <div class="docs-heading"><h2 id="deposit">Deposit</h2><a class="docs-heading-anchor" href="#deposit" aria-label="Link to section: Deposit">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -204,7 +204,7 @@
       <p>For tokens, the vault credits the amount that actually arrived, so fee-on-transfer tokens are counted correctly. A zero amount reverts with <code>ZeroAmount</code>.</p>
     </section>
     <section aria-labelledby="withdraw" class="docs-section">
-      <h2 id="withdraw">Withdraw<a class="docs-heading-anchor" href="#withdraw" aria-label="Link to Withdraw">#</a></h2>
+      <div class="docs-heading"><h2 id="withdraw">Withdraw</h2><a class="docs-heading-anchor" href="#withdraw" aria-label="Link to section: Withdraw">#</a></div>
       <div class="docs-panel docs-sequence">
         <div class="docs-panel-head"><span>Vault withdrawal</span><span class="docs-muted">1 / 6</span></div>
         <div class="docs-sequence-grid">
@@ -240,7 +240,7 @@
       </div>
     </section>
     <section aria-labelledby="checks" class="docs-section">
-      <h2 id="checks">Checks<a class="docs-heading-anchor" href="#checks" aria-label="Link to Checks">#</a></h2>
+      <div class="docs-heading"><h2 id="checks">Checks</h2><a class="docs-heading-anchor" href="#checks" aria-label="Link to section: Checks">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -259,12 +259,12 @@
       </div>
     </section>
     <section aria-labelledby="why-this-is-quantum-safe-custody" class="docs-section">
-      <h2 id="why-this-is-quantum-safe-custody">Why this is quantum-safe custody<a class="docs-heading-anchor" href="#why-this-is-quantum-safe-custody" aria-label="Link to Why this is quantum-safe custody">#</a></h2>
+      <div class="docs-heading"><h2 id="why-this-is-quantum-safe-custody">Why this is quantum-safe custody</h2><a class="docs-heading-anchor" href="#why-this-is-quantum-safe-custody" aria-label="Link to section: Why this is quantum-safe custody">#</a></div>
       <p>No ECDSA key can move vault funds. An attacker who recovers your wallet key, or the key of whoever pays the fee, still needs an ML-DSA-44 signature for the exact payout. This is the part of {{BRAND}} that protects funds against a quantum attack on ECDSA.</p>
       <p>The protection ends at the payout. Funds withdrawn to an ordinary address are guarded by that address's ECDSA key again.</p>
     </section>
     <section aria-labelledby="risks" class="docs-section">
-      <h2 id="risks">Risks<a class="docs-heading-anchor" href="#risks" aria-label="Link to Risks">#</a></h2>
+      <div class="docs-heading"><h2 id="risks">Risks</h2><a class="docs-heading-anchor" href="#risks" aria-label="Link to section: Risks">#</a></div>
       <ul>
         <li>The contract is unaudited.</li>
         <li>A deposit to the wrong identity cannot be returned. No one may hold that key.</li>
@@ -274,7 +274,7 @@
       </ul>
     </section>
     <section aria-labelledby="public-vault-inspection" class="docs-section">
-      <h2 id="public-vault-inspection">Public vault inspection<a class="docs-heading-anchor" href="#public-vault-inspection" aria-label="Link to Public vault inspection">#</a></h2>
+      <div class="docs-heading"><h2 id="public-vault-inspection">Public vault inspection</h2><a class="docs-heading-anchor" href="#public-vault-inspection" aria-label="Link to section: Public vault inspection">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>

@@ -1,11 +1,11 @@
-<!--{"route": "/identity", "title": "{{SHORT}} Identity | {{BRAND}}", "description": "Create an ML-DSA-44 post-quantum key in your browser and register it to your wallet on {{SCAN_NET}}.", "css": ["identity.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "identity.js"], "floating": true}-->
+<!--{"route": "/identity", "title": "Post-Quantum Identity on {{SCAN_NET}} | {{BRAND}}", "description": "Create an ML-DSA-44 post-quantum key in your browser and register it to your wallet on {{SCAN_NET}}.", "css": ["identity.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "identity.js"], "floating": true}-->
 <main class="identity-workspace" id="main">
   <div class="scene-hero">
   <header class="identity-intro">
     <p class="pq-eyebrow"><i></i>Post-quantum identity</p>
       <h1>{{SHORT}} Identity</h1>
     <p>Generate a post-quantum signing key in this browser, register it to your wallet on {{SCAN_NET}}, and publish proofs anyone can check.</p>
-  
+    <p class="identity-warning" role="note"><strong>Unaudited, experimental.</strong> No one has audited these contracts. These transactions cost gas on <span data-network-name>{{SCAN_NET}}</span>. <a href="/docs/security/limitations/">Read the implementation limitations</a>.</p>
     <dl class="scene-facts"><div><dt>Scheme</dt><dd>ML-DSA-44</dd></div><div><dt>Standard</dt><dd>NIST FIPS 204</dd></div><div><dt>Custody</dt><dd>This browser</dd></div></dl>
   </header>
   <figure class="scene" data-scene="lattice" aria-label="Animated module lattice with a target point and error cloud">

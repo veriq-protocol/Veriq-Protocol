@@ -1,4 +1,4 @@
-<!--{"route":"/docs/identity/key-management","title":"Key management · Docs | {{BRAND}}","description":"How the seed is generated, encrypted, stored, unlocked and wiped.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/identity/key-management","title":"Key management · Docs | {{BRAND}}","description":"How the ML-DSA-44 seed is generated, encrypted with PBKDF2 and AES-256-GCM, stored in IndexedDB, unlocked and wiped, and which digests the key signs.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -177,7 +177,7 @@
       <p>How the seed is generated, encrypted, stored, unlocked and wiped.</p>
     </header>
     <section aria-labelledby="key-generation" class="docs-section">
-      <h2 id="key-generation">Key generation<a class="docs-heading-anchor" href="#key-generation" aria-label="Link to Key generation">#</a></h2>
+      <div class="docs-heading"><h2 id="key-generation">Key generation</h2><a class="docs-heading-anchor" href="#key-generation" aria-label="Link to section: Key generation">#</a></div>
       <p>The page draws a 32-byte seed with <code>crypto.getRandomValues</code> and passes it to <code>ml_dsa44.keygen(seed)</code> from <code>@noble/post-quantum</code>. Key generation is deterministic: the same seed always gives the same key pair. The seed is the only secret that is stored.</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
@@ -194,7 +194,7 @@
       </div>
     </section>
     <section aria-labelledby="encryption-at-rest" class="docs-section">
-      <h2 id="encryption-at-rest">Encryption at rest<a class="docs-heading-anchor" href="#encryption-at-rest" aria-label="Link to Encryption at rest">#</a></h2>
+      <div class="docs-heading"><h2 id="encryption-at-rest">Encryption at rest</h2><a class="docs-heading-anchor" href="#encryption-at-rest" aria-label="Link to section: Encryption at rest">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -212,12 +212,12 @@
       <p>The additional data ties the ciphertext to its public fields. Changing the wallet, address, public key or creation time in the file makes decryption fail.</p>
     </section>
     <section aria-labelledby="storage" class="docs-section">
-      <h2 id="storage">Storage<a class="docs-heading-anchor" href="#storage" aria-label="Link to Storage">#</a></h2>
+      <div class="docs-heading"><h2 id="storage">Storage</h2><a class="docs-heading-anchor" href="#storage" aria-label="Link to section: Storage">#</a></div>
       <p>The encrypted identity is stored in IndexedDB: database <code>veriq-identity-v1</code>, store <code>encrypted-identities</code>, keyed by the lowercase wallet address. The stored value has the same format as the <a href="/docs/identity/backup-recovery#backup-file-format">backup file</a>.</p>
-      <p>Each browser profile keeps its own copy. Clearing site data deletes it.</p>
+      <p>Each browser profile keeps its own copy. Clearing site data deletes it. The site asks the browser to keep the encrypted seed in persistent storage, but browsers can still delete it on their own: Safari removes site storage after 7 days without a visit, private windows discard it when they close, and storage can be evicted when the disk is short. The exported encrypted backup file is the only durable copy. Export it before you register or deposit.</p>
     </section>
     <section aria-labelledby="unlocking" class="docs-section">
-      <h2 id="unlocking">Unlocking<a class="docs-heading-anchor" href="#unlocking" aria-label="Link to Unlocking">#</a></h2>
+      <div class="docs-heading"><h2 id="unlocking">Unlocking</h2><a class="docs-heading-anchor" href="#unlocking" aria-label="Link to section: Unlocking">#</a></div>
       <ol>
         <li>Derive the AES key from the passphrase and the stored salt.</li>
         <li>Decrypt the seed. A wrong passphrase or an altered file fails here.</li>
@@ -227,11 +227,11 @@
       </ol>
     </section>
     <section aria-labelledby="what-the-key-signs" class="docs-section">
-      <h2 id="what-the-key-signs">What the key signs<a class="docs-heading-anchor" href="#what-the-key-signs" aria-label="Link to What the key signs">#</a></h2>
-      <p>The key signs only 32-byte digests built from typed fields. It never signs free text. There are four kinds: Binding, Proof, Transfer and Withdraw. Each one names the chain ID and the contract address. See <a href="/docs/cryptography/signed-digests">Signed digests</a>.</p>
+      <div class="docs-heading"><h2 id="what-the-key-signs">What the key signs</h2><a class="docs-heading-anchor" href="#what-the-key-signs" aria-label="Link to section: What the key signs">#</a></div>
+      <p>The key signs only 32-byte digests built from typed fields. It never signs free text. There are five kinds: Binding, Unbind, Proof, Transfer and Withdraw. Each one names the chain ID and the contract address. See <a href="/docs/cryptography/signed-digests">Signed digests</a>.</p>
     </section>
     <section aria-labelledby="wiping-keys" class="docs-section">
-      <h2 id="wiping-keys">Wiping keys<a class="docs-heading-anchor" href="#wiping-keys" aria-label="Link to Wiping keys">#</a></h2>
+      <div class="docs-heading"><h2 id="wiping-keys">Wiping keys</h2><a class="docs-heading-anchor" href="#wiping-keys" aria-label="Link to section: Wiping keys">#</a></div>
       <p>When a session locks, the page overwrites the secret key array with zeros and drops it. JavaScript gives no guarantee that the engine kept no other copy in memory. Close the tab when you are done on a shared device.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

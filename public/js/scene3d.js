@@ -7,7 +7,8 @@
   "use strict";
 
   const { clamp, THEME_EVENT, hdRatio, frameGuard, HD_FPS } = window.Site;
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // The OS setting or the site's own Pause button (see site.js).
+  const reducedMotion = window.Site?.reducedMotion || matchMedia("(prefers-reduced-motion: reduce)");
   const TAU = Math.PI * 2;
   const LITE_FPS = 30;
   const SCENES = {};
@@ -985,6 +986,8 @@
     view.dist = scene.dist || 7;
     view.offsetY = scene.offsetY || 0;
     const readout = figure.querySelector("[data-readout]");
+    const bar = figure.querySelector(".scene-bar");
+    if (bar && window.Site?.motionToggle && !bar.querySelector(".motion-toggle")) bar.append(window.Site.motionToggle());
     let visible = false,
       frame = 0,
       last = 0,

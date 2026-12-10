@@ -1,4 +1,4 @@
-<!--{"route":"/docs/security/limitations","title":"Implementation limitations · Docs | {{BRAND}}","description":"Known limits of this implementation. Read them before you rely on it.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/security/limitations","title":"Implementation limitations · Docs | {{BRAND}}","description":"Known limits of this implementation: unaudited contracts, ECDSA still guarding your wallet, verification gas, keys in the browser, no recovery, no upgrades.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -185,23 +185,23 @@
       <p>Known limits of this implementation. Read them before you rely on it.</p>
     </header>
     <section aria-labelledby="unaudited-contracts" class="docs-section">
-      <h2 id="unaudited-contracts">Unaudited contracts<a class="docs-heading-anchor" href="#unaudited-contracts" aria-label="Link to Unaudited contracts">#</a></h2>
-      <p>VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against <code>@noble/post-quantum</code>. An internal review found no critical or high-severity issues, and its fixes are in the current contracts. Neither tests nor an internal review prove the absence of bugs.</p>
+      <div class="docs-heading"><h2 id="unaudited-contracts">Unaudited contracts</h2><a class="docs-heading-anchor" href="#unaudited-contracts" aria-label="Link to section: Unaudited contracts">#</a></div>
+      <p>VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against <code>@noble/post-quantum</code>. One internal, AI-assisted review (not an external audit) found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the <a href="{{REPO_URL}}/blob/main/audit/internal-review.md" target="_blank" rel="noopener noreferrer">review report</a>.<!--endif:repo--> Neither tests nor an internal review prove the absence of bugs.</p>
     </section>
     <section aria-labelledby="ecdsa-still-guards-your-wallet" class="docs-section">
-      <h2 id="ecdsa-still-guards-your-wallet">ECDSA still guards your wallet<a class="docs-heading-anchor" href="#ecdsa-still-guards-your-wallet" aria-label="Link to ECDSA still guards your wallet">#</a></h2>
+      <div class="docs-heading"><h2 id="ecdsa-still-guards-your-wallet">ECDSA still guards your wallet</h2><a class="docs-heading-anchor" href="#ecdsa-still-guards-your-wallet" aria-label="Link to section: ECDSA still guards your wallet">#</a></div>
       <p>Ordinary ETH and tokens in an externally owned account are protected only by its secp256k1 ECDSA key. Registering an identity, publishing proofs and sending attested transfers do not change that.</p>
     </section>
     <section aria-labelledby="attested-transfers-are-a-record-and-a-gate" class="docs-section">
-      <h2 id="attested-transfers-are-a-record-and-a-gate">Attested transfers are a record and a gate<a class="docs-heading-anchor" href="#attested-transfers-are-a-record-and-a-gate" aria-label="Link to Attested transfers are a record and a gate">#</a></h2>
+      <div class="docs-heading"><h2 id="attested-transfers-are-a-record-and-a-gate">Attested transfers are a record and a gate</h2><a class="docs-heading-anchor" href="#attested-transfers-are-a-record-and-a-gate" aria-label="Link to section: Attested transfers are a record and a gate">#</a></div>
       <p>An attested transfer runs only if the ML-DSA-44 key signed it, and it leaves a public record. It does not replace the ECDSA key. The same wallet can still send funds directly. Its ECDSA key alone cannot replace the registered ML-DSA-44 key, but it can move whatever the wallet holds. For quantum-safe custody, use the vault.</p>
     </section>
     <section aria-labelledby="verification-gas" class="docs-section">
-      <h2 id="verification-gas">Verification gas<a class="docs-heading-anchor" href="#verification-gas" aria-label="Link to Verification gas">#</a></h2>
+      <div class="docs-heading"><h2 id="verification-gas">Verification gas</h2><a class="docs-heading-anchor" href="#verification-gas" aria-label="Link to section: Verification gas">#</a></div>
       <p>Each ML-DSA-44 verification costs about 4.2 million gas, against 3,000 for <code>ecrecover</code>. A registration costs about 5.35 million. At the 0.02 gwei gas price {{SCAN_NET}} reported on December 9, 2026, that is about 0.00011 ETH. On a chain with high gas prices the same design would be expensive. Registration also stores the 1,312-byte key in contract storage.</p>
     </section>
     <section aria-labelledby="keys-in-the-browser" class="docs-section">
-      <h2 id="keys-in-the-browser">Keys in the browser<a class="docs-heading-anchor" href="#keys-in-the-browser" aria-label="Link to Keys in the browser">#</a></h2>
+      <div class="docs-heading"><h2 id="keys-in-the-browser">Keys in the browser</h2><a class="docs-heading-anchor" href="#keys-in-the-browser" aria-label="Link to section: Keys in the browser">#</a></div>
       <ul>
         <li>The key is only as safe as the passphrase and the device.</li>
         <li>JavaScript cannot guarantee that memory holding the secret key is wiped.</li>
@@ -210,23 +210,23 @@
       </ul>
     </section>
     <section aria-labelledby="no-recovery" class="docs-section">
-      <h2 id="no-recovery">No recovery<a class="docs-heading-anchor" href="#no-recovery" aria-label="Link to No recovery">#</a></h2>
-      <p>There is no recovery without the backup file and its passphrase. A vault whose key is lost is locked forever.</p>
+      <div class="docs-heading"><h2 id="no-recovery">No recovery</h2><a class="docs-heading-anchor" href="#no-recovery" aria-label="Link to section: No recovery">#</a></div>
+      <p>There is no recovery without the backup file and its passphrase. If the key is lost, the wallet's identity is frozen: the wallet cannot register again, rotate or revoke, and it can no longer send attested transfers. A vault whose key is lost is locked forever.</p>
     </section>
     <section aria-labelledby="no-upgrades" class="docs-section">
-      <h2 id="no-upgrades">No upgrades<a class="docs-heading-anchor" href="#no-upgrades" aria-label="Link to No upgrades">#</a></h2>
+      <div class="docs-heading"><h2 id="no-upgrades">No upgrades</h2><a class="docs-heading-anchor" href="#no-upgrades" aria-label="Link to section: No upgrades">#</a></div>
       <p>The contracts have no admin and no upgrade path. A fix means new code, which gets new addresses through CREATE2. Identities would have to register again and vault funds would have to be withdrawn and deposited again.</p>
     </section>
     <section aria-labelledby="reads-through-a-public-rpc" class="docs-section">
-      <h2 id="reads-through-a-public-rpc">Reads through a public RPC<a class="docs-heading-anchor" href="#reads-through-a-public-rpc" aria-label="Link to Reads through a public RPC">#</a></h2>
+      <div class="docs-heading"><h2 id="reads-through-a-public-rpc">Reads through a public RPC</h2><a class="docs-heading-anchor" href="#reads-through-a-public-rpc" aria-label="Link to section: Reads through a public RPC">#</a></div>
       <p>The site shows what the public RPC returns. A wrong or malicious RPC can show wrong balances, registrations or proof records. The site builds every digest it signs locally, so the RPC cannot change what you sign.</p>
     </section>
     <section aria-labelledby="one-chain" class="docs-section">
-      <h2 id="one-chain">One chain<a class="docs-heading-anchor" href="#one-chain" aria-label="Link to One chain">#</a></h2>
-      <p>Every digest includes chain ID {{EVM_CHAIN_ID}} and a contract address. Signatures and proofs are valid only there.</p>
+      <div class="docs-heading"><h2 id="one-chain">One chain</h2><a class="docs-heading-anchor" href="#one-chain" aria-label="Link to section: One chain">#</a></div>
+      <p>Every digest includes the chain ID ({{EVM_CHAIN_ID}} on {{SCAN_NET}}<!--if:testnet-->, {{TESTNET_CHAIN_ID}} on the testnet<!--endif:testnet-->) and a contract address. A signature or proof is valid only on the chain and contract it names.</p>
     </section>
     <section aria-labelledby="tokens" class="docs-section">
-      <h2 id="tokens">Tokens<a class="docs-heading-anchor" href="#tokens" aria-label="Link to Tokens">#</a></h2>
+      <div class="docs-heading"><h2 id="tokens">Tokens</h2><a class="docs-heading-anchor" href="#tokens" aria-label="Link to section: Tokens">#</a></div>
       <p>The vault credits fee-on-transfer tokens by the amount received. It does not follow rebasing tokens: balance changes after the deposit are not credited, and a negative rebase can leave the vault short of that token. <code>transferToken</code> needs an allowance for the registry first.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

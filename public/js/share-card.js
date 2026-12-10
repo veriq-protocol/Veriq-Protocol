@@ -32,7 +32,8 @@
   // Links in shared posts only make sense on a public address, not on file:// or a local server.
   const local = /^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname);
   const origin = () => (SITE.url ? SITE.url.replace(/\/$/, "") : /^https?:$/.test(location.protocol) && !local ? location.origin : "");
-  const scanLink = (address) => (origin() ? `${origin()}/scanner?${new URLSearchParams({ address })}` : "");
+  // On the testnet the link carries ?network=testnet, so it opens on the network the card describes.
+  const scanLink = (address) => (origin() ? origin() + window.Site.withNetwork(`/scanner/?${new URLSearchParams({ address })}`) : "");
   const shortAddress = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
   // Fit text to a width by shrinking the font, then wrapping onto two lines.

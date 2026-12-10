@@ -177,7 +177,7 @@
       <p>Send ETH or an ERC-20 token only if your ML-DSA-44 key signed that exact transfer.</p>
     </header>
     <section aria-labelledby="flow" class="docs-section">
-      <h2 id="flow">Flow<a class="docs-heading-anchor" href="#flow" aria-label="Link to Flow">#</a></h2>
+      <div class="docs-heading"><h2 id="flow">Flow</h2><a class="docs-heading-anchor" href="#flow" aria-label="Link to section: Flow">#</a></div>
       <div class="docs-panel docs-sequence">
         <div class="docs-panel-head"><span>Attested transfer</span><span class="docs-muted">1 / 6</span></div>
         <div class="docs-sequence-grid">
@@ -213,11 +213,11 @@
       </div>
     </section>
     <section aria-labelledby="eth" class="docs-section">
-      <h2 id="eth">ETH<a class="docs-heading-anchor" href="#eth" aria-label="Link to ETH">#</a></h2>
+      <div class="docs-heading"><h2 id="eth">ETH</h2><a class="docs-heading-anchor" href="#eth" aria-label="Link to section: ETH">#</a></div>
       <p><code>transfer(address to, uint64 expiresAt, bytes signature)</code> is payable. The amount is the ETH attached to the call, and the signed <code>asset</code> is <code>address(0)</code>. The registry forwards the ETH to <code>to</code>. A recipient contract that rejects ETH makes the call revert with <code>TransferFailed</code>.</p>
     </section>
     <section aria-labelledby="erc-20-tokens" class="docs-section">
-      <h2 id="erc-20-tokens">ERC-20 tokens<a class="docs-heading-anchor" href="#erc-20-tokens" aria-label="Link to ERC-20 tokens">#</a></h2>
+      <div class="docs-heading"><h2 id="erc-20-tokens">ERC-20 tokens</h2><a class="docs-heading-anchor" href="#erc-20-tokens" aria-label="Link to section: ERC-20 tokens">#</a></div>
       <ol>
         <li>Approve the registry for at least the amount: <code>approve(registry, amount)</code> on the token.</li>
         <li>Sign the Transfer digest with the token address as <code>asset</code>.</li>
@@ -226,7 +226,7 @@
       <p>Tokens that return nothing from <code>transferFrom</code> are accepted. A token that returns <code>false</code>, or an address with no code, reverts with <code>TransferFailed</code>.</p>
     </section>
     <section aria-labelledby="rules" class="docs-section">
-      <h2 id="rules">Rules<a class="docs-heading-anchor" href="#rules" aria-label="Link to Rules">#</a></h2>
+      <div class="docs-heading"><h2 id="rules">Rules</h2><a class="docs-heading-anchor" href="#rules" aria-label="Link to section: Rules">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -244,12 +244,12 @@
       <p>The nonce is read when the transaction runs. If a proof or another transfer uses the nonce first, the signature no longer matches. Sign again with the new nonce.</p>
     </section>
     <section aria-labelledby="activity" class="docs-section">
-      <h2 id="activity">Activity<a class="docs-heading-anchor" href="#activity" aria-label="Link to Activity">#</a></h2>
+      <div class="docs-heading"><h2 id="activity">Activity</h2><a class="docs-heading-anchor" href="#activity" aria-label="Link to section: Activity">#</a></div>
       <pre class="docs-pre" tabindex="0"><code>event TransferAttested(address indexed wallet, address indexed to, address indexed asset, uint256 amount, uint256 nonce, bytes32 digest, bytes signature)</code></pre>
-      <p>Wallet reads these events with <code>eth_getLogs</code>, filtered by your wallet. Anyone can check one again: rebuild the digest and verify the signature with the public key that was registered at that time. If the key was replaced since, find the old key in the calldata of the earlier <code>register</code> transaction.</p>
+      <p>Wallet reads these events with <code>eth_getLogs</code>, filtered by your wallet. Anyone can check one again: rebuild the digest and verify the signature with the public key that was registered at that time. If the key was replaced since, find the old key in the calldata of the <code>register</code> or <code>rotate</code> transaction that set it.</p>
     </section>
     <section aria-labelledby="limits" class="docs-section">
-      <h2 id="limits">Limits<a class="docs-heading-anchor" href="#limits" aria-label="Link to Limits">#</a></h2>
+      <div class="docs-heading"><h2 id="limits">Limits</h2><a class="docs-heading-anchor" href="#limits" aria-label="Link to section: Limits">#</a></div>
       <p>The attestation adds a check. It does not remove one. Your ECDSA key still has full control of the wallet outside the registry. See <a href="/docs/security/limitations#attested-transfers-are-a-record-and-a-gate">Implementation limitations</a>.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">

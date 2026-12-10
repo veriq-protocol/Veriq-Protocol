@@ -173,8 +173,10 @@
       <p>From a connected wallet to a registered identity and a public proof that anyone can check.</p>
     </header>
     <section aria-labelledby="before-you-start" class="docs-section">
-      <h2 id="before-you-start">Before you start<a class="docs-heading-anchor" href="#before-you-start" aria-label="Link to Before you start">#</a></h2>
-      <!--if:privy--><p>You need a wallet and a small amount of ETH on {{SCAN_NET}} to pay fees. Connect a wallet you already have, or sign in with your email address and Privy creates a wallet for you; send it a little ETH before your first transaction. The site asks the wallet to switch to the network, or to add it if it is missing.</p><!--else:privy--><p>You need an EVM browser wallet and a small amount of ETH on {{SCAN_NET}} to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.</p><!--endif:privy-->
+      <div class="docs-heading"><h2 id="before-you-start">Before you start</h2><a class="docs-heading-anchor" href="#before-you-start" aria-label="Link to section: Before you start">#</a></div>
+      <!--if:privy--><p>You need an EVM wallet you already have and a small amount of ETH on {{SCAN_NET}} to pay fees. You connect it through Privy, a sign-in service; sign-in is by wallet only. The site asks the wallet to switch to the network, or to add it if it is missing.</p><!--else:privy--><p>You need an EVM browser wallet and a small amount of ETH on {{SCAN_NET}} to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.</p><!--endif:privy-->
+      <p>To move ETH to {{SCAN_NET}}, follow <a href="https://docs.robinhood.com/chain/" target="_blank" rel="noopener noreferrer">Robinhood Chain's own documentation</a>.<!--if:testnet--> On the testnet, use the faucet named below.<!--endif:testnet--></p>
+      <p>If your wallet already has a registered identity, for example when you use a new device, restore your encrypted backup instead of generating a new key. A new key cannot register for that wallet and cannot open the registered identity's vault. See <a href="/docs/identity/backup-recovery#restore">Restore</a>.</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -199,7 +201,7 @@
       </p><!--endif:testnet-->
     </section>
     <section aria-labelledby="setup-walkthrough" class="docs-section">
-      <h2 id="setup-walkthrough">Setup walkthrough<a class="docs-heading-anchor" href="#setup-walkthrough" aria-label="Link to Setup walkthrough">#</a></h2>
+      <div class="docs-heading"><h2 id="setup-walkthrough">Setup walkthrough</h2><a class="docs-heading-anchor" href="#setup-walkthrough" aria-label="Link to section: Setup walkthrough">#</a></div>
       <p>The walkthrough previews each step. The work happens in the linked page.</p>
       <div class="docs-panel docs-sequence">
         <div class="docs-panel-head"><span>Setup walkthrough</span><span class="docs-muted">1 / 7</span></div>
@@ -241,7 +243,7 @@
       </div>
     </section>
     <section aria-labelledby="what-you-have-now" class="docs-section">
-      <h2 id="what-you-have-now">What you have now<a class="docs-heading-anchor" href="#what-you-have-now" aria-label="Link to What you have now">#</a></h2>
+      <div class="docs-heading"><h2 id="what-you-have-now">What you have now</h2><a class="docs-heading-anchor" href="#what-you-have-now" aria-label="Link to section: What you have now">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -257,9 +259,9 @@
       </div>
     </section>
     <section aria-labelledby="next-steps" class="docs-section">
-      <h2 id="next-steps">Next steps<a class="docs-heading-anchor" href="#next-steps" aria-label="Link to Next steps">#</a></h2>
+      <div class="docs-heading"><h2 id="next-steps">Next steps</h2><a class="docs-heading-anchor" href="#next-steps" aria-label="Link to section: Next steps">#</a></div>
       <ul>
-        <li>Move long-term funds into the <a href="/docs/vault">Vault</a>, where only the ML-DSA-44 key can withdraw them.</li>
+        <li>The <a href="/docs/vault">Vault</a> holds funds that only the ML-DSA-44 key can withdraw. Once the contracts have had an external audit, it is meant for long-term holdings. Until then, deposit only small amounts you can afford to lose.</li>
         <li>Send an <a href="/docs/wallet/attested-transfers">attested transfer</a>.</li>
         <li>Read the registry from your own code with the <a href="/docs/developers/integration">integration guide</a>.</li>
       </ul>

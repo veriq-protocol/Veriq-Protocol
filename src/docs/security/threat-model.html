@@ -1,4 +1,4 @@
-<!--{"route":"/docs/security/threat-model","title":"Threat model · Docs | {{BRAND}}","description":"Scenarios, the controls that apply, and what remains exposed.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/security/threat-model","title":"Threat model · Docs | {{BRAND}}","description":"Threat scenarios for {{BRAND}}, from a quantum attack on your wallet key to a lost backup or a malicious RPC: what an attacker can do and the precautions.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -171,7 +171,7 @@
       <p>Scenarios, the controls that apply, and what remains exposed.</p>
     </header>
     <section aria-labelledby="inspect-the-trust-boundaries" class="docs-section">
-      <h2 id="inspect-the-trust-boundaries">Inspect the trust boundaries<a class="docs-heading-anchor" href="#inspect-the-trust-boundaries" aria-label="Link to Inspect the trust boundaries">#</a></h2>
+      <div class="docs-heading"><h2 id="inspect-the-trust-boundaries">Inspect the trust boundaries</h2><a class="docs-heading-anchor" href="#inspect-the-trust-boundaries" aria-label="Link to section: Inspect the trust boundaries">#</a></div>
       <p>The user device holds the encrypted seed and, during a session, the secret key. The public network sees all transactions and reads. The contracts trust only signatures and the verifier.</p>
       <div class="docs-panel docs-architecture">
         <div class="docs-panel-head"><span>Protocol map</span><span class="docs-muted">Select a component</span></div>
@@ -237,38 +237,38 @@
       </div>
     </section>
     <section aria-labelledby="explore-a-threat-scenario" class="docs-section">
-      <h2 id="explore-a-threat-scenario">Explore a threat scenario<a class="docs-heading-anchor" href="#explore-a-threat-scenario" aria-label="Link to Explore a threat scenario">#</a></h2>
+      <div class="docs-heading"><h2 id="explore-a-threat-scenario">Explore a threat scenario</h2><a class="docs-heading-anchor" href="#explore-a-threat-scenario" aria-label="Link to section: Explore a threat scenario">#</a></div>
       <p>Each scenario lists what an attacker can do and a precaution.</p>
       <div class="docs-panel">
         <div class="docs-panel-head"><label for="docs-threat">Threat scenario</label></div>
         <div class="docs-widget-body">
           <select id="docs-threat">
-            <option value="0" selected="" data-detail="An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet directly. They cannot replace or revoke your registered identity, send attested transfers or publish proofs in your name, or withdraw from your vault: each of those needs your ML-DSA-44 key." data-precaution="Keep long-term funds in the vault. If you stop trusting the wallet key, your ML-DSA-44 key can revoke the registration from any account and register with a new wallet.">Quantum attack on your wallet key</option>
+            <option value="0" selected="" data-detail="An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet directly. They cannot replace or revoke your registered identity, send attested transfers or publish proofs in your name, or withdraw from your vault: each of those needs your ML-DSA-44 key." data-precaution="Once the contracts have had an external audit, the vault is meant for long-term holdings. Until then, deposit only small amounts you can afford to lose. If you stop trusting the wallet key, the contracts let your ML-DSA-44 key revoke the registration and withdraw from the vault in transactions sent from any account, and then register with a new wallet. The site does not offer that path yet: it loads a backup only while the wallet that created it is connected.">Quantum attack on your wallet key</option>
             <option value="1" data-detail="Malicious code in the page or an extension can read your passphrase as you type it, read the secret key during an unlocked session, or ask the key to sign a withdrawal to its own address." data-precaution="Use a dedicated browser profile with no extra extensions. Check the recipient and amount before you sign. Lock the session when you are done.">Compromised browser or extension</option>
-            <option value="2" data-detail="Without the passphrase, the backup cannot be decrypted. Without the backup and the original browser data, the seed is gone. No server, admin or wallet can reset it, and the wallet's registered identity can no longer be replaced or revoked, because that needs the key." data-precaution="Export a backup, test the restore, and keep the passphrase apart from the file.">Lost passphrase or backup</option>
+            <option value="2" data-detail="Without the passphrase, the backup cannot be decrypted. Without the backup and the original browser data, the seed is gone. No server, admin or wallet can reset it. The wallet's registered identity is frozen: it cannot be replaced or revoked, because that needs the key, the wallet cannot register again, and it can no longer send attested transfers. A new identity needs another wallet. A vault tied to the lost identity is locked forever." data-precaution="Export a backup, test the restore, and keep the passphrase apart from the file.">Lost passphrase or backup</option>
             <option value="3" data-detail="IndexedDB is gone with the device or the browser profile. The registry still holds your public key, but no one can sign with it." data-precaution="Restore the backup on another device with the same wallet connected.">Lost or wiped device</option>
             <option value="4" data-detail="An RPC can return false balances, a false registration status or a false proof record, and can hand you a wrong digest to sign. It cannot make a contract accept an invalid signature." data-precaution="Compute digests locally. Compare important reads with a second RPC or your own node.">Wrong or malicious RPC</option>
             <option value="5" data-detail="Every digest names the chain ID and the contract. Bindings, unbinds, proofs, transfers and withdrawals carry a nonce that each accepted signature consumes and that only increases. Expired signatures are refused." data-precaution="Keep windows short. Verify uses 5 minutes for proofs.">Replay of a signature</option>
             <option value="6" data-detail="A signed withdrawal can be sent by anyone until it expires or its nonce is used. The payout is always the signed asset, amount and recipient. They only pay the fee." data-precaution="Do not share a signed withdrawal you do not want executed. Let it expire, or use its nonce with another withdrawal.">Someone else submits your withdrawal</option>
             <option value="7" data-detail="A copy of the site on another origin can ask you to restore your backup and enter your passphrase, then sign anything with your key." data-precaution="Only enter the passphrase on the real origin. Your saved identity is not visible to other origins.">Phishing copy of the site</option>
-            <option value="8" data-detail="The contracts have had an internal review but no external audit, and they cannot be upgraded. A bug in the verifier could accept a forged signature or refuse a valid one, which could lock or drain vault funds." data-precaution="Keep amounts small. A fix needs new code, which gets new addresses, and a move of funds.">Bug in a contract or the verifier</option>
+            <option value="8" data-detail="The contracts have had one internal, AI-assisted review (not an external audit), and they cannot be upgraded. A bug in the verifier could accept a forged signature or refuse a valid one, which could lock or drain vault funds." data-precaution="Keep amounts small. A fix needs new code, which gets new addresses, and a move of funds.">Bug in a contract or the verifier</option>
             <option value="9" data-detail="A proof file or withdrawal with a different public key gives a different SHA-256 commitment, so it fails the identity check." data-precaution="Always recompute the commitment. Never trust a key without it.">Substituted public key</option>
           </select>
           <div aria-live="polite">
             <h3>Quantum attack on your wallet key</h3>
             <p>An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet directly. They cannot replace or revoke your registered identity, send attested transfers or publish proofs in your name, or withdraw from your vault: each of those needs your ML-DSA-44 key.</p>
-            <p><strong>Precaution.</strong> Keep long-term funds in the vault. If you stop trusting the wallet key, your ML-DSA-44 key can revoke the registration from any account and register with a new wallet.</p>
+            <p><strong>Precaution.</strong> Once the contracts have had an external audit, the vault is meant for long-term holdings. Until then, deposit only small amounts you can afford to lose. If you stop trusting the wallet key, the contracts let your ML-DSA-44 key revoke the registration and withdraw from the vault in transactions sent from any account, and then register with a new wallet. The site does not offer that path yet: it loads a backup only while the wallet that created it is connected.</p>
           </div>
         </div>
       </div>
     </section>
     <section aria-labelledby="residual-risks" class="docs-section">
-      <h2 id="residual-risks">Residual risks<a class="docs-heading-anchor" href="#residual-risks" aria-label="Link to Residual risks">#</a></h2>
+      <div class="docs-heading"><h2 id="residual-risks">Residual risks</h2><a class="docs-heading-anchor" href="#residual-risks" aria-label="Link to section: Residual risks">#</a></div>
       <ul>
         <li>Funds outside the vault depend on ECDSA.</li>
-        <li>If the ML-DSA-44 key is lost, the wallet's registered identity can never change.</li>
+        <li>If the ML-DSA-44 key is lost, the wallet's registered identity can never change, and the wallet can no longer send attested transfers. A new identity needs another wallet.</li>
         <li>Expiry checks trust the chain's sequencer for the block time.</li>
-        <li>The contracts have had an internal review but no external audit, and they are immutable.</li>
+        <li>The contracts have had one internal, AI-assisted review (not an external audit), and they are immutable.<!--if:repo--> Read the <a href="{{REPO_URL}}/blob/main/audit/internal-review.md" target="_blank" rel="noopener noreferrer">review report</a>.<!--endif:repo--></li>
         <li>A compromised device can sign with the key while a session is unlocked.</li>
       </ul>
     </section>

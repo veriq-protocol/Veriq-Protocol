@@ -689,3 +689,18 @@
   color: var(--muted);
 }
 .pq-wallet .pq-nowrap{white-space:nowrap}
+/* Risk note in the intro: the contracts are not audited. */
+.pq-wallet .pq-intro .pq-warning {
+  max-width: 62ch;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--pq-amber);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--pq-amber) 9%, var(--surface));
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+.pq-wallet .pq-warning strong {
+  color: var(--pq-amber);
+  font-family: var(--pq-mono);
+}

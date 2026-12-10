@@ -175,7 +175,7 @@
       <p>Export an encrypted backup, restore it on another device, and know what happens if you lose it.</p>
     </header>
     <section aria-labelledby="backup-file-format" class="docs-section">
-      <h2 id="backup-file-format">Backup file format<a class="docs-heading-anchor" href="#backup-file-format" aria-label="Link to Backup file format">#</a></h2>
+      <div class="docs-heading"><h2 id="backup-file-format">Backup file format</h2><a class="docs-heading-anchor" href="#backup-file-format" aria-label="Link to section: Backup file format">#</a></div>
       <p>Identity exports <code>{{HANDLE}}-identity-v1.json</code>. It holds public fields and ciphertext only.</p>
       <pre class="docs-pre" tabindex="0"><code>{
   <span class="docs-token-string">&quot;version&quot;</span>: <span class="docs-token-number">1</span>,
@@ -191,37 +191,39 @@
 }</code></pre>
     </section>
     <section aria-labelledby="export" class="docs-section">
-      <h2 id="export">Export<a class="docs-heading-anchor" href="#export" aria-label="Link to Export">#</a></h2>
+      <div class="docs-heading"><h2 id="export">Export</h2><a class="docs-heading-anchor" href="#export" aria-label="Link to section: Export">#</a></div>
       <p>Open Identity, unlock and choose <strong>Export encrypted backup</strong>. Store the file and the passphrase in separate places. Anyone with both can sign as your identity.</p>
+      <p>Export it before you register or deposit. The copy in the browser is not durable: browsers can delete site storage on their own (see <a href="/docs/identity/key-management#storage">Key management</a>), so the backup file is the only durable copy.</p>
     </section>
     <section aria-labelledby="restore" class="docs-section">
-      <h2 id="restore">Restore<a class="docs-heading-anchor" href="#restore" aria-label="Link to Restore">#</a></h2>
+      <div class="docs-heading"><h2 id="restore">Restore</h2><a class="docs-heading-anchor" href="#restore" aria-label="Link to section: Restore">#</a></div>
       <ol>
         <li>Open Identity and connect the wallet named in the backup.</li>
         <li>Choose <strong>Restore encrypted backup</strong>, pick the file and enter the passphrase.</li>
         <li>The page decrypts the seed, derives the key pair and checks it against the file.</li>
         <li>The identity is saved to IndexedDB in this browser and unlocked.</li>
       </ol>
-      <p>A backup belongs to one wallet. Connecting another wallet refuses it.</p>
+      <p>If your wallet already has a registered identity, for example when you use a new device, restore your encrypted backup instead of generating a new key. A new key cannot register for that wallet and cannot open the registered identity's vault.</p>
+      <p>A backup belongs to one wallet. Connecting another wallet refuses it. The contracts would let the key revoke its registration or withdraw from its vault in a transaction sent from any account, but the site does not offer that path yet: it loads a backup only while the wallet that created it is connected.</p>
     </section>
     <section aria-labelledby="no-recovery-without-the-backup" class="docs-section">
-      <h2 id="no-recovery-without-the-backup">No recovery without the backup<a class="docs-heading-anchor" href="#no-recovery-without-the-backup" aria-label="Link to No recovery without the backup">#</a></h2>
-      <p>There is no server, no admin and no reset. If you lose the browser data and the backup file, or forget the passphrase, the key is gone.</p>
+      <div class="docs-heading"><h2 id="no-recovery-without-the-backup">No recovery without the backup</h2><a class="docs-heading-anchor" href="#no-recovery-without-the-backup" aria-label="Link to section: No recovery without the backup">#</a></div>
+      <p>There is no server, no admin and no reset. If you lose the browser data and the backup file, or forget the passphrase, the key is gone and nobody can recover it.</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
             <tr><th scope="col">Feature</th><th scope="col">Effect of a lost key</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Registry</th><td>Your wallet can register a new key. Old proofs stay valid as historical records.</td></tr>
-            <tr><th scope="row">Attested transfers</th><td>Register a new key to continue.</td></tr>
+            <tr><th scope="row">Registry</th><td>The wallet's identity is frozen. The wallet cannot register again (<code>AlreadyRegistered</code>), and rotating or revoking needs a signature from the lost key. To get a new identity, register it from another wallet. Old proofs stay valid as historical records.</td></tr>
+            <tr><th scope="row">Attested transfers</th><td>The wallet can no longer send them. A new identity on another wallet can.</td></tr>
             <tr><th scope="row">Vault</th><td>Funds in the lost identity's vault are locked forever. No one can withdraw them.</td></tr>
           </tbody>
         </table>
       </div>
     </section>
     <section aria-labelledby="backup-checklist" class="docs-section">
-      <h2 id="backup-checklist">Backup checklist<a class="docs-heading-anchor" href="#backup-checklist" aria-label="Link to Backup checklist">#</a></h2>
+      <div class="docs-heading"><h2 id="backup-checklist">Backup checklist</h2><a class="docs-heading-anchor" href="#backup-checklist" aria-label="Link to section: Backup checklist">#</a></div>
       <ul>
         <li>Export a backup right after you generate the identity.</li>
         <li>Test it: restore it in a second browser profile before you deposit into the vault.</li>

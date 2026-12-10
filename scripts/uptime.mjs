@@ -6,7 +6,12 @@
 //   - every URL in /sitemap.xml returns 200 with an HTML page that names the brand;
 //   - robots.txt, favicon.ico, the web manifest, the preview image and the main script return 200;
 //   - an unknown path returns 404, http:// redirects to https://, and www. redirects to the bare domain;
-//   - the certificate is trusted, covers the domain and has at least MIN_DAYS days left.
+//   - the certificate is trusted, covers the domain and has at least MIN_DAYS days left;
+//   - security.txt has at least 30 days left before its Expires date;
+//   - each network's public RPC answers with the right chain ID, and the contracts pinned in
+//     contracts/deployments.json have code there;
+//   - the Privy app the sign-in uses answers and allows this site's address (a bot-protection answer
+//     from Privy is noted, not counted as a failure).
 // A request that fails is tried again up to twice, so one dropped connection does not raise an alarm.
 //
 // It prints a Markdown report (also written to --report, and to the job summary on GitHub Actions),
@@ -143,6 +148,68 @@ if (!SITE.hostname.startsWith("www.")) await redirect("www redirects to the bare
           ? `does not cover ${SITE.hostname} (${names})`
           : `${days} days left, expires ${expires.toISOString().slice(0, 10)}${issuer ? `, issued by ${issuer}` : ""}${days < MIN_DAYS ? ` (less than ${MIN_DAYS})` : ""}`,
     );
+  }
+}
+
+// security.txt: an expired file tells researchers the contact details are stale.
+{
+  const r = await request(new URL("/.well-known/security.txt", SITE));
+  if (r.error) record("security.txt", false, `no answer after 3 tries (${r.error})`);
+  else {
+    const expires = new Date((r.body.match(/^Expires:\s*(\S+)/im) || [])[1] || NaN);
+    const days = Math.floor((expires - Date.now()) / 86400000);
+    record("security.txt", r.res.status === 200 && days >= 30, r.res.status !== 200 ? `status ${r.res.status}` : Number.isNaN(days) ? "no Expires line" : `${days} days until it expires`);
+  }
+}
+
+// The services the app pages depend on: each network's RPC, the contracts on it, and Privy.
+async function rpcCall(url, method, params) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(TIMEOUT) });
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message || "RPC error");
+      return { result: json.result };
+    } catch (e) {
+      if (attempt === 3) return { error: e.cause?.code || e.message || String(e) };
+      await sleep(5000 * attempt);
+    }
+  }
+}
+const pinned = (() => {
+  try {
+    return JSON.parse(readFileSync(join(root, "contracts", "deployments.json"), "utf8")).networks || {};
+  } catch {
+    return {};
+  }
+})();
+for (const net of [config.evm, config.testnet].filter((n) => n && n.rpc && n.chainId)) {
+  const id = await rpcCall(net.rpc, "eth_chainId", []);
+  const want = "0x" + Number(net.chainId).toString(16);
+  record(`${net.name} RPC`, !id.error && String(id.result).toLowerCase() === want, id.error ? `no answer (${id.error})` : `chain ID ${id.result}${String(id.result).toLowerCase() === want ? "" : `, expected ${want}`}`);
+  const contracts = pinned[String(net.chainId)] || {};
+  for (const key of ["verifier", "registry", "vault"]) {
+    if (!contracts[key]) continue;
+    const code = await rpcCall(net.rpc, "eth_getCode", [contracts[key], "latest"]);
+    const bytes = code.error ? 0 : Math.max(0, (String(code.result || "0x").length - 2) / 2);
+    record(`${net.name} ${key} contract`, bytes > 0, code.error ? `no answer (${code.error})` : bytes ? `${bytes.toLocaleString("en-US")} bytes of code` : `no code at ${contracts[key]}`);
+  }
+}
+if (config.privy && config.privy.appId) {
+  const appId = String(config.privy.appId).trim();
+  let r;
+  try {
+    const res = await fetch(`https://auth.privy.io/api/v1/apps/${encodeURIComponent(appId)}`, { headers: { "privy-app-id": appId, origin: SITE.origin }, signal: AbortSignal.timeout(TIMEOUT) });
+    r = { status: res.status, body: res.status === 200 ? await res.json().catch(() => null) : null };
+  } catch (e) {
+    r = { error: e.cause?.code || e.message || String(e) };
+  }
+  if (r.error) record("Privy app", false, `no answer (${r.error})`);
+  else if ([403, 429, 503].includes(r.status)) record("Privy app", true, `not checked: Privy answered ${r.status} (bot protection)`);
+  else {
+    const domains = (r.body && r.body.allowed_domains) || [];
+    const ok = r.status === 200 && domains.includes(SITE.origin);
+    record("Privy app", ok, r.status !== 200 ? `status ${r.status}` : ok ? `allows ${SITE.origin}` : `${SITE.origin} is not among its allowed domains`);
   }
 }
 
