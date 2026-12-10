@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/ci.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml/badge.svg" alt="Deploy site"></a>
   <img src="https://img.shields.io/badge/signature-ML--DSA--44%20%C2%B7%20FIPS%20204-caeae7?labelColor=0f1a19" alt="ML-DSA-44, NIST FIPS 204">
   <img src="https://img.shields.io/badge/network-Robinhood%20Chain%20%C2%B7%204663-caeae7?labelColor=0f1a19" alt="Robinhood Chain, chain ID 4663">
@@ -466,7 +467,11 @@ The link-preview image and app icons are drawn by `node build.mjs && node script
 |---|---|
 | `npm run test:contracts` | **57 checks** on an in-memory chain: registration, replacement and revocation, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
 | `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **about 145 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes about 5 minutes. Set `MLDSA_SEED` to repeat a run |
+| `npm run check` | After a build: every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, every page has a title, description, canonical link and preview image, and `sitemap.xml` matches the pages |
+| `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked. Fails on an uncaught error, a file that does not load or a page wider than the screen. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
 | `npm run chain` | A local chain on port 8545 (chain ID 4663) with the contracts at their real addresses. Set `evm.rpc` to `http://127.0.0.1:8545` to use it. `--fast-verifier` installs a verifier that accepts everything, for quick UI work. `--no-deploy` installs only the deployment proxy, to try `/deploy` |
+
+The [CI](.github/workflows/ci.yml) workflow runs all of these on every push and pull request, and weekly. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds.
 
 `scripts/e2e/harness.cjs` provides Playwright helpers for end-to-end tests against the local chain: it routes the public RPC to the local node and announces a test wallet through EIP-6963. The full identity flow (create, lock and unlock, register, publish a proof, verify it, reject a tampered one) has been run end to end with it.
 
@@ -539,6 +544,7 @@ In the [Privy dashboard](https://dashboard.privy.io/), open the app, then **Conf
 ```
 .github/
   workflows/pages.yml     builds and deploys the site to GitHub Pages
+  workflows/ci.yml        tests: site, links, every page in a browser, contracts
   workflows/contributors.yml  refreshes the contributor list in this README
   dependabot.yml          monthly dependency update pull requests
   assets/                 images used in this README
@@ -562,7 +568,9 @@ scripts/
   serve.mjs               local static server
   export.mjs              offline folder, zip and single file
   og-image.mjs            link-preview image and app icons
+  check-site.mjs          checks links, anchors, metadata and the sitemap in dist/
   e2e/harness.cjs         Playwright helpers for end-to-end tests
+  e2e/smoke.cjs           opens every page on a desktop and a phone
   update-contributors.mjs writes the contributor list into this README
   build-privy.mjs         bundles Privy's sign-in into dist/js/privy/
 src/

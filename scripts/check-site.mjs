@@ -1,0 +1,130 @@
+// Checks the built site in dist/ without a browser. Run after `npm run build`:
+//   node scripts/check-site.mjs
+// - every internal link, script, stylesheet, image and video points at a file that exists
+//   (clean URLs resolve the way GitHub Pages and scripts/serve.mjs resolve them);
+// - every #fragment on an internal link names an id on the target page;
+// - no template token ({{NAME}}) or build marker (<!--if:...-->) is left in pages, scripts or the docs index;
+// - every page has a title, a description, a canonical link and a preview image that exists;
+// - sitemap.xml lists only pages that exist, and lists every page except 404.
+// Exits non-zero with a list of problems.
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { join, dirname, relative, extname, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const dist = join(root, "dist");
+const config = JSON.parse(readFileSync(join(root, "site.config.json"), "utf8"));
+const SITE_URL = String(config.url || "").replace(/\/+$/, "");
+if (!existsSync(join(dist, "index.html"))) {
+  console.error("dist/ has no index.html. Run `npm run build` first.");
+  process.exit(1);
+}
+
+const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
+const files = walk(dist);
+const pages = files.filter((f) => f.endsWith(".html"));
+const problems = [];
+const problem = (file, msg) => problems.push(`${relative(dist, file) || "dist"}: ${msg}`);
+
+// The same lookup as GitHub Pages: the path itself, then <path>/index.html, then <path>.html.
+function resolve(pathname) {
+  let p;
+  try {
+    p = normalize(decodeURIComponent(pathname));
+  } catch {
+    return null;
+  }
+  const base = join(dist, p);
+  if (!base.startsWith(dist)) return null;
+  for (const c of [base, join(base, "index.html"), base + ".html"]) if (existsSync(c) && statSync(c).isFile()) return c;
+  return null;
+}
+
+const idCache = new Map();
+function idsOf(file) {
+  if (!idCache.has(file)) {
+    const html = readFileSync(file, "utf8");
+    idCache.set(file, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
+  }
+  return idCache.get(file);
+}
+
+// The page's own URL path, for resolving relative links.
+const urlPathOf = (file) => {
+  const rel = "/" + relative(dist, file).split("\\").join("/");
+  return rel.endsWith("/index.html") ? rel.slice(0, -"index.html".length) : rel;
+};
+
+const LEFTOVER = /\{\{[A-Z_]+\}\}|<!--(?:if|else|endif):[a-z]+-->/;
+let links = 0;
+
+for (const file of pages) {
+  const html = readFileSync(file, "utf8");
+  const here = urlPathOf(file);
+  const m = html.match(LEFTOVER);
+  if (m) problem(file, `template text left in the page: ${m[0]}`);
+
+  // Head: title, description, canonical and preview image.
+  if (!/<title>[^<]+<\/title>/.test(html)) problem(file, "no <title>");
+  if (!/<meta name="description" content="[^"]+"/.test(html)) problem(file, "no meta description");
+  const is404 = relative(dist, file) === "404.html";
+  if (SITE_URL && !is404 && !/<link rel="canonical" href="https:\/\/[^"]+"/.test(html)) problem(file, "no canonical link");
+  const og = html.match(/<meta property="og:image" content="([^"]+)"/);
+  if (!og) problem(file, "no og:image");
+  else {
+    const u = new URL(og[1], SITE_URL || "https://example.invalid");
+    if (SITE_URL && u.origin !== new URL(SITE_URL).origin) problem(file, `og:image is on another site: ${og[1]}`);
+    else if (!resolve(u.pathname)) problem(file, `og:image file is missing: ${u.pathname}`);
+  }
+
+  // Links and assets. Inline scripts are skipped: their strings are not links.
+  const body = html.replace(/<script(?![^>]*\ssrc=)[^>]*>[\s\S]*?<\/script>/g, "");
+  for (const [, attr, value] of body.matchAll(/\s(href|src|poster)="([^"]*)"/g)) {
+    if (!value || /^(https?:|mailto:|tel:|data:|blob:|javascript:)/i.test(value) || value.startsWith("//")) continue;
+    links++;
+    let url;
+    try {
+      url = new URL(value, "http://site.invalid" + here);
+    } catch {
+      problem(file, `unparsable ${attr}="${value}"`);
+      continue;
+    }
+    const target = url.pathname === here || value.startsWith("#") ? file : resolve(url.pathname);
+    if (!target) {
+      problem(file, `${attr}="${value}" points at nothing`);
+      continue;
+    }
+    const frag = decodeURIComponent(url.hash.slice(1));
+    if (frag && target.endsWith(".html") && !idsOf(target).has(frag)) problem(file, `${attr}="${value}": no id="${frag}" on ${relative(dist, target)}`);
+  }
+}
+
+// Scripts and the docs index are text the visitor sees too.
+for (const file of files.filter((f) => [".js", ".json", ".css", ".webmanifest", ".txt", ".xml"].includes(extname(f)))) {
+  if (file.includes(`${join("js", "privy")}`)) continue; // third-party bundle
+  const m = readFileSync(file, "utf8").match(LEFTOVER);
+  if (m) problem(file, `template text left: ${m[0]}`);
+}
+
+// Sitemap: every listed URL exists; every page except 404 is listed.
+if (SITE_URL) {
+  const sm = join(dist, "sitemap.xml");
+  if (!existsSync(sm)) problem(sm, "missing");
+  else {
+    const listed = [...readFileSync(sm, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
+    const listedFiles = new Set();
+    for (const u of listed) {
+      if (u.origin !== new URL(SITE_URL).origin) problem(sm, `URL on another site: ${u.href}`);
+      const f = resolve(u.pathname);
+      if (!f) problem(sm, `lists a page that does not exist: ${u.href}`);
+      else listedFiles.add(f);
+    }
+    for (const f of pages) if (relative(dist, f) !== "404.html" && !listedFiles.has(f)) problem(f, "not in sitemap.xml");
+  }
+}
+
+if (problems.length) {
+  console.error(`${problems.length} problem${problems.length === 1 ? "" : "s"} in dist/:\n` + problems.map((p) => "  - " + p).join("\n"));
+  process.exit(1);
+}
+console.log(`dist/ is consistent: ${pages.length} pages, ${links} internal links and assets, all resolved.`);

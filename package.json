@@ -12,7 +12,9 @@
     "contracts": "node contracts/compile.mjs",
     "test:contracts": "node contracts/test/protocol.test.mjs",
     "chain": "node scripts/dev-chain.mjs",
-    "test:mldsa": "node contracts/test/mldsa.test.mjs"
+    "test:mldsa": "node contracts/test/mldsa.test.mjs",
+    "check": "node scripts/check-site.mjs",
+    "test:smoke": "node scripts/e2e/smoke.cjs"
   },
   "engines": {
     "node": ">=18"

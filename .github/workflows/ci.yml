@@ -1,0 +1,97 @@
+# Tests every push to main and every pull request:
+#   site       the site builds, every internal link resolves, and the offline export works
+#   smoke      every page loads in Chromium on a desktop and a phone, with no errors and no sideways scroll
+#   contracts  the verifier generator and the compiler reproduce the committed files, and the contract tests pass
+#   mldsa      the Solidity ML-DSA-44 verifier agrees with the reference implementation on random cases
+# It also runs weekly, so the ML-DSA-44 test meets fresh random cases and dependency drift shows up early.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 4 * * 2" # Tuesdays, 04:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Site build, links and export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Check links, anchors, metadata and sitemap
+        run: npm run check
+      - name: Offline export (built without Privy)
+        run: |
+          npm run export
+          test -s export/veriq-protocol.html
+          test -s export/veriq-protocol-html.zip
+          test ! -e export/veriq-protocol-html/js/privy
+
+  smoke:
+    name: Every page in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: npm run test:smoke
+
+  contracts:
+    name: Contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The verifier generator reproduces the committed source
+        run: |
+          node contracts/tools/gen-mldsa44.mjs
+          git diff --exit-code -- contracts/src
+      - name: The pinned compiler reproduces the committed artifacts
+        run: |
+          npm run contracts
+          git diff --exit-code -- contracts/out
+      - run: npm run test:contracts
+
+  mldsa:
+    name: ML-DSA-44 verifier against the reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Differential test (the seed is printed; set MLDSA_SEED to replay a run)
+        run: npm run test:mldsa
