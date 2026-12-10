@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/network-Robinhood%20Chain%20%C2%B7%204663-caeae7?labelColor=0f1a19" alt="Robinhood Chain, chain ID 4663">
   <img src="https://img.shields.io/badge/solidity-0.8.39-caeae7?labelColor=0f1a19" alt="Solidity 0.8.39">
   <img src="https://img.shields.io/badge/node-%E2%89%A518-caeae7?labelColor=0f1a19" alt="Node.js 18 or newer">
-  <img src="https://img.shields.io/badge/contracts-not%20deployed%20%C2%B7%20unaudited-e0a84a?labelColor=0f1a19" alt="Contracts not deployed yet and unaudited">
+  <img src="https://img.shields.io/badge/contracts-testnet%20live%20%C2%B7%20mainnet%20pending%20%C2%B7%20unaudited-e0a84a?labelColor=0f1a19" alt="Contracts live on the testnet, not yet on mainnet, unaudited">
 </p>
 
 ---
@@ -283,11 +283,13 @@ Unlocking re-derives the key pair from the seed and checks that the public key a
 
 ## Smart contracts
 
-| Contract | Role | Address (chain 4663) | Status |
-|---|---|---|---|
-| `MLDSA44Verifier` | ML-DSA-44 signature verification (FIPS 204) | [`0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832`](https://robinhoodchain.blockscout.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832) | Not deployed yet |
-| `VeriqRegistry` | Identities, proofs of possession, attested transfers | [`0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a`](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a) | Not deployed yet |
-| `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | [`0x57f5601c7ebf1a6717e01179132fff7f057ef10b`](https://robinhoodchain.blockscout.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b) | Not deployed yet |
+| Contract | Role | Address (both networks) | Mainnet (4663) | Testnet (46630) |
+|---|---|---|---|---|
+| `MLDSA44Verifier` | ML-DSA-44 signature verification (FIPS 204) | `0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832` | [Not deployed yet](https://robinhoodchain.blockscout.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832?tab=contract) |
+| `VeriqRegistry` | Identities, proofs of possession, attested transfers | `0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a` | [Not deployed yet](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) |
+| `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` | [Not deployed yet](https://robinhoodchain.blockscout.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) |
+
+The testnet deployment, its source verification and a live end-to-end run of every write path are recorded in [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
 The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.39` and `contracts/compile.mjs` pins the settings, so a rebuild gives the same bytecode and the same addresses. All three contracts are created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`.
 
@@ -331,7 +333,7 @@ At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration cos
 3. Connect a wallet that holds a little ETH on that network.
 4. Deploy the verifier first, then the registry and the vault.
 
-Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier costs about 3.2 million gas, the registry about 2.0 million and the vault about 0.8 million.
+Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier costs about 3.3 million gas, the registry about 2.1 million and the vault about 0.8 million. The testnet deployment has been done this way; see [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
 ## Security model
 
@@ -589,6 +591,7 @@ contracts/
   tools/gen-mldsa44.mjs   generates the verifier's tables and Keccak
   compile.mjs             compiles src/ into out/
   PROTOCOL.md             protocol specification
+  DEPLOYMENTS.md          where the contracts are deployed, with checks
 public/
   brand/                  logo, icons, preview images (og.png, og/), hero video
   css/                    stylesheets
@@ -635,6 +638,7 @@ LICENSE                   MIT license
 - [x] A link-preview image for each app page and for the docs, and an hourly uptime and certificate check that opens an issue when the site is down
 - [x] [Whitepaper](launch/whitepaper.pdf), [one-pager](launch/one-pager.pdf) and [promo video](launch/promo.mp4)
 - [x] Open-source under the [MIT license](LICENSE)
+- [x] Contracts deployed on Robinhood Chain Testnet, with source verified on the explorer and Sourcify and every write path run end to end on-chain ([record](contracts/DEPLOYMENTS.md))
 - [ ] Contracts deployed on Robinhood Chain mainnet
 - [ ] External security audit of the contracts
 - [ ] Token details (name, ticker, supply, allocation, contract address)
@@ -659,7 +663,7 @@ Verifying a 2,420-byte ML-DSA-44 signature in the EVM takes about 4.19 million g
 No. Sign in with your email address and Privy creates a wallet for you. Send it a little ETH on Robinhood Chain to pay for transactions.
 
 **Can I try it without real money?**
-Yes. Open the menu and choose **Network → Testnet**, or add `?network=testnet` to any address. Testnet ETH comes free from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and has no value. The contracts have the same addresses on both networks.
+Yes. Open the menu and choose **Network → Testnet**, or add `?network=testnet` to any address. Testnet ETH comes free from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and has no value. The contracts are live on the testnet, at the same addresses they will have on mainnet.
 
 **Does the Scanner need my wallet?**
 No. It only reads public data from the chain.
