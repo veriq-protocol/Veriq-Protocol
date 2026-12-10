@@ -717,7 +717,7 @@ Everyone and everything that has worked on this repository, in three groups: the
   </tr>
 </table>
 
-Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in. dependabot[bot] joins GitHub's contributor count once one of its pull requests is merged. The Dependabot alerts that are open are all in development-only test tooling (the Ganache local chain and its dependencies), which never ships to the site.
+Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in. dependabot[bot] joins GitHub's contributor count once one of its pull requests is merged. Almost all open Dependabot alerts are in development-only test tooling: the Ganache local chain and the packages it bundles, which never ship to the site and which npm cannot update inside Ganache. One alert does reach the site: zod 3.22.4 ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), memory exhaustion when validating oversized collections) is part of the Privy sign-in bundle through WalletConnect, which pins that version. The fix exists only in zod 4.6.6 and later, so it will close with a Privy or WalletConnect update; forcing zod 4 under WalletConnect could break wallet connections.
 
 Everyone who has authored a commit on `main` ([full graph](https://github.com/veriq-protocol/veriq-protocol/graphs/contributors)). github-actions[bot] refreshes this list every Monday through the [Update contributors](.github/workflows/contributors.yml) workflow:
 
