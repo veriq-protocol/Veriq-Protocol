@@ -14,6 +14,9 @@
   const hashOf = (hex) => "0x" + V.toHex(V.keccak(V.fromHex(hex)));
   const kb = (hex) => ((hex.length - 2) / 2 / 1024).toFixed(1) + " KB";
   const ready = (item) => item.key === "verifier" || !!state.code.verifier;
+  // Per-contract settings from contracts/compile.mjs: the verifier uses the legacy pipeline, the others via-IR.
+  const settingsText = (s) =>
+    s ? `${s.viaIR ? "via-IR" : "legacy pipeline"} · optimizer ${Number(s.optimizer?.runs || 0).toLocaleString("en-US")} runs · EVM ${s.evmVersion}` : "See contracts/compile.mjs";
 
   async function refresh() {
     try {
@@ -53,7 +56,7 @@
         return (
           `<li class="deploy-item" data-done="${!!done}"><div class="deploy-item-main"><span class="deploy-index">${n + 1}</span><div><h3>${esc(i.name)}</h3><code>${esc(i.address)}</code></div>` +
           `<span class="deploy-state">${state.code[i.key] === undefined ? "Checking" : done ? "Deployed" : "Not deployed"}</span></div>` +
-          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${done ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
+          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${done ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
           `<div class="deploy-actions">${button}</div></li>`
         );
       })
@@ -63,7 +66,8 @@
     $("facts").innerHTML = [
       ["Deployment proxy", `<a href="${esc(explorerUrl("address", D.factory))}" target="_blank" rel="noopener noreferrer"><code>${esc(D.factory)}</code></a>`],
       ["Salt", `<code>${esc(D.salt)}</code> = keccak256("veriq-protocol/v1")`],
-      ["Compiler", "solc 0.8.39 · optimizer 200 runs · via-IR · EVM shanghai · no metadata hash"],
+      ["Compiler", "solc 0.8.39 · no metadata hash · settings per contract above"],
+      ["Verification input", `<a href="https://github.com/veriq-protocol/veriq-protocol/tree/main/contracts/out" target="_blank" rel="noopener noreferrer">contracts/out/&lt;Contract&gt;.input.json</a> (solc standard JSON)`],
     ]
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
       .join("");

@@ -140,8 +140,6 @@
               type="button"
               aria-pressed="false"
               aria-controls="_R_4lflb_"
-              aria-labelledby="_R_4lflb_-capability-1"
-              aria-describedby="_R_4lflb_-capability-1-description"
             >
               <span class="qs-capability-index" aria-hidden="true">01</span
               ><span class="qs-glyph-frame"
@@ -166,8 +164,6 @@
               type="button"
               aria-pressed="false"
               aria-controls="_R_4lflb_"
-              aria-labelledby="_R_4lflb_-capability-2"
-              aria-describedby="_R_4lflb_-capability-2-description"
             >
               <span class="qs-capability-index" aria-hidden="true">02</span
               ><span class="qs-glyph-frame"
@@ -194,8 +190,6 @@
               type="button"
               aria-pressed="false"
               aria-controls="_R_4lflb_"
-              aria-labelledby="_R_4lflb_-capability-3"
-              aria-describedby="_R_4lflb_-capability-3-description"
             >
               <span class="qs-capability-index" aria-hidden="true">03</span
               ><span class="qs-glyph-frame"
@@ -747,19 +741,19 @@
                 <div class="wb-data-heading"><span>Signature inspector</span><span>Public inputs</span></div>
                 <div class="wb-byte-groups">
                   <button type="button" class="wb-byte-group" aria-label="Message, Fixed sample" aria-pressed="true">
-                    <span class="wb-byte-caption"><strong>Message</strong><small>Fixed sample</small></span
+                    <span class="wb-byte-caption"><strong>Message</strong> <small>Fixed sample</small></span
                     ><span class="wb-bytes" aria-hidden="true"
                       ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i
                       ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i></span
                     ></button
                   ><button type="button" class="wb-byte-group" aria-label="Public key, 33 bytes" aria-pressed="false">
-                    <span class="wb-byte-caption"><strong>Public key</strong><small>33 bytes</small></span
+                    <span class="wb-byte-caption"><strong>Public key</strong> <small>33 bytes</small></span
                     ><span class="wb-bytes" aria-hidden="true"
                       ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i
                       ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><span class="wb-ellipsis">…</span></span
                     ></button
                   ><button type="button" class="wb-byte-group" aria-label="Signature, 65 bytes" aria-pressed="false">
-                    <span class="wb-byte-caption"><strong>Signature</strong><small>65 bytes</small></span
+                    <span class="wb-byte-caption"><strong>Signature</strong> <small>65 bytes</small></span
                     ><span class="wb-bytes" aria-hidden="true"
                       ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i
                       ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><span class="wb-ellipsis">…</span></span
@@ -935,7 +929,8 @@
           <li><a href="/monitor">/Monitor</a></li>
           <li><a href="/token">/Token</a></li>
           <li><a href="{{CHAIN_URL}}">Robinhood Chain&nbsp;↗</a></li>
-        </ul>
+<!--if:repo-->          <li><a href="{{REPO_URL}}" target="_blank" rel="noopener noreferrer">Source code&nbsp;↗</a></li>
+<!--endif:repo-->        </ul>
       </nav>
       <nav aria-label="Legal">
         <h2>Legal</h2>
@@ -943,7 +938,9 @@
           <li><a href="/privacy">Privacy</a></li>
           <li><a href="/terms">Terms</a></li>
           <li><a href="/disclaimer">Disclaimer</a></li>
-        </ul>
+<!--if:repo-->          <li><a href="{{REPO_URL}}/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License&nbsp;↗</a></li>
+          <li><a href="{{REPO_URL}}/security/advisories/new" target="_blank" rel="noopener noreferrer">Report a vulnerability&nbsp;↗</a></li>
+<!--endif:repo-->        </ul>
       </nav>
     </div>
     <div class="footer-legal"><small class="footer-copyright">©&nbsp;{{YEAR}} {{BRAND}}.</small><small>{{CHAIN_LEGAL}}</small></div>

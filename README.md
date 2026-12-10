@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/signature-ML--DSA--44%20%C2%B7%20FIPS%20204-caeae7?labelColor=0f1a19" alt="ML-DSA-44, NIST FIPS 204">
   <img src="https://img.shields.io/badge/network-Robinhood%20Chain%20%C2%B7%204663-caeae7?labelColor=0f1a19" alt="Robinhood Chain, chain ID 4663">
   <img src="https://img.shields.io/badge/solidity-0.8.39-caeae7?labelColor=0f1a19" alt="Solidity 0.8.39">
-  <img src="https://img.shields.io/badge/node-%E2%89%A518-caeae7?labelColor=0f1a19" alt="Node.js 18 or newer">
+  <img src="https://img.shields.io/badge/node-%E2%89%A520.19-caeae7?labelColor=0f1a19" alt="Node.js 20.19 or newer">
   <img src="https://img.shields.io/badge/contracts-testnet%20live%20%C2%B7%20mainnet%20pending%20%C2%B7%20unaudited-e0a84a?labelColor=0f1a19" alt="Contracts live on the testnet, not yet on mainnet, unaudited">
 </p>
 
@@ -291,7 +291,7 @@ Unlocking re-derives the key pair from the seed and checks that the public key a
 
 The testnet deployment, its source verification and a live end-to-end run of every write path are recorded in [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
-The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.39` and `contracts/compile.mjs` pins the settings, so a rebuild gives the same bytecode and the same addresses. All three contracts are created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`.
+The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.39` and `contracts/compile.mjs` pins the settings, so a rebuild gives the same bytecode and the same addresses. All three contracts are created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`. For source verification on an explorer, `contracts/out/<Contract>.input.json` holds the exact solc standard JSON input of each contract.
 
 **No contract has an owner, an admin key, an upgrade path or a fee.**
 
@@ -397,7 +397,7 @@ The layout is checked from **320 px phones to 2560 px screens**, in portrait and
 
 ## Getting started
 
-You need **Node.js 18 or newer**.
+You need **Node.js 20.19 or newer** (the ML-DSA library needs it). CI and the deploy use Node.js 22, which `.nvmrc` names.
 
 ```bash
 git clone https://github.com/veriq-protocol/veriq-protocol.git
@@ -424,6 +424,7 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 | `npm start` | Serve an existing `dist/` |
 | `npm run export` | Build, then write the offline HTML files to `export/` |
 | `npm run contracts` | Compile `contracts/src` into `contracts/out/` |
+| `npm test` | `test:contracts`, then `test:adversarial` |
 | `npm run test:contracts` | Protocol tests on an in-memory chain |
 | `npm run test:adversarial` | Attack and edge-case tests from the internal security review |
 | `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
@@ -485,12 +486,12 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 |---|---|
 | `npm run test:contracts` | **78 checks** on an in-memory chain: registration, replacement with the previous key's approval, revocation signed by the key, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
 | `npm run test:adversarial` | **46 checks** from the [internal security review](audit/internal-review.md): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (about 9 minutes) |
-| `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **about 145 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes about 5 minutes. Set `MLDSA_SEED` to repeat a run |
+| `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **147 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes 2 to 4 minutes on CI. Set `MLDSA_SEED` to repeat a run |
 | `npm run check` | After a build: every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, every page has a title, description, canonical link and preview image, and `sitemap.xml` matches the pages |
 | `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked. Fails on an uncaught error, a file that does not load or a page wider than the screen. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
 | `npm run chain` | A local chain on port 8545 (chain ID 4663) with the contracts at their real addresses. Set `evm.rpc` to `http://127.0.0.1:8545` to use it. `--fast-verifier` installs a verifier that accepts everything, for quick UI work. `--no-deploy` installs only the deployment proxy, to try `/deploy` |
 
-The [CI](.github/workflows/ci.yml) workflow runs all of these on every push and pull request, and weekly. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds.
+The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain` on every push and pull request, and weekly, without the `-- --real` options. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds.
 
 `scripts/e2e/harness.cjs` provides Playwright helpers for end-to-end tests against the local chain: it routes the public RPC to the local node and announces a test wallet through EIP-6963. The full identity flow (create, lock and unlock, register, publish a proof, verify it, reject a tampered one) has been run end to end with it, and so has key management with the real verifier: register, revoke with the key, register again, replace the key from a second device with the previous key's approval, and revoke with the new key.
 
@@ -556,9 +557,9 @@ In the [Privy dashboard](https://dashboard.privy.io/), open the app, then **Conf
 
 ### 4. Uptime and certificate check
 
-The [Uptime](.github/workflows/uptime.yml) workflow runs `scripts/uptime.mjs` every hour. It checks that every page in the sitemap returns 200 with the site's HTML, that `robots.txt`, the web manifest, the preview image and `site.js` load, that an unknown address returns 404, that `http://` and `www` redirect to `https://veriqprotocol.com`, and that the TLS certificate is trusted, covers the domain and has at least 14 days left. Each request is tried three times before it counts as failed.
+The [Uptime](.github/workflows/uptime.yml) workflow runs `scripts/uptime.mjs` every hour. It checks that every page in the sitemap returns 200 with the site's HTML, that `robots.txt`, `favicon.ico`, the web manifest, the preview image and `site.js` load, that an unknown address returns 404, that `http://` and `www` redirect to `https://veriqprotocol.com`, and that the TLS certificate is trusted, covers the domain and has at least 14 days left. Each request is tried three times before it counts as failed.
 
-When a check fails, the run fails, so GitHub emails whoever watches the repository, and an issue labelled `uptime` is opened with the report. While it stays open, a comment is added only when the set of failing checks changes. The workflow closes the issue once every check passes again. Run the same check from a terminal with `node scripts/uptime.mjs`.
+When a check fails, the run fails and an issue labelled `uptime` is opened with the report, which notifies everyone who watches the repository. (For a scheduled run, GitHub emails the failed run only to the account that last changed its schedule.) While it stays open, a comment is added only when the set of failing checks changes. The workflow closes the issue once every check passes again. Run the same check from a terminal with `node scripts/uptime.mjs`.
 
 GitHub pauses scheduled workflows in a public repository after 60 days without activity. If that happens, turn it back on under **Actions → Uptime → Enable workflow**.
 
@@ -586,8 +587,9 @@ launch/
   promo.html, .mp4        promo video: HTML source and the rendered MP4
 contracts/
   src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault (+ interface)
-  out/                    compiled artifacts (ABI + bytecode)
-  test/                   protocol, adversarial and verifier tests
+  out/                    compiled artifacts (ABI + bytecode) and the solc input used to verify source
+  test/                   protocol, adversarial and verifier tests, chain.mjs (in-memory chain),
+                          *.sol.txt test contracts (mock verifier, hostile tokens and receivers)
   tools/gen-mldsa44.mjs   generates the verifier's tables and Keccak
   compile.mjs             compiles src/ into out/
   PROTOCOL.md             protocol specification
@@ -599,11 +601,14 @@ public/
   js/site.js              header, theme, wallet connection (Privy or browser wallets), RPC helpers
   js/scene3d.js           3D figures
   js/<page>.js            page scripts
+  .well-known/security.txt  security contact (RFC 9116)
+  favicon.ico             16, 32 and 48 px icon for browsers that do not use the SVG
 scripts/
   build-core.mjs          bundles core.js and computes the contract addresses
   dev-chain.mjs           local chain with the contracts deployed
   serve.mjs               local static server
   export.mjs              offline folder, zip and single file
+  app-shell.js, app-frame.js  router and page-frame script of the single-file export
   og-image.mjs            link-preview images and app icons
   uptime.mjs              checks the live site: pages, redirects, 404, certificate
   launch-pdf.mjs          renders the whitepaper and one-pager to PDF
@@ -615,6 +620,8 @@ scripts/
   build-privy.mjs         bundles Privy's sign-in into dist/js/privy/
 src/
   lib/core.js             browser library: ML-DSA-44, digests, ABI, contract calls
+  lib/deployments.gen.json  contract addresses, written by build-core.mjs
+  docs-index.json         search index of the documentation
   pages/*.html            pages (JSON front matter on line 1)
   docs/**/*.html          documentation
   partials/header.html    shared header
@@ -622,6 +629,7 @@ src/
 build.mjs                 builds src/ + public/ into dist/
 site.config.json          brand, network, token, legal and theme
 SECURITY.md               how to report a vulnerability
+.nvmrc                    Node.js version used by CI and the deploy
 LICENSE                   MIT license
 ```
 
@@ -629,7 +637,7 @@ LICENSE                   MIT license
 
 - [x] Website: 13 pages, 32 documentation pages, light and dark themes, responsive from 320 px to 2560 px
 - [x] ML-DSA-44 key generation, encryption, backup and signing in the browser
-- [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (78 protocol checks, 46 adversarial checks, about 145 verifier cases)
+- [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (78 protocol checks, 46 adversarial checks, 147 verifier cases)
 - [x] Internal security review of the contracts, with every finding fixed or documented ([report](audit/internal-review.md))
 - [x] One-click contract deployment page with fixed CREATE2 addresses
 - [x] Read-only Scanner with share cards, and proof verification
@@ -759,7 +767,7 @@ Third-party work keeps its own license:
 
 - The bundled fonts, IBM Plex Mono and Archivo, are under the SIL Open Font License 1.1.
 - [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), bundled into `dist/js/veriq-core.js`, is under the MIT license.
-- [`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth), bundled into `dist/js/privy/`, is under the Apache License 2.0. It brings in WalletConnect and Reown packages, which are under their own community license terms. None of this code is stored in the repository; `npm run build` adds it to the built site.
+- [`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth), bundled into `dist/js/privy/`, is under the Apache License 2.0. It brings in WalletConnect and Reown packages, which are under their own community license terms, and about 190 other packages. None of this code is stored in the repository; `npm run build` adds it to the built site, together with `dist/js/privy/THIRD-PARTY-NOTICES.txt`, which lists every bundled package with its version and license and includes the license and notice files each one ships with.
 
 ---
 

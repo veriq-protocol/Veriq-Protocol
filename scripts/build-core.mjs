@@ -28,7 +28,7 @@ export function deployments(root, chainId) {
   const list = [];
   const verifier = art("MLDSA44Verifier");
   if (verifier) {
-    const v = { key: "verifier", name: "ML-DSA-44 verifier", contract: "MLDSA44Verifier", initcode: verifier.bytecode };
+    const v = { key: "verifier", name: "ML-DSA-44 verifier", contract: "MLDSA44Verifier", initcode: verifier.bytecode, settings: verifier.settings };
     v.address = create2(v.initcode);
     list.push(v);
     for (const [key, name, contract] of [
@@ -38,7 +38,7 @@ export function deployments(root, chainId) {
       const a = art(contract);
       if (!a) continue;
       const initcode = a.bytecode + word(v.address); // constructor(IMLDSA44Verifier verifier)
-      list.push({ key, name, contract, initcode, address: create2(initcode) });
+      list.push({ key, name, contract, initcode, address: create2(initcode), settings: a.settings });
     }
   }
   const contracts = Object.fromEntries(list.map((c) => [c.key, { address: c.address, name: c.name, contract: c.contract }]));
@@ -62,7 +62,7 @@ export async function buildCore(root, dist, chainId) {
     logLevel: "warning",
   });
   // Init code for the /deploy page (only that page loads it).
-  const data = { ...pub, items: d.list.map(({ key, name, contract, initcode, address }) => ({ key, name, contract, initcode, address })) };
+  const data = { ...pub, items: d.list.map(({ key, name, contract, initcode, address, settings }) => ({ key, name, contract, initcode, address, settings })) };
   writeFileSync(join(dist, "js", "deploy-data.js"), `window.VERIQ_DEPLOY=${JSON.stringify(data)};\n`);
   return pub;
 }

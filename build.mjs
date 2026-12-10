@@ -5,7 +5,8 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, st
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPrivy } from "./scripts/build-privy.mjs";
-import { buildCore } from "./scripts/build-core.mjs";
+import { buildCore, deployments } from "./scripts/build-core.mjs";
+import { getAddress } from "viem";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const config = JSON.parse(readFileSync(join(root, "site.config.json"), "utf8"));
@@ -48,17 +49,13 @@ function caBlock() {
   return `<div class="hero-contract" role="group" aria-label="Token contract address" data-ca="${esc(ca)}"><abbr class="hero-contract-label" title="Contract address">CA</abbr>${value}<button type="button" class="hero-contract-copy" aria-label="Copy contract address" title="${ca ? "Copy contract address" : "Contract address coming soon"}"${ca ? "" : " disabled"}>${COPY_ICON}</button><span role="status" class="hero-contract-feedback" data-feedback="false"></span></div>`;
 }
 
-/* ---------- Settlement chain name ----------
-   Visible text in the sources says "Solana"; the build swaps in config.chain (e.g. "Robinhood").
-   Only the capitalised word is replaced, so URLs, file names and code identifiers stay as they are. */
-const CHAIN = (config.chain || "Solana").trim();
-const chainText = (s) => (CHAIN === "Solana" ? s : s.replace(/\bSolana\b/g, CHAIN));
+/* ---------- Settlement chain name ---------- */
+const CHAIN = (config.chain || "Robinhood").trim();
 
 // Trademark line in the footer. The chain's marks belong to its owner, and the
 // site says it is not affiliated with them.
 function chainLegal() {
   const owner = (config.chainOwner || "").trim();
-  if (CHAIN === "Solana") return "Solana marks belong to the Solana Foundation.";
   const stop = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
   return owner ? `${CHAIN} marks belong to ${stop(owner)} ${config.brand} is not affiliated with ${stop(owner)}` : `${CHAIN} marks belong to their owner.`;
 }
@@ -67,8 +64,8 @@ function chainAttribution() {
   const dark = (config.chainLogoDark || "").trim() || light;
   const img = (src, cls) =>
     `<img alt="" loading="lazy" width="22" height="22" decoding="async" class="${cls}" style="color: transparent" src="${esc(src)}" />`;
-  const logos = light ? img(light, "closing-solana-light") + img(dark, "closing-solana-dark") : "";
-  return `<div class="postq-solana-attribution">${logos}<span>Built on ${esc(CHAIN)}</span></div>`;
+  const logos = light ? img(light, "closing-chain-light") + img(dark, "closing-chain-dark") : "";
+  return `<div class="postq-chain-attribution">${logos}<span>Built on ${esc(CHAIN)}</span></div>`;
 }
 
 function navLinks(route) {
@@ -114,7 +111,7 @@ function tokenTokens() {
   const ticker = (TOKEN.ticker || "").trim().replace(/^\$/, "");
   const name = (TOKEN.name || "").trim() || `${config.short} token`;
   const explorer = EVM_NET ? EVM_NET.explorer.replace(/\/$/, "") : "";
-  const caUrl = ca ? (EVM_NET ? `${explorer}/address/${ca}` : `https://explorer.solana.com/address/${ca}`) : "";
+  const caUrl = ca && explorer ? `${explorer}/address/${ca}` : "";
   const tba = '<span class="token-tba">To be announced</span>';
   const contract = ca
     ? `<code class="token-ca" data-ca="${esc(ca)}">${esc(ca)}</code><div class="token-ca-actions"><button type="button" class="pq-button" data-token="copy">Copy address</button><a class="pq-button ghost" href="${esc(caUrl)}" target="_blank" rel="noopener noreferrer">View on explorer <span>↗</span></a></div><p class="token-ca-status" data-token="code" role="status">Checking the contract on ${esc(SCAN_NET)}…</p>`
@@ -179,7 +176,7 @@ const THEME = { light: palette("light"), dark: palette("dark") };
 const SITE_FOOTER = `
 <footer class="legal-footer">
   <div class="legal-footer-inner">
-    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a></nav>
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a>{{CODE_LINKS}}</nav>
     <p>© {{YEAR}} {{BRAND}}. {{CHAIN_LEGAL}}</p>
   </div>
 </footer>`;
@@ -198,7 +195,9 @@ function themeCss() {
     `/* Written by build.mjs from site.config.json "theme". */\n:root{${vars(THEME.light)}}\n:root[data-theme=dark]{${vars(THEME.dark)}}\n` +
     `${darkScope}{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;${vars(THEME.dark)}}\n` +
     // Inherited text colour was resolved higher up, with the page theme: set it again.
-    `.scheme-dark,.site-header[data-over=dark][data-floating=false]>:is(.site-brand,.desktop-nav),.site-header[data-over=dark][data-floating=false] :is(.theme-switch,.menu-trigger){color:var(--ink)}\n`
+    `.scheme-dark,.site-header[data-over=dark][data-floating=false]>:is(.site-brand,.desktop-nav),.site-header[data-over=dark][data-floating=false] :is(.theme-switch,.menu-trigger){color:var(--ink)}\n` +
+    // "Skip to main content": the first stop for keyboard users, shown only when focused.
+    `.skip-link{position:fixed;z-index:300;top:.5rem;left:.5rem;padding:.75rem 1rem;background:var(--ink);color:var(--page);font:500 .8rem/1.2 var(--font-mono);transform:translateY(-200%)}.skip-link:focus{transform:none}\n`
   );
 }
 const PAGE_LIGHT = THEME.light.page || "#f2f2f0";
@@ -253,11 +252,14 @@ function webManifest() {
     2,
   );
 }
+// The address GitHub Pages serves a route at: every page is <route>/index.html, so the address ends
+// with a slash (without it, Pages answers with a redirect).
+const pageUrl = (route) => SITE_URL + (route === "/" ? "/" : route + "/");
 function sitemap(routes) {
   const urls = routes
     .filter((r) => r !== "/404")
     .sort((a, b) => (a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b)))
-    .map((r) => `  <url><loc>${esc(SITE_URL + r)}</loc><lastmod>${BUILD_DATE}</lastmod></url>`);
+    .map((r) => `  <url><loc>${esc(pageUrl(r))}</loc><lastmod>${BUILD_DATE}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
@@ -286,7 +288,14 @@ const PRIVY_CLIENT = PRIVY_APP_ID && !process.argv.includes("--no-privy")
     }
   : null;
 // Optional blocks in pages: <!--if:privy-->shown with Privy<!--else:privy-->shown without<!--endif:privy-->
-const FLAGS = { privy: !!PRIVY_CLIENT, testnet: !!TESTNET };
+// The public source repository (config.repo): footer links to the code, the license and the vulnerability form.
+const REPO = String(config.repo || "").trim().replace(/\/+$/, "");
+const ext = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}&nbsp;↗</a>`;
+const CODE_LINKS = REPO ? [ext(REPO, "Source code"), ext(`${REPO}/blob/main/LICENSE`, "MIT License"), ext(`${REPO}/security/advisories/new`, "Report a vulnerability")].join("") : "";
+const ADDR = Object.fromEntries(
+  Object.entries(deployments(root, Number((config.evm && config.evm.chainId) || 4663)).contracts).map(([k, c]) => [k, getAddress(c.address)]),
+);
+const FLAGS = { privy: !!PRIVY_CLIENT, testnet: !!TESTNET, repo: !!REPO };
 function conditionals(html) {
   return html.replace(/<!--if:([a-z]+)-->([\s\S]*?)<!--endif:\1-->/g, (m, flag, inner) => {
     if (!(flag in FLAGS)) throw new Error(`Unknown condition "${flag}"`);
@@ -338,11 +347,15 @@ function tokens(html, extra = {}) {
     X_CAPTION: (config.x || "").trim() ? `Follow ${esc(config.brand)} on X` : "X profile coming soon",
     CA_BLOCK: caBlock(),
     CHAIN: esc(CHAIN),
-    CHAIN_URL: esc((config.chainUrl || "https://solana.com/").trim()),
+    CHAIN_URL: esc((config.chainUrl || "").trim()),
     CHAIN_ATTRIBUTION: chainAttribution(),
     CHAIN_LEGAL: esc(chainLegal()),
     SCAN_NET: esc(SCAN_NET),
     NETWORK_SWITCH,
+    REPO_URL: esc(REPO),
+    CODE_LINKS,
+    // Contract addresses (CREATE2: the same on every network), checksummed for code samples.
+    ...Object.fromEntries(Object.entries(ADDR).map(([k, v]) => [`${k.toUpperCase()}_ADDRESS`, v])),
     ...tokenTokens(),
     ...legalTokens(),
     SCAN_PLACEHOLDER: esc(EVM_NET ? `Enter ${EVM_NET.name} address (0x…)` : `Enter ${CHAIN} wallet address`),
@@ -361,9 +374,18 @@ function page(file) {
   if (!match) throw new Error(`Missing front matter in ${file}`);
   const meta = JSON.parse(match[1]);
   const body = raw.slice(match[0].length);
+  // "Skip to …" comes first in the page, before the header, so it is the first stop for keyboard users.
+  // Docs pages carry their own (to #docs-content); other pages get one to <main id="main">.
+  const docsSkip = body.match(/[ \t]*<a class="docs-skip" href="#[\w-]+">[^<]*<\/a>\n?/);
+  const pageBody = docsSkip ? body.replace(docsSkip[0], "") : body;
+  const skipLink = docsSkip
+    ? docsSkip[0].trim() + "\n"
+    : /<main\b[^>]*\bid="main"/.test(body)
+      ? '<a class="skip-link" href="#main">Skip to main content</a>\n'
+      : "";
   const route = meta.route;
   // The page's public address: only with config.url, and never for the 404 page.
-  const canonical = SITE_URL && route !== "/404" ? SITE_URL + route : "";
+  const canonical = SITE_URL && route !== "/404" ? pageUrl(route) : "";
   const title = tokens(meta.title);
   const description = tokens(meta.description);
   const og = ogImage(route);
@@ -405,6 +427,7 @@ function page(file) {
     `<meta name="twitter:image" content="${esc(og.url)}" />`,
     `<meta name="twitter:image:alt" content="${esc(og.alt)}" />`,
     ...(canonical ? [`<link rel="canonical" href="${esc(canonical)}" />`] : []),
+    '<link rel="icon" href="/favicon.ico" sizes="32x32" />',
     '<link rel="icon" href="/brand/logo-mark.svg" type="image/svg+xml" />',
     '<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />',
     '<link rel="manifest" href="/site.webmanifest" />',
@@ -424,15 +447,14 @@ function page(file) {
     ${head}
   </head>
   <body>
-${headerHtml}
-${tokens(/<footer\b/.test(body) ? body : body + SITE_FOOTER)}
+${skipLink}${headerHtml}
+${tokens(/<footer\b/.test(pageBody) ? pageBody : pageBody + SITE_FOOTER)}
   </body>
 </html>
 `;
-  const finalHtml = chainText(html);
   const out = route === "/" ? join(dist, "index.html") : route === "/404" ? join(dist, "404.html") : join(dist, route.slice(1), "index.html");
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, finalHtml);
+  writeFileSync(out, html);
   return route;
 }
 
@@ -441,7 +463,7 @@ ${tokens(/<footer\b/.test(body) ? body : body + SITE_FOOTER)}
    Brand tokens inside it are filled with the raw config values; <!--if:flag--> blocks work as in pages. */
 function docsIndex() {
   const raw = { BRAND: config.brand, SHORT: config.short, HANDLE: config.handle, SLUG: slug };
-  const fill = (s) => chainText(conditionals(s).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m)));
+  const fill = (s) => conditionals(s).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m));
   const entries = JSON.parse(readFileSync(join(root, "src/docs-index.json"), "utf8"));
   return entries.map((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, fill(v)])));
 }
@@ -457,12 +479,6 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(join(root, "public"), dist, { recursive: true });
 writeFileSync(join(dist, "css", "theme.css"), themeCss());
-// Page scripts carry user-facing text too: apply the chain name to the copies in dist/.
-for (const f of readdirSync(join(dist, "js"))) {
-  if (!f.endsWith(".js")) continue;
-  const p = join(dist, "js", f);
-  writeFileSync(p, chainText(readFileSync(p, "utf8")));
-}
 // Post-quantum crypto + contract bundle (window.Veriq) and the contract deploy data.
 const CORE = await buildCore(root, dist, Number((config.evm && config.evm.chainId) || 4663));
 const routes = [...walk(join(root, "src/pages")), ...walk(join(root, "src/docs"))].map(page);

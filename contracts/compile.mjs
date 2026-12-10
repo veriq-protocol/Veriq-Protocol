@@ -1,5 +1,7 @@
 // Compiles every contracts/src/*.sol file with the pinned solc (devDependency) and writes
-// contracts/out/<Contract>.json with { abi, bytecode, deployedBytecode, methodIdentifiers }.
+// contracts/out/<Contract>.json with { abi, bytecode, deployedBytecode, methodIdentifiers }, and
+// contracts/out/<Contract>.input.json, the exact solc standard JSON input that produced it, for source
+// verification on a block explorer (Blockscout: "Solidity (Standard JSON input)") or Sourcify.
 // Usage: node contracts/compile.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -34,6 +36,7 @@ function solcRun(files, settings) {
     },
   };
   const out = JSON.parse(solc.compile(JSON.stringify(input), { import: (p) => ({ contents: fs.readFileSync(path.join(srcDir, p), "utf8") }) }));
+  out.input = input;
   const errors = (out.errors || []).filter((e) => e.severity === "error");
   (out.errors || []).filter((e) => e.severity !== "error").forEach((e) => console.warn(e.formattedMessage));
   if (errors.length) throw new Error(errors.map((e) => e.formattedMessage).join("\n"));
@@ -63,6 +66,7 @@ export function compile() {
           methodIdentifiers: c.evm.methodIdentifiers,
         };
         fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify(art, null, 2) + "\n");
+        fs.writeFileSync(path.join(outDir, `${name}.input.json`), JSON.stringify(out.input) + "\n");
         result[name] = art;
         const size = (c.evm.deployedBytecode.object.length / 2) | 0;
         console.log(`${name.padEnd(24)} runtime ${size} bytes${size > 24576 ? "  ** over the 24,576-byte limit **" : ""}`);

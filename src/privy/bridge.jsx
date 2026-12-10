@@ -110,6 +110,7 @@ export function mount(opts) {
     embeddedWallets: { ethereum: { createOnLogin: "users-without-wallets" } },
     defaultChain: chain,
     supportedChains: [chain],
+    legal: { termsAndConditionsUrl: opts.terms || null, privacyPolicyUrl: opts.privacy || null },
   };
   if (Array.isArray(opts.loginMethods) && opts.loginMethods.length) config.loginMethods = opts.loginMethods;
 

@@ -11,12 +11,7 @@
   const ca = (SITE.ca || "").trim();
 
   async function call(method, params = []) {
-    const res = await fetch(EVM.rpc, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined,
-    });
+    const res = await window.Site.rpcFetch(method, params, AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined, EVM.rpc);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.json();
     if (body.error) throw new Error(body.error.message || "RPC error");

@@ -119,10 +119,9 @@
     wipeKey();
     S = fresh(account);
     render();
-    if (account) {
-      loadPortfolio();
-      loadChain();
-    }
+    if (account) loadPortfolio();
+    // The contracts card shows whether the registry is deployed even before a wallet connects.
+    loadChain();
   }
 
   /* ---------- Chain state: contracts, identity, local backup ---------- */
@@ -148,7 +147,7 @@
       S.deployError = problem(err, `Could not read ${NET}.`);
     }
     render();
-    if (S.deploy !== "live") return;
+    if (S.deploy !== "live" || !S.account) return;
     loadIdentity();
     loadActivity();
   }
@@ -504,13 +503,7 @@
     if (tx.value) call.value = "0x" + tx.value.toString(16);
     let json;
     try {
-      const res = await fetch(EVM.rpc, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "eth_call", params: [call, "latest"] }),
-        cache: "no-store",
-        signal: withTimeout(signal, 20000),
-      });
+      const res = await Site.rpcFetch("eth_call", [call, "latest"], withTimeout(signal, 20000));
       json = await res.json();
     } catch (err) {
       if (signal?.aborted) throw err;

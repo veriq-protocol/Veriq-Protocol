@@ -1,7 +1,7 @@
 <!--{"route":"/docs/security","title":"Security model · Docs | {{BRAND}}","description":"What {{BRAND}} protects, what it does not, and what you have to protect yourself.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
-  <aside class="docs-sidebar">
+  <aside class="docs-sidebar" aria-label="Documentation">
     <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
     <nav aria-label="Documentation pages" class="docs-menu">
       <div class="docs-nav-group">
@@ -142,7 +142,7 @@
     <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
     <ul id="docs-search-results"></ul>
   </dialog>
-  <aside class="docs-toc">
+  <aside class="docs-toc" aria-label="Page contents">
     <nav aria-label="On this page" class="docs-toc-wide">
       <h2>On this page</h2>
       <ul>
@@ -179,6 +179,7 @@
     <section aria-labelledby="status" class="docs-section">
       <h2 id="status">Status<a class="docs-heading-anchor" href="#status" aria-label="Link to Status">#</a></h2>
       <p class="docs-note"><strong>Unaudited.</strong> The contracts and the verifier have not had an external audit. Keep amounts small until they have.</p>
+      <p>The contracts are live on Robinhood Chain Testnet and not yet on mainnet.<!--if:repo--> To report a vulnerability, use the <a href="{{REPO_URL}}/security/advisories/new" target="_blank" rel="noopener noreferrer">private reporting form on GitHub</a> rather than a public issue. The <a href="{{REPO_URL}}/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">security policy</a> says what to include.<!--endif:repo--></p>
     </section>
     <section aria-labelledby="what-protects-what" class="docs-section">
       <h2 id="what-protects-what">What protects what<a class="docs-heading-anchor" href="#what-protects-what" aria-label="Link to What protects what">#</a></h2>

@@ -77,12 +77,7 @@
   /* ---------- Chain reads ---------- */
   const cache = new Map();
   async function evmCall(method, params, signal) {
-    const res = await fetch(EVM.rpc, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      signal,
-    });
+    const res = await window.Site.rpcFetch(method, params, signal);
     if (!res.ok) throw new Error(`${EVM.name} RPC answered with HTTP ${res.status}. Try again shortly.`);
     const body = await res.json();
     if (body.error) throw new Error(`${EVM.name} RPC error: ${body.error.message || "unknown"}.`);

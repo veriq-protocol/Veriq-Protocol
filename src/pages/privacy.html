@@ -59,8 +59,9 @@
           recording or other tracking scripts. We do not sell or share personal data, because we do not collect it.
         </p><!--endif:privy-->
         <p>
-          The site is a set of static files. The hosting service that delivers them may keep ordinary request logs, such as IP address, time, page requested and
-          browser type, as web servers generally do.
+          The site is a set of static files, hosted on GitHub Pages, a service of GitHub, Inc. GitHub may keep ordinary request logs, such as IP address, time,
+          page requested and browser type, as web servers generally do; see
+          <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub’s privacy statement</a>.
         </p>
       </section>
 
@@ -123,14 +124,18 @@
         <ul>
           <!--if:privy--><li>
             <strong>Privy</strong> (privy.io) and the services it uses, when you connect or when the site restores your Privy session: for sign-in, for the wallet
-            Privy creates for email users, and for Privy’s own diagnostics.
+            Privy creates for email users, and for Privy’s own diagnostics, which Privy may send to its service providers.
           </li>
           <li><strong>WalletConnect</strong> (walletconnect.com), when Privy lists wallet apps or you connect a phone wallet by QR code.</li><!--endif:privy-->
-          <li><strong>{SCAN_NET} RPC</strong> at <code>{{EVM_RPC_TEXT}}</code>, to read blocks, balances, transaction counts and contract code.</li>
+          <li><strong>{{SCAN_NET}} RPC</strong> at <code>{{EVM_RPC_TEXT}}</code>, to read blocks, balances, transaction counts and contract code.</li>
           <li>
             <strong>The {{SCAN_NET}} block explorer</strong> (Blockscout) at <code>{{EVM_EXPLORER_TEXT}}</code>, for public chain data such as Scanner details and
             token balances.
-          </li>
+          </li><!--if:testnet-->
+          <li>
+            <strong>{{TESTNET_NAME}}</strong>, only after you switch the site to the testnet: its RPC at <code>{{TESTNET_RPC_TEXT}}</code> and its explorer at
+            <code>{{TESTNET_EXPLORER_TEXT}}</code>, for the same kind of public data.
+          </li><!--endif:testnet-->
         </ul>
         <p>
           These requests are for public blockchain data. Like any web service, these services see your IP address and what is requested, including any address you
@@ -176,7 +181,7 @@
 </main>
 <footer class="legal-footer">
   <div class="legal-footer-inner">
-    <nav class="legal-links" aria-label="Legal"><a href="/privacy" aria-current="page">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a></nav>
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy" aria-current="page">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a>{{CODE_LINKS}}</nav>
     <p>© {{YEAR}} {{BRAND}}. {{CHAIN_LEGAL}}</p>
   </div>
 </footer>

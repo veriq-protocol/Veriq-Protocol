@@ -1,7 +1,7 @@
 <!--{"route":"/docs/contracts","title":"Contracts overview · Docs | {{BRAND}}","description":"There is no HTTP API. Everything goes through three contracts on {{SCAN_NET}}.","css":["docs.css"],"js":["veriq-core.js","docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
-  <aside class="docs-sidebar">
+  <aside class="docs-sidebar" aria-label="Documentation">
     <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
     <nav aria-label="Documentation pages" class="docs-menu">
       <div class="docs-nav-group">
@@ -142,7 +142,7 @@
     <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
     <ul id="docs-search-results"></ul>
   </dialog>
-  <aside class="docs-toc">
+  <aside class="docs-toc" aria-label="Page contents">
     <nav aria-label="On this page" class="docs-toc-wide">
       <h2>On this page</h2>
       <ul>
@@ -250,9 +250,9 @@
 })
 
 <span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> client = createPublicClient({ chain: robinhood, transport: http() })
-<span class="docs-token-comment">// Contract addresses: see &quot;Addresses&quot; in the contracts overview.</span>
-<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> REGISTRY = <span class="docs-token-string">&quot;0x…&quot;</span>
-<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> VAULT = <span class="docs-token-string">&quot;0x…&quot;</span>
+<span class="docs-token-comment">// The same addresses on {{SCAN_NET}} and its testnet (CREATE2). See &quot;Addresses&quot; in the contracts overview.</span>
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> REGISTRY = <span class="docs-token-string">&quot;{{REGISTRY_ADDRESS}}&quot;</span>
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> VAULT = <span class="docs-token-string">&quot;{{VAULT_ADDRESS}}&quot;</span>
 
 <span class="docs-token-keyword">import</span> { parseAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
 <span class="docs-token-keyword">import</span> { registryAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
@@ -267,9 +267,9 @@
 import { JsonRpcProvider } from &quot;ethers&quot;
 
 export const provider = new JsonRpcProvider(&quot;{{EVM_RPC}}&quot;, {{EVM_CHAIN_ID}}, { staticNetwork: true })
-// Contract addresses: see &quot;Addresses&quot; in the contracts overview.
-export const REGISTRY = &quot;0x…&quot;
-export const VAULT = &quot;0x…&quot;
+// The same addresses on {{SCAN_NET}} and its testnet (CREATE2). See &quot;Addresses&quot; in the contracts overview.
+export const REGISTRY = &quot;{{REGISTRY_ADDRESS}}&quot;
+export const VAULT = &quot;{{VAULT_ADDRESS}}&quot;
 
 import { Contract } from &quot;ethers&quot;
 import { registryAbi } from &quot;./abi.js&quot;

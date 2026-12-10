@@ -4,7 +4,7 @@
 //
 // What it checks, against config.url in site.config.json (https://veriqprotocol.com):
 //   - every URL in /sitemap.xml returns 200 with an HTML page that names the brand;
-//   - robots.txt, the web manifest, the preview image and the main script return 200;
+//   - robots.txt, favicon.ico, the web manifest, the preview image and the main script return 200;
 //   - an unknown path returns 404, http:// redirects to https://, and www. redirects to the bare domain;
 //   - the certificate is trusted, covers the domain and has at least MIN_DAYS days left.
 // A request that fails is tried again up to twice, so one dropped connection does not raise an alarm.
@@ -108,6 +108,7 @@ for (let i = 0; i < urls.length; i += 6) await Promise.all(urls.slice(i, i + 6).
 
 // Files every page needs, and the 404 page.
 await asset("/robots.txt", /^text\/plain/);
+await asset("/favicon.ico", /^image\//);
 await asset("/site.webmanifest", /json/);
 await asset("/brand/og.png", /^image\/png/);
 await asset("/js/site.js", /javascript/);

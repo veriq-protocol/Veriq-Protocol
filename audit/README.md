@@ -94,7 +94,7 @@ All suites run on an in-process ganache chain (Shanghai rules, chain ID 4663) an
 | `npm run test:contracts -- --real` | The same 78 checks with real ML-DSA-44 signatures and the real verifier. Prints gas | about 2 min |
 | `npm run test:adversarial` | 46 checks from the internal review: hostile receivers and tokens, replays across functions, chains and contracts, identity takeover with the wallet key alone, nonce and gas griefing, vault accounting fuzzing, malformed verifier input | about 1.5 min |
 | `npm run test:adversarial -- --real` | The same with real signatures for every registry and vault test | about 9 min |
-| `npm run test:mldsa` | Differential test of the Solidity verifier against `@noble/post-quantum` on about 145 cases: valid signatures, flipped bytes, wrong lengths, malformed hints, the z bound. Prints its seed; set `MLDSA_SEED` to replay a run | about 4 min |
+| `npm run test:mldsa` | Differential test of the Solidity verifier against `@noble/post-quantum` on 147 cases: valid signatures, flipped bytes, wrong lengths, malformed hints, the z bound. Prints its seed; set `MLDSA_SEED` to replay a run | 2 to 4 min on CI |
 
 CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the generator and compiler reproduction checks, `test:contracts`, `test:adversarial` and `test:mldsa` on every push and pull request, and weekly.
 

@@ -1,0 +1,17 @@
+# Text files are stored and checked out with LF line endings on every platform.
+* text=auto eol=lf
+
+# Binary files: never touch their bytes.
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.mp4   binary
+*.webm  binary
+*.pdf   binary
+*.woff2 binary
+*.zip   binary
+
+# GitHub language statistics: launch material and generated files are not the project's code.
+launch/**                    linguist-documentation
+contracts/out/**             linguist-generated
+src/lib/deployments.gen.json linguist-generated

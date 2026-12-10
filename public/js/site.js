@@ -101,14 +101,33 @@
   const addressHint = `${EVM.name} address (0x followed by 40 hexadecimal characters)`;
 
   let rpcId = 0;
-  async function rpc(method, params = [], signal) {
-    const res = await fetch(EVM.rpc, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }),
-      cache: "no-store",
-      signal,
+  // Public RPCs limit how fast one visitor may call them. A request turned away with 429 (too many
+  // requests) or 502-504 (busy), or one that never reached the server, is tried again twice, after
+  // a short wait (Retry-After when the server sends one, up to 5 seconds).
+  const RPC_RETRY = new Set([429, 502, 503, 504]);
+  const rpcWait = (ms, signal) =>
+    new Promise((resolve, reject) => {
+      const t = setTimeout(resolve, ms);
+      signal?.addEventListener("abort", () => (clearTimeout(t), reject(signal.reason)), { once: true });
     });
+  async function rpcFetch(method, params, signal, url = EVM.rpc) {
+    const body = JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params });
+    for (let attempt = 0; ; attempt++) {
+      let res;
+      try {
+        res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, cache: "no-store", signal });
+      } catch (err) {
+        if (signal?.aborted || attempt >= 2) throw err;
+        await rpcWait(700 * (attempt + 1), signal);
+        continue;
+      }
+      if (res.ok || !RPC_RETRY.has(res.status) || attempt >= 2) return res;
+      const after = Number(res.headers.get("retry-after"));
+      await rpcWait(after > 0 ? Math.min(after * 1000, 5000) : 700 * (attempt + 1), signal);
+    }
+  }
+  async function rpc(method, params = [], signal) {
+    const res = await rpcFetch(method, params, signal);
     if (!res.ok) throw new Error(`${EVM.name} RPC ${method} failed (${res.status})`);
     const json = await res.json();
     if (json.error) {
@@ -588,6 +607,9 @@
           accent: look.accent,
           logo: new URL("/brand/logo-mark.svg", location.href).href,
           header: `Connect to ${SITE.brand || "this site"}`,
+          // Linked in the footer of Privy's sign-in window.
+          terms: new URL("/terms/", location.href).href,
+          privacy: new URL("/privacy/", location.href).href,
         });
         ctl.on(onPrivyState);
         return ctl;
@@ -868,7 +890,7 @@
     }
   }
 
-  window.Site = { clamp, observeRect, esc, validAddress, rpc, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, NETWORK, NETWORKS, setNetwork, scanAddress, addressHint };
+  window.Site = { clamp, observeRect, esc, validAddress, rpc, rpcFetch, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, NETWORK, NETWORKS, setNetwork, scanAddress, addressHint };
 
   function boot() {
     if (OFFLINE) {

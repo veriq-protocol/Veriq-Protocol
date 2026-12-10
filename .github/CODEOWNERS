@@ -1,0 +1,5 @@
+# Every change is reviewed by the project account. Pull requests that touch these paths request its
+# review automatically, and a branch rule can require that review before merging.
+*                   @veriq-protocol
+/contracts/         @veriq-protocol
+/.github/workflows/ @veriq-protocol

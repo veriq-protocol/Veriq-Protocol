@@ -1,7 +1,7 @@
 <!--{"route":"/docs/contracts/verifier","title":"Verifier · Docs | {{BRAND}}","description":"MLDSA44Verifier: FIPS 204 ML-DSA-44 verification in Solidity.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
-  <aside class="docs-sidebar">
+  <aside class="docs-sidebar" aria-label="Documentation">
     <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
     <nav aria-label="Documentation pages" class="docs-menu">
       <div class="docs-nav-group">
@@ -142,7 +142,7 @@
     <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
     <ul id="docs-search-results"></ul>
   </dialog>
-  <aside class="docs-toc">
+  <aside class="docs-toc" aria-label="Page contents">
     <nav aria-label="On this page" class="docs-toc-wide">
       <h2>On this page</h2>
       <ul>
@@ -200,7 +200,7 @@
     </section>
     <section aria-labelledby="testing" class="docs-section">
       <h2 id="testing">Testing<a class="docs-heading-anchor" href="#testing" aria-label="Link to Testing">#</a></h2>
-      <p><code>contracts/test/mldsa.test.mjs</code> checks the verifier against <code>@noble/post-quantum</code> on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. A run on December 9, 2026 passed all 147 cases. <code>contracts/test/protocol.test.mjs</code> checks that the digests built by <code>src/lib/core.js</code> equal the contracts' own <code>*Digest()</code> functions.</p>
+      <p><code>contracts/test/mldsa.test.mjs</code> checks the verifier against <code>@noble/post-quantum</code> on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. CI runs its 147 cases on every push, and every run so far has matched noble on all of them. <code>contracts/test/protocol.test.mjs</code> checks that the digests built by <code>src/lib/core.js</code> equal the contracts' own <code>*Digest()</code> functions.</p>
     </section>
     <section aria-labelledby="call-it-directly" class="docs-section">
       <h2 id="call-it-directly">Call it directly<a class="docs-heading-anchor" href="#call-it-directly" aria-label="Link to Call it directly">#</a></h2>

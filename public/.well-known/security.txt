@@ -1,0 +1,6 @@
+# Security contact for veriqprotocol.com (RFC 9116)
+Contact: https://github.com/veriq-protocol/veriq-protocol/security/advisories/new
+Policy: https://github.com/veriq-protocol/veriq-protocol/blob/main/SECURITY.md
+Canonical: https://veriqprotocol.com/.well-known/security.txt
+Preferred-Languages: en
+Expires: 2027-12-01T00:00:00.000Z

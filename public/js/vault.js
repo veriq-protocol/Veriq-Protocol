@@ -75,14 +75,8 @@
   }
 
   // JSON-RPC call that keeps the error data, so contract reverts can be explained.
-  let rawId = 0;
   async function rpcRaw(method, params) {
-    const res = await fetch(EVM.rpc, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: ++rawId, method, params }),
-      cache: "no-store",
-    });
+    const res = await Site.rpcFetch(method, params);
     if (!res.ok) throw new Error(`${EVM.name} RPC ${method} failed (${res.status})`);
     const json = await res.json();
     if (json.error) {

@@ -3,7 +3,7 @@
 // - every internal link, script, stylesheet, image and video points at a file that exists
 //   (clean URLs resolve the way GitHub Pages and scripts/serve.mjs resolve them);
 // - every #fragment on an internal link names an id on the target page;
-// - no template token ({{NAME}}) or build marker (<!--if:...-->) is left in pages, scripts or the docs index;
+// - no template token ({{NAME}}, or {NAME} written by mistake) or build marker (<!--if:...-->) is left in pages, scripts or the docs index;
 // - every page has a title, a description, a canonical link and a preview image that exists;
 // - sitemap.xml lists only pages that exist, and lists every page except 404.
 // Exits non-zero with a list of problems.
@@ -55,7 +55,8 @@ const urlPathOf = (file) => {
   return rel.endsWith("/index.html") ? rel.slice(0, -"index.html".length) : rel;
 };
 
-const LEFTOVER = /\{\{[A-Z_]+\}\}|<!--(?:if|else|endif):[a-z]+-->/;
+// {{NAME}} tokens, a token written with single braces by mistake ({NAME}), and build markers.
+const LEFTOVER = /\{\{[A-Z_]+\}\}|(?<![{$\w])\{[A-Z][A-Z0-9_]{2,}\}(?!\})|<!--(?:if|else|endif):[a-z]+-->/;
 let links = 0;
 
 for (const file of pages) {
@@ -68,7 +69,7 @@ for (const file of pages) {
   if (!/<title>[^<]+<\/title>/.test(html)) problem(file, "no <title>");
   if (!/<meta name="description" content="[^"]+"/.test(html)) problem(file, "no meta description");
   const is404 = relative(dist, file) === "404.html";
-  if (SITE_URL && !is404 && !/<link rel="canonical" href="https:\/\/[^"]+"/.test(html)) problem(file, "no canonical link");
+  if (SITE_URL && !is404 && !/<link rel="canonical" href="https:\/\/[^"]+\/"/.test(html)) problem(file, "no canonical link ending in / (Pages redirects addresses without it)");
   const og = html.match(/<meta property="og:image" content="([^"]+)"/);
   if (!og) problem(file, "no og:image");
   else {

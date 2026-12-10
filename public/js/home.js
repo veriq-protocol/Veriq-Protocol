@@ -1772,7 +1772,7 @@
           `${title}, ${size}`,
           sel === h,
           h,
-          `<span class="wb-byte-caption"><strong>${title}</strong><small>${size}</small></span><span class="wb-bytes" aria-hidden="true">${bytes}${h > 0 ? '<span class="wb-ellipsis">…</span>' : ""}</span>`,
+          `<span class="wb-byte-caption"><strong>${title}</strong> <small>${size}</small></span><span class="wb-bytes" aria-hidden="true">${bytes}${h > 0 ? '<span class="wb-ellipsis">…</span>' : ""}</span>`,
         );
       }).join("");
       return `${wbHeading("Signature inspector", "Public inputs")}<div class="wb-byte-groups">${groups}</div><div class="wb-association" data-linked="${p > 0.76}"><i></i><span>Message + public key + signature</span><i></i></div>${wbReadout(WB_BYTE_GROUPS[sel].title, WB_BYTE_GROUPS[sel].explain)}`;
