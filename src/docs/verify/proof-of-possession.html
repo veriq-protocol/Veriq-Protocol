@@ -1,0 +1,238 @@
+<!--{"route":"/docs/verify/proof-of-possession","title":"Proof of possession · Docs | {{BRAND}}","description":"A fresh ML-DSA-44 signature over an on-chain nonce, verified and stored by the registry.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-core-utilities">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-developers">Developers<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-developers" hidden="">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">−</span></button>
+        <ul id="drawer-core-utilities">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-developers">Developers<span aria-hidden="true">+</span></button>
+        <ul id="drawer-developers" hidden="">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#what-it-proves" aria-current="location">What it proves</a></li>
+        <li><a href="#the-challenge">The challenge</a></li>
+        <li><a href="#window-rules">Window rules</a></li>
+        <li><a href="#publishing">Publishing</a></li>
+        <li><a href="#freshness-and-replay">Freshness and replay</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#what-it-proves" aria-current="location">What it proves</a></li>
+            <li><a href="#the-challenge">The challenge</a></li>
+            <li><a href="#window-rules">Window rules</a></li>
+            <li><a href="#publishing">Publishing</a></li>
+            <li><a href="#freshness-and-replay">Freshness and replay</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/verify">{{SHORT}} Verify</a><span aria-hidden="true">/</span><span aria-current="page">Proof of possession</span>
+      </nav>
+      <h1>Proof of possession</h1>
+      <p>A fresh ML-DSA-44 signature over an on-chain nonce, verified and stored by the registry.</p>
+    </header>
+    <section aria-labelledby="what-it-proves" class="docs-section">
+      <h2 id="what-it-proves">What it proves<a class="docs-heading-anchor" href="#what-it-proves" aria-label="Link to What it proves">#</a></h2>
+      <p>A published proof shows that, at the block time of publication, someone held the secret key of the identity registered to the wallet, and signed a challenge that could not have existed earlier.</p>
+      <p>It does not show who that person is, that they control the wallet's ECDSA key, or that they still hold the key today.</p>
+    </section>
+    <section aria-labelledby="the-challenge" class="docs-section">
+      <h2 id="the-challenge">The challenge<a class="docs-heading-anchor" href="#the-challenge" aria-label="Link to The challenge">#</a></h2>
+      <pre class="docs-pre" tabindex="0"><code>Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)</code></pre>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Field</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>chainId</code></th><td>{{EVM_CHAIN_ID}}</td></tr>
+            <tr><th scope="row"><code>registry</code></th><td>The VeriqRegistry address</td></tr>
+            <tr><th scope="row"><code>wallet</code></th><td>The wallet that holds the identity</td></tr>
+            <tr><th scope="row"><code>identity</code></th><td>The registered identity as <code>bytes32</code></td></tr>
+            <tr><th scope="row"><code>nonce</code></th><td><code>nonces(wallet)</code> at the time of signing</td></tr>
+            <tr><th scope="row"><code>issuedAt</code></th><td>Now, in Unix seconds</td></tr>
+            <tr><th scope="row"><code>expiresAt</code></th><td><code>issuedAt + 300</code> in Verify, so 5 minutes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="window-rules" class="docs-section">
+      <h2 id="window-rules">Window rules<a class="docs-heading-anchor" href="#window-rules" aria-label="Link to Window rules">#</a></h2>
+      <p>Verify uses a 5-minute window. The contract accepts any window that meets these rules:</p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Rule</th><th scope="col">Error</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">The block time is not after <code>expiresAt</code></th><td><code>Expired</code></td></tr>
+            <tr><th scope="row"><code>issuedAt</code> is at most 10 minutes after the block time (<code>CLOCK_SKEW</code>)</th><td><code>BadWindow</code></td></tr>
+            <tr><th scope="row"><code>expiresAt</code> is after <code>issuedAt</code></th><td><code>BadWindow</code></td></tr>
+            <tr><th scope="row"><code>expiresAt - issuedAt</code> is at most one day (<code>MAX_WINDOW</code>)</th><td><code>BadWindow</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="publishing" class="docs-section">
+      <h2 id="publishing">Publishing<a class="docs-heading-anchor" href="#publishing" aria-label="Link to Publishing">#</a></h2>
+      <p><code>publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature)</code> takes the current nonce, rebuilds the digest, verifies the signature with the registered key and stores:</p>
+      <pre class="docs-pre" tabindex="0"><code>struct Proof { bytes32 digest; uint64 issuedAt; uint64 expiresAt; uint64 publishedAt; }</code></pre>
+      <p>It emits <code>ProofPublished(wallet, identity, nonce, digest, signature)</code> and returns the nonce. Anyone may submit the transaction and pay the fee. The signature alone authorizes it.</p>
+    </section>
+    <section aria-labelledby="freshness-and-replay" class="docs-section">
+      <h2 id="freshness-and-replay">Freshness and replay<a class="docs-heading-anchor" href="#freshness-and-replay" aria-label="Link to Freshness and replay">#</a></h2>
+      <ul>
+        <li>The nonce increases with every proof and every attested transfer, so a signature works once.</li>
+        <li>The nonce is on-chain and public, but no one can sign for it before it is current.</li>
+        <li>If another proof or transfer uses the nonce first, the pending signature fails with <code>InvalidSignature</code>. Sign again.</li>
+        <li>The chain ID and registry address in the digest stop reuse on another chain or contract.</li>
+      </ul>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/verify"><span>← Previous</span><strong>{{SHORT}} Verify</strong></a><a href="/docs/verify/public-proofs"><span>Next →</span><strong>Public proofs</strong></a>
+    </nav>
+  </main>
+</div>

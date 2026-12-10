@@ -1,0 +1,681 @@
+<p align="center">
+  <a href="https://veriqprotocol.com"><img src=".github/assets/banner.jpg" alt="Veriq Protocol: a second, quantum-safe key for every wallet on Robinhood Chain" width="100%"></a>
+</p>
+
+<h3 align="center">Post-quantum security infrastructure for Robinhood Chain</h3>
+
+<p align="center">
+  <a href="https://veriqprotocol.com"><b>Website</b></a> ·
+  <a href="https://veriqprotocol.com/docs">Docs</a> ·
+  <a href="https://veriqprotocol.com/docs/quickstart">Quickstart</a> ·
+  <a href="contracts/PROTOCOL.md">Protocol spec</a> ·
+  <a href="https://veriqprotocol.com/scanner">Scan a wallet</a> ·
+  <a href="https://veriqprotocol.com/deploy">Deploy the contracts</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml/badge.svg" alt="Deploy site"></a>
+  <img src="https://img.shields.io/badge/signature-ML--DSA--44%20%C2%B7%20FIPS%20204-caeae7?labelColor=0f1a19" alt="ML-DSA-44, NIST FIPS 204">
+  <img src="https://img.shields.io/badge/network-Robinhood%20Chain%20%C2%B7%204663-caeae7?labelColor=0f1a19" alt="Robinhood Chain, chain ID 4663">
+  <img src="https://img.shields.io/badge/solidity-0.8.39-caeae7?labelColor=0f1a19" alt="Solidity 0.8.39">
+  <img src="https://img.shields.io/badge/node-%E2%89%A518-caeae7?labelColor=0f1a19" alt="Node.js 18 or newer">
+  <img src="https://img.shields.io/badge/contracts-not%20deployed%20%C2%B7%20unaudited-e0a84a?labelColor=0f1a19" alt="Contracts not deployed yet and unaudited">
+</p>
+
+---
+
+Ordinary EVM wallets sign with **secp256k1 ECDSA**. A large enough quantum computer running Shor's algorithm could work out an ECDSA private key from its public key, and the public key of every account that has ever sent a transaction can be read back from its signatures.
+
+**Veriq Protocol adds a second key next to your wallet: an ML-DSA-44 key (NIST FIPS 204).** Your browser generates it and keeps it encrypted. Three Solidity contracts on Robinhood Chain record that key and check its signatures **on-chain**, so you can:
+
+- prove that a wallet holds a post-quantum key,
+- send ETH and ERC-20 tokens only when that key signed the exact transfer, and
+- keep funds in a vault that **only** the post-quantum key can withdraw, not even the wallet that deposited them.
+
+The site is fully static: no server, no database, no API keys, no analytics. Everything it shows comes from the public Robinhood Chain RPC, the Blockscout explorer and the contracts themselves.
+
+<p align="center">
+  <a href="https://veriqprotocol.com"><img src=".github/assets/hero.jpg" alt="Veriq Protocol homepage" width="100%"></a>
+</p>
+
+## Contents
+
+- [Why Veriq](#why-veriq)
+- [How it works](#how-it-works)
+- [Products](#products)
+  - [Identity](#veriq-identity)
+  - [Wallet](#veriq-wallet)
+  - [Vault](#veriq-vault)
+  - [Scanner](#veriq-scanner)
+  - [Verify, Monitor, Token and Docs](#verify-monitor-token-and-docs)
+- [Protocol flows](#protocol-flows)
+- [Cryptography](#cryptography)
+- [Smart contracts](#smart-contracts)
+- [Security model](#security-model)
+- [Design and responsiveness](#design-and-responsiveness)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Offline HTML export](#offline-html-export)
+- [Deployment: GitHub Pages and veriqprotocol.com](#deployment-github-pages-and-veriqprotocolcom)
+- [Project structure](#project-structure)
+- [Status and roadmap](#status-and-roadmap)
+- [FAQ](#faq)
+- [Contributors](#contributors)
+- [Contributing](#contributing)
+- [Disclaimer](#disclaimer)
+- [License](#license)
+
+## Why Veriq
+
+Nobody knows when a quantum computer able to break elliptic-curve keys will exist. What is known is how large it would need to be, and when standards bodies want quantum-vulnerable signatures gone. These are the reference figures the site's [Monitor](https://veriqprotocol.com/monitor) page shows. They are published estimates and proposed dates, not live measurements of any machine.
+
+| Indicator | Figure | Source |
+|---|---|---|
+| Breaking a 256-bit elliptic curve (the problem behind ECDSA and Ed25519) | about **2,330 logical qubits** for Shor's algorithm | [Roetteler, Naehrig, Svore & Lauter, 2017](https://arxiv.org/abs/1706.06752) |
+| Breaking RSA-2048 in under a week | **fewer than 1 million noisy qubits**, about 20× less than the 2019 estimate of 20 million | [Gidney, 2025](https://arxiv.org/abs/2505.15917) |
+| First post-quantum standards | **August 2024**: FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA) | [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) |
+| Proposed transition dates | weakest quantum-vulnerable signatures **deprecated after 2030**, ECDSA and EdDSA **disallowed after 2035** | [NIST IR 8547, initial public draft](https://csrc.nist.gov/pubs/ir/8547/ipd) |
+
+Wallets on Robinhood Chain still authorize everything with elliptic-curve keys, and that will not change overnight. Veriq does not replace your wallet. It adds post-quantum evidence **alongside** it today, so that ownership, transfers and custody can be tied to a key that stays secure against quantum attacks.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Device["Your device"]
+    direction TB
+    UI["Veriq site<br/>static HTML and JavaScript"]
+    KEY["ML-DSA-44 key<br/>encrypted in IndexedDB"]
+    WAL["Browser wallet<br/>secp256k1 ECDSA, EIP-1193"]
+  end
+  subgraph Chain["Robinhood Chain, chain ID 4663"]
+    direction TB
+    REG["VeriqRegistry<br/>identities, proofs, attested transfers"]
+    VAULT["VeriqVault<br/>post-quantum custody"]
+    VER["MLDSA44Verifier<br/>FIPS 204 verification"]
+  end
+  PUB["Public RPC and Blockscout"]
+
+  KEY -- "signs 32-byte digests" --> UI
+  UI -- "asks to send transactions" --> WAL
+  WAL -- "ECDSA-signed transactions" --> REG
+  WAL -- "ECDSA-signed transactions" --> VAULT
+  REG -- "verify()" --> VER
+  VAULT -- "verify()" --> VER
+  UI -- "reads state and events" --> PUB
+```
+
+1. **Your browser generates an ML-DSA-44 key.** A 32-byte random seed becomes a key pair. The seed is encrypted with your passphrase (PBKDF2 + AES-256-GCM) and stored in IndexedDB. It never leaves the device, except as a backup file you download yourself.
+2. **The key signs a 32-byte digest** that names the chain, the contract and every field of the action (wallet, recipient, asset, amount, nonce, expiry). A signature for one action cannot be reused for another.
+3. **Your normal wallet sends the transaction.** The ML-DSA-44 public key (1,312 bytes) and signature (2,420 bytes) travel as calldata.
+4. **The contract verifies the signature on-chain** with `MLDSA44Verifier`, a Solidity implementation of FIPS 204 verification. If it does not verify, nothing happens.
+
+The full specification (key format, backup format, every signed digest, contract interfaces, proof file and browser API) is in [`contracts/PROTOCOL.md`](contracts/PROTOCOL.md).
+
+## Products
+
+<p align="center">
+  <img src=".github/assets/products.jpg" alt="Product explorer on the homepage" width="100%">
+</p>
+
+### Veriq Identity
+
+<p align="center">
+  <a href="https://veriqprotocol.com/identity"><img src=".github/assets/identity.jpg" alt="Veriq Identity page" width="100%"></a>
+</p>
+
+Create a post-quantum identity and link it to your wallet.
+
+- Generate an ML-DSA-44 key in the browser, protected by a passphrase.
+- Lock, unlock and download an encrypted backup file. Restore it on another device.
+- **Register** the key to your wallet on-chain: the registry checks an ML-DSA-44 signature over a binding digest before it records anything.
+- **Publish proofs of possession**: short-lived signed statements, verified and stored on-chain, that anyone can check later.
+- Replace or revoke the identity at any time.
+
+Your identity address looks like `veriq:v1:ml-dsa-44:<64 hex>`: the SHA-256 commitment of the public key, with a version and scheme prefix.
+
+### Veriq Wallet
+
+<p align="center">
+  <a href="https://veriqprotocol.com/wallet"><img src=".github/assets/wallet.jpg" alt="Veriq Wallet page" width="100%"></a>
+</p>
+
+Send ETH and ERC-20 tokens with a post-quantum signature attached.
+
+- Your wallet authorizes the transaction with ECDSA as usual. Your ML-DSA-44 key attests to it.
+- The registry moves the funds **only** if the ML-DSA-44 signature covers this exact recipient, asset, amount, nonce and expiry.
+- Every attested transfer emits a `TransferAttested` event with the digest and signature, so anyone can check it again later.
+- Shows your portfolio (ETH and tokens), your identity status and a receive address.
+
+### Veriq Vault
+
+<p align="center">
+  <a href="https://veriqprotocol.com/vault"><img src=".github/assets/vault.jpg" alt="Veriq Vault page in the dark theme" width="100%"></a>
+</p>
+
+Custody that only the post-quantum key can move.
+
+- Anyone can deposit ETH or ERC-20 tokens into a vault, which is identified by the identity commitment.
+- Withdrawals need an ML-DSA-44 signature over the withdraw digest. **The wallet that deposited cannot withdraw on its own.**
+- Anyone may submit a signed withdrawal and pay the gas, so even a compromised ECDSA wallet cannot block or redirect it.
+- Each withdrawal uses a per-identity nonce and an expiry of at most one day, so a signature cannot be replayed.
+
+### Veriq Scanner
+
+<p align="center">
+  <a href="https://veriqprotocol.com/scanner"><img src=".github/assets/scanner.jpg" alt="Veriq Scanner page" width="100%"></a>
+</p>
+
+A read-only quantum-exposure check for any address on Robinhood Chain. No wallet connection needed.
+
+- Reads the address's type (account or contract), transaction history, ETH balance and ERC-20 balances.
+- Classifies exposure: has the public key been revealed by a signed transaction? Is a Veriq identity registered? Are there published proofs or attested transfers?
+- Produces a shareable scan card (PNG) and a link that opens the same scan.
+
+### Verify, Monitor, Token and Docs
+
+<p align="center">
+  <img src=".github/assets/pages.jpg" alt="Verify, Monitor, Token and Docs pages" width="100%">
+</p>
+
+| Page | What it does |
+|---|---|
+| [**/verify**](https://veriqprotocol.com/verify) | Check a public proof file, a transaction hash or an address against the chain: commitment, signature, on-chain record and current registration |
+| [**/monitor**](https://veriqprotocol.com/monitor) | Reference indicators on quantum computing and the post-quantum transition, with sources |
+| [**/token**](https://veriqprotocol.com/token) | Token contract, network details and "Add Robinhood Chain to wallet". Shows "To be announced" until token data is published: the page never shows placeholder numbers |
+| [**/docs**](https://veriqprotocol.com/docs) | 32 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts, integration guide, security model, threat model, glossary and FAQ. Searchable |
+| [**/deploy**](https://veriqprotocol.com/deploy) | Deploy the three contracts from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
+| **/privacy**, **/terms**, **/disclaimer** | Legal pages, with a table of contents that follows your reading position |
+
+The homepage also explains the cryptography interactively: an exploded view of the protocol layers and a workbench that compares secp256k1, WOTS+, XMSS, ML-DSA and SLH-DSA.
+
+<table>
+  <tr>
+    <td width="50%"><img src=".github/assets/architecture.jpg" alt="Protocol architecture explorer"></td>
+    <td width="50%"><img src=".github/assets/workbench.jpg" alt="Cryptographic workbench"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Protocol architecture, layer by layer</sub></td>
+    <td align="center"><sub>Cryptographic workbench</sub></td>
+  </tr>
+</table>
+
+## Protocol flows
+
+### Registering an identity
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as You
+  participant B as Browser (Veriq site)
+  participant W as Wallet (ECDSA)
+  participant R as VeriqRegistry
+  participant V as MLDSA44Verifier
+  U->>B: Create identity and choose a passphrase
+  B->>B: 32-byte seed to ML-DSA-44 key pair
+  B->>B: Encrypt seed (PBKDF2 + AES-256-GCM), store in IndexedDB
+  B->>B: Binding digest = keccak256(TYPEHASH, chainId, registry, wallet, identity)
+  B->>B: Sign the digest with ML-DSA-44
+  B->>W: register(publicKey, signature)
+  W->>R: Transaction signed with ECDSA
+  R->>V: verify(publicKey, digest, signature)
+  V-->>R: true
+  R-->>U: IdentityRegistered(wallet, identity, previous)
+```
+
+### Withdrawing from the vault
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser (Veriq site)
+  participant S as Any account (pays gas)
+  participant VA as VeriqVault
+  participant V as MLDSA44Verifier
+  B->>B: Unlock the key with your passphrase
+  B->>B: Sign the Withdraw digest (asset, to, amount, nonce, expiry)
+  B->>S: withdraw(identity, asset, to, amount, expiresAt, publicKey, signature)
+  S->>VA: Transaction
+  VA->>VA: Check sha256(prefix and publicKey) equals identity
+  VA->>V: verify(publicKey, digest, signature)
+  V-->>VA: true
+  VA->>VA: Increase the identity's nonce
+  VA-->>B: Funds sent to the recipient, Withdrawn event
+```
+
+### What the key signs
+
+Every signature covers `keccak256(abi.encode(TYPEHASH, chainId, contract, …fields))`:
+
+| Kind | Fields | Used by |
+|---|---|---|
+| Binding | chainId, registry, wallet, identity | `VeriqRegistry.register` |
+| Proof of possession | chainId, registry, wallet, identity, nonce, issuedAt, expiresAt | `VeriqRegistry.publishProof` |
+| Attested transfer | chainId, registry, wallet, identity, asset, to, amount, nonce, expiresAt | `VeriqRegistry.transfer` / `transferToken` |
+| Vault withdrawal | chainId, vault, identity, asset, to, amount, nonce, expiresAt | `VeriqVault.withdraw` |
+
+`asset` is `address(0)` for ETH. A signature window may be at most one day. Nonces only go up, so signatures cannot be replayed. The browser library computes the same digests as the contracts, and the test suite checks that they match.
+
+## Cryptography
+
+| Item | Value |
+|---|---|
+| Signature scheme | **ML-DSA-44** (NIST FIPS 204), pure mode, empty context |
+| Library in the browser | [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), bundled with esbuild |
+| Seed | 32 random bytes from `crypto.getRandomValues` |
+| Public key | 1,312 bytes |
+| Signature | 2,420 bytes |
+| Identity commitment | `SHA-256("veriq:v1:ml-dsa-44:" ‖ publicKey)`, 32 bytes |
+| Identity address | `veriq:v1:ml-dsa-44:` + 64 lowercase hex characters |
+| Key storage | IndexedDB `veriq-identity-v1`, store `encrypted-identities`, one entry per wallet |
+| Key encryption | PBKDF2-SHA-256 (600,000 iterations, 16-byte salt) → AES-256-GCM. The additional data binds the wallet, identity, public key and creation time |
+| On-chain verification | `MLDSA44Verifier`: FIPS 204 verification in Solidity. Returns `false` on bad input and never reverts |
+
+Unlocking re-derives the key pair from the seed and checks that the public key and identity address match before anything is signed.
+
+## Smart contracts
+
+| Contract | Role | Address (chain 4663) | Status |
+|---|---|---|---|
+| `MLDSA44Verifier` | ML-DSA-44 signature verification (FIPS 204) | [`0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832`](https://robinhoodchain.blockscout.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832) | Not deployed yet |
+| `VeriqRegistry` | Identities, proofs of possession, attested transfers | [`0xdefdf84ba466ebd41adb7331823d9fcede3f6689`](https://robinhoodchain.blockscout.com/address/0xdefdf84ba466ebd41adb7331823d9fcede3f6689) | Not deployed yet |
+| `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | [`0x6f9c9daeaf5cdb47d8c48bab3ee13fa8925773e8`](https://robinhoodchain.blockscout.com/address/0x6f9c9daeaf5cdb47d8c48bab3ee13fa8925773e8) | Not deployed yet |
+
+The addresses are fixed before deployment. All three contracts are created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`.
+
+**No contract has an owner, an admin key, an upgrade path or a fee.**
+
+### Compiler settings
+
+| Contract | Compiler | Pipeline | Optimizer runs |
+|---|---|---|---|
+| `VeriqRegistry`, `VeriqVault` | solc 0.8.39, EVM Shanghai | via-IR | 200 |
+| `MLDSA44Verifier` | solc 0.8.39, EVM Shanghai | legacy | 1,000,000 |
+
+The verifier's tables and unrolled Keccak are generated by `contracts/tools/gen-mldsa44.mjs`, which reproduces the source byte for byte. Runtime size: 14,787 bytes. The compiled artifacts are committed in `contracts/out/`.
+
+### Gas
+
+Measured with the real verifier on a local chain:
+
+| Action | Gas |
+|---|---|
+| One ML-DSA-44 verification | about 4.19 million |
+| `register` | 5,329,962 |
+| `publishProof` | 4,517,184 |
+| `transfer` / `transferToken` | 4,396,919 / 4,421,921 |
+| `withdraw` | 4,333,511 |
+| `deposit` | 68,575 (first), about 34,000 after |
+| Deploying all three contracts | about 5.6 million |
+
+At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration costs about 0.00011 ETH. The chain also charges for posting calldata to its parent chain, so the wallet's estimate is somewhat higher.
+
+### Deploying the contracts
+
+<p align="center">
+  <img src=".github/assets/deploy.jpg" alt="The /deploy page" width="100%">
+</p>
+
+1. Open [veriqprotocol.com/deploy](https://veriqprotocol.com/deploy) (or `/deploy` on a local build).
+2. Connect a wallet that holds a little ETH on Robinhood Chain.
+3. Deploy the verifier first, then the registry and the vault.
+
+Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt.
+
+## Security model
+
+**What stays on your device.** The ML-DSA-44 seed, encrypted with your passphrase. The site never sends it anywhere. There is no Veriq server to send it to.
+
+**What is public.** Everything on the chain: your wallet address, your ML-DSA-44 public key and identity commitment, every proof, attested transfer and vault movement.
+
+**What Veriq protects against.** If an attacker someday derives your ECDSA private key, they still cannot:
+
+- withdraw from your Veriq Vault, because that needs the ML-DSA-44 key;
+- make an attested transfer or publish a proof in your name, because those need the ML-DSA-44 key too.
+
+**What it does not protect against.**
+
+- Funds held directly in your ECDSA wallet. Only funds in the vault are held by the post-quantum key alone.
+- Losing both your passphrase and your backup file. Nobody can recover the key for you.
+- Malware or a malicious browser extension on your device while the key is unlocked.
+- Bugs in the contracts or the site. **The contracts have not had an external audit.** Keep vault amounts small until they have.
+
+**Privacy.** No cookies for tracking, no analytics, no third-party scripts. The site talks only to the public Robinhood Chain RPC, the Blockscout explorer API and your wallet.
+
+The full threat model and implementation limitations are in the docs: [Security model](https://veriqprotocol.com/docs/security), [Threat model](https://veriqprotocol.com/docs/security/threat-model), [Limitations](https://veriqprotocol.com/docs/security/limitations).
+
+## Design and responsiveness
+
+<p align="center">
+  <img src=".github/assets/mobile.jpg" alt="Veriq on phones: home, identity, scanner, wallet and the menu" width="100%">
+</p>
+
+The layout is checked from **320 px phones to 2560 px screens**, in portrait and landscape, in light and dark themes. An automated audit loads every page at every width and fails on horizontal overflow or page errors.
+
+<p align="center">
+  <img src=".github/assets/themes.jpg" alt="The Identity page in the light and dark theme" width="100%">
+</p>
+
+- **Light and dark themes**, following the system setting, with a toggle in the header. The colours come from `site.config.json`.
+- **3D figures** on every app page, drawn by `public/js/scene3d.js` at the screen's full pixel density. On a device that cannot keep up, they lower the density and frame rate by themselves.
+- **A looping 3D video** behind the homepage hero (WebM and MP4, 720p on small screens). It loads only when visible, pauses when off-screen, and is replaced by a still image when the system asks for reduced motion or the browser asks to save data.
+- **Reduced motion** is respected everywhere: figures are drawn once, page transitions are instant, smooth scrolling is off.
+- **Accessible by default**: semantic HTML, visible focus rings, keyboard navigation, labelled controls.
+- **Typography**: IBM Plex Mono and Archivo, self-hosted (SIL Open Font License). No external font requests.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Site | Static HTML, CSS and vanilla JavaScript. No framework, no runtime dependencies |
+| Build | A small Node.js build script (`build.mjs`): templates, front matter, theme, sitemap |
+| Post-quantum crypto | [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) (ML-DSA-44), bundled by [esbuild](https://esbuild.github.io/) |
+| Browser crypto | Web Crypto API: PBKDF2, AES-256-GCM, SHA-256 |
+| Smart contracts | Solidity 0.8.39 compiled with [solc-js](https://github.com/ethereum/solc-js) |
+| Local chain and tests | [Ganache](https://github.com/trufflesuite/ganache) |
+| End-to-end tests | [Playwright](https://playwright.dev/) |
+| Wallets | EIP-1193 and EIP-6963 (MetaMask, Rabby, Coinbase Wallet and others) |
+| Network | Robinhood Chain (chain ID 4663), public RPC and Blockscout |
+| Hosting | GitHub Pages, deployed by GitHub Actions |
+
+## Getting started
+
+You need **Node.js 18 or newer**.
+
+```bash
+git clone https://github.com/veriq-protocol/veriq-protocol.git
+```
+
+```bash
+cd veriq-protocol
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+This builds the site into `dist/` and serves it at http://localhost:4173.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Build, then serve `dist/` at http://localhost:4173 |
+| `npm run build` | Build only |
+| `npm start` | Serve an existing `dist/` |
+| `npm run export` | Build, then write the offline HTML files to `export/` |
+| `npm run contracts` | Compile `contracts/src` into `contracts/out/` |
+| `npm run test:contracts` | Protocol tests on an in-memory chain |
+| `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
+| `npm run chain` | Local chain with the three contracts deployed |
+
+`npm install` is needed once, for the build tools: esbuild bundles the ML-DSA-44 library into `dist/js/veriq-core.js`, and solc compiles the contracts. The built site has no runtime dependencies.
+
+### Wallets
+
+Any browser wallet that supports EIP-1193 works. Wallets that announce themselves through EIP-6963 are listed by name. On a phone without a wallet extension, the wallet menu opens the site inside the MetaMask or Coinbase Wallet app. When the wallet is on another network, the site asks it to switch to Robinhood Chain, and to add the network first if the wallet does not know it.
+
+## Configuration
+
+Everything brand-, network- and theme-specific lives in [`site.config.json`](site.config.json). Edit it, then rebuild.
+
+| Field | Used for |
+|---|---|
+| `brand`, `short`, `handle` | Full name (titles, headings, footer), short name ("Veriq Identity") and the lowercase terminal handle (`veriq@security:~$`) |
+| `tagline` | The line under the brand name |
+| `chain`, `chainUrl`, `chainOwner` | The chain's name in the copy, the footer link and the trademark line |
+| `chainLogo`, `chainLogoDark` | Optional logo before "Built on …", placed in `public/brand/` |
+| `evm` | The network: `name`, `chainId`, `rpc`, `explorer`, `currency`. `chainId` also decides the contract addresses. For the testnet use chain ID 46630 and `https://rpc.testnet.chain.robinhood.com` |
+| `url` | The public address (`https://veriqprotocol.com`). Makes share links and preview images absolute and adds `og:url`, canonical links, `sitemap.xml` and the GitHub Pages `CNAME` file |
+| `x` | X profile URL. When empty, the X button shows "coming soon" |
+| `ca` | Token contract address for the hero and the Token page. When empty, both say it is not published yet |
+| `token` | Token page data: `name`, `ticker`, `supply`, `decimals`, `buyUrl`, `chartUrl` and `allocation` entries `{ "label": "Community", "percent": 40, "note": "optional" }`. The build warns when allocations do not add up to 100. Empty fields show "To be announced" |
+| `legal` | `entity`, `email` and `jurisdiction` for the Privacy, Terms and Disclaimer pages. Empty fields are fine: the pages then say "the operators of Veriq Protocol" and leave out the governing-law clause |
+| `theme` | Light and dark colours: `page`, `surface`, `ink`, `muted`, `border` and `signal`. Written to `css/theme.css` |
+| `year` | Copyright year in the footer |
+
+### Brand assets
+
+| File | Used for |
+|---|---|
+| `public/brand/logo-mark.svg` | Logo and favicon |
+| `public/brand/app-icon.svg` | Edge-to-edge mark for home-screen icons |
+| `public/brand/og.png` | Link-preview image (1200×630) |
+| `public/brand/apple-touch-icon.png`, `icon-512.png` | App icons |
+| `public/brand/hero-loop.webm`, `hero-loop.mp4` | 1920×1080 hero video for desktop |
+| `public/brand/hero-loop-720.mp4` | 1280×720 hero video for screens up to 900 px wide |
+| `public/brand/hero-poster.jpg` | First frame, shown until the video plays |
+
+The link-preview image and app icons are drawn by `node build.mjs && node scripts/og-image.mjs` (needs Playwright). Run it again after changing the logo, brand or colours.
+
+## Testing
+
+| Command | Checks |
+|---|---|
+| `npm run test:contracts` | **57 checks** on an in-memory chain: registration, replacement and revocation, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
+| `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **about 145 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes about 5 minutes. Set `MLDSA_SEED` to repeat a run |
+| `npm run chain` | A local chain on port 8545 (chain ID 4663) with the contracts at their real addresses. Set `evm.rpc` to `http://127.0.0.1:8545` to use it. `--fast-verifier` installs a verifier that accepts everything, for quick UI work. `--no-deploy` installs only the deployment proxy, to try `/deploy` |
+
+`scripts/e2e/harness.cjs` provides Playwright helpers for end-to-end tests against the local chain: it routes the public RPC to the local node and announces a test wallet through EIP-6963. The full identity flow (create, lock and unlock, register, publish a proof, verify it, reject a tampered one) has been run end to end with it.
+
+## Offline HTML export
+
+```bash
+npm run export
+```
+
+| Output in `export/` | What it is |
+|---|---|
+| `veriq-protocol.html` | **Every page in one file**, with CSS, fonts, logo and scripts inside. Works on phones: send it, download it and open it. Every link and the Back button work inside the file |
+| `veriq-protocol-html/` | Every page as a plain `.html` file with relative links. Double-click `index.html` on a computer, or upload the folder to any host |
+| `veriq-protocol-html.zip` | The same folder, zipped |
+
+Wallet extensions do not run on `file://` pages in most browsers. To connect a wallet, serve the site over HTTP or HTTPS.
+
+## Deployment: GitHub Pages and veriqprotocol.com
+
+The site deploys itself. On every push to `main`, the [Deploy site](.github/workflows/pages.yml) workflow runs `npm ci` and `npm run build`, and publishes `dist/` to GitHub Pages.
+
+### 1. Turn on GitHub Pages
+
+In the repository, open **Settings → Pages**:
+
+1. **Source**: GitHub Actions.
+2. **Custom domain**: `veriqprotocol.com`, then **Save**.
+3. When the DNS check passes, tick **Enforce HTTPS**.
+
+### 2. Add the DNS records
+
+At the registrar or DNS provider for `veriqprotocol.com`, add these records. Remove any other `A`, `AAAA` or `CNAME` records on `@` and `www` first, such as a registrar's parking page.
+
+| Type | Name (host) | Value |
+|---|---|---|
+| `A` | `@` | `185.199.108.153` |
+| `A` | `@` | `185.199.109.153` |
+| `A` | `@` | `185.199.110.153` |
+| `A` | `@` | `185.199.111.153` |
+| `AAAA` | `@` | `2606:50c0:8000::153` |
+| `AAAA` | `@` | `2606:50c0:8001::153` |
+| `AAAA` | `@` | `2606:50c0:8002::153` |
+| `AAAA` | `@` | `2606:50c0:8003::153` |
+| `CNAME` | `www` | `veriq-protocol.github.io` |
+
+With these records, both `veriqprotocol.com` and `www.veriqprotocol.com` serve the site, and `www` redirects to the apex. DNS changes can take from a few minutes to 24 hours to spread. GitHub issues the HTTPS certificate once they have.
+
+To check the records from a terminal:
+
+```bash
+dig veriqprotocol.com +noall +answer
+```
+
+```bash
+dig www.veriqprotocol.com +noall +answer
+```
+
+**Recommended: verify the domain.** In your GitHub account settings, under **Pages → Add a domain**, GitHub gives you a `TXT` record to add. Verifying stops anyone else from pointing a GitHub Pages site at `veriqprotocol.com` or its subdomains.
+
+### Other hosts
+
+`dist/` is a plain static folder, so any static host works as well (Vercel, Netlify, Cloudflare Pages, S3, nginx). Pages use clean URLs: `/identity` resolves to `/identity/index.html`. The build also writes `404.html`, `robots.txt`, `site.webmanifest`, `sitemap.xml`, `CNAME` and `.nojekyll`. Hosts other than GitHub Pages ignore the last two.
+
+## Project structure
+
+```
+.github/
+  workflows/pages.yml     builds and deploys the site to GitHub Pages
+  assets/                 images used in this README
+contracts/
+  src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault (+ interface)
+  out/                    compiled artifacts (ABI + bytecode)
+  test/                   protocol and verifier tests
+  tools/gen-mldsa44.mjs   generates the verifier's tables and Keccak
+  compile.mjs             compiles src/ into out/
+  PROTOCOL.md             protocol specification
+public/
+  brand/                  logo, icons, preview image, hero video
+  css/                    stylesheets
+  fonts/                  IBM Plex Mono and Archivo (SIL Open Font License)
+  js/site.js              header, theme, wallet connection, RPC helpers
+  js/scene3d.js           3D figures
+  js/<page>.js            page scripts
+scripts/
+  build-core.mjs          bundles core.js and computes the contract addresses
+  dev-chain.mjs           local chain with the contracts deployed
+  serve.mjs               local static server
+  export.mjs              offline folder, zip and single file
+  og-image.mjs            link-preview image and app icons
+  e2e/harness.cjs         Playwright helpers for end-to-end tests
+src/
+  lib/core.js             browser library: ML-DSA-44, digests, ABI, contract calls
+  pages/*.html            pages (JSON front matter on line 1)
+  docs/**/*.html          documentation
+  partials/header.html    shared header
+build.mjs                 builds src/ + public/ into dist/
+site.config.json          brand, network, token, legal and theme
+```
+
+## Status and roadmap
+
+- [x] Website: 13 pages, 32 documentation pages, light and dark themes, responsive from 320 px to 2560 px
+- [x] ML-DSA-44 key generation, encryption, backup and signing in the browser
+- [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (57 protocol checks, about 145 verifier cases)
+- [x] One-click contract deployment page with fixed CREATE2 addresses
+- [x] Read-only Scanner with share cards, and proof verification
+- [x] Offline single-file and folder export
+- [x] GitHub Pages workflow and `veriqprotocol.com` configuration
+- [ ] DNS records for `veriqprotocol.com`
+- [ ] Contracts deployed on Robinhood Chain mainnet
+- [ ] External security audit of the contracts
+- [ ] Token details (name, ticker, supply, allocation, contract address)
+- [ ] X profile
+- [ ] Legal entity, contact email and jurisdiction for the legal pages
+- [ ] Open-source license
+
+## FAQ
+
+**Do I need to move my funds to use Veriq?**
+No. Identity, proofs and attested transfers work with your existing wallet. Only the Vault holds funds, and only what you deposit.
+
+**Can the Veriq team access my key or my vault?**
+No. The key is generated and stored on your device, and the contracts have no owner, admin key or upgrade path.
+
+**What happens if I lose my passphrase?**
+The encrypted key cannot be opened without it. Keep the backup file and the passphrase safe. Funds in a vault can only be withdrawn with the key.
+
+**Why is a transaction so expensive in gas?**
+Verifying a 2,420-byte ML-DSA-44 signature in the EVM takes about 4.19 million gas. On Robinhood Chain that is still a small amount of ETH (about 0.00011 ETH for a registration at 0.02 gwei).
+
+**Does the Scanner need my wallet?**
+No. It only reads public data from the chain.
+
+More answers are in the [FAQ](https://veriqprotocol.com/docs/faq).
+
+## Contributors
+
+Everyone and everything that has worked on this repository, in three groups: the AI that co-wrote it, the bots that keep it running, and the people behind it.
+
+<table>
+  <tr>
+    <th colspan="1" align="center">AI</th>
+    <th colspan="2" align="center">Bots</th>
+    <th colspan="1" align="center">People</th>
+  </tr>
+  <tr>
+    <td align="center" width="25%">
+      <a href="https://claude.com/claude-code"><img src="https://github.com/anthropics.png?size=120" width="72" alt="Claude"><br><b>Claude</b></a><br>
+      <sub>by Anthropic</sub><br>
+      <sub>Co-author: site, contracts, tests, docs and design</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/features/actions"><img src="https://avatars.githubusercontent.com/in/15368?s=120&v=4" width="72" alt="github-actions[bot]"><br><b>github-actions[bot]</b></a><br>
+      <sub>Builds and deploys<br>veriqprotocol.com on every push</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://docs.github.com/code-security/dependabot"><img src="https://avatars.githubusercontent.com/in/29110?s=120&v=4" width="72" alt="dependabot[bot]"><br><b>dependabot[bot]</b></a><br>
+      <sub>Monthly pull requests for<br>npm and Actions updates</sub>
+    </td>
+    <td align="center" width="25%">
+      <a href="https://github.com/veriq-protocol"><img src="https://github.com/veriq-protocol.png?size=120" width="72" alt="veriq-protocol"><br><b>@veriq-protocol</b></a><br>
+      <sub>Project owner and maintainer</sub>
+    </td>
+  </tr>
+</table>
+
+Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in.
+
+Every account that has committed to `main` appears here automatically:
+
+<a href="https://github.com/veriq-protocol/veriq-protocol/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=veriq-protocol/veriq-protocol" alt="Contributors to veriq-protocol">
+</a>
+
+### Built on the work of
+
+These people did not commit to this repository, but Veriq would not exist without their work:
+
+| Who | Work used or cited |
+|---|---|
+| The [CRYSTALS-Dilithium](https://pq-crystals.org/dilithium/) team and [NIST](https://csrc.nist.gov/projects/post-quantum-cryptography) | The signature scheme standardized as ML-DSA in FIPS 204 |
+| [Paul Miller](https://paulmillr.com/) | [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), the ML-DSA-44 implementation used in the browser |
+| Martin Roetteler, Michael Naehrig, Krysta M. Svore and Kristin Lauter | [Quantum resource estimates for elliptic-curve discrete logarithms](https://arxiv.org/abs/1706.06752) (2017) |
+| Craig Gidney | [How to factor 2048-bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917) (2025) |
+| Mike Abbink and Bold Monday, for IBM | [IBM Plex Mono](https://github.com/IBM/plex) |
+| Omnibus-Type | [Archivo](https://github.com/Omnibus-Type/Archivo) |
+| Evan Wallace | [esbuild](https://esbuild.github.io/) |
+| The Solidity team | [Solidity and solc-js](https://soliditylang.org/) |
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+1. Fork the repository and create a branch from `main`.
+2. Run `npm install`, then `npm run dev` to see your change at http://localhost:4173.
+3. If you touch the contracts or `src/lib/core.js`, run `npm run contracts` and `npm run test:contracts`. For changes to the verifier, also run `npm run test:mldsa`.
+4. Open a pull request that says what changed and how you checked it.
+
+Please do not report security issues in a public issue. Open a [private security advisory](https://github.com/veriq-protocol/veriq-protocol/security/advisories/new) instead.
+
+## Disclaimer
+
+Veriq Protocol is experimental software. **The contracts have not been audited.** Nothing on the site or in this repository is financial, investment or legal advice. Use it at your own risk and only with amounts you can afford to lose.
+
+Robinhood marks belong to Robinhood Markets, Inc. Veriq Protocol is an independent project and is **not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.**
+
+## License
+
+No open-source license has been chosen yet. Until one is added, all rights are reserved by the authors.
+
+The bundled fonts, IBM Plex Mono and Archivo, are under the SIL Open Font License. [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) is under the MIT license.
+
+---
+
+<p align="center">
+  <a href="https://veriqprotocol.com"><img src="public/brand/logo-mark.svg" alt="Veriq Protocol" width="44"></a>
+  <br>
+  <sub><a href="https://veriqprotocol.com">veriqprotocol.com</a></sub>
+</p>

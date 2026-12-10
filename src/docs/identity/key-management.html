@@ -1,0 +1,241 @@
+<!--{"route":"/docs/identity/key-management","title":"Key management · Docs | {{BRAND}}","description":"How the seed is generated, encrypted, stored, unlocked and wiped.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-core-utilities">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-developers">Developers<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-developers" hidden="">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">−</span></button>
+        <ul id="drawer-core-utilities">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-developers">Developers<span aria-hidden="true">+</span></button>
+        <ul id="drawer-developers" hidden="">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#key-generation" aria-current="location">Key generation</a></li>
+        <li><a href="#encryption-at-rest">Encryption at rest</a></li>
+        <li><a href="#storage">Storage</a></li>
+        <li><a href="#unlocking">Unlocking</a></li>
+        <li><a href="#what-the-key-signs">What the key signs</a></li>
+        <li><a href="#wiping-keys">Wiping keys</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#key-generation" aria-current="location">Key generation</a></li>
+            <li><a href="#encryption-at-rest">Encryption at rest</a></li>
+            <li><a href="#storage">Storage</a></li>
+            <li><a href="#unlocking">Unlocking</a></li>
+            <li><a href="#what-the-key-signs">What the key signs</a></li>
+            <li><a href="#wiping-keys">Wiping keys</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/identity">Identity</a><span aria-hidden="true">/</span><span aria-current="page">Key management</span>
+      </nav>
+      <h1>Key management</h1>
+      <p>How the seed is generated, encrypted, stored, unlocked and wiped.</p>
+    </header>
+    <section aria-labelledby="key-generation" class="docs-section">
+      <h2 id="key-generation">Key generation<a class="docs-heading-anchor" href="#key-generation" aria-label="Link to Key generation">#</a></h2>
+      <p>The page draws a 32-byte seed with <code>crypto.getRandomValues</code> and passes it to <code>ml_dsa44.keygen(seed)</code> from <code>@noble/post-quantum</code>. Key generation is deterministic: the same seed always gives the same key pair. The seed is the only secret that is stored.</p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Value</th><th scope="col">Size</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Seed</th><td>32 bytes</td></tr>
+            <tr><th scope="row">Public key</th><td>1,312 bytes</td></tr>
+            <tr><th scope="row">Secret key</th><td>2,560 bytes, kept in memory only</td></tr>
+            <tr><th scope="row">Signature</th><td>2,420 bytes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="encryption-at-rest" class="docs-section">
+      <h2 id="encryption-at-rest">Encryption at rest<a class="docs-heading-anchor" href="#encryption-at-rest" aria-label="Link to Encryption at rest">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Step</th><th scope="col">Details</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Key derivation</th><td>PBKDF2 with SHA-256, 600,000 iterations and a random 16-byte salt</td></tr>
+            <tr><th scope="row">Cipher</th><td>AES-256-GCM with a random 12-byte IV</td></tr>
+            <tr><th scope="row">Ciphertext</th><td>48 bytes: the 32-byte seed and the 16-byte authentication tag</td></tr>
+            <tr><th scope="row">Additional data</th><td>UTF-8 of <code>JSON.stringify(["Veriq Identity Vault v1", wallet, address, publicKey, createdAt])</code></td></tr>
+            <tr><th scope="row">Passphrase</th><td>At least 12 characters</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The additional data ties the ciphertext to its public fields. Changing the wallet, address, public key or creation time in the file makes decryption fail.</p>
+    </section>
+    <section aria-labelledby="storage" class="docs-section">
+      <h2 id="storage">Storage<a class="docs-heading-anchor" href="#storage" aria-label="Link to Storage">#</a></h2>
+      <p>The encrypted identity is stored in IndexedDB: database <code>veriq-identity-v1</code>, store <code>encrypted-identities</code>, keyed by the lowercase wallet address. The stored value has the same format as the <a href="/docs/identity/backup-recovery#backup-file-format">backup file</a>.</p>
+      <p>Each browser profile keeps its own copy. Clearing site data deletes it.</p>
+    </section>
+    <section aria-labelledby="unlocking" class="docs-section">
+      <h2 id="unlocking">Unlocking<a class="docs-heading-anchor" href="#unlocking" aria-label="Link to Unlocking">#</a></h2>
+      <ol>
+        <li>Derive the AES key from the passphrase and the stored salt.</li>
+        <li>Decrypt the seed. A wrong passphrase or an altered file fails here.</li>
+        <li>Run <code>ml_dsa44.keygen(seed)</code> again.</li>
+        <li>Check that the public key and the identity address match the stored ones.</li>
+        <li>Keep the secret key in page memory and overwrite the seed bytes.</li>
+      </ol>
+    </section>
+    <section aria-labelledby="what-the-key-signs" class="docs-section">
+      <h2 id="what-the-key-signs">What the key signs<a class="docs-heading-anchor" href="#what-the-key-signs" aria-label="Link to What the key signs">#</a></h2>
+      <p>The key signs only 32-byte digests built from typed fields. It never signs free text. There are four kinds: Binding, Proof, Transfer and Withdraw. Each one names the chain ID and the contract address. See <a href="/docs/cryptography/signed-digests">Signed digests</a>.</p>
+    </section>
+    <section aria-labelledby="wiping-keys" class="docs-section">
+      <h2 id="wiping-keys">Wiping keys<a class="docs-heading-anchor" href="#wiping-keys" aria-label="Link to Wiping keys">#</a></h2>
+      <p>When a session locks, the page overwrites the secret key array with zeros and drops it. JavaScript gives no guarantee that the engine kept no other copy in memory. Close the tab when you are done on a shared device.</p>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/identity"><span>← Previous</span><strong>Identity</strong></a><a href="/docs/identity/backup-recovery"><span>Next →</span><strong>Backup and recovery</strong></a>
+    </nav>
+  </main>
+</div>

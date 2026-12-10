@@ -1,0 +1,22 @@
+{
+  "chainId": 4663,
+  "factory": "0x4e59b44847b379578588920ca78fbf26c0b4956c",
+  "salt": "0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404",
+  "contracts": {
+    "verifier": {
+      "address": "0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832",
+      "name": "ML-DSA-44 verifier",
+      "contract": "MLDSA44Verifier"
+    },
+    "registry": {
+      "address": "0xdefdf84ba466ebd41adb7331823d9fcede3f6689",
+      "name": "Identity registry",
+      "contract": "VeriqRegistry"
+    },
+    "vault": {
+      "address": "0x6f9c9daeaf5cdb47d8c48bab3ee13fa8925773e8",
+      "name": "Vault",
+      "contract": "VeriqVault"
+    }
+  }
+}

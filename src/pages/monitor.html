@@ -1,0 +1,134 @@
+<!--{"route": "/monitor", "title": "Quantum Monitor | {{BRAND}}", "description": "Published estimates, standards and deadlines for the quantum threat to elliptic-curve signatures, and the migration to post-quantum signatures.", "css": ["scenes.css", "monitor.css"], "js": ["scene3d.js"], "floating": true}-->
+<main class="monitor-page" id="main">
+  <section class="monitor-hero" aria-labelledby="monitor-title">
+    <div class="monitor-hero-copy">
+      <p class="pq-eyebrow"><i></i>Reference indicators · Updated 2026</p>
+      <h1 id="monitor-title">Quantum Monitor</h1>
+      <p class="monitor-lead">
+        How close is a quantum computer to forging the elliptic-curve signatures that protect today’s wallets? Follow the published estimates, the standards and the deadlines for moving to post-quantum signatures.
+      </p>
+      <div class="pq-actions">
+        <a class="pq-button" href="/scanner">Scan a wallet <span>→</span></a>
+        <a class="pq-button ghost" href="/docs/security/threat-model">Threat model <span>→</span></a>
+      </div>
+      <dl class="scene-facts">
+        <div><dt>Threat</dt><dd>Shor’s algorithm</dd></div>
+        <div><dt>Exposed</dt><dd>ECDSA · Ed25519 · RSA</dd></div>
+        <div><dt>Replacement</dt><dd>ML-DSA · FIPS 204</dd></div>
+      </dl>
+    </div>
+    <figure class="scene monitor-field" data-scene="field" aria-label="Animated interference field from three wave sources">
+      <figcaption class="scene-bar"><span><i></i>Interference field</span><span data-readout>t 0.0 s · 3 sources</span></figcaption>
+      <div class="scene-stage"></div>
+      <div class="scene-caption"><span>Amplitudes add where crests meet</span><span>Superposition</span></div>
+    </figure>
+  </section>
+
+  <section class="pq-explain" aria-labelledby="monitor-indicators">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Indicators</p>
+        <h2 id="monitor-indicators">Published estimates and deadlines</h2>
+      </div>
+      <p>Figures from peer-reviewed research and NIST publications. They are estimates and proposed dates, not live measurements of any machine.</p>
+    </div>
+    <div class="monitor-cards">
+      <article>
+        <p class="monitor-card-label">Elliptic-curve discrete log · 256-bit</p>
+        <p class="monitor-card-value">2,330 <small>logical qubits</small></p>
+        <p>Upper bound for Shor’s algorithm on a 256-bit prime-field curve: the problem behind elliptic-curve signatures such as ECDSA and Ed25519.</p>
+        <a href="https://arxiv.org/abs/1706.06752" rel="noopener" target="_blank">Roetteler, Naehrig, Svore &amp; Lauter · 2017 ↗</a>
+      </article>
+      <article>
+        <p class="monitor-card-label">RSA-2048 in under a week</p>
+        <p class="monitor-card-value">&lt; 1M <small>noisy qubits</small></p>
+        <p>A 2025 estimate that cuts the hardware needed by about 20× compared with the 2019 estimate of 20 million noisy qubits.</p>
+        <a href="https://arxiv.org/abs/2505.15917" rel="noopener" target="_blank">Gidney · 2025 ↗</a>
+      </article>
+      <article>
+        <p class="monitor-card-label">First post-quantum standards</p>
+        <p class="monitor-card-value">Aug 2024 <small>FIPS 203 · 204 · 205</small></p>
+        <p>NIST published ML-KEM, ML-DSA and SLH-DSA. {{BRAND}} signs with ML-DSA-44 from FIPS 204.</p>
+        <a href="https://csrc.nist.gov/pubs/fips/204/final" rel="noopener" target="_blank">NIST FIPS 204 ↗</a>
+      </article>
+      <article>
+        <p class="monitor-card-label">Proposed cut-off</p>
+        <p class="monitor-card-value">2035 <small>quantum-vulnerable signatures</small></p>
+        <p>NIST’s draft transition plan disallows signatures such as ECDSA and EdDSA after 2035, and deprecates the weakest parameter sets after 2030.</p>
+        <a href="https://csrc.nist.gov/pubs/ir/8547/ipd" rel="noopener" target="_blank">NIST IR 8547, initial public draft ↗</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="monitor-split" aria-labelledby="monitor-why">
+    <figure class="scene" data-scene="bloch" aria-label="Animated Bloch sphere showing a qubit state precessing">
+      <figcaption class="scene-bar"><span><i></i>Bloch sphere</span><span data-readout>θ 60° · φ 0°</span></figcaption>
+      <div class="scene-stage"></div>
+      <div class="scene-caption"><span>|ψ⟩ = cos(θ/2)|0⟩ + e<sup>iφ</sup> sin(θ/2)|1⟩</span><span>One qubit</span></div>
+    </figure>
+    <div class="monitor-why">
+      <p class="pq-eyebrow"><i></i>Why it matters</p>
+      <h2 id="monitor-why">A qubit is not a bit</h2>
+      <p>
+        A bit is 0 or 1. A qubit is a weighted superposition of both, a point on this sphere, and many qubits interfere like waves. Shor’s algorithm uses that interference to find the hidden period in a discrete-logarithm problem.
+      </p>
+      <ol class="scene-points">
+        <li><b>01</b><span>Shor’s algorithm solves the elliptic-curve discrete logarithm in polynomial time, so a visible public key would give away its private key.</span></li>
+        <li><b>02</b><span>Signatures are at risk once a public key is visible. On many chains that happens with the first transaction, or at once where the address is the key.</span></li>
+        <li><b>03</b><span>Post-quantum signatures such as ML-DSA rest on lattice problems for which no efficient quantum algorithm is known.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="pq-explain" aria-labelledby="monitor-timeline">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Migration</p>
+        <h2 id="monitor-timeline">From research to deadlines</h2>
+      </div>
+      <p>Thirty years separate the first quantum attack on public-key cryptography from the standards that replace it. The remaining step is the switch itself.</p>
+    </div>
+    <ol class="monitor-timeline">
+      <li><time>1994</time><p>Peter Shor publishes polynomial-time quantum algorithms for factoring and discrete logarithms.</p></li>
+      <li><time>2016</time><p>NIST opens its call for post-quantum cryptography proposals.</p></li>
+      <li><time>2022</time><p>NIST selects CRYSTALS-Dilithium, FALCON and SPHINCS+ for standardization as signatures.</p></li>
+      <li><time>2024</time><p>FIPS 204 standardizes Dilithium as ML-DSA.</p></li>
+      <li class="is-now"><time>2026</time><p>Today. Wallets still authorize with elliptic-curve keys; {{BRAND}} adds ML-DSA evidence alongside them.</p></li>
+      <li class="is-proposed"><time>2030</time><p>Proposed: 112-bit quantum-vulnerable signatures deprecated.</p></li>
+      <li class="is-proposed"><time>2035</time><p>Proposed: quantum-vulnerable signatures disallowed.</p></li>
+    </ol>
+  </section>
+
+  <section class="pq-explain" aria-labelledby="monitor-next">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Act now</p>
+        <h2 id="monitor-next">Three steps you can take today</h2>
+      </div>
+      <p>Nobody knows when a cryptographically relevant quantum computer will exist. Evidence you publish now stays verifiable when it does.</p>
+    </div>
+    <ol class="pq-steps">
+      <li>
+        <span>01</span>
+        <h3>Scan your wallet</h3>
+        <p>See which keys an address exposes and whether any post-quantum evidence is linked to it.</p>
+        <a href="/scanner">Open Scanner →</a>
+      </li>
+      <li>
+        <span>02</span>
+        <h3>Create an identity</h3>
+        <p>Generate an ML-DSA-44 key that stays in your browser, and link it to your wallet.</p>
+        <a href="/identity">Open Identity →</a>
+      </li>
+      <li>
+        <span>03</span>
+        <h3>Publish a proof</h3>
+        <p>Sign a challenge and publish a proof anyone can check against the public registry.</p>
+        <a href="/verify">Open Verify →</a>
+      </li>
+    </ol>
+    <p class="monitor-note">
+      Figures are published estimates and proposed dates from the sources linked above. Hardware progress is uneven, and estimates change as algorithms and error correction improve.
+    </p>
+  </section>
+</main>

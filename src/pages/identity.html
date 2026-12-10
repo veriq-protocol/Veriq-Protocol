@@ -1,0 +1,136 @@
+<!--{"route": "/identity", "title": "{{SHORT}} Identity | {{BRAND}}", "description": "Create an ML-DSA-44 post-quantum key in your browser and register it to your wallet on {{SCAN_NET}}.", "css": ["identity.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "identity.js"], "floating": true}-->
+<main class="identity-workspace" id="main">
+  <div class="scene-hero">
+  <header class="identity-intro">
+    <p class="pq-eyebrow"><i></i>Post-quantum identity</p>
+      <h1>{{SHORT}} Identity</h1>
+    <p>Generate a post-quantum signing key in this browser, register it to your wallet on {{SCAN_NET}}, and publish proofs anyone can check.</p>
+  
+    <dl class="scene-facts"><div><dt>Scheme</dt><dd>ML-DSA-44</dd></div><div><dt>Standard</dt><dd>NIST FIPS 204</dd></div><div><dt>Custody</dt><dd>This browser</dd></div></dl>
+  </header>
+  <figure class="scene" data-scene="lattice" aria-label="Animated module lattice with a target point and error cloud">
+      <figcaption class="scene-bar"><span><i></i>Module lattice</span><span data-readout>q 8380417 · k×ℓ 4×4</span></figcaption>
+      <div class="scene-stage"></div>
+      <div class="scene-caption"><span>t = As + e · recovering s is the hard problem</span><span>ML-DSA-44</span></div>
+    </figure>
+  </div>
+  <div class="identity-console" data-session="locked">
+    <div class="identity-console-head">
+      <span><i aria-hidden="true"></i>{{HANDLE}} — identity console</span><span>Wallet disconnected</span>
+    </div>
+    <p class="identity-preview-context" tabindex="-1"><strong>ML-DSA-44</strong><span role="status">Connect a wallet to begin</span></p>
+    <div class="identity-console-grid">
+      <div class="identity-onboarding">
+        <h2>Create your post-quantum identity.</h2>
+        <p class="identity-support">Generate an ML-DSA-44 key on this device. Your wallet registers it on {{SCAN_NET}}.</p>
+        <div class="identity-account" data-connected="false">
+          <span><i aria-hidden="true"></i>Wallet disconnected</span>
+        </div>
+        <details class="identity-security" open="">
+          <summary>Key custody and recovery</summary>
+          <p>Keep your passphrase and an encrypted backup. Your passphrase protects the signing key in this browser and in the backup file.</p>
+        </details>
+        <div class="identity-initialize">
+          <button class="identity-button identity-button--primary" type="button" aria-haspopup="dialog" aria-controls="wallet-selection">
+            Connect Wallet <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </div>
+      <div class="identity-inventory-wrap">
+        <section class="identity-inventory" aria-labelledby="identity-inventory-title" data-building="false" data-filled="false">
+          <div class="identity-pane-head">
+            <h2 id="identity-inventory-title">Public-Key Matrix</h2>
+            <span>Awaiting an unlocked identity</span>
+          </div>
+          <div class="identity-matrix-frame">
+            <div class="identity-axis" aria-hidden="true"><span>00</span><span>04</span><span>08</span><span>0C</span><span>0F</span></div>
+            <div class="identity-matrix" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span
+              ><span></span><span></span><span></span>
+            </div>
+          </div>
+          <p class="identity-slot"><strong>Public key</strong><span>Awaiting key material</span></p>
+          <dl class="identity-spec">
+            <div>
+              <dt>Signature scheme</dt>
+              <dd>ML-DSA-44</dd>
+            </div>
+            <div>
+              <dt>Public-key size</dt>
+              <dd>1,312 bytes</dd>
+            </div>
+            <div>
+              <dt>Signing model</dt>
+              <dd>Stateless</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </div>
+  <details class="identity-security" id="verify-proof">
+    <summary>Verify a public identity proof</summary>
+    <form class="identity-form">
+      <label>Proof file contents (JSON)<textarea name="proof" maxlength="20000" rows="4" required="" spellcheck="false"></textarea></label
+      ><button class="identity-button" type="submit">Verify proof</button>
+      <p class="identity-feedback" role="status"></p>
+    </form>
+  </details>
+  <section class="pq-explain" aria-labelledby="identity-where">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Key custody</p>
+        <h2 id="identity-where">Where each piece lives</h2>
+      </div>
+      <p>The secret key never leaves this browser. The registry contract only holds public material: the public key, its commitment and the wallet it belongs to.</p>
+    </div>
+    <ol class="pq-steps">
+      <li>
+        <span>01</span>
+        <h3>Your device</h3>
+        <p>The key pair is generated here from 32 random bytes. That seed is encrypted with your passphrase and stored only in this browser.</p>
+        <a href="/docs/identity/key-management">Key management →</a>
+      </li>
+      <li>
+        <span>02</span>
+        <h3>Registry contract</h3>
+        <p>Holds your public key, its SHA-256 commitment and your wallet. It checks the ML-DSA-44 signature itself before it accepts anything.</p>
+        <a href="/docs/cryptography/identity-address">Identity address →</a>
+      </li>
+      <li>
+        <span>03</span>
+        <h3>Your wallet</h3>
+        <p>Sends the registration transaction and pays its fee. Both keys have to agree: the wallet signs the transaction, the new key signs the link.</p>
+        <a href="/docs/identity/backup-recovery">Backup and recovery →</a>
+      </li>
+    </ol>
+    <dl class="pq-specs">
+      <div><dt>Public key</dt><dd>1,312 B<small>Stored by the registry</small></dd></div>
+      <div><dt>Signature</dt><dd>2,420 B<small>Per signed message</small></dd></div>
+      <div><dt>Seed</dt><dd>32 B<small>Encrypted on this device</small></dd></div>
+      <div><dt>Security</dt><dd>Category 2<small>NIST strength category</small></dd></div>
+    </dl>
+  </section>
+</main>

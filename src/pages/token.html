@@ -1,0 +1,89 @@
+<!--{"route": "/token", "title": "{{SHORT}} Token | {{BRAND}}", "description": "The {{SHORT}} token on {{SCAN_NET}}: contract address, network details, allocation and how to verify them before you buy.", "css": ["scenes.css", "token.css"], "js": ["scene3d.js", "token.js"], "floating": true}-->
+<main class="token-page" id="main">
+  <section class="token-hero" aria-labelledby="token-title">
+    <div class="token-hero-copy">
+      <p class="pq-eyebrow"><i></i>Token · {{TOKEN_STANDARD}} on {{SCAN_NET}}</p>
+      <h1 id="token-title">{{TOKEN_NAME}}</h1>
+      <p class="token-lead">
+        The contract, the network it lives on and how to check both before you buy. Everything on this page can be verified on-chain; nothing here is a price prediction or an
+        offer.
+      </p>
+      <div class="pq-actions">{{TOKEN_LINKS}}</div>
+      <p class="token-wallet-status" data-token="wallet-status" role="status"></p>
+      <dl class="scene-facts">
+        <div><dt>Ticker</dt><dd>{{TOKEN_TICKER}}</dd></div>
+        <div><dt>Standard</dt><dd>{{TOKEN_STANDARD}}</dd></div>
+        <div><dt>Status</dt><dd>{{TOKEN_STATUS}}</dd></div>
+      </dl>
+    </div>
+    <figure class="scene token-figure" data-scene="token" aria-label="Animated 3D coin with its allocation ring">
+      <figcaption class="scene-bar"><span><i></i>Token</span><span data-readout>Spin 000°</span></figcaption>
+      <div class="scene-stage"></div>
+      <div class="scene-caption"><span>Ring segments follow the published allocation</span><span>Allocation</span></div>
+    </figure>
+  </section>
+
+  <section class="token-grid" aria-label="Contract and network">
+    <article class="token-card">
+      <header class="token-card-head"><h2>Contract address</h2><span>{{TOKEN_STANDARD}}</span></header>
+      <div class="token-card-body">{{TOKEN_CONTRACT}}</div>
+    </article>
+    <article class="token-card">
+      <header class="token-card-head"><h2>Network</h2><span data-token="live">Live data</span></header>
+      <div class="token-card-body">{{TOKEN_NETWORK}}</div>
+    </article>
+  </section>
+
+  <section class="pq-explain" aria-labelledby="token-supply">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Tokenomics</p>
+        <h2 id="token-supply">Supply and allocation</h2>
+      </div>
+      <p>Figures come from the published configuration and, once the contract is live, from the chain itself.</p>
+    </div>
+    <div class="token-supply">
+      <dl class="token-supply-facts">
+        <div><dt>Total supply</dt><dd>{{TOKEN_SUPPLY}}</dd></div>
+        <div><dt>Decimals</dt><dd data-token="decimals">{{TOKEN_DECIMALS}}</dd></div>
+        <div><dt>On-chain name</dt><dd data-token="onchain-name"><span class="token-tba">After launch</span></dd></div>
+      </dl>
+      {{TOKEN_ALLOCATION_HTML}}
+    </div>
+  </section>
+
+  <section class="pq-explain" aria-labelledby="token-safety">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Stay safe</p>
+        <h2 id="token-safety">Four checks before you buy</h2>
+      </div>
+      <p>Scams copy names and logos, not contract addresses. These checks take a minute.</p>
+    </div>
+    <ol class="pq-steps" style="--steps: 4">
+      <li>
+        <span>01</span>
+        <h3>Match the address</h3>
+        <p>The {{SHORT}} contract is the address on this page. Compare every character, not only the first and last few.</p>
+      </li>
+      <li>
+        <span>02</span>
+        <h3>Confirm the network</h3>
+        <p>The token lives on {{SCAN_NET}}. A site or message asking you to switch to another network for it is not us.</p>
+      </li>
+      <li>
+        <span>03</span>
+        <h3>Keep your keys</h3>
+        <p>{{BRAND}} never asks for a seed phrase or private key, and never asks you to sign to “claim” or “unlock” tokens.</p>
+      </li>
+      <li>
+        <span>04</span>
+        <h3>Scan before you send</h3>
+        <p>Run any address through the <a href="/scanner">Scanner</a> to see its account type and quantum exposure first.</p>
+      </li>
+    </ol>
+    <p class="token-disclaimer">
+      Nothing on this page is financial advice. Digital assets are volatile and you can lose the full amount you put in. Check the rules that apply where you live.
+    </p>
+  </section>
+</main>

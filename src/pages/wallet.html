@@ -1,0 +1,129 @@
+<!--{"route": "/wallet", "title": "{{SHORT}} Wallet | {{BRAND}}", "description": "Send ETH and tokens on {{SCAN_NET}} with a post-quantum attestation. The {{SHORT}} registry moves the funds only if your ML-DSA-44 key signed that exact transfer.", "css": ["wallet.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "wallet.js"], "floating": true}-->
+<main id="main" class="pq-wallet pq-wallet-workspace">
+  <div class="scene-hero">
+    <header class="pq-intro">
+      <p class="pq-eyebrow"><i></i>Attested transfers</p>
+      <h1>{{SHORT}} Wallet</h1>
+      <p>Send ETH and tokens on {{SCAN_NET}} with a post-quantum signature attached. The {{SHORT}} registry moves the funds only if your ML-DSA-44 key signed that exact transfer.</p>
+      <dl class="scene-facts"><div><dt>Authorization</dt><dd>Wallet ECDSA</dd></div><div><dt>Attestation</dt><dd>ML-DSA-44</dd></div><div><dt>Checked</dt><dd>On-chain</dd></div></dl>
+    </header>
+    <figure class="scene" data-scene="gyro" aria-label="Animated gimbal of three signature rings">
+      <figcaption class="scene-bar"><span><i></i>Signature gimbal</span><span data-readout>ECDSA 65 B · ML-DSA-44 2,420 B</span></figcaption>
+      <div class="scene-stage"></div>
+      <div class="scene-caption"><span>Wallet signs · ML-DSA-44 attests · registry checks</span><span>Dual signature</span></div>
+    </figure>
+  </div>
+  <section tabindex="-1" class="pq-card pq-session" data-state="loading" aria-labelledby="pq-session-title">
+    <div class="pq-session-content">
+      <div class="pq-session-row">
+        <div class="pq-session-info">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1"></rect><path d="M7 9V6a3 3 0 0 1 6 0v3"></path></svg>
+          <div>
+            <div class="pq-session-heading"><h2 id="pq-session-title" tabindex="-1">Loading wallet</h2></div>
+            <p class="pq-muted">Reading {{SCAN_NET}}.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="pq-session-banner" data-view="network" role="status" hidden></p>
+  <div class="pq-grid">
+    <div class="pq-main-column">
+      <section class="pq-card pq-overview" aria-labelledby="pq-portfolio" data-view="portfolio">
+        <div class="pq-panel-head"><h2 id="pq-portfolio">Portfolio</h2><span>{{SCAN_NET}}</span></div>
+        <p class="pq-empty pq-muted">Connect a wallet to see its balances.</p>
+      </section>
+      <section class="pq-card pq-send" id="send" aria-labelledby="pq-send-title">
+        <div class="pq-panel-head"><h2 id="pq-send-title">Send with attestation</h2><span data-view="send-tag"></span></div>
+        <div class="pq-content">
+          <p class="pq-send-lede">The registry moves the funds only if your ML-DSA-44 key signed this exact transfer, and anyone can re-check that signature from the chain.</p>
+          <form class="pq-form pq-send-form" novalidate>
+            <fieldset>
+              <legend class="pq-visually-hidden">Transfer details</legend>
+              <div class="pq-amount">
+                <label>Asset<select name="asset"><option value="eth">ETH</option></select></label>
+                <label>Amount<input name="amount" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0.0" maxlength="80" /></label>
+              </div>
+              <label>Recipient<input name="to" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="42" /></label>
+              <p class="pq-hint" data-view="send-hint"></p>
+              <div class="pq-buttons"><button class="pq-button pq-primary" type="submit">Sign and send</button><span class="pq-muted pq-small">Signature expires 10 minutes after signing.</span></div>
+            </fieldset>
+          </form>
+          <div class="pq-flow" data-view="flow" hidden></div>
+          <p class="pq-send-note">Funds in this wallet are still protected only by its ECDSA key. For quantum-safe custody, use the <a class="pq-link" href="/vault">{{SHORT}} Vault</a>.</p>
+        </div>
+      </section>
+      <section class="pq-card pq-activity" id="activity" aria-labelledby="pq-activity-title" data-view="activity">
+        <div class="pq-panel-head"><h2 id="pq-activity-title">Attested activity</h2></div>
+        <p class="pq-empty pq-muted">Connect a wallet to see its attested transfers.</p>
+      </section>
+    </div>
+    <aside class="pq-rail" aria-label="Identity, receiving address and contracts">
+      <section class="pq-card pq-identity" aria-labelledby="pq-identity-title" data-view="identity">
+        <div class="pq-panel-head"><h2 id="pq-identity-title">Identity</h2></div>
+        <div class="pq-content"><p class="pq-muted">Connect a wallet to check its ML-DSA-44 identity.</p></div>
+      </section>
+      <section class="pq-card pq-receive" aria-labelledby="pq-receive-title" data-view="receive">
+        <div class="pq-panel-head"><h2 id="pq-receive-title">Receive</h2></div>
+        <div class="pq-content"><p class="pq-muted">Connect a wallet to show its address.</p></div>
+      </section>
+      <section class="pq-card">
+        <div class="pq-panel-head"><h2>Protection</h2></div>
+        <div class="pq-content pq-protection">
+          <div>
+            <strong class="pq-green">Signed on this device</strong>
+            <p>Your ML-DSA-44 key is decrypted in this browser and signs here. It is never sent anywhere.</p>
+          </div>
+          <div>
+            <strong class="pq-green">Checked on-chain</strong>
+            <p>The registry verifies the signature with the ML-DSA-44 verifier contract before it moves anything, and keeps it in the event log.</p>
+          </div>
+          <div>
+            <strong class="pq-amber">Not quantum-safe custody</strong>
+            <p>Your wallet's ECDSA key can still move these funds directly, without the registry. The Vault releases funds only with an ML-DSA-44 signature.</p>
+          </div>
+          <a class="pq-link" href="/vault">{{SHORT}} Vault ↗</a>
+        </div>
+      </section>
+      <section class="pq-card" aria-labelledby="pq-contracts-title">
+        <div class="pq-panel-head"><h2 id="pq-contracts-title">Contracts</h2></div>
+        <div class="pq-content"><dl class="pq-meta" data-view="contracts"></dl></div>
+      </section>
+    </aside>
+  </div>
+  <section class="pq-explain" aria-labelledby="wallet-flow">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Transfer flow</p>
+        <h2 id="wallet-flow">How a protected transfer works</h2>
+      </div>
+      <p>Your wallet still signs and pays for the transaction. The {{SHORT}} registry adds a second check: it runs the transfer only if your ML-DSA-44 key signed the same details.</p>
+    </div>
+    <ol class="pq-steps">
+      <li>
+        <span>01</span>
+        <h3>Register</h3>
+        <p>Register an ML-DSA-44 public key for your wallet on the Identity page. The private key stays encrypted on your device.</p>
+        <a href="/identity">Create an identity →</a>
+      </li>
+      <li>
+        <span>02</span>
+        <h3>Sign</h3>
+        <p>This page hashes the asset, recipient, amount, nonce and expiry into a 32-byte digest and signs it with your ML-DSA-44 key.</p>
+        <a href="/docs/cryptography/ml-dsa-44">About ML-DSA-44 →</a>
+      </li>
+      <li>
+        <span>03</span>
+        <h3>Execute</h3>
+        <p>Your wallet sends the transaction to the registry. The registry verifies the signature, moves the funds and records a TransferAttested event.</p>
+        <a href="#activity">See your activity →</a>
+      </li>
+    </ol>
+    <dl class="pq-specs">
+      <div><dt>Wallet signature</dt><dd>65 B<small>ECDSA secp256k1</small></dd></div>
+      <div><dt>Attestation</dt><dd>2,420 B<small>ML-DSA-44 signature</small></dd></div>
+      <div><dt>Attesting key</dt><dd>1,312 B<small>ML-DSA-44 public key, on-chain</small></dd></div>
+      <div><dt>Digest</dt><dd>32 B<small>Keccak-256 of the transfer</small></dd></div>
+    </dl>
+  </section>
+</main>

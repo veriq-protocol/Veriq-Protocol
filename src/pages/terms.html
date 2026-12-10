@@ -1,0 +1,148 @@
+<!--{"route": "/terms", "title": "Terms of use | {{BRAND}}", "description": "The terms for using {{BRAND}}: experimental software provided as-is, your wallet and keys, and public, irreversible on-chain actions.", "css": ["legal.css"], "js": [], "floating": true}-->
+<main class="legal-page" id="main">
+  <header class="legal-head">
+    <p class="legal-eyebrow"><i></i>Legal · Terms</p>
+    <h1>Terms of use</h1>
+    <p class="legal-lead">
+      Plain terms for using this site and its tools. Please read them together with the <a href="/privacy">Privacy</a> page and the
+      <a href="/disclaimer">Disclaimer</a>.
+    </p>
+    <p class="legal-updated">Last updated <time datetime="2026-12-09">9 December 2026</time></p>
+  </header>
+
+  <div class="legal-layout">
+    <nav class="legal-toc" aria-labelledby="legal-toc-title">
+      <h2 id="legal-toc-title">On this page</h2>
+      <ol>
+        <li><a href="#agreement">Using this site</a></li>
+        <li><a href="#software">Experimental software</a></li>
+        <li><a href="#keys">Your wallet and keys</a></li>
+        <li><a href="#on-chain">On-chain actions</a></li>
+        <li><a href="#use">Acceptable use</a></li>
+        <li><a href="#other-services">Other services</a></li>
+        <li><a href="#advice">No advice</a></li>
+        <li><a href="#warranty">No warranty</a></li>
+        <li><a href="#liability">Limitation of liability</a></li>
+        <li><a href="#changes">Changes</a></li>
+        <li><a href="#general">General</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <div class="legal-body">
+      <section aria-labelledby="agreement">
+        <h2 id="agreement">Using this site</h2>
+        <p>
+          {{BRAND}} (“the site”) is run by {{LEGAL_OPERATOR}} (“we”, “us”). By using the site you agree to these terms. If you do not agree, please do not use
+          it.
+        </p>
+      </section>
+
+      <section aria-labelledby="software">
+        <h2 id="software">Experimental software</h2>
+        <p>
+          The site and its tools (Identity, Wallet, Vault, Scanner, Verify, the Token page and the documentation) are experimental software, provided “as is” and
+          “as available”. Features may change, break or be removed at any time, without notice.
+        </p>
+        <p>
+          We do not promise that the site will be available, accurate, secure or free of errors. Scanner results describe public data at the time of a scan. They
+          are not a security audit.
+        </p>
+      </section>
+
+      <section aria-labelledby="keys">
+        <h2 id="keys">Your wallet and keys</h2>
+        <p>
+          You are responsible for your wallet, private keys, seed phrase, passphrases and backups. The site never receives them, and we cannot recover them. If you
+          lose them, anything they control may be lost for good.
+        </p>
+        <p>
+          Keys you create on the site are stored encrypted in your browser, as described on the <a href="/privacy#browser">Privacy</a> page. Clearing your browser
+          data deletes them.
+        </p>
+      </section>
+
+      <section aria-labelledby="on-chain">
+        <h2 id="on-chain">On-chain actions</h2>
+        <p>
+          The site works with smart contracts on {{SCAN_NET}}, including an identity registry and a vault that uses post-quantum ML-DSA-44 signatures. Before you
+          use them, please understand that:
+        </p>
+        <ul>
+          <li>transactions are public and cannot be reversed. Check every request in your wallet before you approve it;</li>
+          <li>the contracts have no admin key. Nobody, including us, can pause or change them, reverse a transaction, or recover funds or keys;</li>
+          <li>the contracts have not been audited yet. They may contain bugs that lock or lose funds;</li>
+          <li>every transaction costs a network fee, which is paid even if the transaction fails.</li>
+        </ul>
+        <p>You use the contracts at your own risk.</p>
+      </section>
+
+      <section aria-labelledby="use">
+        <h2 id="use">Acceptable use</h2>
+        <p>
+          Do not use the site to break the law, to harm others, or to attack, overload or disrupt the site or the services it relies on. Do not present yourself as
+          us or suggest that we endorse you.
+        </p>
+      </section>
+
+      <section aria-labelledby="other-services">
+        <h2 id="other-services">Other services</h2>
+        <p>
+          The site relies on services we do not run: {{SCAN_NET}} itself, its public RPC, the block explorer and your wallet. They have their own terms, and we are
+          not responsible for their availability, accuracy or actions.
+        </p>
+        <p>{{SCAN_NET}} is a network operated by third parties. {{LEGAL_AFFILIATION}}</p>
+      </section>
+
+      <section aria-labelledby="advice">
+        <h2 id="advice">No advice</h2>
+        <p>
+          Nothing on the site is financial, investment, legal or tax advice, or an offer to buy or sell anything. Please read the
+          <a href="/disclaimer">Disclaimer</a>, especially before you act on anything about a token.
+        </p>
+      </section>
+
+      <section aria-labelledby="warranty">
+        <h2 id="warranty">No warranty</h2>
+        <p>
+          To the fullest extent the law allows, the site is provided without warranties of any kind, express or implied, including warranties of fitness for a
+          particular purpose and of non-infringement.
+        </p>
+      </section>
+
+      <section aria-labelledby="liability">
+        <h2 id="liability">Limitation of liability</h2>
+        <p>
+          To the fullest extent the law allows, we are not liable for any loss or damage that comes from using, or being unable to use, the site, its tools or the
+          smart contracts. This includes lost funds, lost keys, lost data and lost profits. Some places do not allow these limits, so parts of them may not apply to
+          you.
+        </p>
+      </section>
+
+      <section aria-labelledby="changes">
+        <h2 id="changes">Changes</h2>
+        <p>
+          We may update these terms. The date at the top shows the current version. If you keep using the site after a change, the updated terms apply to you.
+        </p>
+      </section>
+
+      <section aria-labelledby="general">
+        <h2 id="general">General</h2>
+        <p>If any part of these terms cannot be enforced, the rest still applies.</p>
+        {{LEGAL_LAW}}
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Contact</h2>
+        <p>{{LEGAL_CONTACT}}</p>
+        <p>See also the <a href="/privacy">Privacy</a> page and the <a href="/disclaimer">Disclaimer</a>.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="legal-footer">
+  <div class="legal-footer-inner">
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms" aria-current="page">Terms</a><a href="/disclaimer">Disclaimer</a></nav>
+    <p>© {{YEAR}} {{BRAND}}. {{CHAIN_LEGAL}}</p>
+  </div>
+</footer>

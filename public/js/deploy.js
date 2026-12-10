@@ -1,0 +1,113 @@
+/* Deploy page: deploys the verifier, registry and vault through the CREATE2 deployment proxy.
+   Data (init code, salt, addresses) comes from dist/js/deploy-data.js, written by the build. */
+(() => {
+  "use strict";
+  const { esc, wallet, rpc, explorerUrl, formatEth, EVM } = window.Site;
+  const V = window.Veriq;
+  const D = window.VERIQ_DEPLOY;
+  const main = document.querySelector("main.deploy-page");
+  if (!main || !V) return;
+  const $ = (k) => main.querySelector(`[data-deploy="${k}"]`);
+  const items = D?.items || [];
+  const state = { code: {}, gas: {}, gasPrice: null, busy: null, error: "", note: "" };
+
+  const hashOf = (hex) => "0x" + V.toHex(V.keccak(V.fromHex(hex)));
+  const kb = (hex) => ((hex.length - 2) / 2 / 1024).toFixed(1) + " KB";
+  const ready = (item) => item.key === "verifier" || !!state.code.verifier;
+
+  async function refresh() {
+    try {
+      const [gasPrice, ...codes] = await Promise.all([rpc("eth_gasPrice"), ...items.map((i) => rpc("eth_getCode", [i.address, "latest"]))]);
+      state.gasPrice = BigInt(gasPrice);
+      items.forEach((i, n) => (state.code[i.key] = !!codes[n] && codes[n] !== "0x"));
+      $("net").textContent = `${EVM.name} · chain ${EVM.chainId}`;
+      await Promise.all(
+        items.map(async (i) => {
+          if (state.code[i.key] || !ready(i) || state.gas[i.key]) return;
+          try {
+            const from = wallet.address || "0x000000000000000000000000000000000000dEaD";
+            state.gas[i.key] = BigInt(await rpc("eth_estimateGas", [{ from, to: D.factory, data: D.salt + i.initcode.slice(2) }]));
+          } catch {}
+        }),
+      );
+    } catch (err) {
+      state.error = `${EVM.name} could not be reached: ${err.message}`;
+    }
+    render();
+  }
+
+  function render() {
+    if (!items.length) {
+      $("items").innerHTML = `<li class="deploy-empty">This build has no compiled contracts.</li>`;
+      return;
+    }
+    $("items").innerHTML = items
+      .map((i, n) => {
+        const done = state.code[i.key];
+        const waiting = !done && !ready(i);
+        const gas = state.gas[i.key];
+        const cost = gas && state.gasPrice ? `≈ ${formatEth(gas * state.gasPrice, 6)} ${EVM.currency} (${gas.toLocaleString("en-US")} gas)` : "—";
+        const button = done
+          ? `<a class="deploy-button" href="${esc(explorerUrl("address", i.address))}" target="_blank" rel="noopener noreferrer">View on explorer ↗</a>`
+          : `<button class="deploy-button deploy-button--primary" type="button" data-key="${esc(i.key)}"${waiting || state.busy ? " disabled" : ""}>${state.busy === i.key ? "Deploying…" : waiting ? "Deploy the verifier first" : "Deploy"}</button>`;
+        return (
+          `<li class="deploy-item" data-done="${!!done}"><div class="deploy-item-main"><span class="deploy-index">${n + 1}</span><div><h3>${esc(i.name)}</h3><code>${esc(i.address)}</code></div>` +
+          `<span class="deploy-state">${state.code[i.key] === undefined ? "Checking" : done ? "Deployed" : "Not deployed"}</span></div>` +
+          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${done ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
+          `<div class="deploy-actions">${button}</div></li>`
+        );
+      })
+      .join("");
+    $("message").textContent = state.error || state.note;
+    $("message").dataset.error = String(!!state.error);
+    $("facts").innerHTML = [
+      ["Deployment proxy", `<a href="${esc(explorerUrl("address", D.factory))}" target="_blank" rel="noopener noreferrer"><code>${esc(D.factory)}</code></a>`],
+      ["Salt", `<code>${esc(D.salt)}</code> = keccak256("veriq-protocol/v1")`],
+      ["Compiler", "solc 0.8.39 · optimizer 200 runs · via-IR · EVM shanghai · no metadata hash"],
+    ]
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+      .join("");
+  }
+
+  async function deploy(key) {
+    const item = items.find((i) => i.key === key);
+    if (!item || state.busy) return;
+    state.error = state.note = "";
+    if (!wallet.address) {
+      window.Site.openWalletDialog(main.querySelector(`[data-key="${key}"]`));
+      return;
+    }
+    state.busy = key;
+    render();
+    try {
+      await wallet.ensureChain();
+      if ((await rpc("eth_getCode", [D.factory, "latest"])) === "0x") throw new Error(`The deployment proxy is missing on this network.`);
+      state.note = "Confirm the transaction in your wallet.";
+      render();
+      const gas = state.gas[key] ? (state.gas[key] * 12n) / 10n : undefined;
+      const hash = await wallet.sendTransaction({ to: D.factory, data: D.salt + item.initcode.slice(2), ...(gas ? { gas } : {}) });
+      state.note = `Sent ${hash.slice(0, 12)}… Waiting for ${EVM.name}.`;
+      render();
+      await V.waitForReceipt(hash);
+      const code = await rpc("eth_getCode", [item.address, "latest"]);
+      if (code === "0x") throw new Error("The transaction succeeded but no code is at the expected address.");
+      state.code[key] = true;
+      state.note = `${item.name} deployed.`;
+    } catch (err) {
+      state.error = err.message || "Deployment failed.";
+      state.note = "";
+    } finally {
+      state.busy = null;
+      state.gas = {};
+      refresh();
+    }
+  }
+
+  main.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-key]");
+    if (b) deploy(b.dataset.key);
+  });
+  wallet.on(() => refresh());
+  render();
+  refresh();
+})();

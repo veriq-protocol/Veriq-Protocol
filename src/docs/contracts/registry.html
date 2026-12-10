@@ -1,0 +1,435 @@
+<!--{"route":"/docs/contracts/registry","title":"Registry · Docs | {{BRAND}}","description":"VeriqRegistry: identity registration, proofs of possession and attested transfers.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="drawer-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#constants" aria-current="location">Constants</a></li>
+        <li><a href="#write-functions">Write functions</a></li>
+        <li><a href="#read-functions">Read functions</a></li>
+        <li><a href="#digest-functions">Digest functions</a></li>
+        <li><a href="#events">Events</a></li>
+        <li><a href="#errors">Errors</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#constants" aria-current="location">Constants</a></li>
+            <li><a href="#write-functions">Write functions</a></li>
+            <li><a href="#read-functions">Read functions</a></li>
+            <li><a href="#digest-functions">Digest functions</a></li>
+            <li><a href="#events">Events</a></li>
+            <li><a href="#errors">Errors</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/contracts">Contracts overview</a><span aria-hidden="true">/</span><span aria-current="page">Registry</span>
+      </nav>
+      <h1>Registry</h1>
+      <p>VeriqRegistry: identity registration, proofs of possession and attested transfers.</p>
+    </header>
+    <section aria-labelledby="constants" class="docs-section">
+      <h2 id="constants">Constants<a class="docs-heading-anchor" href="#constants" aria-label="Link to Constants">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>BINDING_TYPEHASH</code></th><td><code>0xd0c75f7f5ee3ebddcef0dfe1044bcb3f463cfd729e9a4dd4e9158c1515c66024</code></td></tr>
+            <tr><th scope="row"><code>PROOF_TYPEHASH</code></th><td><code>0x67857e033599ad75d25470a5203274e2156e268032fca74f1611ab1f9c87b5b8</code></td></tr>
+            <tr><th scope="row"><code>TRANSFER_TYPEHASH</code></th><td><code>0xf704e6d857322f598b1ea1ce721f67f38cfdd2f8901df44819eef93b9e57c61d</code></td></tr>
+            <tr><th scope="row"><code>MAX_WINDOW</code></th><td>1 day (86,400 seconds)</td></tr>
+            <tr><th scope="row"><code>CLOCK_SKEW</code></th><td>10 minutes (600 seconds), the most <code>issuedAt</code> may lead the block time</td></tr>
+            <tr><th scope="row"><code>verifier</code></th><td>The MLDSA44Verifier address, immutable</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="write-functions" class="docs-section">
+      <h2 id="write-functions">Write functions<a class="docs-heading-anchor" href="#write-functions" aria-label="Link to Write functions">#</a></h2>
+      <details id="register" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>register(bytes publicKey, bytes signature)</code></summary>
+        <div class="docs-widget-body">
+          <p>Binds <code>msg.sender</code> to an ML-DSA-44 key, or replaces its current key.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0xa3747fef</code></td></tr>
+                <tr><th scope="row">Caller</th><td>The wallet itself</td></tr>
+                <tr><th scope="row">Signed digest</th><td><code>bindingDigest(msg.sender, sha256(PREFIX ‖ publicKey))</code></td></tr>
+                <tr><th scope="row">Effects</th><td>Stores the key, sets <code>walletOf</code>, adds the wallet to the directory on first registration, releases the previous identity</td></tr>
+                <tr><th scope="row">Event</th><td><code>IdentityRegistered(wallet, identity, previous)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>IdentityInUse</code>, <code>InvalidSignature</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+      
+          <ul>
+            <li><a href="/docs/wallet/register">Register an identity</a></li>
+          </ul>
+        </div>
+      </details>
+      <details id="revoke" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>revoke()</code></summary>
+        <div class="docs-widget-body">
+          <p>Removes the caller's identity, public key and directory entry. Needs no ML-DSA-44 signature.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0xb6549f75</code></td></tr>
+                <tr><th scope="row">Caller</th><td>The wallet itself</td></tr>
+                <tr><th scope="row">Effects</th><td>Deletes the identity and key. Keeps the nonce and the proofs.</td></tr>
+                <tr><th scope="row">Event</th><td><code>IdentityRevoked(wallet, identity)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>NotRegistered</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+      
+          <ul>
+            <li><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          </ul>
+        </div>
+      </details>
+      <details id="publishproof" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature) returns (uint256 nonce)</code></summary>
+        <div class="docs-widget-body">
+          <p>Verifies and stores a proof of possession for <code>wallet</code>. Anyone may submit it and pay the fee.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x8f38e91b</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone</td></tr>
+                <tr><th scope="row">Signed digest</th><td><code>proofDigest(wallet, identity, nonces[wallet], issuedAt, expiresAt)</code></td></tr>
+                <tr><th scope="row">Window</th><td>Not expired; <code>issuedAt</code> at most 10 minutes ahead of the block time; <code>issuedAt &lt; expiresAt</code>; at most one day long</td></tr>
+                <tr><th scope="row">Effects</th><td>Increments <code>nonces[wallet]</code>, appends <code>{nonce, identity, digest, issuedAt, expiresAt, publishedAt}</code> to the wallet's proofs and indexes it by nonce for <code>proofOf</code></td></tr>
+                <tr><th scope="row">Event</th><td><code>ProofPublished(wallet, identity, nonce, digest, signature)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>NotRegistered</code>, <code>Expired</code>, <code>BadWindow</code>, <code>InvalidSignature</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+      
+          <ul>
+            <li><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          </ul>
+        </div>
+      </details>
+      <details id="transfer" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">PAYABLE</span><code>transfer(address to, uint64 expiresAt, bytes signature)</code></summary>
+        <div class="docs-widget-body">
+          <p>Sends <code>msg.value</code> to <code>to</code>, only if the caller's ML-DSA-44 key signed this exact transfer.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0xd103038f</code></td></tr>
+                <tr><th scope="row">Caller</th><td>The registered wallet</td></tr>
+                <tr><th scope="row">Signed digest</th><td><code>transferDigest(msg.sender, identity, address(0), to, msg.value, nonces[msg.sender], expiresAt)</code></td></tr>
+                <tr><th scope="row">Window</th><td>Not expired, and <code>expiresAt</code> at most one day after the block time</td></tr>
+                <tr><th scope="row">Event</th><td><code>TransferAttested(wallet, to, address(0), amount, nonce, digest, signature)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>NotRegistered</code>, <code>Expired</code>, <code>BadWindow</code>, <code>InvalidSignature</code>, <code>TransferFailed</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="docs-panel docs-code">
+            <div class="docs-panel-head docs-code-nav">
+              <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+              <button type="button" aria-live="polite">Copy</button>
+            </div>
+            <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseEther, zeroAddress, bytesToHex, hexToBytes } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+
+<span class="docs-token-keyword">const</span> to = <span class="docs-token-string">&quot;0x…&quot;</span>, amount = parseEther(<span class="docs-token-string">&quot;0.01&quot;</span>)
+<span class="docs-token-keyword">const</span> expiresAt = BigInt(Math.floor(Date.now() / <span class="docs-token-number">1000</span>) + <span class="docs-token-number">600</span>) <span class="docs-token-comment">// at most one day ahead</span>
+<span class="docs-token-keyword">const</span> nonce = <span class="docs-token-keyword">await</span> client.readContract({ ...registry, functionName: <span class="docs-token-string">&quot;nonces&quot;</span>, args: [account.address] })
+<span class="docs-token-keyword">const</span> intent = digest(<span class="docs-token-string">&quot;transfer&quot;</span>, [BigInt(robinhood.id), REGISTRY, account.address, identity, zeroAddress, to, amount, nonce, expiresAt])
+<span class="docs-token-keyword">const</span> signature = ml_dsa44.sign(hexToBytes(intent), secretKey)
+
+<span class="docs-token-comment">// The ETH attached to the call is the signed amount.</span>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ ...registry, functionName: <span class="docs-token-string">&quot;transfer&quot;</span>, args: [to, expiresAt, bytesToHex(signature)], value: amount })</code></pre>
+          </div>
+          <ul>
+            <li><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          </ul>
+        </div>
+      </details>
+      <details id="transfertoken" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>transferToken(address token, address to, uint256 amount, uint64 expiresAt, bytes signature)</code></summary>
+        <div class="docs-widget-body">
+          <p>Moves <code>amount</code> of an ERC-20 from the caller to <code>to</code> with <code>transferFrom</code>, only if the caller's key signed this exact transfer. Approve the registry first.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x06fa9f76</code></td></tr>
+                <tr><th scope="row">Caller</th><td>The registered wallet</td></tr>
+                <tr><th scope="row">Signed digest</th><td><code>transferDigest(msg.sender, identity, token, to, amount, nonces[msg.sender], expiresAt)</code></td></tr>
+                <tr><th scope="row">Event</th><td><code>TransferAttested(wallet, to, token, amount, nonce, digest, signature)</code></td></tr>
+                <tr><th scope="row">Errors</th><td>As <code>transfer</code>. <code>TransferFailed</code> also covers a token with no code or one that returns <code>false</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="docs-panel docs-code">
+            <div class="docs-panel-head docs-code-nav">
+              <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+              <button type="button" aria-live="polite">Copy</button>
+            </div>
+            <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { erc20Abi, bytesToHex, hexToBytes } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+
+<span class="docs-token-comment">// 1. Allow the registry to move the tokens.</span>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ address: token, abi: erc20Abi, functionName: <span class="docs-token-string">&quot;approve&quot;</span>, args: [REGISTRY, amount] })
+<span class="docs-token-comment">// 2. Sign the transfer with the token as the asset.</span>
+<span class="docs-token-keyword">const</span> nonce = <span class="docs-token-keyword">await</span> client.readContract({ ...registry, functionName: <span class="docs-token-string">&quot;nonces&quot;</span>, args: [account.address] })
+<span class="docs-token-keyword">const</span> intent = digest(<span class="docs-token-string">&quot;transfer&quot;</span>, [BigInt(robinhood.id), REGISTRY, account.address, identity, token, to, amount, nonce, expiresAt])
+<span class="docs-token-keyword">const</span> signature = ml_dsa44.sign(hexToBytes(intent), secretKey)
+<span class="docs-token-comment">// 3. The registry calls transferFrom(wallet, to, amount).</span>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ ...registry, functionName: <span class="docs-token-string">&quot;transferToken&quot;</span>, args: [token, to, amount, expiresAt, bytesToHex(signature)] })</code></pre>
+          </div>
+        </div>
+      </details>
+    </section>
+    <section aria-labelledby="read-functions" class="docs-section">
+      <h2 id="read-functions">Read functions<a class="docs-heading-anchor" href="#read-functions" aria-label="Link to Read functions">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Function</th><th scope="col">Returns</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>identityOf(address wallet)</code></th><td><code>(bytes32 identity, uint64 registeredAt, uint256 nonce, uint256 proofCount)</code>. A zero identity means not registered.</td></tr>
+            <tr><th scope="row"><code>publicKeyOf(address wallet)</code></th><td><code>bytes</code>: the 1,312-byte key, or empty</td></tr>
+            <tr><th scope="row"><code>walletOf(bytes32 identity)</code></th><td><code>address</code>, or zero</td></tr>
+            <tr><th scope="row"><code>nonces(address wallet)</code></th><td>The next nonce for a proof or a transfer</td></tr>
+            <tr><th scope="row"><code>directorySize()</code></th><td>The number of registered wallets</td></tr>
+            <tr><th scope="row"><code>directory(uint256 start, uint256 count)</code></th><td><code>(address[] wallets, bytes32[] identities)</code>. Revoking moves the last entry into the freed position, so the order can change.</td></tr>
+            <tr><th scope="row"><code>proofOf(address wallet, uint256 nonce)</code></th><td>The <code>Proof</code> published with that nonce. All fields are zero, and <code>publishedAt</code> is 0, when the nonce was not used by a proof.</td></tr>
+            <tr><th scope="row"><code>proofsOf(address wallet, uint256 start, uint256 count)</code></th><td><code>Proof[]</code> in publication order. <code>start</code> and <code>count</code> are positions in that list, not nonces, because attested transfers use the same nonce counter.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Both return this struct:</p>
+      <pre class="docs-pre" tabindex="0"><code>struct Proof {
+    uint256 nonce;       <span class="docs-token-comment">// the registry nonce the proof used</span>
+    bytes32 identity;    <span class="docs-token-comment">// the identity that signed it</span>
+    bytes32 digest;      <span class="docs-token-comment">// the Proof digest that was verified</span>
+    uint64 issuedAt;
+    uint64 expiresAt;
+    uint64 publishedAt;  <span class="docs-token-comment">// block time of publishProof</span>
+}</code></pre>
+      <p>In an ABI it is <code>tuple(uint256,bytes32,bytes32,uint64,uint64,uint64)</code>.</p>
+    </section>
+    <section aria-labelledby="digest-functions" class="docs-section">
+      <h2 id="digest-functions">Digest functions<a class="docs-heading-anchor" href="#digest-functions" aria-label="Link to Digest functions">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Function</th><th scope="col">Digest</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>bindingDigest(address wallet, bytes32 identity)</code></th><td>Binding</td></tr>
+            <tr><th scope="row"><code>proofDigest(address wallet, bytes32 identity, uint256 nonce, uint64 issuedAt, uint64 expiresAt)</code></th><td>Proof</td></tr>
+            <tr><th scope="row"><code>transferDigest(address wallet, bytes32 identity, address asset, address to, uint256 amount, uint256 nonce, uint64 expiresAt)</code></th><td>Transfer</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>These return what the contract will check. They are useful in tests. When you sign, compute the digest locally: a digest read through an RPC is only as trustworthy as that RPC. See <a href="/docs/cryptography/signed-digests">Signed digests</a>.</p>
+    </section>
+    <section aria-labelledby="events" class="docs-section">
+      <h2 id="events">Events<a class="docs-heading-anchor" href="#events" aria-label="Link to Events">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Event</th><th scope="col">Topic 0</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>IdentityRegistered(address indexed wallet, bytes32 indexed identity, bytes32 previous)</code></th><td><code>0xfb23ad329cb6bab0baba98c1d56cd6a398d70bc1246285a5b59fee1e9bb79568</code></td></tr>
+            <tr><th scope="row"><code>IdentityRevoked(address indexed wallet, bytes32 indexed identity)</code></th><td><code>0x898185a9e0933bcd25b9f43bc589ab95570a5c4b75d013955435eaf290380d4c</code></td></tr>
+            <tr><th scope="row"><code>ProofPublished(address indexed wallet, bytes32 indexed identity, uint256 nonce, bytes32 digest, bytes signature)</code></th><td><code>0x326aabbb8ff00c8a5cafa60c845f7dbbfa1b65a9a543bb2a87cc3e79a3cc9389</code></td></tr>
+            <tr><th scope="row"><code>TransferAttested(address indexed wallet, address indexed to, address indexed asset, uint256 amount, uint256 nonce, bytes32 digest, bytes signature)</code></th><td><code>0xedeb27c0b9875f5888d700854431965efb83b274f6e47fb0f677fb62cb70ccba</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="errors" class="docs-section">
+      <h2 id="errors">Errors<a class="docs-heading-anchor" href="#errors" aria-label="Link to Errors">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Error</th><th scope="col">Selector</th><th scope="col">When</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>InvalidSignature()</code></th><td><code>0x8baa579f</code></td><td>Bad signature, or a key or signature of the wrong length</td></tr>
+            <tr><th scope="row"><code>NotRegistered()</code></th><td><code>0xaba47339</code></td><td>The wallet has no identity</td></tr>
+            <tr><th scope="row"><code>IdentityInUse()</code></th><td><code>0xf48973bc</code></td><td>The key belongs to another wallet</td></tr>
+            <tr><th scope="row"><code>Expired()</code></th><td><code>0x203d82d8</code></td><td>The block time is after <code>expiresAt</code></td></tr>
+            <tr><th scope="row"><code>BadWindow()</code></th><td><code>0x5419376a</code></td><td>The window breaks a rule above</td></tr>
+            <tr><th scope="row"><code>TransferFailed()</code></th><td><code>0x90b8ec18</code></td><td>The ETH or token transfer failed</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/contracts"><span>← Previous</span><strong>Contracts overview</strong></a><a href="/docs/contracts/vault"><span>Next →</span><strong>Vault contract</strong></a>
+    </nav>
+  </main>
+</div>

@@ -1,0 +1,104 @@
+<!--{"route": "/disclaimer", "title": "Disclaimer | {{BRAND}}", "description": "{{BRAND}} is experimental software. Nothing on the site is financial advice, and no token comes with a promise of value or returns.", "css": ["legal.css"], "js": [], "floating": true}-->
+<main class="legal-page" id="main">
+  <header class="legal-head">
+    <p class="legal-eyebrow"><i></i>Legal · Disclaimer</p>
+    <h1>Disclaimer</h1>
+    <p class="legal-lead">
+      {{BRAND}} is experimental software for post-quantum security on {{SCAN_NET}}. Please read this before you rely on anything here or use real funds.
+    </p>
+    <p class="legal-updated">Last updated <time datetime="2026-12-09">9 December 2026</time></p>
+  </header>
+
+  <div class="legal-layout">
+    <nav class="legal-toc" aria-labelledby="legal-toc-title">
+      <h2 id="legal-toc-title">On this page</h2>
+      <ol>
+        <li><a href="#experimental">Experimental software</a></li>
+        <li><a href="#contracts">Smart contract risk</a></li>
+        <li><a href="#security">Security results</a></li>
+        <li><a href="#advice">Not financial advice</a></li>
+        <li><a href="#token">Tokens</a></li>
+        <li><a href="#affiliation">No affiliation</a></li>
+        <li><a href="#links">Outside links and data</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <div class="legal-body">
+      <section aria-labelledby="experimental">
+        <h2 id="experimental">Experimental software</h2>
+        <p>
+          The site, its tools and its smart contracts are provided as-is, without any warranty. They may contain errors, and features may change or stop working
+          at any time. If you use real funds, start with small amounts.
+        </p>
+      </section>
+
+      <section aria-labelledby="contracts">
+        <h2 id="contracts">Smart contract risk</h2>
+        <p>
+          The site’s smart contracts on {{SCAN_NET}} include an identity registry and a vault that uses post-quantum ML-DSA-44 signatures. They have no admin key
+          and have not been audited yet.
+        </p>
+        <p>
+          Transactions are public and irreversible. A bug could lock or lose funds permanently, and nobody, including us, can reverse a transaction or recover what
+          was lost.
+        </p>
+      </section>
+
+      <section aria-labelledby="security">
+        <h2 id="security">Security results</h2>
+        <p>
+          Post-quantum cryptography is still a developing field. Scanner results and Verify reports describe public evidence at one moment, based on the
+          assumptions explained in the documentation. They are not a security audit, and they do not guarantee that any account, key or asset is safe.
+        </p>
+      </section>
+
+      <section aria-labelledby="advice">
+        <h2 id="advice">Not financial advice</h2>
+        <p>
+          Nothing on this site is financial, investment, legal or tax advice. Nothing here is a recommendation, or an offer or request to buy or sell any asset.
+          Do your own research and, where needed, ask a qualified professional.
+        </p>
+      </section>
+
+      <section aria-labelledby="token">
+        <h2 id="token">Tokens</h2>
+        <p>
+          A token may be listed on the <a href="/token">Token page</a>. Listing it there is not a promise of any value, price, return, liquidity or future work.
+          Crypto assets are volatile and can lose all of their value.
+        </p>
+        <p>Only the contract address shown on the Token page is ours. Treat any other address presented as the {{SHORT}} token as unofficial.</p>
+        <p>You are responsible for checking whether buying, holding or using a token is legal where you live, and for any taxes that apply to you.</p>
+      </section>
+
+      <section aria-labelledby="affiliation">
+        <h2 id="affiliation">No affiliation</h2>
+        <p>
+          {{SCAN_NET}} is a network operated by third parties, not by {{BRAND}}. {{LEGAL_AFFILIATION}} The
+          {{CHAIN}} name appears on this site only to say which network it works with, and its marks belong to their owner.
+        </p>
+        <p>Wallets named on the site, such as MetaMask and Rabby, are made by other companies that are not affiliated with us either.</p>
+      </section>
+
+      <section aria-labelledby="links">
+        <h2 id="links">Outside links and data</h2>
+        <p>
+          The site links to, and reads data from, services we do not control, such as the {{SCAN_NET}} RPC, the block explorer and X. We are not responsible for
+          their content, accuracy or availability.
+        </p>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Contact</h2>
+        <p>{{LEGAL_CONTACT}}</p>
+        <p>See also the <a href="/terms">Terms of use</a> and the <a href="/privacy">Privacy</a> page.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="legal-footer">
+  <div class="legal-footer-inner">
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer" aria-current="page">Disclaimer</a></nav>
+    <p>© {{YEAR}} {{BRAND}}. {{CHAIN_LEGAL}}</p>
+  </div>
+</footer>

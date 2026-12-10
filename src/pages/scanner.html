@@ -1,0 +1,201 @@
+<!--{"route": "/scanner", "title": "{{SHORT}} Scanner | {{BRAND}}", "description": "Inspect a {{SCAN_NET}} wallet’s public cryptographic evidence.", "css": ["scanner.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "share-card.js", "scanner.js"], "floating": true}-->
+<main id="main" class="scan-workspace">
+  <div class="scene-hero scan-hero">
+  <div>
+  <header class="scan-intro">
+    <p class="pq-eyebrow"><i></i>Read-only inspection</p>
+      <h1>{{SHORT}} Scanner</h1>
+    <p>
+      Inspect any {{SCAN_NET}} wallet for cryptographic exposure, post-quantum identity associations, and verifiable protection. No wallet connection or signature
+      required.
+    </p>
+  </header>
+  <form class="scan-form" novalidate="">
+    <label for="scanner-address" class="sr-only">{{SCAN_NET}} wallet address</label>
+    <div class="scan-control">
+      <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
+        <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6m5-3h8m-4-4v8" fill="none" stroke="currentColor" stroke-width="1.1"></path></svg
+      ><input
+        id="scanner-address"
+        type="text"
+        placeholder="{{SCAN_PLACEHOLDER}}"
+        data-placeholder-short="{{SCAN_PLACEHOLDER_SHORT}}"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        aria-invalid="false"
+        aria-describedby="scan-input-note"
+        value=""
+      /><button class="scan-submit" type="submit">Scan</button>
+    </div>
+    <p id="scan-input-note" class="scan-muted">{{SCAN_NOTE}}</p>
+  </form>
+  </div>
+  <figure class="scene" data-scene="radar" aria-label="Animated radar sweep over sampled signals">
+      <figcaption class="scene-bar"><span><i></i>Exposure radar</span><span data-readout>Sweep 000° · 00 signals</span></figcaption>
+      <div class="scene-stage"></div>
+      <div class="scene-caption"><span>Amber marks exposed key material</span><span>secp256k1 · ML-DSA-44</span></div>
+    </figure>
+  </div>
+  <div class="scan-output" aria-busy="false">
+    <div class="scan-grid">
+      <div>
+        <section class="scan-panel">
+          <header class="scan-strip">
+            <h2>What we inspect</h2>
+            <span>06 checks</span>
+          </header>
+          <div class="scan-panel-body">
+            <ul class="scan-checklist">
+              <li>
+                <i aria-hidden="true"></i>
+                <div>
+                  <strong>Account classification</strong>
+                  <p>Tell a key-controlled account from a contract or an EIP-7702 delegated account.</p>
+                </div>
+              </li>
+              <li>
+                <i aria-hidden="true"></i>
+                <div>
+                  <strong>Public key exposure</strong>
+                  <p>Determine whether the secp256k1 public key can be recovered from signatures.</p>
+                </div>
+              </li>
+              <li>
+                <i aria-hidden="true"></i>
+                <div>
+                  <strong>Signature history</strong>
+                  <p>Count the transactions this address has signed on {{SCAN_NET}}.</p>
+                </div>
+              </li>
+              <li>
+                <i aria-hidden="true"></i>
+                <div>
+                  <strong>Post-quantum identity</strong>
+                  <p>Look this address up in the {{SHORT}} registry contract.</p>
+                </div>
+              </li>
+              <li>
+                <i aria-hidden="true"></i>
+                <div>
+                  <strong>PQ attestations</strong>
+                  <p>Count proofs and transfers this address had verified on-chain with ML-DSA-44.</p>
+                </div>
+              </li>
+              <li>
+                <i aria-hidden="true"></i>
+                <div>
+                  <strong>Asset protection</strong>
+                  <p>Read the ETH balance and ERC-20 token balances.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+      <div>
+        <section class="scan-panel">
+          <header class="scan-strip"><h2>Protection levels</h2></header>
+          <div class="scan-panel-body">
+            <ul class="scan-levels">
+              <li>
+                <svg aria-hidden="true" class="scan-mark" viewBox="0 0 16 16" width="16" height="16">
+                  <rect x="1.5" y="1.5" width="13" height="13" fill="currentColor" stroke="currentColor"></rect>
+                </svg>
+                <div>
+                  <strong>PQ Enforced</strong>
+                  <p>A contract requires a post-quantum signature to move the assets.</p>
+                </div>
+              </li>
+              <li>
+                <svg aria-hidden="true" class="scan-mark" viewBox="0 0 16 16" width="16" height="16">
+                  <rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor"></rect>
+                  <path d="m2 8 6-6m-6 13L15 2m-7 13 7-7" stroke="currentColor"></path>
+                </svg>
+                <div>
+                  <strong>PQ Attested</strong>
+                  <p>At least one outgoing transfer was gated by a post-quantum signature verified on-chain.</p>
+                </div>
+              </li>
+              <li>
+                <svg aria-hidden="true" class="scan-mark" viewBox="0 0 16 16" width="16" height="16">
+                  <rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor"></rect>
+                  <rect x="5" y="5" width="6" height="6" fill="currentColor"></rect>
+                </svg>
+                <div>
+                  <strong>Identity Linked</strong>
+                  <p>A {{SHORT}} Identity is registered to this address.</p>
+                </div>
+              </li>
+              <li>
+                <svg aria-hidden="true" class="scan-mark" viewBox="0 0 16 16" width="16" height="16">
+                  <rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor"></rect>
+                </svg>
+                <div>
+                  <strong>Classical</strong>
+                  <p>Native ECDSA (secp256k1) authorization only.</p>
+                </div>
+              </li>
+              <li>
+                <svg aria-hidden="true" class="scan-mark" viewBox="0 0 16 16" width="16" height="16">
+                  <rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor"></rect>
+                  <path d="M5 8h6" stroke="currentColor"></path>
+                </svg>
+                <div>
+                  <strong>Undetermined</strong>
+                  <p>Evidence is incomplete or the account’s authorization is unknown.</p>
+                </div>
+              </li>
+            </ul>
+            <p class="scan-panel-note">Levels summarize observable evidence at the time of the scan.</p>
+          </div>
+        </section>
+        <section class="scan-panel">
+          <header class="scan-strip">
+            <h2>Recent scans</h2>
+            <span>This browser</span>
+          </header>
+          <div class="scan-panel-body">
+            <div class="scan-empty">
+              <strong>No scans yet</strong>
+              <p>Wallets you inspect will appear here.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <footer class="scan-method">
+    <p>
+      {{SHORT}} Scanner evaluates observable cryptographic exposure and verifiable protection mechanisms. Results reflect available evidence at the time of
+      inspection.
+    </p>
+    <details id="scanner-methodology">
+      <summary>How the scanner works</summary>
+      <ul>
+        <li>Account type comes from <code>eth_getCode</code>: no code means a private key controls the address, code means a contract, and <code>0xef0100…</code> means an EIP-7702 delegation.</li>
+        <li>
+          An address is the last 20 bytes of the Keccak-256 hash of a secp256k1 public key. The key itself becomes public with the first signature, because
+          anyone can recover it from an ECDSA signature. The account nonce counts the transactions signed on this chain; signatures on other chains or signed
+          messages are outside this scan.
+        </li>
+        <li>
+          Identity and attestations come from the {{SHORT}} registry contract: the registered ML-DSA-44 key, the number of proofs, and the number of transfers
+          that went through the contract. The contract verified every one of those signatures before accepting it.
+        </li>
+        <li>
+          PQ Attested means at least one outgoing transfer was gated by a verified ML-DSA-44 signature. Identity Linked means a key is registered. Classical
+          means ECDSA only. Contracts are Undetermined, because their rules decide who can move funds.
+        </li>
+        <li>Token balances come from the Blockscout explorer when it answers, otherwise only the project token is read from the chain. RPC outages can limit coverage.</li>
+      </ul>
+      <p>
+        <a href="https://ethereum.org/en/developers/docs/accounts/">Ethereum accounts</a> ·
+        <a href="https://eips.ethereum.org/EIPS/eip-7702">EIP-7702</a> ·
+        <a href="https://csrc.nist.gov/pubs/fips/204/final">NIST FIPS 204</a>
+      </p>
+    </details>
+    <nav class="scan-legal" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a></nav>
+  </footer>
+</main>

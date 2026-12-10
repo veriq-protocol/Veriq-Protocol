@@ -1,0 +1,204 @@
+<!--{"route": "/verify", "title": "{{SHORT}} Verify | {{BRAND}}", "description": "Prove you hold your {{SHORT}} identity key with an ML-DSA-44 proof on {{SCAN_NET}}, or check any published proof.", "css": ["verify.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "verify.js"], "floating": true}-->
+<main id="main" class="verify-page">
+  <div class="scene-hero">
+  <header class="verify-intro">
+    <div>
+      <p class="pq-eyebrow"><i></i>Public proofs</p>
+      <h1>{{SHORT}} Verify</h1>
+      <p>Prove that you hold the ML-DSA-44 key of your {{SHORT}} identity, or check a proof someone else published on {{SCAN_NET}}.</p>
+    </div>
+    <div class="verify-modes" role="group" aria-label="Verification mode">
+      <button type="button" aria-pressed="true">Prove Identity</button><button type="button" aria-pressed="false">Verify Proof</button>
+    </div>
+  </header>
+  <figure class="scene" data-scene="merkle" aria-label="Animated hash path climbing a commitment tree">
+      <figcaption class="scene-bar"><span><i></i>Commitment path</span><span data-readout>Leaf 05 → root · depth 3</span></figcaption>
+      <div class="scene-stage"></div>
+      <div class="scene-caption"><span>Each step hashes a node with its sibling, up to the root</span><span>SHA-256</span></div>
+    </figure>
+  </div>
+  <div class="verify-grid">
+    <div class="verify-column">
+      <section class="verify-frame">
+        <header class="verify-panel-head">
+          <h2>Prove Identity</h2>
+          <span class="verify-state">Locked</span>
+        </header>
+        <div class="verify-session">
+          <p>Connect the wallet linked to your {{SHORT}} identity.</p>
+          <button class="verify-button verify-primary" type="button" data-wallet-connect>Connect Wallet <span aria-hidden="true">↗</span></button>
+        </div>
+        <ol class="verify-workflow">
+          <li data-done="false">
+            <span class="verify-step-index" aria-label="Stage 1">01</span>
+            <div>
+              <h3>Request challenge</h3>
+              <p>Reads your wallet's nonce from the registry and opens a five-minute window.</p>
+              <button type="button" class="verify-button verify-primary" disabled="">Request challenge</button>
+            </div>
+          </li>
+          <li data-done="false">
+            <span class="verify-step-index" aria-label="Stage 2">02</span>
+            <div>
+              <h3>Sign challenge</h3>
+              <p>Signs the challenge digest on this device with your ML-DSA-44 key.</p>
+              <button type="button" class="verify-button" disabled="">Sign challenge</button>
+            </div>
+          </li>
+          <li data-done="false">
+            <span class="verify-step-index" aria-label="Stage 3">03</span>
+            <div>
+              <h3>Verify and publish</h3>
+              <p>Checks the signature here, then sends it from your wallet. The registry verifies it again on-chain and records it.</p>
+              <button type="button" class="verify-button" disabled="">Verify and publish</button>
+            </div>
+          </li>
+        </ol>
+      </section>
+    </div>
+    <div class="verify-column">
+      <section class="verify-frame">
+        <header class="verify-panel-head">
+          <h2>Verification trace</h2>
+          <span class="verify-state">Idle</span>
+        </header>
+        <div class="verify-trace-idle">
+          <svg class="verify-matrix" viewBox="0 0 512 88" aria-hidden="true">
+            <rect x="4" y="4" width="17" height="17" opacity="0.14285714285714285"></rect>
+            <rect x="25" y="4" width="17" height="17" opacity="0.45714285714285713"></rect>
+            <rect x="46" y="4" width="17" height="17" opacity="0.3142857142857143"></rect>
+            <rect x="67" y="4" width="17" height="17" opacity="0.17142857142857143"></rect>
+            <rect x="88" y="4" width="17" height="17" opacity="0.4857142857142857"></rect>
+            <rect x="109" y="4" width="17" height="17" opacity="0.34285714285714286"></rect>
+            <rect x="130" y="4" width="17" height="17" opacity="0.2"></rect>
+            <rect x="151" y="4" width="17" height="17" opacity="0.5142857142857142"></rect>
+            <rect x="172" y="4" width="17" height="17" opacity="0.37142857142857144"></rect>
+            <rect x="193" y="4" width="17" height="17" opacity="0.22857142857142856"></rect>
+            <rect x="214" y="4" width="17" height="17" opacity="0.5428571428571428"></rect>
+            <rect x="235" y="4" width="17" height="17" opacity="0.4"></rect>
+            <rect x="256" y="4" width="17" height="17" opacity="0.2571428571428571"></rect>
+            <rect x="277" y="4" width="17" height="17" opacity="0.5714285714285714"></rect>
+            <rect x="298" y="4" width="17" height="17" opacity="0.42857142857142855"></rect>
+            <rect x="319" y="4" width="17" height="17" opacity="0.2857142857142857"></rect>
+            <rect x="340" y="4" width="17" height="17" opacity="0.14285714285714285"></rect>
+            <rect x="361" y="4" width="17" height="17" opacity="0.45714285714285713"></rect>
+            <rect x="382" y="4" width="17" height="17" opacity="0.3142857142857143"></rect>
+            <rect x="403" y="4" width="17" height="17" opacity="0.17142857142857143"></rect>
+            <rect x="424" y="4" width="17" height="17" opacity="0.4857142857142857"></rect>
+            <rect x="445" y="4" width="17" height="17" opacity="0.34285714285714286"></rect>
+            <rect x="466" y="4" width="17" height="17" opacity="0.2"></rect>
+            <rect x="487" y="4" width="17" height="17" opacity="0.5142857142857142"></rect>
+            <rect x="4" y="25" width="17" height="17" opacity="0.45714285714285713"></rect>
+            <rect x="25" y="25" width="17" height="17" opacity="0.3142857142857143"></rect>
+            <rect x="46" y="25" width="17" height="17" opacity="0.17142857142857143"></rect>
+            <rect x="67" y="25" width="17" height="17" opacity="0.4857142857142857"></rect>
+            <rect x="88" y="25" width="17" height="17" opacity="0.34285714285714286"></rect>
+            <rect x="109" y="25" width="17" height="17" opacity="0.2"></rect>
+            <rect x="130" y="25" width="17" height="17" opacity="0.5142857142857142"></rect>
+            <rect x="151" y="25" width="17" height="17" opacity="0.37142857142857144"></rect>
+            <rect x="172" y="25" width="17" height="17" opacity="0.22857142857142856"></rect>
+            <rect x="193" y="25" width="17" height="17" opacity="0.5428571428571428"></rect>
+            <rect x="214" y="25" width="17" height="17" opacity="0.4"></rect>
+            <rect x="235" y="25" width="17" height="17" opacity="0.2571428571428571"></rect>
+            <rect x="256" y="25" width="17" height="17" opacity="0.5714285714285714"></rect>
+            <rect x="277" y="25" width="17" height="17" opacity="0.42857142857142855"></rect>
+            <rect x="298" y="25" width="17" height="17" opacity="0.2857142857142857"></rect>
+            <rect x="319" y="25" width="17" height="17" opacity="0.14285714285714285"></rect>
+            <rect x="340" y="25" width="17" height="17" opacity="0.45714285714285713"></rect>
+            <rect x="361" y="25" width="17" height="17" opacity="0.3142857142857143"></rect>
+            <rect x="382" y="25" width="17" height="17" opacity="0.17142857142857143"></rect>
+            <rect x="403" y="25" width="17" height="17" opacity="0.4857142857142857"></rect>
+            <rect x="424" y="25" width="17" height="17" opacity="0.34285714285714286"></rect>
+            <rect x="445" y="25" width="17" height="17" opacity="0.2"></rect>
+            <rect x="466" y="25" width="17" height="17" opacity="0.5142857142857142"></rect>
+            <rect x="487" y="25" width="17" height="17" opacity="0.37142857142857144"></rect>
+            <rect x="4" y="46" width="17" height="17" opacity="0.3142857142857143"></rect>
+            <rect x="25" y="46" width="17" height="17" opacity="0.17142857142857143"></rect>
+            <rect x="46" y="46" width="17" height="17" opacity="0.4857142857142857"></rect>
+            <rect x="67" y="46" width="17" height="17" opacity="0.34285714285714286"></rect>
+            <rect x="88" y="46" width="17" height="17" opacity="0.2"></rect>
+            <rect x="109" y="46" width="17" height="17" opacity="0.5142857142857142"></rect>
+            <rect x="130" y="46" width="17" height="17" opacity="0.37142857142857144"></rect>
+            <rect x="151" y="46" width="17" height="17" opacity="0.22857142857142856"></rect>
+            <rect x="172" y="46" width="17" height="17" opacity="0.5428571428571428"></rect>
+            <rect x="193" y="46" width="17" height="17" opacity="0.4"></rect>
+            <rect x="214" y="46" width="17" height="17" opacity="0.2571428571428571"></rect>
+            <rect x="235" y="46" width="17" height="17" opacity="0.5714285714285714"></rect>
+            <rect x="256" y="46" width="17" height="17" opacity="0.42857142857142855"></rect>
+            <rect x="277" y="46" width="17" height="17" opacity="0.2857142857142857"></rect>
+            <rect x="298" y="46" width="17" height="17" opacity="0.14285714285714285"></rect>
+            <rect x="319" y="46" width="17" height="17" opacity="0.45714285714285713"></rect>
+            <rect x="340" y="46" width="17" height="17" opacity="0.3142857142857143"></rect>
+            <rect x="361" y="46" width="17" height="17" opacity="0.17142857142857143"></rect>
+            <rect x="382" y="46" width="17" height="17" opacity="0.4857142857142857"></rect>
+            <rect x="403" y="46" width="17" height="17" opacity="0.34285714285714286"></rect>
+            <rect x="424" y="46" width="17" height="17" opacity="0.2"></rect>
+            <rect x="445" y="46" width="17" height="17" opacity="0.5142857142857142"></rect>
+            <rect x="466" y="46" width="17" height="17" opacity="0.37142857142857144"></rect>
+            <rect x="487" y="46" width="17" height="17" opacity="0.22857142857142856"></rect>
+            <rect x="4" y="67" width="17" height="17" opacity="0.17142857142857143"></rect>
+            <rect x="25" y="67" width="17" height="17" opacity="0.4857142857142857"></rect>
+            <rect x="46" y="67" width="17" height="17" opacity="0.34285714285714286"></rect>
+            <rect x="67" y="67" width="17" height="17" opacity="0.2"></rect>
+            <rect x="88" y="67" width="17" height="17" opacity="0.5142857142857142"></rect>
+            <rect x="109" y="67" width="17" height="17" opacity="0.37142857142857144"></rect>
+            <rect x="130" y="67" width="17" height="17" opacity="0.22857142857142856"></rect>
+            <rect x="151" y="67" width="17" height="17" opacity="0.5428571428571428"></rect>
+            <rect x="172" y="67" width="17" height="17" opacity="0.4"></rect>
+            <rect x="193" y="67" width="17" height="17" opacity="0.2571428571428571"></rect>
+            <rect x="214" y="67" width="17" height="17" opacity="0.5714285714285714"></rect>
+            <rect x="235" y="67" width="17" height="17" opacity="0.42857142857142855"></rect>
+            <rect x="256" y="67" width="17" height="17" opacity="0.2857142857142857"></rect>
+            <rect x="277" y="67" width="17" height="17" opacity="0.14285714285714285"></rect>
+            <rect x="298" y="67" width="17" height="17" opacity="0.45714285714285713"></rect>
+            <rect x="319" y="67" width="17" height="17" opacity="0.3142857142857143"></rect>
+            <rect x="340" y="67" width="17" height="17" opacity="0.17142857142857143"></rect>
+            <rect x="361" y="67" width="17" height="17" opacity="0.4857142857142857"></rect>
+            <rect x="382" y="67" width="17" height="17" opacity="0.34285714285714286"></rect>
+            <rect x="403" y="67" width="17" height="17" opacity="0.2"></rect>
+            <rect x="424" y="67" width="17" height="17" opacity="0.5142857142857142"></rect>
+            <rect x="445" y="67" width="17" height="17" opacity="0.37142857142857144"></rect>
+            <rect x="466" y="67" width="17" height="17" opacity="0.22857142857142856"></rect>
+            <rect x="487" y="67" width="17" height="17" opacity="0.5428571428571428"></rect>
+          </svg>
+          <p>Each check appears here as it runs.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+  <section class="pq-explain" aria-labelledby="verify-establishes">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Public proofs</p>
+        <h2 id="verify-establishes">What a proof establishes</h2>
+      </div>
+      <p>Anyone can check a proof without trusting {{BRAND}}. The public key, the signature and the registry record are all public, and this page checks them in your browser.</p>
+    </div>
+    <ol class="pq-steps">
+      <li>
+        <span>01</span>
+        <h3>Possession</h3>
+        <p>The holder of the ML-DSA-44 key signed this exact challenge: chain, registry, wallet, identity, nonce and time window. Only that public key verifies the signature.</p>
+        <a href="/docs/verify/proof-of-possession">Proof of possession →</a>
+      </li>
+      <li>
+        <span>02</span>
+        <h3>Freshness</h3>
+        <p>The nonce comes from the registry and only goes up, so a signature cannot be used twice. The contract refuses a proof after its five-minute window closes.</p>
+        <a href="/docs/security/threat-model">Threat model →</a>
+      </li>
+      <li>
+        <span>03</span>
+        <h3>Public record</h3>
+        <p>Publishing is a transaction on {{SCAN_NET}}. The registry verifies the signature on-chain and stores its digest and times, so anyone can check it again later.</p>
+        <a href="/docs/developers/proof-format">Proof file format →</a>
+      </li>
+    </ol>
+    <dl class="pq-specs">
+      <div><dt>Proof file</dt><dd>Version 1<small>veriq.proof JSON</small></dd></div>
+      <div><dt>Algorithm</dt><dd>ML-DSA-44<small>NIST FIPS 204</small></dd></div>
+      <div><dt>Signature</dt><dd>2,420 B<small>Per proof</small></dd></div>
+      <div><dt>Window</dt><dd>5 min<small>Enforced on-chain</small></dd></div>
+    </dl>
+  </section>
+</main>

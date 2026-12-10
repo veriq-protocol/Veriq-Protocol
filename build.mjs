@@ -1,0 +1,403 @@
+// Static site builder — no dependencies.
+// Reads src/ + public/ and writes the finished site to dist/.
+// Brand name, links and RPC endpoint come from site.config.json.
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync } from "node:fs";
+import { join, dirname, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildCore } from "./scripts/build-core.mjs";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const config = JSON.parse(readFileSync(join(root, "site.config.json"), "utf8"));
+const dist = join(root, "dist");
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Escaped URL text with line-break opportunities after "/" and before ".", so long URLs wrap at sensible points on phones.
+const urlText = (s) => esc(s).replace(/\/+/g, "$&<wbr>").replace(/\./g, "<wbr>.");
+const slug = config.brand.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const NAV = [
+  ["/identity", "/Identity"],
+  ["/wallet", "/Wallet"],
+  ["/vault", "/Vault"],
+  ["/scanner", "/Scanner"],
+  ["/verify", "/Verify"],
+  ["/monitor", "/Monitor"],
+  ["/token", "/Token"],
+  ["/docs", "/Docs"],
+];
+
+const X_ICON =
+  '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933Zm-1.29 19.492h2.039L6.488 3.24H4.3L17.61 20.645Z"></path></svg>';
+
+function xLink() {
+  const url = (config.x || "").trim();
+  return url
+    ? `<a class="x-social-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(config.brand)} on X (opens in a new tab)" title="${esc(config.brand)} on X">${X_ICON}</a>`
+    : `<span class="x-social-link" role="link" aria-disabled="true" aria-label="X profile coming soon" title="X profile coming soon">${X_ICON}</span>`;
+}
+
+const COPY_ICON =
+  '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM2.5 10V2.5H10"></path></svg>';
+
+function caBlock() {
+  const ca = (config.ca || "").trim();
+  const value = ca
+    ? `<details class="hero-contract-details"><summary title="Show full contract address">${esc(ca.slice(0, 6))}…${esc(ca.slice(-4))}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor"></path></svg></summary><code>${esc(ca)}</code></details>`
+    : `<span class="hero-contract-placeholder">Coming soon</span>`;
+  return `<div class="hero-contract" role="group" aria-label="Token contract address" data-ca="${esc(ca)}"><abbr class="hero-contract-label" title="Contract address">CA</abbr>${value}<button type="button" class="hero-contract-copy" aria-label="Copy contract address" title="${ca ? "Copy contract address" : "Contract address coming soon"}"${ca ? "" : " disabled"}>${COPY_ICON}</button><span role="status" class="hero-contract-feedback" data-feedback="false"></span></div>`;
+}
+
+/* ---------- Settlement chain name ----------
+   Visible text in the sources says "Solana"; the build swaps in config.chain (e.g. "Robinhood").
+   Only the capitalised word is replaced, so URLs, file names and code identifiers stay as they are. */
+const CHAIN = (config.chain || "Solana").trim();
+const chainText = (s) => (CHAIN === "Solana" ? s : s.replace(/\bSolana\b/g, CHAIN));
+
+// Trademark line in the footer. The chain's marks belong to its owner, and the
+// site says it is not affiliated with them.
+function chainLegal() {
+  const owner = (config.chainOwner || "").trim();
+  if (CHAIN === "Solana") return "Solana marks belong to the Solana Foundation.";
+  const stop = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
+  return owner ? `${CHAIN} marks belong to ${stop(owner)} ${config.brand} is not affiliated with ${stop(owner)}` : `${CHAIN} marks belong to their owner.`;
+}
+function chainAttribution() {
+  const light = (config.chainLogo || "").trim();
+  const dark = (config.chainLogoDark || "").trim() || light;
+  const img = (src, cls) =>
+    `<img alt="" loading="lazy" width="22" height="22" decoding="async" class="${cls}" style="color: transparent" src="${esc(src)}" />`;
+  const logos = light ? img(light, "closing-solana-light") + img(dark, "closing-solana-dark") : "";
+  return `<div class="postq-solana-attribution">${logos}<span>Built on ${esc(CHAIN)}</span></div>`;
+}
+
+function navLinks(route) {
+  return NAV.map(
+    ([href, text]) =>
+      `<a aria-label="${text}" href="${href}"${route === href ? ' aria-current="page"' : route.startsWith(href + "/") ? ' aria-current="true"' : ""}><span aria-hidden="true">${text}</span></a>`,
+  ).join("");
+}
+
+// The scanner reads an EVM chain when config.evm names an RPC endpoint.
+const EVM_NET = config.evm && config.evm.rpc ? config.evm : null;
+const SCAN_NET = EVM_NET ? EVM_NET.name : CHAIN;
+
+/* ---------- Token page ----------
+   Everything shown comes from site.config.json (`ca`, `token`, `evm`). Empty
+   fields render as "To be announced" rather than placeholder numbers. */
+const TOKEN = config.token || {};
+const TOKEN_ALLOCATION = (Array.isArray(TOKEN.allocation) ? TOKEN.allocation : [])
+  .map((a) => ({ label: String(a.label || "").trim(), percent: Number(a.percent), note: String(a.note || "").trim() }))
+  .filter((a) => a.label && a.percent > 0);
+{
+  const sum = TOKEN_ALLOCATION.reduce((n, a) => n + a.percent, 0);
+  if (TOKEN_ALLOCATION.length && Math.abs(sum - 100) > 0.01) console.warn(`token.allocation adds up to ${sum}%, not 100%.`);
+}
+function tokenTokens() {
+  const ca = (config.ca || "").trim();
+  const ticker = (TOKEN.ticker || "").trim().replace(/^\$/, "");
+  const name = (TOKEN.name || "").trim() || `${config.short} token`;
+  const explorer = EVM_NET ? EVM_NET.explorer.replace(/\/$/, "") : "";
+  const caUrl = ca ? (EVM_NET ? `${explorer}/address/${ca}` : `https://explorer.solana.com/address/${ca}`) : "";
+  const tba = '<span class="token-tba">To be announced</span>';
+  const contract = ca
+    ? `<code class="token-ca" data-ca="${esc(ca)}">${esc(ca)}</code><div class="token-ca-actions"><button type="button" class="pq-button" data-token="copy">Copy address</button><a class="pq-button ghost" href="${esc(caUrl)}" target="_blank" rel="noopener noreferrer">View on explorer <span>↗</span></a></div><p class="token-ca-status" data-token="code" role="status">Checking the contract on ${esc(SCAN_NET)}…</p>`
+    : `<p class="token-ca-empty"><strong>Not published yet.</strong> The contract address will appear here, and only here, at launch. Until then, any address shared as the ${esc(config.short)} contract is not ours.</p>`;
+  const links = [
+    TOKEN.buyUrl ? `<a class="pq-button" href="${esc(TOKEN.buyUrl)}" target="_blank" rel="noopener noreferrer">Buy ${esc(ticker || config.short)} <span>↗</span></a>` : "",
+    TOKEN.chartUrl ? `<a class="pq-button ghost" href="${esc(TOKEN.chartUrl)}" target="_blank" rel="noopener noreferrer">Chart <span>↗</span></a>` : "",
+    EVM_NET ? `<button type="button" class="pq-button${TOKEN.buyUrl ? " ghost" : ""}" data-token="add-network">Add ${esc(EVM_NET.name)} to wallet</button>` : "",
+    `<a class="pq-button ghost" href="/scanner">Scan an address <span>→</span></a>`,
+  ].join("");
+  const allocation = TOKEN_ALLOCATION.length
+    ? `<ol class="token-allocation">${TOKEN_ALLOCATION.map(
+        (a, i) =>
+          `<li style="--share:${a.percent}%"><span class="token-allocation-index">${String(i + 1).padStart(2, "0")}</span><span class="token-allocation-label">${esc(a.label)}${a.note ? `<small>${esc(a.note)}</small>` : ""}</span><span class="token-allocation-value">${esc(String(a.percent))}%</span><i aria-hidden="true"></i></li>`,
+      ).join("")}</ol>`
+    : `<div class="token-empty"><strong>Allocation to be announced</strong><p>Supply, allocation and vesting are published here together with the contract. This page does not show numbers before they are final.</p></div>`;
+  const network = EVM_NET
+    ? [
+        ["Network", esc(EVM_NET.name)],
+        ["Chain ID", `${esc(String(EVM_NET.chainId))} <small>0x${Number(EVM_NET.chainId).toString(16)}</small>`],
+        ["Currency", esc(EVM_NET.currency || "ETH")],
+        ["RPC URL", `<code>${urlText(EVM_NET.rpc)}</code>`],
+        ["Explorer", `<a href="${esc(explorer)}" target="_blank" rel="noopener noreferrer">${urlText(explorer.replace(/^https?:\/\//, ""))}&nbsp;↗</a>`],
+        ["Latest block", `<span data-token="block">Reading…</span>`],
+      ]
+    : [
+        ["Network", `${esc(CHAIN)} ${esc(config.network || "")}`],
+        ["RPC URL", `<code>${esc(config.rpc || "")}</code>`],
+      ];
+  return {
+    TOKEN_NAME: esc(name),
+    TOKEN_TICKER: ticker ? esc(`$${ticker}`) : "To be announced",
+    TOKEN_SUPPLY: TOKEN.supply ? esc(String(TOKEN.supply)) : ca ? `<span data-token="supply">Reading…</span>` : tba,
+    TOKEN_STATUS: ca ? "Contract published" : "Pre-launch",
+    TOKEN_CONTRACT: contract,
+    TOKEN_LINKS: links,
+    TOKEN_ALLOCATION_HTML: allocation,
+    TOKEN_NETWORK: `<dl class="token-network">${network.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`,
+    TOKEN_STANDARD: EVM_NET ? "ERC-20" : "SPL",
+    TOKEN_DECIMALS: TOKEN.decimals !== undefined && TOKEN.decimals !== "" ? esc(String(TOKEN.decimals)) : ca ? "Reading…" : '<span class="token-tba">After launch</span>',
+  };
+}
+
+/* ---------- Colours ----------
+   config.theme sets the palette for the light and the dark theme; every page
+   loads css/theme.css, which the build writes from it. */
+const THEME_KEYS = ["page", "surface", "ink", "muted", "border", "signal"];
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+function palette(mode) {
+  const given = (config.theme && config.theme[mode]) || {};
+  const out = {};
+  for (const key of THEME_KEYS) {
+    const v = String(given[key] || "").trim();
+    if (!v) continue;
+    if (!HEX.test(v)) throw new Error(`theme.${mode}.${key} must be a hex colour such as #caeae7, not "${v}".`);
+    out[key] = v;
+  }
+  return out;
+}
+const THEME = { light: palette("light"), dark: palette("dark") };
+// Pages without a footer of their own get the legal links and the copyright line.
+const SITE_FOOTER = `
+<footer class="legal-footer">
+  <div class="legal-footer-inner">
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a></nav>
+    <p>© {{YEAR}} {{BRAND}}. {{CHAIN_LEGAL}}</p>
+  </div>
+</footer>`;
+
+function themeCss() {
+  const vars = (p) => Object.entries(p).map(([k, v]) => `--${k}:${v}`).join(";");
+  // .scheme-dark keeps a block dark in both themes (the homepage hero, which plays a
+  // dark video). The header over it takes the same colours until it floats; its
+  // dialogs (wallet, mobile menu) keep the page theme.
+  const darkScope = [
+    ".scheme-dark",
+    ".site-header[data-over=dark][data-floating=false]>:is(.site-brand,.desktop-nav)",
+    ".site-header[data-over=dark][data-floating=false] :is(.x-social-link,.theme-switch,.wallet-trigger,.menu-trigger)",
+  ].join(",");
+  return (
+    `/* Written by build.mjs from site.config.json "theme". */\n:root{${vars(THEME.light)}}\n:root[data-theme=dark]{${vars(THEME.dark)}}\n` +
+    `${darkScope}{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;${vars(THEME.dark)}}\n` +
+    // Inherited text colour was resolved higher up, with the page theme: set it again.
+    `.scheme-dark,.site-header[data-over=dark][data-floating=false]>:is(.site-brand,.desktop-nav),.site-header[data-over=dark][data-floating=false] :is(.theme-switch,.menu-trigger){color:var(--ink)}\n`
+  );
+}
+const PAGE_LIGHT = THEME.light.page || "#f2f2f0";
+const PAGE_DARK = THEME.dark.page || "#080808";
+
+/* ---------- Link previews, icons, robots.txt and sitemap ----------
+   config.url (the public address, such as https://veriq.xyz) makes the preview
+   image, og:url, canonical links and the sitemap absolute. Without it, image
+   URLs stay root-relative and no sitemap is written, because a sitemap needs
+   absolute URLs. The PNGs in public/brand/ come from scripts/og-image.mjs. */
+const SITE_URL = (config.url || "").trim().replace(/\/+$/, "");
+const absolute = (path) => (SITE_URL ? SITE_URL + path : path);
+const TAGLINE = (config.tagline || "").trim();
+const OG_IMAGE = absolute("/brand/og.png");
+const OG_ALT = `${config.brand}${TAGLINE ? `: ${TAGLINE}` : ""}. The logo and name beside a line drawing of a 3D lattice.`;
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
+function webManifest() {
+  return JSON.stringify(
+    {
+      name: config.brand,
+      short_name: config.short,
+      ...(TAGLINE ? { description: TAGLINE } : {}),
+      start_url: "/",
+      scope: "/",
+      display: "standalone",
+      background_color: PAGE_LIGHT,
+      theme_color: PAGE_LIGHT,
+      icons: [
+        { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+        { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        { src: "/brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+        { src: "/brand/logo-mark.svg", sizes: "any", type: "image/svg+xml" },
+      ],
+    },
+    null,
+    2,
+  );
+}
+function sitemap(routes) {
+  const urls = routes
+    .filter((r) => r !== "/404")
+    .sort((a, b) => (a === "/" ? -1 : b === "/" ? 1 : a.localeCompare(b)))
+    .map((r) => `  <url><loc>${esc(SITE_URL + r)}</loc><lastmod>${BUILD_DATE}</lastmod></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+}
+
+/* ---------- Legal pages ----------
+   config.legal = { entity, email, jurisdiction } names who runs the site. Each
+   field may stay empty: the pages then say "the operators of <brand>", give the
+   X account as the contact when config.x is set (otherwise they say contact
+   details will be published), and leave out the governing-law clause. */
+const LEGAL = config.legal || {};
+function legalTokens() {
+  const entity = String(LEGAL.entity || "").trim();
+  const email = String(LEGAL.email || "").trim();
+  const law = String(LEGAL.jurisdiction || "").trim();
+  const x = (config.x || "").trim();
+  const contact = [
+    email ? `Email <a href="mailto:${esc(email)}">${esc(email)}</a>.` : "",
+    x ? `${email ? "You can also reach" : "Reach"} us through <a href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(config.brand)} on X</a>.` : "",
+  ].filter(Boolean);
+  const owner = (config.chainOwner || "").trim();
+  return {
+    LEGAL_OPERATOR: esc(entity || `the operators of ${config.brand}`),
+    LEGAL_CONTACT: contact.length ? contact.join(" ") : "Contact details will be published here.",
+    LEGAL_LAW: law ? `<p>These terms are governed by the laws of ${esc(law)}.</p>` : "",
+    // A whole sentence, so an owner name that ends in a full stop ("Inc.") does not get a second one.
+    LEGAL_AFFILIATION: esc(`${config.brand} is not affiliated with, endorsed by or sponsored by ${owner || `the owner of the ${CHAIN} marks`}`).replace(/([^.!?])$/, "$1."),
+    EVM_CHAIN_ID: EVM_NET ? esc(String(EVM_NET.chainId)) : "",
+    EVM_RPC: esc(EVM_NET ? EVM_NET.rpc : config.rpc || ""),
+    EVM_EXPLORER: esc(EVM_NET ? EVM_NET.explorer.replace(/\/$/, "") : ""),
+    EVM_RPC_TEXT: urlText(EVM_NET ? EVM_NET.rpc : config.rpc || ""),
+    EVM_EXPLORER_TEXT: urlText(EVM_NET ? EVM_NET.explorer.replace(/\/$/, "") : ""),
+  };
+}
+
+function tokens(html, extra = {}) {
+  const map = {
+    BRAND: esc(config.brand),
+    SHORT: esc(config.short),
+    HANDLE: esc(config.handle),
+    SLUG: slug,
+    YEAR: String(config.year ?? new Date().getFullYear()),
+    X_LINK: xLink(),
+    X_CAPTION: (config.x || "").trim() ? `Follow ${esc(config.brand)} on X` : "X profile coming soon",
+    CA_BLOCK: caBlock(),
+    CHAIN: esc(CHAIN),
+    CHAIN_URL: esc((config.chainUrl || "https://solana.com/").trim()),
+    CHAIN_ATTRIBUTION: chainAttribution(),
+    CHAIN_LEGAL: esc(chainLegal()),
+    SCAN_NET: esc(SCAN_NET),
+    ...tokenTokens(),
+    ...legalTokens(),
+    SCAN_PLACEHOLDER: esc(EVM_NET ? `Enter ${EVM_NET.name} address (0x…)` : `Enter ${CHAIN} wallet address`),
+    SCAN_PLACEHOLDER_SHORT: esc(EVM_NET ? "Wallet address (0x…)" : "Wallet address"),
+    SCAN_NOTE: esc(EVM_NET ? `Read-only\u00a0· Public ${EVM_NET.name} RPC data\u00a0· No wallet connection` : `Read-only · Public ${CHAIN} data and ${config.short} registry evidence`),
+    ...extra,
+  };
+  return html.replace(/\{\{([A-Z_]+)\}\}/g, (m, key) => (key in map ? map[key] : m));
+}
+
+const header = readFileSync(join(root, "src/partials/header.html"), "utf8");
+
+function page(file) {
+  const raw = readFileSync(file, "utf8");
+  const match = raw.match(/^<!--(\{.*?\})-->\n?/);
+  if (!match) throw new Error(`Missing front matter in ${file}`);
+  const meta = JSON.parse(match[1]);
+  const body = raw.slice(match[0].length);
+  const route = meta.route;
+  // The page's public address: only with config.url, and never for the 404 page.
+  const canonical = SITE_URL && route !== "/404" ? SITE_URL + route : "";
+  const title = tokens(meta.title);
+  const description = tokens(meta.description);
+  const css = ["fonts.css", "social.css", "base.css", "theme.css", ...meta.css];
+  const js = ["site.js", ...meta.js];
+  const client = {
+    brand: config.brand,
+    short: config.short,
+    handle: config.handle,
+    ca: config.ca || "",
+    chain: CHAIN,
+    evm: config.evm && config.evm.rpc ? config.evm : null,
+    token: config.token || null,
+    x: config.x || "",
+    url: config.url || "",
+    route,
+  };
+  const head = [
+    '<meta charset="utf-8" />',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}" />`,
+    `<meta name="application-name" content="${esc(config.brand)}" />`,
+    `<meta name="theme-color" content="${PAGE_LIGHT}" media="(prefers-color-scheme: light)" />`,
+    `<meta name="theme-color" content="${PAGE_DARK}" media="(prefers-color-scheme: dark)" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:site_name" content="${esc(config.brand)}" />`,
+    '<meta property="og:type" content="website" />',
+    ...(canonical ? [`<meta property="og:url" content="${esc(canonical)}" />`] : []),
+    `<meta property="og:image" content="${esc(OG_IMAGE)}" />`,
+    '<meta property="og:image:type" content="image/png" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    `<meta property="og:image:alt" content="${esc(OG_ALT)}" />`,
+    '<meta name="twitter:card" content="summary_large_image" />',
+    `<meta name="twitter:image" content="${esc(OG_IMAGE)}" />`,
+    `<meta name="twitter:image:alt" content="${esc(OG_ALT)}" />`,
+    ...(canonical ? [`<link rel="canonical" href="${esc(canonical)}" />`] : []),
+    '<link rel="icon" href="/brand/logo-mark.svg" type="image/svg+xml" />',
+    '<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />',
+    '<link rel="manifest" href="/site.webmanifest" />',
+    '<link rel="preload" href="/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />',
+    '<link rel="preload" href="/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />',
+    ...css.map((c) => `<link rel="stylesheet" href="/css/${c}" />`),
+    `<script>try{if(localStorage.getItem("site-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}window.SITE=${JSON.stringify(client)};</script>`,
+    ...js.map((s) => `<script src="/js/${s}" defer></script>`),
+  ].join("\n    ");
+  // "headerOver": "dark" in a page's front matter: the page opens on a dark hero, so the
+  // header uses the dark colours until it floats (see themeCss).
+  const HEADER_ATTRS = meta.headerOver === "dark" ? ' data-over="dark"' : "";
+  const headerHtml = tokens(header, { FLOATING: String(!!meta.floating), HEADER_ATTRS, NAV_LINKS: navLinks(route) });
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    ${head}
+  </head>
+  <body>
+${headerHtml}
+${tokens(/<footer\b/.test(body) ? body : body + SITE_FOOTER)}
+  </body>
+</html>
+`;
+  const finalHtml = chainText(html);
+  const out = route === "/" ? join(dist, "index.html") : route === "/404" ? join(dist, "404.html") : join(dist, route.slice(1), "index.html");
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, finalHtml);
+  return route;
+}
+
+/* ---------- Docs search index ----------
+   src/docs-index.json lists every docs page and section: {href, page, title, text}.
+   Brand tokens inside it are filled with the raw config values. */
+function docsIndex() {
+  const raw = { BRAND: config.brand, SHORT: config.short, HANDLE: config.handle, SLUG: slug };
+  const fill = (s) => chainText(s.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m)));
+  const entries = JSON.parse(readFileSync(join(root, "src/docs-index.json"), "utf8"));
+  return entries.map((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, fill(v)])));
+}
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith(".html") ? [p] : [];
+  });
+}
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(dist, { recursive: true });
+cpSync(join(root, "public"), dist, { recursive: true });
+writeFileSync(join(dist, "css", "theme.css"), themeCss());
+// Page scripts carry user-facing text too: apply the chain name to the copies in dist/.
+for (const f of readdirSync(join(dist, "js"))) {
+  if (!f.endsWith(".js")) continue;
+  const p = join(dist, "js", f);
+  writeFileSync(p, chainText(readFileSync(p, "utf8")));
+}
+// Post-quantum crypto + contract bundle (window.Veriq) and the contract deploy data.
+const CORE = await buildCore(root, dist, Number((config.evm && config.evm.chainId) || 4663));
+const routes = [...walk(join(root, "src/pages")), ...walk(join(root, "src/docs"))].map(page);
+writeFileSync(join(dist, "docs-index.json"), JSON.stringify(docsIndex()));
+writeFileSync(join(dist, "site.webmanifest"), webManifest());
+writeFileSync(join(dist, "robots.txt"), `User-agent: *\nAllow: /\n${SITE_URL ? `\nSitemap: ${SITE_URL}/sitemap.xml\n` : ""}`);
+if (SITE_URL) writeFileSync(join(dist, "sitemap.xml"), sitemap(routes));
+// GitHub Pages: the custom domain (CNAME) and no Jekyll processing. Other static hosts ignore both files.
+if (SITE_URL) writeFileSync(join(dist, "CNAME"), new URL(SITE_URL).host + "\n");
+writeFileSync(join(dist, ".nojekyll"), "");
+console.log(`Built ${routes.length} pages into ${relative(root, dist)}/ as "${config.brand}"`);

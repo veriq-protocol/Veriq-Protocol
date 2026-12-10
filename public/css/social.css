@@ -1,0 +1,8 @@
+.x-social-link{width:var(--x-control-width,44px);border:1px solid var(--border);height:44px;color:var(--ink);flex:none;place-items:center;transition:background-color .16s,border-color .16s,color .16s;display:inline-grid}.x-social-link[aria-disabled=true]{opacity:.48;cursor:not-allowed}a.x-social-link:is(:hover,:focus-visible){background:var(--ink);border-color:var(--ink);color:var(--page)}.x-social-link:focus-visible{outline-offset:2px}@media (prefers-reduced-motion:reduce){.x-social-link{transition:none}}
+
+/* In the header the X link is a plain icon button like the theme switch. Narrow
+   phones have no room for it there: the mobile menu carries it instead. */
+.site-actions .x-social-link{border-color:#0000}
+.site-actions .x-social-link[aria-disabled=true]{opacity:.55}
+@media (max-width:480px){.site-actions .x-social-link{display:none}}
+.mobile-menu-social{color:var(--muted);font:500 .8rem/1.3 var(--font-mono);align-items:center;gap:.75rem;margin:1.1rem 0 0;display:flex}

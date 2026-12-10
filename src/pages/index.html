@@ -1,0 +1,950 @@
+<!--{"route": "/", "title": "{{BRAND}} \u2014 Post-Quantum Security Infrastructure", "description": "Post-quantum security infrastructure for Robinhood Chain. Create independent cryptographic identities, manage wallets, inspect cryptographic exposure, and verify post-quantum proofs.", "css": ["landing.css", "landing-sections.css"], "js": ["home.js"], "floating": false, "headerOver": "dark"}-->
+<main id="main" class="landing">
+  <section class="hero scanner-hero hero--cinematic scheme-dark" aria-labelledby="postq-title">
+    <div class="hero-backdrop" aria-hidden="true">
+      <video
+        class="hero-backdrop-video"
+        muted
+        loop
+        playsinline
+        disablepictureinpicture
+        disableremoteplayback
+        preload="none"
+        tabindex="-1"
+        poster="/brand/hero-poster.jpg"
+        data-src-webm="/brand/hero-loop.webm"
+        data-src-mp4="/brand/hero-loop.mp4"
+        data-src-mp4-small="/brand/hero-loop-720.mp4"
+      ></video>
+    </div>
+    <div class="scanner-hero-layout">
+      <div class="scanner-hero-copy">
+        <h1 class="scanner-headline" id="postq-title">
+          <span class="scanner-headline-line"><span>Is your wallet ready</span></span>
+          <span class="scanner-headline-line"
+            ><span>for the <mark>quantum era?</mark></span></span
+          >
+        </h1>
+        <p class="scanner-hero-description"><span>Analyze your wallet's cryptographic exposure and explore a new layer of security for Robinhood Chain.</span></p>
+        <form class="hero-wallet-scanner" novalidate="">
+          <label class="sr-only" for="_R_qilflb_">{{SCAN_NET}} wallet address</label>
+          <div class="hero-wallet-control">
+            <svg class="hero-wallet-icon" viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
+              <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6m5-3h8m-4-4v8" fill="none" stroke="currentColor" stroke-width="1.1"></path></svg
+            ><input
+              id="_R_qilflb_"
+              type="text"
+              placeholder="{{SCAN_PLACEHOLDER}}"
+              data-placeholder-short="{{SCAN_PLACEHOLDER_SHORT}}"
+              required=""
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              enterkeyhint="go"
+              aria-invalid="false"
+              name="address"
+            /><button type="submit">Scan Wallet</button>
+          </div>
+        </form>
+        <div class="scanner-hero-actions">
+          <a class="action-link action-link--outline" aria-label="Explore Vault" href="/vault"
+            ><span aria-hidden="true">Explore Vault</span
+            ><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 8h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg></a
+          ><a class="action-link action-link--outline" aria-label="Documentation" href="/docs"
+            ><span aria-hidden="true">Documentation</span
+            ><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 8h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg
+          ></a>
+        </div>
+        {{CA_BLOCK}}
+          <p class="scanner-hero-note"><span>No wallet connection required to scan.</span></p>
+      </div>
+      <figure class="hero-sphere">
+        <div class="hero-sphere-stage" tabindex="0" role="group" aria-label="Conceptual cryptographic sphere. Use arrow keys to turn the illustration.">
+          <canvas aria-hidden="true"></canvas
+          ><svg class="hero-sphere-fallback" viewBox="0 0 400 400" aria-hidden="true">
+            <path d="M200 17v366M17 200h366" stroke-dasharray="2 4"></path>
+            <circle cx="200" cy="200" r="140"></circle>
+            <ellipse cx="200" cy="200" rx="140" ry="46"></ellipse>
+            <ellipse cx="200" cy="200" rx="56" ry="140" transform="rotate(-28 200 200)"></ellipse>
+            <ellipse cx="200" cy="200" rx="105" ry="140" transform="rotate(-28 200 200)"></ellipse>
+            <path d="m200 200-67-86m0-6v12m-6-6h12"></path>
+          </svg>
+        </div>
+        <figcaption class="hero-sphere-caption">
+          <span>Cryptographic field</span
+          ><span class="sphere-angles" aria-hidden="true"
+            ><span>THETA <b>–</b></span
+            ><span>PHI <b>–</b></span></span
+          >
+        </figcaption>
+      </figure>
+    </div>
+    <div class="hero-utility-ticker" aria-label="{{SHORT}} utility topics" data-paused="false">
+      <button class="hero-ticker-control" type="button" aria-label="Pause utility ticker">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+          <path d="M5 3v10m6-10v10" fill="none" stroke="currentColor" stroke-width="1.4"></path>
+        </svg>
+      </button>
+      <div class="hero-ticker-window">
+        <div class="hero-ticker-track">
+          <ul>
+            <li>Wallet exposure analysis</li>
+            <li>Post-quantum identity</li>
+            <li>Asset protection</li>
+            <li>Cryptographic verification</li>
+            <li>Built for Robinhood Chain</li>
+          </ul>
+          <ul aria-hidden="true">
+            <li>Wallet exposure analysis</li>
+            <li>Post-quantum identity</li>
+            <li>Asset protection</li>
+            <li>Cryptographic verification</li>
+            <li>Built for Robinhood Chain</li>
+          </ul>
+          <ul aria-hidden="true">
+            <li>Wallet exposure analysis</li>
+            <li>Post-quantum identity</li>
+            <li>Asset protection</li>
+            <li>Cryptographic verification</li>
+            <li>Built for Robinhood Chain</li>
+          </ul>
+          <ul aria-hidden="true">
+            <li>Wallet exposure analysis</li>
+            <li>Post-quantum identity</li>
+            <li>Asset protection</li>
+            <li>Cryptographic verification</li>
+            <li>Built for Robinhood Chain</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="landing-section quantum-section" aria-labelledby="quantum-heading">
+    <div class="section-inner quantum-layout">
+      <div class="qs-editorial">
+        <h2 class="qs-heading" id="quantum-heading">
+          <span class="qs-heading-mask"><span>A new layer of</span></span> <span class="qs-heading-mask"><span>digital security.</span></span>
+        </h2>
+        <div class="qs-introduction">
+          <p class="qs-intro-lead">{{BRAND}} brings post-quantum cryptography into a unified security infrastructure for Robinhood Chain.</p>
+          <p class="qs-intro-detail">
+            Built around independent cryptographic identities, hash-based signatures, and verifiable authorization, {{BRAND}} is designed to introduce a new
+            approach to how digital assets are managed, authorized, and protected.
+          </p>
+        </div>
+        <ol class="qs-capabilities" aria-label="{{SHORT}} capabilities">
+          <li class="qs-capability" data-glyph="identity" data-state="idle">
+            <button
+              type="button"
+              aria-pressed="false"
+              aria-controls="_R_4lflb_"
+              aria-labelledby="_R_4lflb_-capability-1"
+              aria-describedby="_R_4lflb_-capability-1-description"
+            >
+              <span class="qs-capability-index" aria-hidden="true">01</span
+              ><span class="qs-glyph-frame"
+                ><svg class="qs-glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                  <path class="qs-glyph-trace" pathLength="1" d="M20 5 34 13v14l-14 8L6 27V13L20 5Zm0 0v9m14-1-9 5m9 9-9-5m-5 13v-9M6 27l9-5m-9-9 9 5"></path>
+                  <path class="qs-glyph-node" d="M18.5 3.5h3v3h-3zm14 8h3v3h-3zm0 14h3v3h-3zm-14 8h3v3h-3zm-14-8h3v3h-3zm0-14h3v3h-3z"></path>
+                  <path class="qs-glyph-mark" d="m20 14 6 6-6 6-6-6z"></path>
+                  <path d="M18 20h4m-2-2v4"></path></svg></span
+              ><span class="qs-capability-copy"
+                ><span class="qs-capability-title" id="_R_4lflb_-capability-1">Independent Cryptographic Identity</span
+                ><span class="qs-capability-description" id="_R_4lflb_-capability-1-description"
+                  >Establish an independent cryptographic identity beyond conventional wallet signatures.</span
+                ></span
+              ><svg class="qs-capability-cue" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <path class="qs-cue-line" d="M1 9h10m-3-3 3 3-3 3"></path>
+                <path class="qs-cue-end" d="M13 7h4v4h-4z"></path>
+              </svg>
+            </button>
+          </li>
+          <li class="qs-capability" data-glyph="authorization" data-state="idle">
+            <button
+              type="button"
+              aria-pressed="false"
+              aria-controls="_R_4lflb_"
+              aria-labelledby="_R_4lflb_-capability-2"
+              aria-describedby="_R_4lflb_-capability-2-description"
+            >
+              <span class="qs-capability-index" aria-hidden="true">02</span
+              ><span class="qs-glyph-frame"
+                ><svg class="qs-glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                  <path class="qs-glyph-trace" pathLength="1" d="M4 16h31m-4-4 4 4-4 4M15 24v8h13m-3-3 3 3-3 3M5 8h9m-9 2h5"></path>
+                  <rect class="qs-glyph-node" x="4.5" y="13.5" width="5" height="5"></rect>
+                  <rect class="qs-glyph-node" x="12.5" y="13.5" width="5" height="5"></rect>
+                  <rect class="qs-glyph-node" x="20.5" y="13.5" width="5" height="5"></rect>
+                  <rect class="qs-glyph-mark" x="11" y="12" width="8" height="8"></rect>
+                  <path d="M15 20v4"></path></svg></span
+              ><span class="qs-capability-copy"
+                ><span class="qs-capability-title" id="_R_4lflb_-capability-2">Post-Quantum Authorization</span
+                ><span class="qs-capability-description" id="_R_4lflb_-capability-2-description"
+                  >Introduce hash-based authorization into digital asset protection and signing workflows.</span
+                ></span
+              ><svg class="qs-capability-cue" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <path class="qs-cue-line" d="M1 9h10m-3-3 3 3-3 3"></path>
+                <path class="qs-cue-end" d="M13 7h4v4h-4z"></path>
+              </svg>
+            </button>
+          </li>
+          <li class="qs-capability" data-glyph="verification" data-state="idle">
+            <button
+              type="button"
+              aria-pressed="false"
+              aria-controls="_R_4lflb_"
+              aria-labelledby="_R_4lflb_-capability-3"
+              aria-describedby="_R_4lflb_-capability-3-description"
+            >
+              <span class="qs-capability-index" aria-hidden="true">03</span
+              ><span class="qs-glyph-frame"
+                ><svg class="qs-glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                  <path class="qs-glyph-trace" pathLength="1" d="M6 32v-7l7-6m-1 13v-7l1-6m15 13v-7l-1-6m7 13v-7l-7-6M13 19v-3l7-6m7 9v-3l-7-6"></path>
+                  <path class="qs-glyph-node" d="M4.5 30.5h3v3h-3zm6 0h3v3h-3zm16 0h3v3h-3zm6 0h3v3h-3zm-21-13h3v3h-3zm14 0h3v3h-3z"></path>
+                  <path class="qs-glyph-mark" d="m20 3 7 7-7 7-7-7z"></path>
+                  <path class="qs-glyph-check" d="m17.2 10 1.8 1.8 3.9-4"></path></svg></span
+              ><span class="qs-capability-copy"
+                ><span class="qs-capability-title" id="_R_4lflb_-capability-3">Transparent Verification</span
+                ><span class="qs-capability-description" id="_R_4lflb_-capability-3-description"
+                  >Inspect cryptographic exposure and independently validate cryptographic proofs.</span
+                ></span
+              ><svg class="qs-capability-cue" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                <path class="qs-cue-line" d="M1 9h10m-3-3 3 3-3 3"></path>
+                <path class="qs-cue-end" d="M13 7h4v4h-4z"></path>
+              </svg>
+            </button>
+          </li>
+        </ol>
+        <div class="qs-protocol-link">
+          <a class="research-link" href="#protocol">Explore the protocol<span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <figure class="quantum-plate">
+        <div class="quantum-terminal" id="_R_4lflb_" role="group" aria-label="Quantum Security Terminal" data-stage="inspect" data-running="false">
+          <div class="qt-header">
+            <div class="qt-window-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="qt-title">{{HANDLE}} — <span class="qt-title-extra">cryptographic </span>engine</span>
+            <div class="qt-controls">
+              <button type="button" aria-label="Pause autoplay">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4v8m4-8v8"></path></svg></button
+              ><button type="button" aria-label="Replay current stage">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7.2a5 5 0 1 1 .65 3.55M3 3.5v4h4"></path></svg>
+              </button>
+            </div>
+          </div>
+          <div class="qt-tablist" role="tablist" aria-orientation="horizontal" aria-label="Cryptographic stages">
+            <button type="button" id="_R_4lflb_-tab-0" role="tab" aria-controls="_R_4lflb_-panel" aria-selected="true" tabindex="0">Inspect</button
+            ><button type="button" id="_R_4lflb_-tab-1" role="tab" aria-controls="_R_4lflb_-panel" aria-selected="false" tabindex="-1">Generate</button
+            ><button type="button" id="_R_4lflb_-tab-2" role="tab" aria-controls="_R_4lflb_-panel" aria-selected="false" tabindex="-1">Sign</button
+            ><button type="button" id="_R_4lflb_-tab-3" role="tab" aria-controls="_R_4lflb_-panel" aria-selected="false" tabindex="-1">Verify</button>
+          </div>
+          <div class="qt-panel" id="_R_4lflb_-panel" role="tabpanel" aria-labelledby="_R_4lflb_-tab-0" tabindex="0">
+            <div class="qt-command">
+              <code
+                ><span class="sr-only">{{HANDLE}}@security:~$ inspect --public-key</span
+                ><span aria-hidden="true"><span class="qt-prompt">{{HANDLE}}@security:~$</span> <i class="qt-cursor"></i></span
+              ></code>
+            </div>
+            <div class="qt-body">
+              <div class="qt-chains" aria-label="Illustrative hash chains">
+                <div class="qt-chain-grid qt-chain-head" aria-hidden="true">
+                  <span>Chain</span><span>Digit</span><span>Hash progression</span><span>Hex output</span>
+                </div>
+                <ul class="qt-chain-list">
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c00, digit a: waiting for sample output">
+                    <span class="qt-chain-id" aria-hidden="true">c00</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
+                    ><span class="qt-track" aria-hidden="true"
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
+                    ><span class="qt-chain-value" aria-hidden="true">--------</span>
+                  </li>
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c01, digit d: waiting for sample output">
+                    <span class="qt-chain-id" aria-hidden="true">c01</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
+                    ><span class="qt-track" aria-hidden="true"
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
+                    ><span class="qt-chain-value" aria-hidden="true">--------</span>
+                  </li>
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c02, digit 7: waiting for sample output">
+                    <span class="qt-chain-id" aria-hidden="true">c02</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
+                    ><span class="qt-track" aria-hidden="true"
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
+                    ><span class="qt-chain-value" aria-hidden="true">--------</span>
+                  </li>
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c03, digit b: waiting for sample output">
+                    <span class="qt-chain-id" aria-hidden="true">c03</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
+                    ><span class="qt-track" aria-hidden="true"
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
+                    ><span class="qt-chain-value" aria-hidden="true">--------</span>
+                  </li>
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c04, digit 5: waiting for sample output">
+                    <span class="qt-chain-id" aria-hidden="true">c04</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
+                    ><span class="qt-track" aria-hidden="true"
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
+                    ><span class="qt-chain-value" aria-hidden="true">--------</span>
+                  </li>
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c05, digit 9: waiting for sample output">
+                    <span class="qt-chain-id" aria-hidden="true">c05</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
+                    ><span class="qt-track" aria-hidden="true"
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i
+                      ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
+                    ><span class="qt-chain-value" aria-hidden="true">--------</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="qt-output">
+                <span class="qt-output-label">Output</span>
+                <div class="qt-output-result">
+                  <strong data-done="false" data-matched="false"><i aria-hidden="true"></i>Reading sample key</strong><span>In progress</span
+                  ><small>Sample data</small>
+                </div>
+              </div>
+            </div>
+            <div class="qt-process">
+              <div class="qt-process-heading"><span>Process</span><span>Illustrative workflow</span></div>
+              <ol>
+                <li data-status="active" aria-current="step">
+                  <span class="qt-process-index" aria-hidden="true">01</span><span>Inspect classical public key</span
+                  ><span class="qt-process-status"><i aria-hidden="true"></i>Active</span>
+                </li>
+                <li data-status="waiting">
+                  <span class="qt-process-index" aria-hidden="true">02</span><span>Generate independent PQ identity</span
+                  ><span class="qt-process-status"><i aria-hidden="true"></i>Waiting</span>
+                </li>
+                <li data-status="waiting">
+                  <span class="qt-process-index" aria-hidden="true">03</span><span>Construct cryptographic signature</span
+                  ><span class="qt-process-status"><i aria-hidden="true"></i>Waiting</span>
+                </li>
+                <li data-status="waiting">
+                  <span class="qt-process-index" aria-hidden="true">04</span><span>Verify cryptographic proof</span
+                  ><span class="qt-process-status"><i aria-hidden="true"></i>Waiting</span>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </div>
+        <figcaption class="figure-caption"><span>The Quantum Shift</span><span>Hash-based signature study</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="landing-section product-section" id="products" aria-labelledby="products-heading">
+    <div class="section-inner">
+      <h2 class="display-heading section-heading wide-heading" id="products-heading">
+        <span class="section-heading-line">One infrastructure.</span> <span class="section-heading-line">Multiple layers of protection.</span>
+      </h2>
+      <div class="product-instrument">
+        <div class="instrument-bar">
+          <span><i aria-hidden="true"></i>Product explorer</span><span>01 / 05</span>
+        </div>
+        <div class="product-tabs" role="tablist" aria-orientation="horizontal" aria-label="{{SHORT}} products">
+          <button type="button" id="products-tab-0" role="tab" aria-controls="products-panel" aria-selected="true" tabindex="0">Identity</button
+          ><button type="button" id="products-tab-1" role="tab" aria-controls="products-panel" aria-selected="false" tabindex="-1">Wallet</button
+          ><button type="button" id="products-tab-2" role="tab" aria-controls="products-panel" aria-selected="false" tabindex="-1">Vault</button
+          ><button type="button" id="products-tab-3" role="tab" aria-controls="products-panel" aria-selected="false" tabindex="-1">Scanner</button
+          ><button type="button" id="products-tab-4" role="tab" aria-controls="products-panel" aria-selected="false" tabindex="-1">Verify</button>
+        </div>
+        <div class="product-body" id="products-panel" role="tabpanel" aria-labelledby="products-tab-0">
+          <div class="product-figure pt-figure">
+            <div class="pt" data-playing="false" data-product="Identity" role="group" aria-label="{{SHORT}} Identity demonstration">
+              <div class="pt-header">
+                <h4><i aria-hidden="true"></i>Identity constructor</h4>
+                <button type="button" class="pt-replay" aria-label="Replay product workflow">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7a5 5 0 1 1 1.4 4.5M3 3v4h4"></path></svg><span>Replay</span>
+                </button>
+              </div>
+              <div class="pt-scene">
+                <div class="pt-command">
+                  <code
+                    ><span>{{HANDLE}}@security:~$</span> <b class="pt-type" style="--at: 160ms; --duration: 650ms; --steps: 19">identity --generate</b></code
+                  >
+                </div>
+                <div class="pt-main">
+                  <div class="pt-workspace">
+                    <h5>Hash-chain construction</h5>
+                    <table class="pt-chains" aria-label="Six illustrative hash chains, each with fourteen steps">
+                      <thead>
+                        <tr>
+                          <th scope="col">Chain</th>
+                          <th scope="col">Hash progression</th>
+                          <th scope="col">Output</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr class="pt-reveal" style="--at: 920ms">
+                          <th scope="row">c00</th>
+                          <td>
+                            <span class="pt-blocks" aria-hidden="true"
+                              ><i style="--at: 1840ms; --duration: 240ms"></i><i style="--at: 1883ms; --duration: 240ms"></i
+                              ><i style="--at: 1926ms; --duration: 240ms"></i><i style="--at: 1969ms; --duration: 240ms"></i
+                              ><i style="--at: 2012ms; --duration: 240ms"></i><i style="--at: 2055ms; --duration: 240ms"></i
+                              ><i style="--at: 2098ms; --duration: 240ms"></i><i style="--at: 2141ms; --duration: 240ms"></i
+                              ><i style="--at: 2184ms; --duration: 240ms"></i><i style="--at: 2227ms; --duration: 240ms"></i
+                              ><i style="--at: 2270ms; --duration: 240ms"></i><i style="--at: 2313ms; --duration: 240ms"></i
+                              ><i style="--at: 2356ms; --duration: 240ms"></i><i style="--at: 2399ms; --duration: 240ms"></i
+                            ></span>
+                          </td>
+                          <td><span class="pt-type" style="--at: 2450ms; --duration: 310ms; --steps: 8">17d80344</span></td>
+                        </tr>
+                        <tr class="pt-reveal" style="--at: 1030ms">
+                          <th scope="row">c01</th>
+                          <td>
+                            <span class="pt-blocks" aria-hidden="true"
+                              ><i style="--at: 2030ms; --duration: 240ms"></i><i style="--at: 2073ms; --duration: 240ms"></i
+                              ><i style="--at: 2116ms; --duration: 240ms"></i><i style="--at: 2159ms; --duration: 240ms"></i
+                              ><i style="--at: 2202ms; --duration: 240ms"></i><i style="--at: 2245ms; --duration: 240ms"></i
+                              ><i style="--at: 2288ms; --duration: 240ms"></i><i style="--at: 2331ms; --duration: 240ms"></i
+                              ><i style="--at: 2374ms; --duration: 240ms"></i><i style="--at: 2417ms; --duration: 240ms"></i
+                              ><i style="--at: 2460ms; --duration: 240ms"></i><i style="--at: 2503ms; --duration: 240ms"></i
+                              ><i style="--at: 2546ms; --duration: 240ms"></i><i style="--at: 2589ms; --duration: 240ms"></i
+                            ></span>
+                          </td>
+                          <td><span class="pt-type" style="--at: 2640ms; --duration: 310ms; --steps: 8">43e39d24</span></td>
+                        </tr>
+                        <tr class="pt-reveal" style="--at: 1140ms">
+                          <th scope="row">c02</th>
+                          <td>
+                            <span class="pt-blocks" aria-hidden="true"
+                              ><i style="--at: 2220ms; --duration: 240ms"></i><i style="--at: 2263ms; --duration: 240ms"></i
+                              ><i style="--at: 2306ms; --duration: 240ms"></i><i style="--at: 2349ms; --duration: 240ms"></i
+                              ><i style="--at: 2392ms; --duration: 240ms"></i><i style="--at: 2435ms; --duration: 240ms"></i
+                              ><i style="--at: 2478ms; --duration: 240ms"></i><i style="--at: 2521ms; --duration: 240ms"></i
+                              ><i style="--at: 2564ms; --duration: 240ms"></i><i style="--at: 2607ms; --duration: 240ms"></i
+                              ><i style="--at: 2650ms; --duration: 240ms"></i><i style="--at: 2693ms; --duration: 240ms"></i
+                              ><i style="--at: 2736ms; --duration: 240ms"></i><i style="--at: 2779ms; --duration: 240ms"></i
+                            ></span>
+                          </td>
+                          <td><span class="pt-type" style="--at: 2830ms; --duration: 310ms; --steps: 8">91bf2dc3</span></td>
+                        </tr>
+                        <tr class="pt-reveal" style="--at: 1250ms">
+                          <th scope="row">c03</th>
+                          <td>
+                            <span class="pt-blocks" aria-hidden="true"
+                              ><i style="--at: 2410ms; --duration: 240ms"></i><i style="--at: 2453ms; --duration: 240ms"></i
+                              ><i style="--at: 2496ms; --duration: 240ms"></i><i style="--at: 2539ms; --duration: 240ms"></i
+                              ><i style="--at: 2582ms; --duration: 240ms"></i><i style="--at: 2625ms; --duration: 240ms"></i
+                              ><i style="--at: 2668ms; --duration: 240ms"></i><i style="--at: 2711ms; --duration: 240ms"></i
+                              ><i style="--at: 2754ms; --duration: 240ms"></i><i style="--at: 2797ms; --duration: 240ms"></i
+                              ><i style="--at: 2840ms; --duration: 240ms"></i><i style="--at: 2883ms; --duration: 240ms"></i
+                              ><i style="--at: 2926ms; --duration: 240ms"></i><i style="--at: 2969ms; --duration: 240ms"></i
+                            ></span>
+                          </td>
+                          <td><span class="pt-type" style="--at: 3020ms; --duration: 310ms; --steps: 8">82bcafd4</span></td>
+                        </tr>
+                        <tr class="pt-reveal" style="--at: 1360ms">
+                          <th scope="row">c04</th>
+                          <td>
+                            <span class="pt-blocks" aria-hidden="true"
+                              ><i style="--at: 2600ms; --duration: 240ms"></i><i style="--at: 2643ms; --duration: 240ms"></i
+                              ><i style="--at: 2686ms; --duration: 240ms"></i><i style="--at: 2729ms; --duration: 240ms"></i
+                              ><i style="--at: 2772ms; --duration: 240ms"></i><i style="--at: 2815ms; --duration: 240ms"></i
+                              ><i style="--at: 2858ms; --duration: 240ms"></i><i style="--at: 2901ms; --duration: 240ms"></i
+                              ><i style="--at: 2944ms; --duration: 240ms"></i><i style="--at: 2987ms; --duration: 240ms"></i
+                              ><i style="--at: 3030ms; --duration: 240ms"></i><i style="--at: 3073ms; --duration: 240ms"></i
+                              ><i style="--at: 3116ms; --duration: 240ms"></i><i style="--at: 3159ms; --duration: 240ms"></i
+                            ></span>
+                          </td>
+                          <td><span class="pt-type" style="--at: 3210ms; --duration: 310ms; --steps: 8">4cb7b96b</span></td>
+                        </tr>
+                        <tr class="pt-reveal" style="--at: 1470ms">
+                          <th scope="row">c05</th>
+                          <td>
+                            <span class="pt-blocks" aria-hidden="true"
+                              ><i style="--at: 2790ms; --duration: 240ms"></i><i style="--at: 2833ms; --duration: 240ms"></i
+                              ><i style="--at: 2876ms; --duration: 240ms"></i><i style="--at: 2919ms; --duration: 240ms"></i
+                              ><i style="--at: 2962ms; --duration: 240ms"></i><i style="--at: 3005ms; --duration: 240ms"></i
+                              ><i style="--at: 3048ms; --duration: 240ms"></i><i style="--at: 3091ms; --duration: 240ms"></i
+                              ><i style="--at: 3134ms; --duration: 240ms"></i><i style="--at: 3177ms; --duration: 240ms"></i
+                              ><i style="--at: 3220ms; --duration: 240ms"></i><i style="--at: 3263ms; --duration: 240ms"></i
+                              ><i style="--at: 3306ms; --duration: 240ms"></i><i style="--at: 3349ms; --duration: 240ms"></i
+                            ></span>
+                          </td>
+                          <td><span class="pt-type" style="--at: 3400ms; --duration: 310ms; --steps: 8">e1a823cb</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="pt-meta">
+                    <h5>Parameters</h5>
+                    <dl class="pt-data">
+                      <div>
+                        <dt>Approach</dt>
+                        <dd>Hash-based signatures</dd>
+                      </div>
+                      <div>
+                        <dt>Key generation</dt>
+                        <dd>Client-side architecture</dd>
+                      </div>
+                      <div>
+                        <dt>Chain steps</dt>
+                        <dd>14 per chain</dd>
+                      </div>
+                      <div>
+                        <dt>Authorization</dt>
+                        <dd>Independent key material</dd>
+                      </div>
+                      <div style="--at: 3900ms">
+                        <dt>Public commitment</dt>
+                        <dd class="pt-type" style="--at: 3900ms; --duration: 330ms; --steps: 15">8f21c0e4...a90c</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+                <ol class="pt-workflow" aria-label="Illustrative workflow steps">
+                  <li>
+                    <div class="pt-step-heading">
+                      <span class="pt-step-number" aria-hidden="true">01</span
+                      ><span class="pt-status" aria-hidden="true"
+                        ><span class="pt-status-active" style="--at: 880ms; --duration: 960ms">Running</span
+                        ><span class="pt-status-done" style="--at: 1840ms">Done</span></span
+                      >
+                    </div>
+                    <span>Initialize key material</span>
+                  </li>
+                  <li>
+                    <div class="pt-step-heading">
+                      <span class="pt-step-number" aria-hidden="true">02</span
+                      ><span class="pt-status" aria-hidden="true"
+                        ><span class="pt-status-active" style="--at: 1840ms; --duration: 1580ms">Running</span
+                        ><span class="pt-status-done" style="--at: 3420ms">Done</span></span
+                      >
+                    </div>
+                    <span>Construct hash chains</span>
+                  </li>
+                  <li>
+                    <div class="pt-step-heading">
+                      <span class="pt-step-number" aria-hidden="true">03</span
+                      ><span class="pt-status" aria-hidden="true"
+                        ><span class="pt-status-active" style="--at: 3420ms; --duration: 1060ms">Running</span
+                        ><span class="pt-status-done" style="--at: 4480ms">Done</span></span
+                      >
+                    </div>
+                    <span>Derive public commitment</span>
+                  </li>
+                  <li>
+                    <div class="pt-step-heading">
+                      <span class="pt-step-number" aria-hidden="true">04</span
+                      ><span class="pt-status" aria-hidden="true"
+                        ><span class="pt-status-active" style="--at: 4480ms; --duration: 1020ms">Running</span
+                        ><span class="pt-status-done" style="--at: 5500ms">Done</span></span
+                      >
+                    </div>
+                    <span>Prepare registration</span>
+                  </li>
+                </ol>
+                <div class="pt-result">
+                  <span>Output</span><strong class="pt-reveal" style="--at: 5500ms"><i aria-hidden="true"></i>IDENTITY GENERATED</strong>
+                </div>
+              </div>
+              <div class="pt-caption">Illustrative product workflow</div>
+            </div>
+          </div>
+          <div class="product-information">
+            <div class="product-panel-label">
+              <span>{{SHORT}} Identity</span>
+              <div class="step-controls">
+                <button type="button" aria-label="Previous product">←</button><button type="button" aria-label="Next product">→</button>
+              </div>
+            </div>
+            <div class="product-copy">
+              <div class="text-mask"><h3>The foundation of post-quantum authorization.</h3></div>
+              <div class="text-mask">
+                <p>An independent cryptographic identity designed to establish a new layer of digital ownership and authorization.</p>
+              </div>
+              <a class="research-link" href="/identity">Explore Identity<span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="landing-section architecture-section" id="protocol" aria-labelledby="protocol-heading">
+    <div class="section-inner">
+      <div class="section-heading-row">
+        <h2 class="display-heading section-heading" id="protocol-heading">
+          <span class="section-heading-line">Engineered for</span> <span class="section-heading-line">cryptographic resilience.</span>
+        </h2>
+        <p class="editorial-copy">Explore how identity, authorization, assets, and verification could fit together on Robinhood Chain.</p>
+      </div>
+      <div class="architecture-instrument">
+        <div class="instrument-bar">
+          <span><i aria-hidden="true"></i>Protocol architecture</span><span>System overview</span>
+        </div>
+        <div class="architecture-layout">
+          <div class="architecture-figure">
+            <div class="architecture-coordinate" aria-hidden="true"><span>+ Y</span><span>+ X</span></div>
+            <div class="architecture-stage">
+              <svg class="architecture-svg" viewBox="0 0 666 510" role="group" aria-label="Exploded blueprint of the planned architecture">
+                <g class="architecture-guides">
+                  <path d="M333 22.539999999999992 L333 376.46000000000004"></path>
+                  <path d="M510.5 80.03999999999999 L510.5 433.96000000000004"></path>
+                  <path d="M333 137.54 L333 491.46000000000004"></path>
+                  <path d="M155.5 80.03999999999999 L155.5 433.96000000000004"></path>
+                </g>
+                <g role="button" tabindex="-1" aria-label="Select architecture layer 1" data-selected="true" class="architecture-svg-layer">
+                  <path
+                    class="architecture-layer-hit"
+                    d="M333 11.959999999999994 L543.16 80.03999999999999 L333 148.12 L122.84 80.03999999999999 L333 11.959999999999994"
+                  ></path>
+                  <path
+                    d="M421.75 108.78999999999999 L404.9904123118934 113.34560800702522 L386.0434323745963 116.88924196820784 L365.4847545858689 119.3132303588026 L343.93904396712895 120.54392151815861 L322.06095603287105 120.54392151815861 L300.5152454141311 119.3132303588026 L279.95656762540375 116.88924196820784 L261.00958768810665 113.34560800702522 L244.25 108.78999999999999 L230.18703615222648 103.36083779117672 L219.24799218509753 97.22308372698188 L211.76524541413107 90.56323035880261 L207.96615531351034 83.5836339611826 L207.96615531351034 76.49636603881738 L211.76524541413107 69.51676964119737 L219.24799218509753 62.85691627301811 L230.18703615222643 56.71916220882328 L244.25 51.28999999999999 L261.00958768810665 46.734391992974764 L279.9565676254037 43.19075803179215 L300.5152454141311 40.766769641197385 L322.06095603287105 39.536078481841365 L343.9390439671289 39.536078481841365 L365.48475458586887 40.76676964119737 L386.0434323745962 43.19075803179214 L404.9904123118934 46.73439199297477 L421.75 51.28999999999999 L435.8129638477735 56.71916220882324 L446.75200781490247 62.856916273018115 L454.2347545858689 69.51676964119738 L458.03384468648966 76.49636603881737 L458.03384468648966 83.58363396118258 L454.2347545858689 90.56323035880258 L446.7520078149025 97.22308372698186 L435.8129638477735 103.36083779117672 L421.75 108.78999999999999M430.98 111.77999999999999 L333 124.92713846972202 L235.02 111.77999999999999 L194.43535515868416 80.03999999999999 L235.01999999999998 48.3 L333 35.15286153027795 L430.97999999999996 48.29999999999999 L471.56464484131584 80.03999999999998 L430.98 111.77999999999997M421.75 108.78999999999999 L333 58.70999999999998M365.4847545858689 119.3132303588026 L333 58.70999999999998M300.5152454141311 119.3132303588026 L333 58.70999999999998M244.25 108.78999999999999 L333 58.70999999999998M211.76524541413107 90.56323035880261 L333 58.70999999999998M211.76524541413107 69.51676964119737 L333 58.70999999999998M244.25 51.28999999999999 L333 58.70999999999998M300.5152454141311 40.766769641197385 L333 58.70999999999998M365.48475458586887 40.76676964119737 L333 58.70999999999998M421.75 51.28999999999999 L333 58.70999999999998M454.2347545858689 69.51676964119738 L333 58.70999999999998M454.2347545858689 90.56323035880258 L333 58.70999999999998"
+                  ></path>
+                  <path
+                    class="architecture-detail"
+                    d="M373.47 83.66999999999997 L318.18695190884375 88.46859304361396 L277.7169519088438 75.35859304361396 L292.53 57.449999999999974 L347.8130480911562 52.65140695638598 L388.2830480911562 65.76140695638598 L373.47 83.66999999999997M401.15999999999997 100.53999999999998 L308.05170847805266 108.62184091556038 L239.8917084780527 86.54184091556039 L264.84 56.37999999999998 L357.9482915219473 48.29815908443957 L426.1082915219473 70.37815908443957 L401.16 100.53999999999998M342.23 61.69999999999998 L323.77 61.69999999999998 L323.77 55.71999999999998 L342.23 55.71999999999998 L342.23 61.69999999999998"
+                  ></path>
+                </g>
+                <g role="button" tabindex="-1" aria-label="Select architecture layer 2" data-selected="true" class="architecture-svg-layer">
+                  <path
+                    class="architecture-layer-hit"
+                    d="M333 100.43999999999998 L543.16 168.51999999999998 L333 236.59999999999997 L122.84 168.51999999999998 L333 100.43999999999998"
+                  ></path>
+                  <path
+                    d="M333 116.99999999999997 L173.95999999999998 168.51999999999998M333 116.99999999999997 L492.04 168.51999999999998M350.6711111111111 122.72444444444443 L191.6311111111111 174.24444444444444M315.3288888888889 122.72444444444443 L474.36888888888893 174.24444444444444M368.34222222222223 128.44888888888886 L209.3022222222222 179.96888888888887M297.65777777777777 128.44888888888886 L456.6977777777778 179.96888888888887M386.0133333333333 134.17333333333332 L226.9733333333333 185.69333333333333M279.9866666666667 134.17333333333332 L439.0266666666667 185.69333333333333M403.68444444444447 139.89777777777775 L244.64444444444445 191.41777777777776M262.31555555555553 139.89777777777775 L421.35555555555555 191.41777777777776M421.35555555555555 145.6222222222222 L262.31555555555553 197.14222222222222M244.64444444444445 145.6222222222222 L403.68444444444447 197.14222222222222M439.02666666666664 151.34666666666664 L279.9866666666667 202.86666666666665M226.97333333333333 151.34666666666664 L386.0133333333333 202.86666666666665M456.6977777777778 157.0711111111111 L297.65777777777777 208.5911111111111M209.3022222222222 157.0711111111111 L368.34222222222223 208.5911111111111M474.36888888888893 162.79555555555552 L315.3288888888889 214.31555555555553M191.6311111111111 162.79555555555552 L350.6711111111111 214.31555555555553M492.04 168.51999999999998 L333 220.04M173.95999999999998 168.51999999999998 L333 220.04M333 108.25999999999998 L519.02 168.51999999999998 L333 228.77999999999997 L146.98 168.51999999999998 L333 108.25999999999998"
+                  ></path>
+                  <path
+                    class="architecture-detail"
+                    d="M333 114.81000000000002 L462.22 156.67000000000002 L333 198.53000000000003 L203.78 156.67000000000002 L333 114.81000000000002M288.98 114.79999999999998 L384.83 145.85 L316.67 167.92999999999998 L377.02 187.48M386.25 165.23 L279.75 165.23 L279.75 130.73 L386.25 130.73 L386.25 165.23"
+                  ></path>
+                </g>
+                <g role="button" tabindex="-1" aria-label="Select architecture layer 3" data-selected="true" class="architecture-svg-layer">
+                  <path class="architecture-layer-hit" d="M333 188.92000000000002 L543.16 257 L333 325.08 L122.84 257 L333 188.92000000000002"></path>
+                  <path
+                    d="M333 196.74 L519.02 257 L333 317.26 L146.98 257 L333 196.74M333 176.2 L519.02 236.46 L333 296.72 L146.98 236.46 L333 176.2M333 199.01999999999998 L477.84000000000003 245.94 L333 292.86 L188.16 245.94 L333 199.01999999999998M333 196.74 L333 176.2M519.02 257 L519.02 236.46M333 317.26 L333 296.72M146.98 257 L146.98 236.46"
+                  ></path>
+                  <path
+                    class="architecture-detail"
+                    d="M333 192.68 L443.76 228.56 L333 264.44 L222.24 228.56 L333 192.68M333 204.5 L392.64 223.82 L333 243.14 L273.36 223.82 L333 204.5M333 199.01999999999998 L333 204.5M477.84000000000003 245.94 L392.64 223.82M333 292.86 L333 243.14M188.16 245.94 L273.36 223.82"
+                  ></path>
+                </g>
+                <g role="button" tabindex="-1" aria-label="Select architecture layer 4" data-selected="true" class="architecture-svg-layer">
+                  <path class="architecture-layer-hit" d="M333 277.40000000000003 L543.16 345.48 L333 413.56 L122.84 345.48 L333 277.40000000000003"></path>
+                  <path
+                    d="M333 287.52000000000004 L511.91999999999996 345.48 L333 403.44 L154.08 345.48 L333 287.52000000000004M399.03 313.03000000000003 L301.76 317.99999999999994M399.03 313.03000000000003 L398.32 349.28M301.76 317.99999999999994 L215.14 336.74M301.76 317.99999999999994 L263.42 352.38M398.32 349.28 L311.7 368.02000000000004M398.32 349.28 L359.98 383.66"
+                  ></path>
+                  <path
+                    class="architecture-detail"
+                    d="M410.39 315.92 L387.67 315.92 L387.67 308.56 L410.39 308.56 L410.39 315.92M223.66 333.17999999999995 L206.62 333.17999999999995 L206.61999999999998 327.65999999999997 L223.66 327.65999999999997 L223.66 333.17999999999995M271.94 348.82 L254.89999999999998 348.82 L254.89999999999998 343.29999999999995 L271.94 343.29999999999995 L271.94 348.82M320.22 364.46 L303.18 364.46 L303.18 358.93999999999994 L320.22 358.93999999999994 L320.22 364.46M368.5 380.09999999999997 L351.46 380.09999999999997 L351.46 374.58 L368.5 374.58 L368.5 380.09999999999997"
+                  ></path>
+                </g>
+                <g role="button" tabindex="-1" aria-label="Select architecture layer 5" data-selected="true" class="architecture-svg-layer">
+                  <path
+                    class="architecture-layer-hit"
+                    d="M333 365.88000000000005 L543.16 433.96000000000004 L333 502.04 L122.84 433.96000000000004 L333 365.88000000000005"
+                  ></path>
+                  <path
+                    d="M333 370.48 L137.04000000000002 433.96000000000004M333 370.48 L528.96 433.96000000000004M357.495 378.415 L161.535 441.89500000000004M308.505 378.415 L504.46500000000003 441.89500000000004M381.99 386.35 L186.03 449.83000000000004M284.01 386.35 L479.97 449.83000000000004M406.485 394.285 L210.525 457.76500000000004M259.515 394.285 L455.475 457.76500000000004M430.98 402.22 L235.02 465.70000000000005M235.02 402.22 L430.98 465.70000000000005M455.475 410.15500000000003 L259.515 473.63500000000005M210.525 410.15500000000003 L406.485 473.63500000000005M479.97 418.09000000000003 L284.01 481.57000000000005M186.03 418.09000000000003 L381.99 481.57000000000005M504.46500000000003 426.02500000000003 L308.505 489.50500000000005M161.535 426.02500000000003 L357.495 489.50500000000005M528.96 433.96000000000004 L333 497.44000000000005M137.04000000000002 433.96000000000004 L333 497.44000000000005M333 365.42 L544.58 433.96000000000004 L333 502.50000000000006 L121.41999999999999 433.96000000000004 L333 365.42"
+                  ></path>
+                  <path
+                    class="architecture-detail"
+                    d="M336.479 378.567 L329.521 378.567 L329.521 376.313 L336.479 376.313 L336.479 378.567M377.659 391.90700000000004 L370.701 391.90700000000004 L370.701 389.653 L377.659 389.653 L377.659 391.90700000000004M418.839 405.247 L411.881 405.247 L411.881 402.993 L418.839 402.993 L418.839 405.247M460.019 418.587 L453.061 418.587 L453.061 416.333 L460.019 416.333 L460.019 418.587M501.19899999999996 431.927 L494.241 431.927 L494.241 429.673 L501.19899999999996 429.673 L501.19899999999996 431.927M295.299 391.90700000000004 L288.341 391.90700000000004 L288.341 389.653 L295.299 389.653 L295.299 391.90700000000004M336.479 405.247 L329.521 405.247 L329.521 402.993 L336.479 402.993 L336.479 405.247M377.659 418.587 L370.701 418.587 L370.701 416.333 L377.659 416.333 L377.659 418.587M418.839 431.927 L411.881 431.927 L411.881 429.673 L418.839 429.673 L418.839 431.927M460.019 445.267 L453.061 445.267 L453.061 443.01300000000003 L460.019 443.01300000000003 L460.019 445.267M254.119 405.247 L247.161 405.247 L247.161 402.993 L254.119 402.993 L254.119 405.247M295.299 418.587 L288.341 418.587 L288.341 416.333 L295.299 416.333 L295.299 418.587M336.479 431.927 L329.521 431.927 L329.521 429.673 L336.479 429.673 L336.479 431.927M377.659 445.267 L370.70099999999996 445.267 L370.70099999999996 443.01300000000003 L377.659 443.01300000000003 L377.659 445.267M418.839 458.607 L411.881 458.607 L411.881 456.353 L418.839 456.353 L418.839 458.607M212.93900000000002 418.587 L205.98100000000002 418.587 L205.98100000000002 416.333 L212.93900000000002 416.333 L212.93900000000002 418.587M254.11900000000003 431.927 L247.161 431.927 L247.161 429.673 L254.11900000000003 429.673 L254.11900000000003 431.927M295.29900000000004 445.267 L288.341 445.267 L288.341 443.01300000000003 L295.29900000000004 443.01300000000003 L295.29900000000004 445.267M336.479 458.607 L329.521 458.607 L329.521 456.353 L336.479 456.353 L336.479 458.607M377.659 471.947 L370.701 471.947 L370.701 469.693 L377.659 469.693 L377.659 471.947M171.75900000000001 431.927 L164.80100000000002 431.927 L164.80100000000002 429.673 L171.75900000000001 429.673 L171.75900000000001 431.927M212.93900000000002 445.267 L205.98100000000002 445.267 L205.981 443.01300000000003 L212.93900000000002 443.01300000000003 L212.93900000000002 445.267M254.119 458.607 L247.161 458.607 L247.161 456.353 L254.119 456.353 L254.119 458.607M295.299 471.947 L288.341 471.947 L288.341 469.693 L295.299 469.693 L295.299 471.947M336.479 485.28700000000003 L329.521 485.28700000000003 L329.521 483.033 L336.479 483.033 L336.479 485.28700000000003M333 375.86 L415.36 402.54 L333 429.22 L415.36 455.90000000000003 L333 482.58000000000004"
+                  ></path>
+                </g>
+              </svg>
+            </div>
+            <div class="architecture-figure-caption"><span>Exploded assembly</span><span>Planned system</span></div>
+          </div>
+          <div class="architecture-panel">
+            <div class="architecture-copy" aria-live="polite">
+              <div class="text-mask"><h3>From identity to settlement.</h3></div>
+              <p>Select a layer to see its role in the {{BRAND}} architecture.</p>
+            </div>
+            <div class="layer-controls" role="group" aria-label="Architecture layers">
+              <button class="layer-overview" aria-pressed="true" type="button"><span>All layers</span><span aria-hidden="true">⊞</span></button
+              ><button type="button" aria-pressed="false"><span aria-hidden="true">01</span><span>Identity Layer</span><span aria-hidden="true">↗</span></button
+              ><button type="button" aria-pressed="false">
+                <span aria-hidden="true">02</span><span>Authorization Layer</span><span aria-hidden="true">↗</span></button
+              ><button type="button" aria-pressed="false"><span aria-hidden="true">03</span><span>Asset Layer</span><span aria-hidden="true">↗</span></button
+              ><button type="button" aria-pressed="false">
+                <span aria-hidden="true">04</span><span>Verification Layer</span><span aria-hidden="true">↗</span></button
+              ><button type="button" aria-pressed="false">
+                <span aria-hidden="true">05</span><span>Robinhood Chain Layer</span><span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="landing-section lab-section" aria-labelledby="lab-heading">
+    <div class="section-inner">
+      <div class="section-heading-row">
+        <h2 class="display-heading section-heading" id="lab-heading">
+          <span class="section-heading-line">Security, engineered</span> <span class="section-heading-line">at the cryptographic level.</span>
+        </h2>
+        <p class="editorial-copy">
+          Explore the cryptographic primitives behind {{BRAND}}'s proposed security architecture — from conventional wallet signatures to post-quantum identity,
+          authorization, and verification.
+        </p>
+      </div>
+      <div class="lab-instrument">
+        <div class="instrument-bar">
+          <span><i aria-hidden="true"></i>Cryptographic Workbench</span><span>Illustrative Execution</span>
+        </div>
+        <div class="lab-layout">
+          <div class="lab-tabs" role="tablist" aria-orientation="vertical" aria-label="Signature algorithms">
+            <button type="button" id="lab-tab-0" role="tab" aria-controls="lab-panel" aria-selected="true" tabindex="0">secp256k1</button
+            ><button type="button" id="lab-tab-1" role="tab" aria-controls="lab-panel" aria-selected="false" tabindex="-1">WOTS+</button
+            ><button type="button" id="lab-tab-2" role="tab" aria-controls="lab-panel" aria-selected="false" tabindex="-1">XMSS</button
+            ><button type="button" id="lab-tab-3" role="tab" aria-controls="lab-panel" aria-selected="false" tabindex="-1">ML-DSA</button
+            ><button type="button" id="lab-tab-4" role="tab" aria-controls="lab-panel" aria-selected="false" tabindex="-1">SLH-DSA</button>
+          </div>
+          <div class="lab-body" id="lab-panel" role="tabpanel" aria-labelledby="lab-tab-0" aria-busy="false">
+            <div class="wb-terminal" data-playing="false" data-complete="false" data-algorithm="ecdsa">
+              <div class="wb-command">
+                <code
+                  ><span class="sr-only">{{HANDLE}}@lab:~$ inspect --scheme secp256k1</span
+                  ><span aria-hidden="true"><span class="wb-prompt">{{HANDLE}}@lab:~$</span> <i></i></span
+                ></code>
+              </div>
+              <div class="wb-screen">
+                <div class="wb-data-heading"><span>Signature inspector</span><span>Public inputs</span></div>
+                <div class="wb-byte-groups">
+                  <button type="button" class="wb-byte-group" aria-label="Message, Fixed sample" aria-pressed="true">
+                    <span class="wb-byte-caption"><strong>Message</strong><small>Fixed sample</small></span
+                    ><span class="wb-bytes" aria-hidden="true"
+                      ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i
+                      ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i></span
+                    ></button
+                  ><button type="button" class="wb-byte-group" aria-label="Public key, 33 bytes" aria-pressed="false">
+                    <span class="wb-byte-caption"><strong>Public key</strong><small>33 bytes</small></span
+                    ><span class="wb-bytes" aria-hidden="true"
+                      ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i
+                      ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><span class="wb-ellipsis">…</span></span
+                    ></button
+                  ><button type="button" class="wb-byte-group" aria-label="Signature, 65 bytes" aria-pressed="false">
+                    <span class="wb-byte-caption"><strong>Signature</strong><small>65 bytes</small></span
+                    ><span class="wb-bytes" aria-hidden="true"
+                      ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i
+                      ><i data-state="idle">··</i><i data-state="idle">··</i><i data-state="idle">··</i><span class="wb-ellipsis">…</span></span
+                    >
+                  </button>
+                </div>
+                <div class="wb-association" data-linked="false"><i></i><span>Message + public key + signature</span><i></i></div>
+                <p class="wb-readout"><strong>Message</strong><span>The signed payload. These bytes show the fixed sample message {{SHORT}}-01.</span></p>
+              </div>
+              <div class="wb-output">
+                <span>Output</span><strong><i aria-hidden="true"></i>Awaiting execution</strong>
+              </div>
+              <div class="wb-tools">
+                <div><span>Operation</span><strong>Load message</strong></div>
+                <button type="button">
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <path d="M3 7.2a5 5 0 1 1 .65 3.55M3 3.5v4h4" fill="none" stroke="currentColor" stroke-width="1.2"></path></svg
+                  >Replay
+                </button>
+              </div>
+            </div>
+            <aside class="wb-specification" aria-label="Technical specification">
+              <div class="wb-spec-heading">
+                <h3>secp256k1</h3>
+                <p>ECDSA over the secp256k1 curve</p>
+              </div>
+              <p class="wb-spec-description">
+                The elliptic-curve signature scheme every standard EVM wallet uses to authorize transactions on Robinhood Chain and Ethereum.
+              </p>
+              <dl class="wb-spec-values">
+                <div>
+                  <dt>Cryptographic family</dt>
+                  <dd>Elliptic curve</dd>
+                </div>
+                <div>
+                  <dt>Security approach</dt>
+                  <dd>Classical</dd>
+                </div>
+                <div>
+                  <dt>Public key</dt>
+                  <dd>33 bytes</dd>
+                </div>
+                <div>
+                  <dt>Signature</dt>
+                  <dd>65 bytes</dd>
+                </div>
+                <div>
+                  <dt>Signer state</dt>
+                  <dd>Stateless</dd>
+                </div>
+              </dl>
+              <div class="wb-relevance">
+                <h4>Relevance to {{BRAND}}</h4>
+                <p>
+                  Provides the classical cryptographic baseline for evaluating wallet exposure and designing independent post-quantum authorization mechanisms.
+                  Sufficiently capable future quantum computers would threaten its underlying security assumptions.
+                </p>
+              </div>
+              <a class="research-link" href="https://www.secg.org/sec2-v2.pdf">SEC 2 · secp256k1<span aria-hidden="true">↗</span></a>
+            </aside>
+          </div>
+        </div>
+        <div class="wb-footprint" role="group" aria-labelledby="wb-footprint-title">
+          <div class="wb-footprint-copy">
+            <h3 id="wb-footprint-title">Signature footprint <span>Linear scale</span></h3>
+            <p>Signature sizes vary by algorithm and parameter set. Larger signatures are not a direct measure of greater security.</p>
+          </div>
+          <ul>
+            <li>
+              <button type="button" aria-pressed="true" aria-controls="lab-panel">
+                <span>ECDSA secp256k1</span><span class="wb-footprint-track" aria-hidden="true"><i style="--footprint: 0.008273930753564155"></i></span
+                ><span>65 bytes</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" aria-pressed="false" aria-controls="lab-panel">
+                <span>ML-DSA-44</span><span class="wb-footprint-track" aria-hidden="true"><i style="--footprint: 0.3080448065173116"></i></span
+                ><span>2,420 bytes</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" aria-pressed="false" aria-controls="lab-panel">
+                <span>SLH-DSA-SHA2-128s</span><span class="wb-footprint-track" aria-hidden="true"><i style="--footprint: 1"></i></span><span>7,856 bytes</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="postq-closing" aria-labelledby="postq-closing-heading">
+    <svg class="postq-closing-grid" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+      <g class="closing-grid-vertical">
+        <path class="closing-grid-minor" d="M100 0v600"></path>
+        <path d="M200 0v600"></path>
+        <path class="closing-grid-minor" d="M300 0v600"></path>
+        <path d="M400 0v600"></path>
+        <path class="closing-grid-minor" d="M500 0v600"></path>
+        <path d="M600 0v600"></path>
+        <path class="closing-grid-minor" d="M700 0v600"></path>
+        <path d="M800 0v600"></path>
+        <path class="closing-grid-minor" d="M900 0v600"></path>
+        <path d="M1000 0v600"></path>
+        <path class="closing-grid-minor" d="M1100 0v600"></path>
+      </g>
+      <g class="closing-grid-horizontal">
+        <path d="M0 100h1200"></path>
+        <path d="M0 200h1200"></path>
+        <path d="M0 300h1200"></path>
+        <path d="M0 400h1200"></path>
+        <path d="M0 500h1200"></path>
+      </g>
+    </svg>
+    <div class="section-inner postq-closing-layout">
+      <div class="postq-closing-copy">
+        {{CHAIN_ATTRIBUTION}}
+        <h2 class="display-heading" id="postq-closing-heading">
+          <span class="closing-line"><span>One ecosystem.</span></span> <span class="closing-line"><span>A post-quantum foundation.</span></span>
+        </h2>
+        <p class="postq-closing-description">
+          {{BRAND}} brings together the essential layers of digital security — identity, ownership, authorization, and verification — within a unified
+          post-quantum infrastructure designed for Robinhood Chain.
+        </p>
+        <div class="postq-closing-actions">
+          <a class="action-link" aria-label="Explore {{SHORT}}" href="/scanner"
+            ><span aria-hidden="true">Explore {{SHORT}}</span
+            ><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 8h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg></a
+          ><a class="action-link action-link--outline" aria-label="Documentation" href="/docs"
+            ><span aria-hidden="true">Documentation</span
+            ><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 8h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg
+          ></a>
+        </div>
+      </div>
+      <div class="postq-closing-visual" aria-hidden="true"><canvas></canvas></div>
+    </div>
+    <nav class="postq-closing-navigation section-inner" aria-label="Closing utilities">
+      <ul>
+        <li><a href="/identity">Identity</a></li>
+        <li><a href="/wallet">Wallet</a></li>
+        <li><a href="/vault">Vault</a></li>
+        <li><a href="/scanner">Scanner</a></li>
+        <li><a href="/verify">Verify</a></li>
+      </ul>
+      <a class="postq-closing-protocol" href="#protocol">{{BRAND}}<span aria-hidden="true">↗</span></a>
+    </nav>
+  </section>
+</main>
+<footer class="home-footer">
+  <div class="section-inner">
+    <div class="footer-columns">
+      <div class="footer-brand">
+        <div class="footer-brand-controls">
+          <a aria-label="{{BRAND}} home" href="/"><img alt="" width="36" height="36" class="brand-symbol" src="/brand/logo-mark.svg" /></a>{{X_LINK}}
+        </div>
+        <p>Post-quantum security infrastructure for Robinhood Chain.</p>
+      </div>
+      <nav aria-label="Products">
+        <h2>Products</h2>
+        <ul>
+          <li><a href="/identity">/Identity</a></li>
+          <li><a href="/wallet">/Wallet</a></li>
+          <li><a href="/vault">/Vault</a></li>
+          <li><a href="/scanner">/Scanner</a></li>
+          <li><a href="/verify">/Verify</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Resources">
+        <h2>Resources</h2>
+        <ul>
+          <li><a href="/docs">/Docs</a></li>
+          <li><a href="/monitor">/Monitor</a></li>
+          <li><a href="/token">/Token</a></li>
+          <li><a href="{{CHAIN_URL}}">Robinhood Chain&nbsp;↗</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Legal">
+        <h2>Legal</h2>
+        <ul>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
+          <li><a href="/disclaimer">Disclaimer</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="footer-legal"><small class="footer-copyright">©&nbsp;{{YEAR}} {{BRAND}}.</small><small>{{CHAIN_LEGAL}}</small></div>
+  </div>
+</footer>

@@ -1,0 +1,278 @@
+<!--{"route":"/docs/security/threat-model","title":"Threat model · Docs | {{BRAND}}","description":"Scenarios, the controls that apply, and what remains exposed.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-developers">Developers<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-developers" hidden="">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-security">Security<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-security">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-developers">Developers<span aria-hidden="true">+</span></button>
+        <ul id="drawer-developers" hidden="">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-security">Security<span aria-hidden="true">−</span></button>
+        <ul id="drawer-security">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#inspect-the-trust-boundaries" aria-current="location">Inspect the trust boundaries</a></li>
+        <li><a href="#explore-a-threat-scenario">Explore a threat scenario</a></li>
+        <li><a href="#residual-risks">Residual risks</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#inspect-the-trust-boundaries" aria-current="location">Inspect the trust boundaries</a></li>
+            <li><a href="#explore-a-threat-scenario">Explore a threat scenario</a></li>
+            <li><a href="#residual-risks">Residual risks</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/security">Security model</a><span aria-hidden="true">/</span><span aria-current="page">Threat model</span>
+      </nav>
+      <h1>Threat model</h1>
+      <p>Scenarios, the controls that apply, and what remains exposed.</p>
+    </header>
+    <section aria-labelledby="inspect-the-trust-boundaries" class="docs-section">
+      <h2 id="inspect-the-trust-boundaries">Inspect the trust boundaries<a class="docs-heading-anchor" href="#inspect-the-trust-boundaries" aria-label="Link to Inspect the trust boundaries">#</a></h2>
+      <p>The user device holds the encrypted seed and, during a session, the secret key. The public network sees all transactions and reads. The contracts trust only signatures and the verifier.</p>
+      <div class="docs-panel docs-architecture">
+        <div class="docs-panel-head"><span>Protocol map</span><span class="docs-muted">Select a component</span></div>
+        <div class="docs-map" aria-label="{{BRAND}} trust boundaries">
+          <svg class="docs-map-lines" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <marker id="docs-map-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z"></path>
+              </marker>
+            </defs>
+            <path d="M177,72 H200 V72 H222" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M177,120 H190 V168 H177" class="docs-active-path" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M177,120 H190 V216 H177" class="docs-active-path" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M177,168 H190 V72 H177" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M177,168 H190 V264 H177" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M177,216 H190 V168 H177" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M177,264 H200 V168 H222" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M377,72 H400 V72 H422" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M377,72 H400 V120 H422" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M377,120 H390 V72 H377" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M377,168 H390 V72 H377" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M577,72 H590 V168 H577" class="" marker-end="url(#docs-map-arrow)"></path>
+            <path d="M577,120 H590 V168 H577" class="" marker-end="url(#docs-map-arrow)"></path>
+          </svg>
+          <div class="docs-boundary">
+            <h3>User device</h3>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="An ordinary EVM wallet. It signs every transaction with secp256k1 ECDSA and pays the fee." data-input="Transactions prepared by the page" data-output="Signed transactions" data-link="/docs/wallet" data-next="5">Your wallet</button>
+            <button aria-pressed="true" type="button" data-related="false" data-detail="Generates the ML-DSA-44 key, encrypts its seed with your passphrase and registers the public key." data-input="Passphrase and 32 random bytes" data-output="Public key, identity address and encrypted backup" data-link="/docs/identity" data-next="2,3">{{SHORT}} Identity</button>
+            <button aria-pressed="false" type="button" data-related="true" data-detail="veriq-core.js signs 32-byte digests in the page with @noble/post-quantum and checks each signature before it is used." data-input="A digest and the unlocked secret key" data-output="A 2,420-byte signature" data-link="/docs/cryptography/ml-dsa-44" data-next="0,4">ML-DSA-44 signer</button>
+            <button aria-pressed="false" type="button" data-related="true" data-detail="Stores the encrypted seed of one identity per wallet in this browser." data-input="AES-256-GCM ciphertext" data-output="The encrypted backup, read when you unlock" data-link="/docs/identity/key-management" data-next="2">IndexedDB</button>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="A public JSON file with the public key, the challenge fields and the ML-DSA-44 signature." data-input="A published proof of possession" data-output="A file anyone can check" data-link="/docs/developers/proof-format" data-next="7">Proof file</button>
+          </div>
+          <div class="docs-boundary">
+            <h3>Public network</h3>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="Relays transactions and answers reads such as eth_call, eth_getLogs and eth_getCode. It cannot fake an on-chain signature check, but it can return wrong read results." data-input="Signed transactions and read requests" data-output="Receipts, contract state and event logs" data-link="/docs/scanner/methodology" data-next="8,9">Public RPC</button>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="Anyone can submit publishProof() or a vault withdraw() and pay the fee. They cannot change any signed field." data-input="A signed proof or withdrawal" data-output="A transaction" data-link="/docs/vault" data-next="5">Fee payer</button>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="Anyone who checks a proof file or an on-chain record with the Verify page or their own code." data-input="A proof file or a wallet address" data-output="A verification result" data-link="/docs/verify/public-proofs" data-next="5">Independent verifier</button>
+          </div>
+          <div class="docs-boundary">
+            <h3>{{SCAN_NET}}</h3>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="Links a wallet to an ML-DSA-44 key, stores proofs of possession and gates attested transfers." data-input="register, publishProof and transfer calls" data-output="Identity records, proofs and events" data-link="/docs/contracts/registry" data-next="10">VeriqRegistry</button>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="Holds ETH and ERC-20 tokens per identity. Only an ML-DSA-44 signature can withdraw them." data-input="Deposits and signed withdrawals" data-output="Balances, payouts and events" data-link="/docs/contracts/vault" data-next="10">VeriqVault</button>
+            <button aria-pressed="false" type="button" data-related="false" data-detail="FIPS 204 ML-DSA-44 verification in Solidity. It returns true or false and never reverts on bad input." data-input="Public key, 32-byte digest and signature" data-output="true or false" data-link="/docs/contracts/verifier" data-next="">MLDSA44Verifier</button>
+          </div>
+        </div>
+        <div class="docs-node" aria-live="polite">
+          <div>
+            <h3>{{SHORT}} Identity</h3>
+            <p>Generates the ML-DSA-44 key, encrypts its seed with your passphrase and registers the public key.</p>
+            <a href="/docs/identity">Related documentation →</a>
+          </div>
+          <dl>
+            <dt>Boundary</dt>
+            <dd>User device</dd>
+            <dt>Inputs</dt>
+            <dd>Passphrase and 32 random bytes</dd>
+            <dt>Outputs</dt>
+            <dd>Public key, identity address and encrypted backup</dd>
+            <dt>Direct connections</dt>
+            <dd>ML-DSA-44 signer, IndexedDB</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="explore-a-threat-scenario" class="docs-section">
+      <h2 id="explore-a-threat-scenario">Explore a threat scenario<a class="docs-heading-anchor" href="#explore-a-threat-scenario" aria-label="Link to Explore a threat scenario">#</a></h2>
+      <p>Each scenario lists what an attacker can do and a precaution.</p>
+      <div class="docs-panel">
+        <div class="docs-panel-head"><label for="docs-threat">Threat scenario</label></div>
+        <div class="docs-widget-body">
+          <select id="docs-threat">
+            <option value="0" selected="" data-detail="An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet, revoke or replace your registered identity, and then send attested transfers with their own ML-DSA-44 key. They cannot withdraw from your vault and cannot forge a proof for your ML-DSA-44 key." data-precaution="Keep long-term funds in the vault. Watch IdentityRegistered and IdentityRevoked for your wallet.">Quantum attack on your wallet key</option>
+            <option value="1" data-detail="Malicious code in the page or an extension can read your passphrase as you type it, read the secret key during an unlocked session, or ask the key to sign a withdrawal to its own address." data-precaution="Use a dedicated browser profile with no extra extensions. Check the recipient and amount before you sign. Lock the session when you are done.">Compromised browser or extension</option>
+            <option value="2" data-detail="Without the passphrase, the backup cannot be decrypted. Without the backup and the original browser data, the seed is gone. No server, admin or wallet can reset it." data-precaution="Export a backup, test the restore, and keep the passphrase apart from the file.">Lost passphrase or backup</option>
+            <option value="3" data-detail="IndexedDB is gone with the device or the browser profile. The registry still holds your public key, but no one can sign with it." data-precaution="Restore the backup on another device with the same wallet connected.">Lost or wiped device</option>
+            <option value="4" data-detail="An RPC can return false balances, a false registration status or a false proof record, and can hand you a wrong digest to sign. It cannot make a contract accept an invalid signature." data-precaution="Compute digests locally. Compare important reads with a second RPC or your own node.">Wrong or malicious RPC</option>
+            <option value="5" data-detail="Every digest names the chain ID and the contract, and proofs, transfers and withdrawals carry a nonce that only increases. Expired signatures are refused." data-precaution="Keep windows short. Verify uses 5 minutes for proofs.">Replay of a signature</option>
+            <option value="6" data-detail="A signed withdrawal can be sent by anyone until it expires or its nonce is used. The payout is always the signed asset, amount and recipient. They only pay the fee." data-precaution="Do not share a signed withdrawal you do not want executed. Let it expire, or use its nonce with another withdrawal.">Someone else submits your withdrawal</option>
+            <option value="7" data-detail="A copy of the site on another origin can ask you to restore your backup and enter your passphrase, then sign anything with your key." data-precaution="Only enter the passphrase on the real origin. Your saved identity is not visible to other origins.">Phishing copy of the site</option>
+            <option value="8" data-detail="The contracts are unaudited and cannot be upgraded. A bug in the verifier could accept a forged signature or refuse a valid one, which could lock or drain vault funds." data-precaution="Keep amounts small. A fix needs new code, which gets new addresses, and a move of funds.">Bug in a contract or the verifier</option>
+            <option value="9" data-detail="A proof file or withdrawal with a different public key gives a different SHA-256 commitment, so it fails the identity check." data-precaution="Always recompute the commitment. Never trust a key without it.">Substituted public key</option>
+          </select>
+          <div aria-live="polite">
+            <h3>Quantum attack on your wallet key</h3>
+            <p>An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet, revoke or replace your registered identity, and then send attested transfers with their own ML-DSA-44 key. They cannot withdraw from your vault and cannot forge a proof for your ML-DSA-44 key.</p>
+            <p><strong>Precaution.</strong> Keep long-term funds in the vault. Watch IdentityRegistered and IdentityRevoked for your wallet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="residual-risks" class="docs-section">
+      <h2 id="residual-risks">Residual risks<a class="docs-heading-anchor" href="#residual-risks" aria-label="Link to Residual risks">#</a></h2>
+      <ul>
+        <li>Funds outside the vault depend on ECDSA.</li>
+        <li>The registry link can be changed by whoever holds the wallet's ECDSA key.</li>
+        <li>The contracts are unaudited and immutable.</li>
+        <li>A compromised device can sign with the key while a session is unlocked.</li>
+      </ul>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/security"><span>← Previous</span><strong>Security model</strong></a><a href="/docs/security/limitations"><span>Next →</span><strong>Implementation limitations</strong></a>
+    </nav>
+  </main>
+</div>

@@ -1,0 +1,112 @@
+<!--{"route": "/vault", "title": "{{SHORT}} Vault | {{BRAND}}", "description": "A vault that only an ML-DSA-44 post-quantum signature can move. The vault contract verifies every withdrawal on-chain.", "css": ["vault.css", "scenes.css"], "js": ["scene3d.js", "veriq-core.js", "vault.js"], "floating": true}-->
+<main class="vault-page" id="main">
+  <div class="scene-hero">
+    <header class="vault-intro">
+      <p class="pq-eyebrow"><i></i>Post-quantum custody</p>
+      <h1>{{SHORT}} Vault</h1>
+      <p>Hold ETH and ERC-20 tokens in a vault that only your ML-DSA-44 key can move. The vault contract checks every withdrawal signature on-chain.</p>
+      <dl class="scene-facts vault-hero-facts">
+        <div><dt>Status</dt><dd data-fact="status">Checking…</dd></div>
+        <div><dt>Custody</dt><dd>Vault contract</dd></div>
+        <div><dt>Withdrawals</dt><dd>ML-DSA-44, verified on-chain</dd></div>
+      </dl>
+    </header>
+    <figure class="scene" data-scene="shells" aria-label="Animated nested custody layers with an authorization pulse">
+      <figcaption class="scene-bar"><span><i></i>Custody layers</span><span data-readout>Layer 01 · Identity commitment</span></figcaption>
+      <div class="scene-stage"></div>
+      <div class="scene-caption"><span>A withdrawal passes every layer before funds move</span><span>Schematic</span></div>
+    </figure>
+  </div>
+  <section class="vault-panel vault-contract" aria-labelledby="vault-contract-title">
+    <div class="vault-panel-head">
+      <h2 id="vault-contract-title">Vault contract</h2>
+      <span class="vault-status" data-state="checking">Checking…</span>
+    </div>
+    <div class="vault-panel-body">
+      <p class="vault-muted">Reading the contract state…</p>
+    </div>
+  </section>
+  <section class="vault-panel vault-session" aria-labelledby="vault-session-title">
+    <div>
+      <h2 id="vault-session-title">Vault session locked</h2>
+      <p>Connect your wallet to unlock the identity saved on this device.</p>
+    </div>
+    <button class="vault-primary" type="button" data-wallet-connect="">Connect Wallet <span aria-hidden="true">↗</span></button>
+  </section>
+  <div class="vault-workspace">
+    <div class="vault-column">
+      <section class="vault-panel vault-mine" aria-labelledby="vault-balance">
+        <div class="vault-panel-head">
+          <h2 id="vault-balance">Your vault</h2>
+          <span class="vault-status">Locked</span>
+        </div>
+        <div class="vault-panel-body">
+          <p class="vault-balance">Locked</p>
+          <p class="vault-muted">Unlock your identity to read its vault.</p>
+        </div>
+      </section>
+      <section class="vault-panel vault-ops" aria-labelledby="vault-operations">
+        <div class="vault-panel-head">
+          <h2 id="vault-operations">Vault operations</h2>
+          <div class="vault-switch" role="group" aria-label="Vault operation">
+            <button type="button" aria-pressed="true" data-mode="deposit">Deposit</button><button type="button" aria-pressed="false" data-mode="withdraw">Withdraw</button>
+          </div>
+        </div>
+        <div class="vault-panel-body vault-operation">
+          <p class="vault-muted">Loading…</p>
+        </div>
+      </section>
+      <section class="vault-panel vault-relay" aria-labelledby="vault-relay-title">
+        <div class="vault-panel-head">
+          <h2 id="vault-relay-title">Submit a signed withdrawal</h2>
+          <span class="vault-muted">Any wallet</span>
+        </div>
+        <div class="vault-panel-body">
+          <p class="vault-muted">Paste a signed withdrawal. The connected wallet pays the gas and cannot change the recipient, asset or amount.</p>
+        </div>
+      </section>
+      <section class="vault-panel vault-terminal vault-log" aria-labelledby="vault-activity">
+        <div class="vault-panel-head"><h2 id="vault-activity">Vault activity</h2></div>
+        <div class="vault-panel-body"><p class="vault-muted">Unlock your identity to see its deposits and withdrawals.</p></div>
+      </section>
+    </div>
+    <aside class="vault-column" aria-label="Vault technical information">
+      <section class="vault-panel">
+        <div class="vault-panel-head">
+          <h2>Vault structure</h2>
+          <span class="vault-muted">5 layers</span>
+        </div>
+        <div class="vault-panel-body">
+          <div class="vault-structure-map" role="group" aria-label="Vault architecture">
+            <svg viewBox="0 0 40 190" preserveAspectRatio="none" class="vault-structure-wires" aria-hidden="true">
+              <path d="M20 13V177"></path>
+              <rect x="15" y="12" width="10" height="10" transform="rotate(45 20 17)" data-active="true"></rect>
+              <rect x="15" y="52" width="10" height="10" transform="rotate(45 20 57)" data-active="false"></rect>
+              <rect x="15" y="92" width="10" height="10" transform="rotate(45 20 97)" data-active="false"></rect>
+              <rect x="15" y="132" width="10" height="10" transform="rotate(45 20 137)" data-active="false"></rect>
+              <rect x="15" y="172" width="10" height="10" transform="rotate(45 20 177)" data-active="false"></rect></svg
+            ><button aria-pressed="true" type="button">Identity commitment</button><button aria-pressed="false" type="button">ML-DSA-44 signature</button
+            ><button aria-pressed="false" type="button">On-chain verification</button><button aria-pressed="false" type="button">Vault custody</button
+            ><button aria-pressed="false" type="button">Destination and fee payer</button>
+          </div>
+          <div class="vault-structure-detail" aria-live="polite">
+            <h3>SHA-256 · bytes32</h3>
+            <p>A vault is named by SHA-256 of the prefix "veriq:v1:ml-dsa-44:" and the public key. It is the same commitment as your {{SHORT}} identity. Anyone can deposit to it.</p>
+          </div>
+        </div>
+      </section>
+      <section class="vault-panel vault-protection" aria-labelledby="vault-protection">
+        <div class="vault-panel-head"><h2 id="vault-protection">Protection</h2></div>
+        <div class="vault-panel-body">
+          <p class="vault-muted">Loading…</p>
+        </div>
+      </section>
+      <section class="vault-panel vault-costs" aria-labelledby="vault-costs">
+        <div class="vault-panel-head"><h2 id="vault-costs">Transaction costs</h2></div>
+        <div class="vault-panel-body">
+          <p class="vault-muted">Loading…</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>

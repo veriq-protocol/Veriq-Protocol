@@ -1,0 +1,26 @@
+{
+  "name": "veriq-protocol",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Post-quantum security infrastructure for Robinhood Chain — static site, ML-DSA-44 in the browser, Solidity registry and vault.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node scripts/serve.mjs",
+    "dev": "node build.mjs && node scripts/serve.mjs",
+    "export": "node build.mjs && node scripts/export.mjs",
+    "contracts": "node contracts/compile.mjs",
+    "test:contracts": "node contracts/test/protocol.test.mjs",
+    "chain": "node scripts/dev-chain.mjs",
+    "test:mldsa": "node contracts/test/mldsa.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@noble/post-quantum": "^0.8.0",
+    "esbuild": "^0.28.2",
+    "ganache": "^7.9.2",
+    "solc": "^0.8.39"
+  }
+}

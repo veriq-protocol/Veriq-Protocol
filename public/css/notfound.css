@@ -1,0 +1,66 @@
+.lost-page {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  width: min(80rem, 100% - 2 * max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right)));
+  min-height: 100svh;
+  margin-inline: auto;
+  padding-block: calc(clamp(6.5rem, 9vw, 8rem) + env(safe-area-inset-top)) max(3rem, env(safe-area-inset-bottom));
+}
+.lost-page :is(h1, p, pre) {
+  margin: 0;
+}
+.lost-copy {
+  min-width: 0;
+}
+.lost-page h1 {
+  font: 600 clamp(2rem, 4.4vw, 3.4rem) / 1.05 var(--technical-font);
+  letter-spacing: -0.06em;
+}
+.lost-page h1 span {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: clamp(4.5rem, 12vw, 9rem);
+  line-height: 0.9;
+  letter-spacing: -0.08em;
+}
+.lost-lead {
+  max-width: 44ch;
+  margin-top: 1rem !important;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.lost-term {
+  margin-top: 1.5rem !important;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font: 400 0.78rem/1.7 var(--technical-font);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.lost-term span {
+  color: var(--muted);
+}
+.lost-term b {
+  font-weight: 600;
+}
+.lost-term em {
+  color: #82551a;
+  font-style: normal;
+  font-weight: 600;
+}
+:root[data-theme="dark"] .lost-term em {
+  color: #e0b56c;
+}
+.lost-page .scene {
+  --scene-height: clamp(320px, 36vw, 500px);
+}
+@media (max-width: 860px) {
+  .lost-page {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+}

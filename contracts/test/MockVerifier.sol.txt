@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+/// Test double: accepts a signature only when its first 32 bytes equal keccak256(publicKey, message).
+/// Lets the registry and vault logic be tested before the real ML-DSA-44 verifier exists.
+contract MockVerifier {
+    function verify(bytes calldata publicKey, bytes calldata message, bytes calldata signature) external pure returns (bool) {
+        if (signature.length < 32) return false;
+        return bytes32(signature[:32]) == keccak256(abi.encodePacked(publicKey, message));
+    }
+}
+
+contract TestToken {
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+    function mint(address to, uint256 amount) external { balanceOf[to] += amount; }
+    function approve(address spender, uint256 amount) external returns (bool) { allowance[msg.sender][spender] = amount; return true; }
+    function transfer(address to, uint256 amount) external returns (bool) { balanceOf[msg.sender] -= amount; balanceOf[to] += amount; return true; }
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        allowance[from][msg.sender] -= amount; balanceOf[from] -= amount; balanceOf[to] += amount; return true;
+    }
+}

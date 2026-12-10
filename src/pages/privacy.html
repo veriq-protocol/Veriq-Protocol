@@ -1,0 +1,152 @@
+<!--{"route": "/privacy", "title": "Privacy | {{BRAND}}", "description": "What {{BRAND}} keeps in your browser and which services your browser contacts. No accounts, no cookies, no tracking.", "css": ["legal.css"], "js": [], "floating": true}-->
+<main class="legal-page" id="main">
+  <header class="legal-head">
+    <p class="legal-eyebrow"><i></i>Legal · Privacy</p>
+    <h1>Privacy</h1>
+    <p class="legal-lead">
+      {{BRAND}} has no accounts, sets no cookies and runs no analytics or tracking scripts. This page lists what the site keeps in your browser and which outside
+      services your browser contacts while you use it.
+    </p>
+    <p class="legal-updated">Last updated <time datetime="2026-12-09">9 December 2026</time></p>
+  </header>
+
+  <div class="legal-layout">
+    <nav class="legal-toc" aria-labelledby="legal-toc-title">
+      <h2 id="legal-toc-title">On this page</h2>
+      <ol>
+        <li><a href="#summary">The short version</a></li>
+        <li><a href="#who">Who runs this site</a></li>
+        <li><a href="#not-collected">What we do not collect</a></li>
+        <li><a href="#browser">What stays in your browser</a></li>
+        <li><a href="#wallet">Wallet connection</a></li>
+        <li><a href="#requests">Requests to other services</a></li>
+        <li><a href="#on-chain">Public blockchain data</a></li>
+        <li><a href="#choices">Your choices</a></li>
+        <li><a href="#changes">Changes to this page</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <div class="legal-body">
+      <section aria-labelledby="summary">
+        <h2 id="summary">The short version</h2>
+        <ul class="legal-summary">
+          <li>There are no accounts, no sign-up and no cookies.</li>
+          <li>There are no analytics, advertising or tracking scripts. Fonts are served by this site, not by a font service.</li>
+          <li>Keys you create on the site are encrypted with your passphrase and stay in your browser, on your device. We never receive them.</li>
+          <li>Your browser reads public blockchain data from {{SCAN_NET}} services. Addresses you scan are sent to those services.</li>
+          <li>Anything you do on-chain is public and permanent.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="who">
+        <h2 id="who">Who runs this site</h2>
+        <p>This site is run by {{LEGAL_OPERATOR}} (“we”, “us”). How to reach us is under <a href="#contact">Contact</a>.</p>
+      </section>
+
+      <section aria-labelledby="not-collected">
+        <h2 id="not-collected">What we do not collect</h2>
+        <p>
+          There is no account system and no database of users behind this site. We do not set cookies, and the site loads no analytics, advertising, session
+          recording or other tracking scripts. We do not sell or share personal data, because we do not collect it.
+        </p>
+        <p>
+          The site is a set of static files. The hosting service that delivers them may keep ordinary request logs, such as IP address, time, page requested and
+          browser type, as web servers generally do.
+        </p>
+      </section>
+
+      <section aria-labelledby="browser">
+        <h2 id="browser">What stays in your browser</h2>
+        <h3>Browser storage</h3>
+        <p>The site keeps a few small items in your browser’s local storage and session storage. They are not sent anywhere:</p>
+        <ul>
+          <li>your theme choice (light or dark);</li>
+          <li>the name of the wallet you connected last, so the site can reconnect to it. It is removed when you disconnect;</li>
+          <li>the Scanner’s recent scans: the addresses you scanned, with network, time and result. “Clear history” in the Scanner removes them;</li>
+          <li>short-lived technical flags for the current browser session.</li>
+        </ul>
+        <h3>Encrypted keys</h3>
+        <p>
+          When you create an identity or a wallet key in {{SHORT}} Identity or {{SHORT}} Wallet, it is saved in your browser’s IndexedDB database, encrypted with a
+          passphrase you choose. The encryption key is derived from your passphrase with PBKDF2, and the data is encrypted with AES-256-GCM, using the Web Crypto
+          built into your browser.
+        </p>
+        <p>
+          The keys and the passphrase stay on your device. We never see them and cannot recover them: if you forget the passphrase, we cannot unlock the keys for
+          you, and if you clear this site’s data, they are deleted. Keep your own backup.
+        </p>
+        <h3>Removing it</h3>
+        <p>You can remove everything listed here at any time by clearing this site’s data in your browser settings.</p>
+      </section>
+
+      <section aria-labelledby="wallet">
+        <h2 id="wallet">Wallet connection</h2>
+        <p>
+          To act on-chain, you connect your own browser wallet, such as MetaMask or Rabby, through the standard EIP-1193 wallet interface. The site works with
+          {{SCAN_NET}}, an EVM network with chain ID {{EVM_CHAIN_ID}}.
+        </p>
+        <p>
+          When you connect, your wallet shares your public address with the page. The site can then ask the wallet to add or switch to {{SCAN_NET}}, to sign a
+          message or to send a transaction, and your wallet asks you to approve each request. Your private keys and seed phrase stay in your wallet. The site never receives
+          them, and you should never type them into any website.
+        </p>
+        <p>Your wallet is software from another company, with its own privacy policy.</p>
+      </section>
+
+      <section aria-labelledby="requests">
+        <h2 id="requests">Requests to other services</h2>
+        <p>The site has no server of its own for data. To show live information, your browser contacts these public services directly:</p>
+        <ul>
+          <li><strong>{{SCAN_NET}} RPC</strong> at <code>{{EVM_RPC_TEXT}}</code>, to read blocks, balances, transaction counts and contract code.</li>
+          <li>
+            <strong>The {{SCAN_NET}} block explorer</strong> (Blockscout) at <code>{{EVM_EXPLORER_TEXT}}</code>, for public chain data such as Scanner details and
+            token balances.
+          </li>
+        </ul>
+        <p>
+          These requests are for public blockchain data. Like any web service, these services see your IP address and what is requested, including any address you
+          type into the Scanner. They are run by third parties under their own terms and privacy policies.
+        </p>
+        <p>
+          Fonts, styles, scripts and images all come from this site. Other sites, such as X or the block explorer’s own pages, are only contacted when you follow
+          a link to them.
+        </p>
+      </section>
+
+      <section aria-labelledby="on-chain">
+        <h2 id="on-chain">Public blockchain data</h2>
+        <p>
+          Transactions on {{SCAN_NET}} are public and permanent. When you register an identity, use the vault or send any other transaction, your address and the
+          data in the transaction can be seen by anyone. Nobody, including us, can change or delete it. Think twice before you publish anything that could
+          identify you.
+        </p>
+      </section>
+
+      <section aria-labelledby="choices">
+        <h2 id="choices">Your choices</h2>
+        <p>
+          Because we hold no personal data, there is nothing for us to look up, export or delete for you. You control what is stored in your browser and can remove
+          it at any time, as described above. Data on the blockchain cannot be removed by anyone.
+        </p>
+      </section>
+
+      <section aria-labelledby="changes">
+        <h2 id="changes">Changes to this page</h2>
+        <p>If the site starts to handle data differently, we will update this page and the date at the top.</p>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Contact</h2>
+        <p>{{LEGAL_CONTACT}}</p>
+        <p>See also the <a href="/terms">Terms of use</a> and the <a href="/disclaimer">Disclaimer</a>.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="legal-footer">
+  <div class="legal-footer-inner">
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy" aria-current="page">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a></nav>
+    <p>© {{YEAR}} {{BRAND}}. {{CHAIN_LEGAL}}</p>
+  </div>
+</footer>

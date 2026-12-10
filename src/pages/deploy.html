@@ -1,0 +1,35 @@
+<!--{"route": "/deploy", "title": "Deploy the contracts | {{BRAND}}", "description": "Deploy the {{SHORT}} verifier, registry and vault contracts to their fixed addresses on {{SCAN_NET}}.", "css": ["deploy.css"], "js": ["deploy-data.js", "veriq-core.js", "deploy.js"], "floating": true}-->
+<main class="deploy-page" id="main">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Contracts on {{SCAN_NET}}</p>
+    <h1>Deploy the contracts</h1>
+    <p>
+      {{BRAND}} runs on three contracts. Each one has a fixed address that only depends on its code, because it is created through the standard CREATE2
+      deployment proxy with a fixed salt. Anyone can deploy them, and the result is the same whoever pays: there is no owner, no admin key and no upgrade
+      path. The site switches its on-chain features on as soon as the code is there.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="deploy-list-title">
+    <div class="deploy-list-head">
+      <h2 id="deploy-list-title">Status</h2>
+      <span class="deploy-net" data-deploy="net">Reading {{SCAN_NET}}…</span>
+    </div>
+    <ol class="deploy-items" data-deploy="items"><li class="deploy-empty">Loading…</li></ol>
+    <p class="deploy-message" data-deploy="message" role="status"></p>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="deploy-notes-title">
+    <h2 id="deploy-notes-title">Before you deploy</h2>
+    <ul>
+      <li>Deploy the verifier first. The registry and the vault both point at its address, so their buttons wait for it.</li>
+      <li>Your wallet pays the network fee. The estimate below each contract comes from the network right now.</li>
+      <li>The contracts have not had an external audit. Keep amounts in the vault small until they have.</li>
+      <li>
+        To check the code yourself: compile <code>contracts/src</code> with the settings shown, then compare the init code hash. The full specification is in
+        the <a href="/docs">documentation</a>.
+      </li>
+    </ul>
+    <dl class="deploy-facts" data-deploy="facts"></dl>
+  </section>
+</main>

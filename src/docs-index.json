@@ -1,0 +1,1256 @@
+[
+{
+"href":"/docs",
+"page":"{{SHORT}} Docs",
+"title":"{{SHORT}} Docs",
+"text":"How {{BRAND}} adds a post-quantum key to an EVM wallet on Robinhood Chain, and how to use and check it."
+},
+{
+"href":"/docs#what-{{SLUG}}-does",
+"page":"{{SHORT}} Docs",
+"title":"What {{BRAND}} does",
+"text":"Wallets on Robinhood Chain sign with secp256k1 ECDSA. A large quantum computer running Shor's algorithm could derive an ECDSA private key from its public key. The public key of any account that has sent a transaction can be recovered from its signatures. {{BRAND}} adds a second key next to your wallet: an ML-DSA-44 key (NIST FIPS 204). Your browser generates it and keeps it encrypted. Three contracts on Robinhood Chain verify every ML-DSA-44 signature on-chain: VeriqRegistry links your wallet to the key, records proofs of possession and runs attested transfers. VeriqVault holds ETH and ERC-20 tokens that only the ML-DSA-44 key can withdraw. MLDSA44Verifier checks ML-DSA-44 signatures for both. There is no server and no HTTP API. The site is static HTML and JavaScript. It reads the chain through a public RPC and sends transactions through your wallet. Start the quickstart or open the contracts reference ."
+},
+{
+"href":"/docs#explore-the-protocol",
+"page":"{{SHORT}} Docs",
+"title":"Explore the protocol",
+"text":"Select a component to see what it receives, what it produces and what it connects to. Secrets stay on the user device. Everything on the chain is public. Protocol map Select a component User device Your wallet {{SHORT}} Identity ML-DSA-44 signer IndexedDB Proof file Public network Public RPC Fee payer Independent verifier Robinhood Chain VeriqRegistry VeriqVault MLDSA44Verifier {{SHORT}} Identity Generates the ML-DSA-44 key, encrypts its seed with your passphrase and registers the public key. Related documentation → Boundary User device Inputs Passphrase and 32 random bytes Outputs Public key, identity address and encrypted backup Direct connections ML-DSA-44 signer, IndexedDB An ordinary EVM wallet. It signs every transaction with secp256k1 ECDSA and pays the fee. Generates the ML-DSA-44 key, encrypts its seed with your passphrase and registers the public key. veriq-core.js signs 32-byte digests in the page with @noble/post-quantum and checks each signature before it is used. Stores the encrypted seed of one identity per wallet in this browser. A public JSON file with the public key, the challenge fields and the ML-DSA-44 signature. Relays transactions and answers reads such as eth_call, eth_getLogs and eth_getCode. It cannot fake an on-chain signature check, but it can return wrong read results. Anyone can submit publishProof() or a vault withdraw() and pay the fee. They cannot change any signed field. Anyone who checks a proof file or an on-chain record with the Verify page or their own code. Links a wallet to an ML-DSA-44 key, stores proofs of possession and gates …"
+},
+{
+"href":"/docs#core-utilities",
+"page":"{{SHORT}} Docs",
+"title":"Core utilities",
+"text":"Each utility is a page on this site. All of them run in your browser. Identity Generate, back up and register an ML-DSA-44 key. ↗ Wallet See your portfolio and send attested transfers. ↗ Scanner Check the quantum exposure of any 0x address. ↗ Verify Publish a proof of possession and check proofs. ↗ Vault Hold funds that only the ML-DSA-44 key can move. ↗"
+},
+{
+"href":"/docs#what-each-layer-proves",
+"page":"{{SHORT}} Docs",
+"title":"What each layer proves",
+"text":"Each feature proves something narrow. Read the security model before you rely on any of them. Layer What it establishes Registered identity The wallet sent register() and the ML-DSA-44 key signed the binding. The contract verified that signature. Proof of possession The holder of the registered key signed a fresh challenge with an on-chain nonce. The contract verified it and recorded the block time. Attested transfer The ML-DSA-44 key signed this exact transfer. The wallet's ECDSA key still sent the transaction. Vault withdrawal Only a valid ML-DSA-44 signature can move vault funds. No ECDSA key can. ETH in your wallet Protected by ECDSA only. {{BRAND}} does not change this."
+},
+{
+"href":"/docs#status",
+"page":"{{SHORT}} Docs",
+"title":"Status",
+"text":"Unaudited. The contracts have not had an external audit. Keep amounts small until they have. The contracts have fixed addresses that depend only on their code. The site checks for code at those addresses and turns the on-chain features on when it finds it. Anyone can deploy them from the deploy page . See deterministic deployment ."
+},
+{
+"href":"/docs/quickstart",
+"page":"Quickstart",
+"title":"Quickstart",
+"text":"From a connected wallet to a registered identity and a public proof that anyone can check."
+},
+{
+"href":"/docs/quickstart#before-you-start",
+"page":"Quickstart",
+"title":"Before you start",
+"text":"You need an EVM browser wallet and a small amount of ETH on Robinhood Chain to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing. Setting Value Network name Robinhood Chain Chain ID 4663 Currency ETH RPC URL https://rpc.mainnet.chain.robinhood.com Explorer https://robinhoodchain.blockscout.com The on-chain steps work once the contracts are deployed. The deploy page shows their status."
+},
+{
+"href":"/docs/quickstart#setup-walkthrough",
+"page":"Quickstart",
+"title":"Setup walkthrough",
+"text":"The walkthrough previews each step. The work happens in the linked page. Setup walkthrough 1 / 7 01 Connect a wallet 02 Generate an identity 03 Export the backup 04 Register on-chain 05 Publish a proof 06 Check it 07 Scan an address Connect a wallet Connect wallet Connect a wallet Open Identity and connect your wallet. The site asks it to switch to Robinhood Chain. Connecting shares your address with the page. It does not sign anything. Open identity → Previous Next Replay Open Identity and connect your wallet. The site asks it to switch to Robinhood Chain. Connecting shares your address with the page. It does not sign anything. Choose a passphrase of at least 12 characters. The browser draws a 32-byte seed and derives the ML-DSA-44 key pair. The seed is encrypted with your passphrase before it is stored. Download the encrypted backup file. Keep it and the passphrase in separate places. There is no recovery without this file or the original browser. The ML-DSA-44 key signs the binding digest. Your wallet sends register(). The contract verifies the signature. The transaction stores your 1,312-byte public key on-chain. Sign a fresh challenge that expires in 5 minutes. publishProof() verifies it on-chain. Download the proof file. Publishing makes the link between your wallet and your identity public. Anyone can open the proof file or look up the wallet in Verify. No wallet connection is needed. Paste any 0x address into Scanner to see whether its public key is exposed."
+},
+{
+"href":"/docs/quickstart#what-you-have-now",
+"page":"Quickstart",
+"title":"What you have now",
+"text":"Item Where it lives Encrypted seed IndexedDB in this browser, and your backup file Public key and identity VeriqRegistry storage, readable with identityOf and publicKeyOf Proof of possession VeriqRegistry storage, the ProofPublished event and your proof file Your ETH Your wallet, still protected by ECDSA only"
+},
+{
+"href":"/docs/quickstart#next-steps",
+"page":"Quickstart",
+"title":"Next steps",
+"text":"Move long-term funds into the Vault , where only the ML-DSA-44 key can withdraw them. Send an attested transfer . Read the registry from your own code with the integration guide ."
+},
+{
+"href":"/docs/architecture",
+"page":"Architecture",
+"title":"Architecture",
+"text":"The components, the trust boundaries and where each piece of data lives."
+},
+{
+"href":"/docs/architecture#components",
+"page":"Architecture",
+"title":"Components",
+"text":"{{BRAND}} has no backend. The site, your wallet and three contracts do all the work. Component Runs on Role Static site Any static host HTML, CSS and JavaScript. No server code, database or HTTP API. veriq-core.js Your browser ML-DSA-44 through @noble/post-quantum , SHA-256, keccak256, ABI encoding and contract calls. Your wallet Browser extension Sends every transaction and pays the fee. Signs with secp256k1. IndexedDB Your browser The encrypted seed, one identity per wallet. Public RPC https://rpc.mainnet.chain.robinhood.com Reads: eth_call , eth_getLogs , eth_getCode and receipts. VeriqRegistry Robinhood Chain Identities, proofs of possession and attested transfers. VeriqVault Robinhood Chain Custody keyed by identity. MLDSA44Verifier Robinhood Chain ML-DSA-44 signature verification."
+},
+{
+"href":"/docs/architecture#trust-boundaries",
+"page":"Architecture",
+"title":"Trust boundaries",
+"text":"The seed and the unlocked secret key never leave the user device. The public RPC sees your reads and relays your transactions. It can return wrong read results, but it cannot make a contract accept a bad signature. The contracts trust only the verifier. Protocol map Select a component User device Your wallet {{SHORT}} Identity ML-DSA-44 signer IndexedDB Proof file Public network Public RPC Fee payer Independent verifier Robinhood Chain VeriqRegistry VeriqVault MLDSA44Verifier VeriqRegistry Links a wallet to an ML-DSA-44 key, stores proofs of possession and gates attested transfers. Related documentation → Boundary Robinhood Chain Inputs register, publishProof and transfer calls Outputs Identity records, proofs and events Direct connections MLDSA44Verifier An ordinary EVM wallet. It signs every transaction with secp256k1 ECDSA and pays the fee. Generates the ML-DSA-44 key, encrypts its seed with your passphrase and registers the public key. veriq-core.js signs 32-byte digests in the page with @noble/post-quantum and checks each signature before it is used. Stores the encrypted seed of one identity per wallet in this browser. A public JSON file with the public key, the challenge fields and the ML-DSA-44 signature. Relays transactions and answers reads such as eth_call, eth_getLogs and eth_getCode. It cannot fake an on-chain signature check, but it can return wrong read results. Anyone can submit publishProof() or a vault withdraw() and pay the fee. They cannot change any signed field. Anyone who checks a proof file or an on-chain record with the Verify page or their own code. …"
+},
+{
+"href":"/docs/architecture#registration-data-flow",
+"page":"Architecture",
+"title":"Registration data flow",
+"text":"The page draws 32 random bytes with crypto.getRandomValues and runs ml_dsa44.keygen(seed) . It computes the identity: SHA-256 of veriq:v1:ml-dsa-44: followed by the 1,312-byte public key. It encrypts the seed with your passphrase and stores it in IndexedDB. It builds the Binding digest from the chain ID, the registry address, your wallet and the identity, and signs it with ML-DSA-44. Your wallet sends register(publicKey, signature) . The registry recomputes the identity and the digest and calls the verifier. The registry stores the key and emits IdentityRegistered ."
+},
+{
+"href":"/docs/architecture#storage-and-record-lifecycle",
+"page":"Architecture",
+"title":"Storage and record lifecycle",
+"text":"Data Stored in Lifetime Encrypted seed IndexedDB veriq-identity-v1 , store encrypted-identities , key = wallet address Until you clear the site data Backup file Wherever you save it Until you delete it Secret key Page memory during an unlocked session Wiped when the session locks or the tab closes Public key and identity Registry storage Until revoke() or a new register() Proofs of possession Registry storage and ProofPublished events Permanent. Revoking does not remove them. Attested transfers TransferAttested events Permanent Vault balances Vault storage Until withdrawn Everything on the chain is public and permanent. Event logs and old transaction data stay readable after a key is replaced."
+},
+{
+"href":"/docs/architecture#contract-addresses",
+"page":"Architecture",
+"title":"Contract addresses",
+"text":"Each contract is created through the deterministic deployment proxy with a fixed salt, so its address depends only on its code. The site checks eth_getCode at those addresses before it offers on-chain actions. The contracts overview lists the addresses of this build."
+},
+{
+"href":"/docs/identity",
+"page":"Identity",
+"title":"Identity",
+"text":"Generate an ML-DSA-44 key in your browser, keep it encrypted and register it to your wallet."
+},
+{
+"href":"/docs/identity#what-an-identity-is",
+"page":"Identity",
+"title":"What an identity is",
+"text":"An identity is an ML-DSA-44 key pair bound to one wallet. It is named by a SHA-256 commitment of its public key: veriq:v1:ml-dsa- 44 :a84a0ac8342f7ceb38bcb11eca943a71cab56ddcaa2507bf599ed143cbb94506 On-chain the same commitment is a bytes32 : 0xa84a0ac8342f7ceb… . See Identity address . The identity is separate from your wallet key. Your wallet cannot derive it, and it cannot derive your wallet key."
+},
+{
+"href":"/docs/identity#lifecycle",
+"page":"Identity",
+"title":"Lifecycle",
+"text":"Identity lifecycle 1 / 7 01 Generate a seed 02 Derive the key pair 03 Compute the identity 04 Encrypt the seed 05 Sign the binding 06 Register on-chain 07 Unlock a session Generate a seed The browser draws 32 random bytes with crypto.getRandomValues. Previous Next Replay The browser draws 32 random bytes with crypto.getRandomValues. ml_dsa44.keygen(seed) gives a 1,312-byte public key and a 2,560-byte secret key. SHA-256 of the prefix veriq:v1:ml-dsa-44: and the raw public key. PBKDF2-SHA-256 with 600,000 iterations turns the passphrase into an AES-256-GCM key. The ciphertext goes to IndexedDB. The key signs the Binding digest for your wallet and the registry. Your wallet sends register(). The contract verifies the signature and stores the key. Later, the passphrase decrypts the seed. The secret key stays in page memory until the session locks."
+},
+{
+"href":"/docs/identity#registration",
+"page":"Identity",
+"title":"Registration",
+"text":"register(bytes publicKey, bytes signature) needs both keys. Your wallet signs the transaction. The ML-DSA-44 key signs the Binding digest: Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity) One wallet has at most one identity. Registering again replaces it. One key belongs to at most one wallet. A key registered to another wallet is refused with IdentityInUse . A bad signature is refused with InvalidSignature . Step by step: Register an identity ."
+},
+{
+"href":"/docs/identity#signing-sessions",
+"page":"Identity",
+"title":"Signing sessions",
+"text":"To sign, you unlock the identity with your passphrase. The page decrypts the seed, derives the key pair again and checks that it matches the stored public key and address. The secret key stays in page memory only. The session locks 15 minutes after its last use, when the connected account changes, or when you lock it. Locking overwrites the secret key bytes with zeros. Every new signature is verified locally before the page uses it."
+},
+{
+"href":"/docs/identity#related",
+"page":"Identity",
+"title":"Related",
+"text":"Key management : generation, encryption and storage. Backup and recovery : the backup file and what happens without it. Replace or revoke : move to a new key or remove the link."
+},
+{
+"href":"/docs/identity/key-management",
+"page":"Key management",
+"title":"Key management",
+"text":"How the seed is generated, encrypted, stored, unlocked and wiped."
+},
+{
+"href":"/docs/identity/key-management#key-generation",
+"page":"Key management",
+"title":"Key generation",
+"text":"The page draws a 32-byte seed with crypto.getRandomValues and passes it to ml_dsa44.keygen(seed) from @noble/post-quantum . Key generation is deterministic: the same seed always gives the same key pair. The seed is the only secret that is stored. Value Size Seed 32 bytes Public key 1,312 bytes Secret key 2,560 bytes, kept in memory only Signature 2,420 bytes"
+},
+{
+"href":"/docs/identity/key-management#encryption-at-rest",
+"page":"Key management",
+"title":"Encryption at rest",
+"text":"Step Details Key derivation PBKDF2 with SHA-256, 600,000 iterations and a random 16-byte salt Cipher AES-256-GCM with a random 12-byte IV Ciphertext 48 bytes: the 32-byte seed and the 16-byte authentication tag Additional data UTF-8 of JSON.stringify([\"Veriq Identity Vault v1\", wallet, address, publicKey, createdAt]) Passphrase At least 12 characters The additional data ties the ciphertext to its public fields. Changing the wallet, address, public key or creation time in the file makes decryption fail."
+},
+{
+"href":"/docs/identity/key-management#storage",
+"page":"Key management",
+"title":"Storage",
+"text":"The encrypted identity is stored in IndexedDB: database veriq-identity-v1 , store encrypted-identities , keyed by the lowercase wallet address. The stored value has the same format as the backup file . Each browser profile keeps its own copy. Clearing site data deletes it."
+},
+{
+"href":"/docs/identity/key-management#unlocking",
+"page":"Key management",
+"title":"Unlocking",
+"text":"Derive the AES key from the passphrase and the stored salt. Decrypt the seed. A wrong passphrase or an altered file fails here. Run ml_dsa44.keygen(seed) again. Check that the public key and the identity address match the stored ones. Keep the secret key in page memory and overwrite the seed bytes."
+},
+{
+"href":"/docs/identity/key-management#what-the-key-signs",
+"page":"Key management",
+"title":"What the key signs",
+"text":"The key signs only 32-byte digests built from typed fields. It never signs free text. There are four kinds: Binding, Proof, Transfer and Withdraw. Each one names the chain ID and the contract address. See Signed digests ."
+},
+{
+"href":"/docs/identity/key-management#wiping-keys",
+"page":"Key management",
+"title":"Wiping keys",
+"text":"When a session locks, the page overwrites the secret key array with zeros and drops it. JavaScript gives no guarantee that the engine kept no other copy in memory. Close the tab when you are done on a shared device."
+},
+{
+"href":"/docs/identity/backup-recovery",
+"page":"Backup and recovery",
+"title":"Backup and recovery",
+"text":"Export an encrypted backup, restore it on another device, and know what happens if you lose it."
+},
+{
+"href":"/docs/identity/backup-recovery#backup-file-format",
+"page":"Backup and recovery",
+"title":"Backup file format",
+"text":"Identity exports {{HANDLE}}-identity-v1.json . It holds public fields and ciphertext only. { \"version\" : 1 , \"identity\" : { \"address\" : \"veriq:v1:ml-dsa-44:<64 hex>\" , \"publicKey\" : \"<2,624 hex characters>\" , \"wallet\" : \"0x<40 hex, lowercase>\" , \"createdAt\" : \"<ISO time>\" }, \"salt\" : \"<16 bytes hex>\" , \"iv\" : \"<12 bytes hex>\" , \"ciphertext\" : \"<48 bytes hex: AES-GCM(seed) and tag>\" }"
+},
+{
+"href":"/docs/identity/backup-recovery#export",
+"page":"Backup and recovery",
+"title":"Export",
+"text":"Open Identity, unlock and choose Export encrypted backup . Store the file and the passphrase in separate places. Anyone with both can sign as your identity."
+},
+{
+"href":"/docs/identity/backup-recovery#restore",
+"page":"Backup and recovery",
+"title":"Restore",
+"text":"Open Identity and connect the wallet named in the backup. Choose Restore encrypted backup , pick the file and enter the passphrase. The page decrypts the seed, derives the key pair and checks it against the file. The identity is saved to IndexedDB in this browser and unlocked. A backup belongs to one wallet. Connecting another wallet refuses it."
+},
+{
+"href":"/docs/identity/backup-recovery#no-recovery-without-the-backup",
+"page":"Backup and recovery",
+"title":"No recovery without the backup",
+"text":"There is no server, no admin and no reset. If you lose the browser data and the backup file, or forget the passphrase, the key is gone. Feature Effect of a lost key Registry Your wallet can register a new key. Old proofs stay valid as historical records. Attested transfers Register a new key to continue. Vault Funds in the lost identity's vault are locked forever. No one can withdraw them."
+},
+{
+"href":"/docs/identity/backup-recovery#backup-checklist",
+"page":"Backup and recovery",
+"title":"Backup checklist",
+"text":"Export a backup right after you generate the identity. Test it: restore it in a second browser profile before you deposit into the vault. Keep at least two copies of the file in different places. Store the passphrase apart from the file."
+},
+{
+"href":"/docs/wallet",
+"page":"Wallet",
+"title":"Wallet",
+"text":"See the portfolio of your connected wallet and send transfers that carry an ML-DSA-44 attestation."
+},
+{
+"href":"/docs/wallet#what-wallet-does",
+"page":"Wallet",
+"title":"What Wallet does",
+"text":"Portfolio. The ETH and ERC-20 balances of the connected wallet, read from the public RPC. Attested transfers. Send ETH or a token through registry.transfer or registry.transferToken . The transfer runs only if your ML-DSA-44 key signed that exact intent. Activity. Your attested transfers, read from TransferAttested events. Wallet does not create addresses or hold keys for your wallet. Your existing wallet stays in charge of its own ECDSA key."
+},
+{
+"href":"/docs/wallet#what-an-attestation-is-not",
+"page":"Wallet",
+"title":"What an attestation is not",
+"text":"An attested transfer is an on-chain record and a gate. Your wallet still signs the transaction with ECDSA. Anyone who holds your ECDSA key can send your ETH directly, without the registry, or replace your registered identity. For funds that no ECDSA key can move, use the Vault ."
+},
+{
+"href":"/docs/wallet#guides",
+"page":"Wallet",
+"title":"Guides",
+"text":"Register an identity Receive ETH and tokens Attested transfers Replace or revoke"
+},
+{
+"href":"/docs/wallet#requirements",
+"page":"Wallet",
+"title":"Requirements",
+"text":"A wallet connected on Robinhood Chain. A registered identity, unlocked in this browser. ETH for gas. Each attested transfer runs an on-chain ML-DSA-44 verification, which costs about 4.2 million gas."
+},
+{
+"href":"/docs/wallet/register",
+"page":"Register an identity",
+"title":"Register an identity",
+"text":"Bind your wallet to your ML-DSA-44 key with one transaction."
+},
+{
+"href":"/docs/wallet/register#what-registration-does",
+"page":"Register an identity",
+"title":"What registration does",
+"text":"Registration stores your ML-DSA-44 public key in VeriqRegistry under your wallet address. Both keys agree to the link: the wallet sends the transaction and the ML-DSA-44 key signs the binding. Attested transfers and proofs of possession need a registered identity."
+},
+{
+"href":"/docs/wallet/register#steps",
+"page":"Register an identity",
+"title":"Steps",
+"text":"Connect your wallet in Identity and unlock or generate your identity. The page computes the Binding digest from chain ID 4663, the registry address, your wallet and your identity. The ML-DSA-44 key signs the digest. The page verifies the signature locally. Your wallet sends register(publicKey, signature) . The page waits for the receipt and reads identityOf(wallet) to confirm."
+},
+{
+"href":"/docs/wallet/register#checks-the-contract-makes",
+"page":"Register an identity",
+"title":"Checks the contract makes",
+"text":"Check Failure The key is not registered to another wallet IdentityInUse The key is 1,312 bytes and the signature 2,420 bytes InvalidSignature The signature verifies over bindingDigest(msg.sender, identity) InvalidSignature On success the registry stores the key, sets walletOf[identity] , adds the wallet to the directory and emits IdentityRegistered(wallet, identity, previous) . previous is zero for a first registration."
+},
+{
+"href":"/docs/wallet/register#cost",
+"page":"Register an identity",
+"title":"Cost",
+"text":"The transaction carries 3,732 bytes of key and signature, stores the key in 42 storage slots and runs one ML-DSA-44 verification. Without the verification it uses about 1.1 million gas. The verification adds about 4.2 million, so expect about 5.3 million in total. That is far more than a plain transfer. See Gas ."
+},
+{
+"href":"/docs/wallet/register#check-a-registration",
+"page":"Register an identity",
+"title":"Check a registration",
+"text":"Call Returns identityOf(wallet) (bytes32 identity, uint64 registeredAt, uint256 nonce, uint256 proofCount) . A zero identity means not registered. publicKeyOf(wallet) The 1,312-byte public key, or empty bytes walletOf(identity) The wallet that holds the identity, or the zero address Scanner and Verify read these for any address. Code examples are in the integration guide ."
+},
+{
+"href":"/docs/wallet/receive",
+"page":"Receive ETH and tokens",
+"title":"Receive ETH and tokens",
+"text":"Your receiving address is your ordinary wallet address."
+},
+{
+"href":"/docs/wallet/receive#your-address",
+"page":"Receive ETH and tokens",
+"title":"Your address",
+"text":"{{BRAND}} does not create a new account. You receive ETH and ERC-20 tokens at your usual 0x address. Registering an identity does not change how anyone sends to you."
+},
+{
+"href":"/docs/wallet/receive#check-the-network",
+"page":"Receive ETH and tokens",
+"title":"Check the network",
+"text":"Make sure the sender uses Robinhood Chain, chain ID 4663. The same 0x address exists on every EVM chain. Funds sent on another chain stay on that chain."
+},
+{
+"href":"/docs/wallet/receive#receiving-and-exposure",
+"page":"Receive ETH and tokens",
+"title":"Receiving and exposure",
+"text":"Receiving does not reveal your public key. Sending does: every transaction carries an ECDSA signature from which the key can be recovered. An address that has only ever received keeps its key hidden behind a keccak256 hash. Scanner shows which case applies."
+},
+{
+"href":"/docs/wallet/receive#receive-into-the-vault",
+"page":"Receive ETH and tokens",
+"title":"Receive into the vault",
+"text":"Anyone can deposit into your vault with deposit(identity) or depositToken(identity, token, amount) . Share your identity address, or its bytes32 form. Funds in the vault can only leave with an ML-DSA-44 signature. Check the identity carefully: a deposit to the wrong identity cannot be returned."
+},
+{
+"href":"/docs/wallet/receive#portfolio",
+"page":"Receive ETH and tokens",
+"title":"Portfolio",
+"text":"Wallet reads the ETH balance with eth_getBalance and token balances with ERC-20 balanceOf , live from the public RPC. A token that Wallet does not know about may not be listed. Your balance on the explorer is the reference."
+},
+{
+"href":"/docs/wallet/attested-transfers",
+"page":"Attested transfers",
+"title":"Attested transfers",
+"text":"Send ETH or an ERC-20 token only if your ML-DSA-44 key signed that exact transfer."
+},
+{
+"href":"/docs/wallet/attested-transfers#flow",
+"page":"Attested transfers",
+"title":"Flow",
+"text":"Attested transfer 1 / 6 01 Prepare 02 Read the nonce 03 Sign the intent 04 Send the transaction 05 Contract checks 06 Record Prepare Choose the asset, recipient and amount. The page sets an expiry a few minutes ahead, at most one day. Previous Next Replay Choose the asset, recipient and amount. The page sets an expiry a few minutes ahead, at most one day. The page reads nonces(wallet) from the registry. Proofs and transfers share this counter. The ML-DSA-44 key signs the Transfer digest: chain ID, registry, wallet, identity, asset, recipient, amount, nonce and expiry. Your wallet sends transfer() with the ETH attached, or transferToken() for a token. The registry rebuilds the digest with the current nonce, verifies the signature and only then moves the funds. TransferAttested is emitted with the digest and the signature. Wallet lists it under Activity."
+},
+{
+"href":"/docs/wallet/attested-transfers#eth",
+"page":"Attested transfers",
+"title":"ETH",
+"text":"transfer(address to, uint64 expiresAt, bytes signature) is payable. The amount is the ETH attached to the call, and the signed asset is address(0) . The registry forwards the ETH to to . A recipient contract that rejects ETH makes the call revert with TransferFailed ."
+},
+{
+"href":"/docs/wallet/attested-transfers#erc-20-tokens",
+"page":"Attested transfers",
+"title":"ERC-20 tokens",
+"text":"Approve the registry for at least the amount: approve(registry, amount) on the token. Sign the Transfer digest with the token address as asset . Call transferToken(token, to, amount, expiresAt, signature) . The registry calls transferFrom(wallet, to, amount) . Tokens that return nothing from transferFrom are accepted. A token that returns false , or an address with no code, reverts with TransferFailed ."
+},
+{
+"href":"/docs/wallet/attested-transfers#rules",
+"page":"Attested transfers",
+"title":"Rules",
+"text":"Rule Error The caller has a registered identity NotRegistered The block time is not after expiresAt Expired expiresAt is at most one day after the block time BadWindow The signature is over the digest with nonce nonces[wallet] InvalidSignature The ETH or token transfer succeeds TransferFailed The nonce is read when the transaction runs. If a proof or another transfer uses the nonce first, the signature no longer matches. Sign again with the new nonce."
+},
+{
+"href":"/docs/wallet/attested-transfers#activity",
+"page":"Attested transfers",
+"title":"Activity",
+"text":"event TransferAttested(address indexed wallet, address indexed to, address indexed asset, uint256 amount, uint256 nonce, bytes32 digest, bytes signature) Wallet reads these events with eth_getLogs , filtered by your wallet. Anyone can check one again: rebuild the digest and verify the signature with the public key that was registered at that time. If the key was replaced since, find the old key in the calldata of the earlier register transaction."
+},
+{
+"href":"/docs/wallet/attested-transfers#limits",
+"page":"Attested transfers",
+"title":"Limits",
+"text":"The attestation adds a check. It does not remove one. Your ECDSA key still has full control of the wallet outside the registry. See Implementation limitations ."
+},
+{
+"href":"/docs/wallet/replace-revoke",
+"page":"Replace or revoke",
+"title":"Replace or revoke",
+"text":"Move your wallet to a new ML-DSA-44 key, or remove the link."
+},
+{
+"href":"/docs/wallet/replace-revoke#replace-a-key",
+"page":"Replace or revoke",
+"title":"Replace a key",
+"text":"Call register(newPublicKey, signature) again, with the new key signing the Binding digest. The registry replaces the key and emits IdentityRegistered(wallet, newIdentity, previousIdentity) . The old identity is released and could be registered by another wallet that holds its key."
+},
+{
+"href":"/docs/wallet/replace-revoke#revoke",
+"page":"Replace or revoke",
+"title":"Revoke",
+"text":"revoke() removes the caller's identity, public key and directory entry, and emits IdentityRevoked(wallet, identity) . It needs no ML-DSA-44 signature. A wallet with no identity gets NotRegistered ."
+},
+{
+"href":"/docs/wallet/replace-revoke#what-stays",
+"page":"Replace or revoke",
+"title":"What stays",
+"text":"Record After replace or revoke Nonce Kept. It never resets, so old signatures stay unusable. Proofs of possession Kept in the registry ( proofOf , proofsOf ) and in events. They remain valid as historical records. Attested transfers Kept in events. Vault funds Unchanged. The vault is keyed by identity, not by wallet. Withdraw with the old key."
+},
+{
+"href":"/docs/wallet/replace-revoke#who-can-do-this",
+"page":"Replace or revoke",
+"title":"Who can do this",
+"text":"Only the wallet itself can replace or revoke its identity. That means whoever holds the wallet's ECDSA key can do it. Watch IdentityRegistered and IdentityRevoked for your wallet if you rely on the link, and keep long-term funds in the vault, which does not depend on the registry."
+},
+{
+"href":"/docs/scanner",
+"page":"Scanner",
+"title":"Scanner",
+"text":"Check the quantum exposure of any Robinhood Chain address."
+},
+{
+"href":"/docs/scanner#what-scanner-reports",
+"page":"Scanner",
+"title":"What Scanner reports",
+"text":"Protection level : a one-line summary of the evidence. See Protection levels . Quantum exposure : whether the address's secp256k1 public key is public. Account type : externally owned account, EIP-7702 delegated account or contract. Activity : transactions sent, ETH balance and code size. ERC-20 balances . {{SHORT}} identity : whether the address has a registered identity, with its proof and attested transfer counts. Scanner is read-only. It needs no wallet connection and reads public data from the RPC and the block explorer."
+},
+{
+"href":"/docs/scanner#protection-levels",
+"page":"Scanner",
+"title":"Protection levels",
+"text":"Level When Scanner shows it PQ Enforced A contract requires a post-quantum signature to move the assets. Scanner lists this level but does not assign it today, because it cannot read a contract's rules. ETH in the {{SHORT}} vault is in this position, but the vault balance is not part of a wallet scan. PQ Attested The wallet has a registry nonce above its proof count, so at least one transfer or transferToken call was checked against its ML-DSA-44 key. Its ETH is still held by an ECDSA key. Identity Linked An identity is registered and no attested transfer was found. ECDSA still authorizes every transfer. Classical A secp256k1 key controls the account and no post-quantum control was observed. Undetermined The address holds contract code. Its protection depends on rules Scanner cannot read. Levels summarize the evidence at the time of the scan. Only PQ Enforced would mean that a post-quantum signature is required to move funds. PQ Attested and Identity Linked are records, not custody. See Attested transfers and Vault ."
+},
+{
+"href":"/docs/scanner#exposure-states",
+"page":"Scanner",
+"title":"Exposure states",
+"text":"State Meaning Public key exposed The account has sent a transaction or set an EIP-7702 delegation. Its public key can be recovered from a signature. Public key not revealed The account has never sent a transaction on this chain. Only a keccak256 hash of its key is public. No key pair The address holds contract code. No private key exists for it. Details: Exposure classifications ."
+},
+{
+"href":"/docs/scanner#identity-row",
+"page":"Scanner",
+"title":"Identity row",
+"text":"Scanner calls identityOf(address) on the registry. It returns the identity id, the registration time, the wallet nonce and the proof count. A registered identity shows its address, the number of proofs and the number of attested transfers, and links to Verify. The registry has no transfer counter. Proofs and transfers share one nonce per wallet, so Scanner counts attested transfers as the nonce minus the proof count. Proof records and the nonce survive a revoke, so the counts cover every identity the wallet has held. A registered identity does not protect the ETH in the address. It only shows that the wallet has an ML-DSA-44 key on record."
+},
+{
+"href":"/docs/scanner#limits",
+"page":"Scanner",
+"title":"Limits",
+"text":"Scanner sees one chain. The same key may be exposed on another chain, or by a signed message that never touched a chain. See what Scanner cannot see ."
+},
+{
+"href":"/docs/scanner/methodology",
+"page":"Scanner methodology",
+"title":"Scanner methodology",
+"text":"The RPC calls Scanner makes and how it reads the answers."
+},
+{
+"href":"/docs/scanner/methodology#requests",
+"page":"Scanner methodology",
+"title":"Requests",
+"text":"Call Used for eth_chainId Must answer 4663. Any other chain stops the scan. eth_blockNumber The block the scan reflects eth_getTransactionCount The nonce: transactions sent by the account eth_getBalance ETH balance eth_getCode Contract code or an EIP-7702 delegation Explorer token balances ERC-20 balances from the Blockscout explorer. When it does not answer, Scanner reads only the project token with balanceOf . Registry identityOf Registered identity, nonce and proof count, when the registry is deployed"
+},
+{
+"href":"/docs/scanner/methodology#why-the-nonce-matters",
+"page":"Scanner methodology",
+"title":"Why the nonce matters",
+"text":"Every transaction carries an ECDSA signature. Anyone can recover the signer's public key from it, which is how ecrecover works. An account's nonce counts the transactions it has sent, so a nonce above zero means its public key is on the chain."
+},
+{
+"href":"/docs/scanner/methodology#eip-7702-delegation",
+"page":"Scanner methodology",
+"title":"EIP-7702 delegation",
+"text":"An account that delegates to contract code under EIP-7702 has code of exactly 23 bytes: 0xef0100 followed by the 20-byte target address. Setting a delegation needs an authorization signed by the account's key, so the key is exposed even if the nonce reads zero. Scanner shows the delegate address."
+},
+{
+"href":"/docs/scanner/methodology#contracts",
+"page":"Scanner methodology",
+"title":"Contracts",
+"text":"Any other code means the address is a contract. No private key exists for it. Its safety depends on the code and on the keys of whoever can call, own or upgrade it."
+},
+{
+"href":"/docs/scanner/methodology#what-scanner-cannot-see",
+"page":"Scanner methodology",
+"title":"What Scanner cannot see",
+"text":"Transactions on other chains from the same address. Off-chain signatures, such as signed messages, EIP-712 permits and login signatures. Other addresses that share the same key. Who controls a contract, and how their keys are held. \"Public key not revealed\" is therefore the best case for this chain only."
+},
+{
+"href":"/docs/scanner/methodology#privacy",
+"page":"Scanner methodology",
+"title":"Privacy",
+"text":"Scans go from your browser straight to the public RPC and the block explorer. Their operators see the address you scan. This site has no server and keeps recent scans only in your browser's local storage."
+},
+{
+"href":"/docs/scanner/classification",
+"page":"Exposure classifications",
+"title":"Exposure classifications",
+"text":"How Scanner decides the exposure state of an address."
+},
+{
+"href":"/docs/scanner/classification#classification-explorer",
+"page":"Exposure classifications",
+"title":"Classification explorer",
+"text":"Toggle the evidence to see the result. This uses the same rules as Scanner. Illustrative evidence Local classifier Evidence present The address has code The code is an EIP-7702 delegation The account has sent a transaction A {{SHORT}} identity is registered The registry nonce is above the proof count Protection level: Classical Public key exposed The account has signed at least one transaction on this chain. Its secp256k1 public key can be recovered from that signature. A secp256k1 key controls this account. An ECDSA signature authorizes every transfer, and no post-quantum control was observed."
+},
+{
+"href":"/docs/scanner/classification#rules",
+"page":"Exposure classifications",
+"title":"Rules",
+"text":"Code that is not a delegation: No key pair . An EIP-7702 delegation, or a nonce above zero: Public key exposed . Otherwise: Public key not revealed . The identity row is separate. A registered identity never changes the exposure state, because the wallet's ETH is still guarded by ECDSA. The protection level uses these rules, in order: Code that is not a delegation: Undetermined . The registry nonce is above the proof count: PQ Attested . An identity is registered: Identity Linked . Otherwise: Classical . A wallet that revoked its identity after an attested transfer still reads PQ Attested, because the registry keeps its nonce and proof records."
+},
+{
+"href":"/docs/scanner/classification#what-to-do",
+"page":"Exposure classifications",
+"title":"What to do",
+"text":"State Suggested step Public key exposed Move long-term holdings to the vault, or to a fresh address that has never signed. Publish a proof with Identity if you want a post-quantum record. Public key not revealed Keep this address receive-only for long-term holdings and spend from another address. No key pair Review who can upgrade or administer the contract, and how their keys are held."
+},
+{
+"href":"/docs/verify",
+"page":"{{SHORT}} Verify",
+"title":"{{SHORT}} Verify",
+"text":"Prove that you hold your registered ML-DSA-44 key, and check anyone else's proof."
+},
+{
+"href":"/docs/verify#two-modes",
+"page":"{{SHORT}} Verify",
+"title":"Two modes",
+"text":"Mode Who What happens Publish A wallet with a registered identity Sign a fresh challenge and publish it with publishProof() . The contract verifies it. Check Anyone, no wallet needed Open a proof file, or look up a wallet's on-chain proofs."
+},
+{
+"href":"/docs/verify#verification-flow",
+"page":"{{SHORT}} Verify",
+"title":"Verification flow",
+"text":"Checking a proof 1 / 6 01 Parse the file 02 Check the commitment 03 Rebuild the digest 04 Verify ML-DSA-44 05 Find the on-chain record 06 Check the current identity Parse the file Read a version 1 proof file and check every field's format and size. Previous Next Replay Read a version 1 proof file and check every field's format and size. SHA-256 of the prefix and the public key must equal the identity in the file. keccak256 over the Proof type hash, chain ID, registry, wallet, identity, nonce, issuedAt and expiresAt. The signature must verify over the 32 digest bytes with the public key. Look for the same digest in the wallet's published proofs. It gives the block time of publication. identityOf(wallet) shows whether the wallet still uses this identity."
+},
+{
+"href":"/docs/verify#what-a-result-means",
+"page":"{{SHORT}} Verify",
+"title":"What a result means",
+"text":"Result Meaning Valid and published The key matches, the signature verifies and the registry recorded the same digest at a known time. Valid, not published The signature is valid, but no matching record exists on this registry. Other chain or registry The file names a different chain ID or registry. The signature can still be valid there. Key mismatch The public key does not hash to the identity. The file was altered or built wrongly. Invalid signature The signature does not match the fields. Some field was changed. Identity replaced The proof was valid when published, but the wallet now uses another identity or none."
+},
+{
+"href":"/docs/verify#links",
+"page":"{{SHORT}} Verify",
+"title":"Links",
+"text":"Link Opens /verify?wallet=0x…&nonce=N The proof the wallet published with that nonce /verify?wallet=0x… The identity the wallet has registered, and its proofs /verify?identity=veriq:v1:ml-dsa-44:… The registry record for that identity address /verify?mode=proof The proof file checker, empty The file and the links carry only public data."
+},
+{
+"href":"/docs/verify/proof-of-possession",
+"page":"Proof of possession",
+"title":"Proof of possession",
+"text":"A fresh ML-DSA-44 signature over an on-chain nonce, verified and stored by the registry."
+},
+{
+"href":"/docs/verify/proof-of-possession#what-it-proves",
+"page":"Proof of possession",
+"title":"What it proves",
+"text":"A published proof shows that, at the block time of publication, someone held the secret key of the identity registered to the wallet, and signed a challenge that could not have existed earlier. It does not show who that person is, that they control the wallet's ECDSA key, or that they still hold the key today."
+},
+{
+"href":"/docs/verify/proof-of-possession#the-challenge",
+"page":"Proof of possession",
+"title":"The challenge",
+"text":"Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt) Field Value chainId 4663 registry The VeriqRegistry address wallet The wallet that holds the identity identity The registered identity as bytes32 nonce nonces(wallet) at the time of signing issuedAt Now, in Unix seconds expiresAt issuedAt + 300 in Verify, so 5 minutes"
+},
+{
+"href":"/docs/verify/proof-of-possession#window-rules",
+"page":"Proof of possession",
+"title":"Window rules",
+"text":"Verify uses a 5-minute window. The contract accepts any window that meets these rules: Rule Error The block time is not after expiresAt Expired issuedAt is at most 10 minutes after the block time ( CLOCK_SKEW ) BadWindow expiresAt is after issuedAt BadWindow expiresAt - issuedAt is at most one day ( MAX_WINDOW ) BadWindow"
+},
+{
+"href":"/docs/verify/proof-of-possession#publishing",
+"page":"Proof of possession",
+"title":"Publishing",
+"text":"publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature) takes the current nonce, rebuilds the digest, verifies the signature with the registered key and stores: struct Proof { bytes32 digest; uint64 issuedAt; uint64 expiresAt; uint64 publishedAt; } It emits ProofPublished(wallet, identity, nonce, digest, signature) and returns the nonce. Anyone may submit the transaction and pay the fee. The signature alone authorizes it."
+},
+{
+"href":"/docs/verify/proof-of-possession#freshness-and-replay",
+"page":"Proof of possession",
+"title":"Freshness and replay",
+"text":"The nonce increases with every proof and every attested transfer, so a signature works once. The nonce is on-chain and public, but no one can sign for it before it is current. If another proof or transfer uses the nonce first, the pending signature fails with InvalidSignature . Sign again. The chain ID and registry address in the digest stop reuse on another chain or contract."
+},
+{
+"href":"/docs/verify/public-proofs",
+"page":"Public proofs",
+"title":"Public proofs",
+"text":"Share a proof file or point to the on-chain record. Anyone can check either one."
+},
+{
+"href":"/docs/verify/public-proofs#proof-file",
+"page":"Public proofs",
+"title":"Proof file",
+"text":"After publishing, the page offers the proof as {{HANDLE}}-proof-<nonce>.json : { \"version\" : 1 , \"type\" : \"veriq.proof\" , \"chainId\" : 4663, \"registry\" : \"0x…\" , \"wallet\" : \"0x…\" , \"identity\" : \"veriq:v1:ml-dsa-44:…\" , \"nonce\" : \"0\" , \"issuedAt\" : 1765300000 , \"expiresAt\" : 1765300300 , \"publicKey\" : \"<2,624 hex characters>\" , \"signature\" : \"<4,840 hex characters>\" , \"transaction\" : \"0x… (optional)\" } The full field list is in Public proof format , with a live inspector."
+},
+{
+"href":"/docs/verify/public-proofs#checks",
+"page":"Public proofs",
+"title":"Checks",
+"text":"From strongest to weakest: The SHA-256 commitment of publicKey equals identity . The ML-DSA-44 signature verifies over the Proof digest. proofOf(wallet, nonce) returns a record with the same digest, published at a block time. identityOf(wallet) still names this identity. Checks 1 and 2 need no network. Checks 3 and 4 read the chain."
+},
+{
+"href":"/docs/verify/public-proofs#find-the-on-chain-record",
+"page":"Public proofs",
+"title":"Find the on-chain record",
+"text":"Call proofOf(wallet, nonce) on the registry. It returns the stored record: nonce , identity , digest , issuedAt , expiresAt and publishedAt . Compare its digest with the digest you computed from the file. A record with publishedAt 0 means no proof used that nonce. To list every proof of a wallet, page through proofsOf(wallet, start, count) up to proofCount from identityOf . Its positions are not nonces, because attested transfers use the same nonce counter. Each record carries its own nonce. The ProofPublished event also carries the nonce, the digest and the signature."
+},
+{
+"href":"/docs/verify/public-proofs#revocation-and-replacement",
+"page":"Public proofs",
+"title":"Revocation and replacement",
+"text":"Revoking or replacing an identity does not remove proofs. A proof stays a valid record of what was true when it was published. If identityOf(wallet) names another identity now, show that next to the result."
+},
+{
+"href":"/docs/verify/public-proofs#privacy",
+"page":"Public proofs",
+"title":"Privacy",
+"text":"Publishing links your wallet to your identity in public, for good. The proof file contains no secret. It never includes the seed, the passphrase or the backup ciphertext."
+},
+{
+"href":"/docs/vault",
+"page":"{{SHORT}} Vault",
+"title":"{{SHORT}} Vault",
+"text":"Custody that only your ML-DSA-44 key can move."
+},
+{
+"href":"/docs/vault#how-the-vault-works",
+"page":"{{SHORT}} Vault",
+"title":"How the vault works",
+"text":"Each vault is named by an identity: the bytes32 SHA-256 commitment of an ML-DSA-44 public key. Anyone can deposit ETH or ERC-20 tokens into any vault. A withdrawal needs an ML-DSA-44 signature over the exact asset, recipient, amount, nonce and expiry. The contract verifies it on-chain. Anyone can submit a signed withdrawal and pay the fee. They cannot change any field. The vault has no owner, admin, upgrade path or fee. It does not read the registry."
+},
+{
+"href":"/docs/vault#deposit",
+"page":"{{SHORT}} Vault",
+"title":"Deposit",
+"text":"Asset Call ETH deposit(bytes32 identity) with the ETH attached ERC-20 approve(vault, amount) on the token, then depositToken(bytes32 identity, address token, uint256 amount) For tokens, the vault credits the amount that actually arrived, so fee-on-transfer tokens are counted correctly. A zero amount reverts with ZeroAmount ."
+},
+{
+"href":"/docs/vault#withdraw",
+"page":"{{SHORT}} Vault",
+"title":"Withdraw",
+"text":"Vault withdrawal 1 / 6 01 Choose the payout 02 Read the nonce 03 Sign 04 Submit 05 Contract checks 06 Payout Choose the payout Pick the asset (address(0) for ETH), the recipient, the amount and an expiry of at most one day. Previous Next Replay Pick the asset (address(0) for ETH), the recipient, the amount and an expiry of at most one day. Read nonceOf(identity) from the vault. Each identity has its own counter. The ML-DSA-44 key signs the Withdraw digest over the chain ID, vault, identity, asset, recipient, amount, nonce and expiry. Any account sends withdraw(identity, asset, to, amount, expiresAt, publicKey, signature) and pays the fee. The vault checks the expiry, that the key hashes to the identity, the balance and the signature. The nonce increases, Withdrawn is emitted and the asset goes to the recipient."
+},
+{
+"href":"/docs/vault#checks",
+"page":"{{SHORT}} Vault",
+"title":"Checks",
+"text":"Check Error The amount is above zero ZeroAmount The block time is not after expiresAt Expired expiresAt is at most one day after the block time BadWindow sha256(PREFIX ‖ publicKey) == identity WrongKey The vault holds enough of the asset InsufficientBalance The signature verifies with nonce nonceOf[identity] InvalidSignature The payout succeeds TransferFailed"
+},
+{
+"href":"/docs/vault#why-this-is-quantum-safe-custody",
+"page":"{{SHORT}} Vault",
+"title":"Why this is quantum-safe custody",
+"text":"No ECDSA key can move vault funds. An attacker who recovers your wallet key, or the key of whoever pays the fee, still needs an ML-DSA-44 signature for the exact payout. This is the part of {{BRAND}} that protects funds against a quantum attack on ECDSA. The protection ends at the payout. Funds withdrawn to an ordinary address are guarded by that address's ECDSA key again."
+},
+{
+"href":"/docs/vault#risks",
+"page":"{{SHORT}} Vault",
+"title":"Risks",
+"text":"The contract is unaudited. A deposit to the wrong identity cannot be returned. No one may hold that key. A lost key locks its vault forever. There is no admin and no recovery. A signed withdrawal can be submitted by anyone until it expires or its nonce is used. Keep unsent signatures private. Rebasing tokens are not supported. Balance changes after the deposit are not credited."
+},
+{
+"href":"/docs/vault#public-vault-inspection",
+"page":"{{SHORT}} Vault",
+"title":"Public vault inspection",
+"text":"Read Returns balanceOf(identity, asset) One vault's balance of one asset nonceOf(identity) The vault's next withdrawal nonce totalHeld(asset) The total held across all vaults, for solvency checks Deposited , Withdrawn Events with the identity, asset and amounts See the vault contract reference ."
+},
+{
+"href":"/docs/cryptography/ml-dsa-44",
+"page":"ML-DSA-44",
+"title":"ML-DSA-44",
+"text":"The post-quantum signature scheme behind every {{SHORT}} key."
+},
+{
+"href":"/docs/cryptography/ml-dsa-44#parameters",
+"page":"ML-DSA-44",
+"title":"Parameters",
+"text":"Property Value Standard NIST FIPS 204, Module-Lattice-Based Digital Signature Standard (August 2024) Parameter set ML-DSA-44, NIST security category 2 Public key 1,312 bytes Secret key 2,560 bytes Signature 2,420 bytes Seed 32 bytes, the input to ml_dsa44.keygen(seed) Mode Pure ML-DSA with an empty context string Message Always a 32-byte keccak256 digest Library @noble/post-quantum ml_dsa44 , bundled into veriq-core.js"
+},
+{
+"href":"/docs/cryptography/ml-dsa-44#why-ml-dsa-44",
+"page":"ML-DSA-44",
+"title":"Why ML-DSA-44",
+"text":"ML-DSA rests on the hardness of lattice problems (Module-LWE and Module-SIS). Shor's algorithm, which breaks ECDSA, does not apply to them. ML-DSA-44 is the smallest ML-DSA parameter set. Small keys and signatures keep calldata, storage and on-chain verification cheaper. Category 2 is the lowest ML-DSA security level. NIST rates it as at least as hard to break as finding a SHA-256 collision."
+},
+{
+"href":"/docs/cryptography/ml-dsa-44#signing-flow",
+"page":"ML-DSA-44",
+"title":"Signing flow",
+"text":"ML-DSA-44 signing 1 / 6 01 Generate a seed 02 Derive the key pair 03 Build the digest 04 Sign 05 Check locally 06 Verify on-chain Generate a seed Draw 32 random bytes from the browser's cryptographic random generator. Previous Next Replay Draw 32 random bytes from the browser's cryptographic random generator. ml_dsa44.keygen(seed) expands the seed into the FIPS 204 key pair. keccak256 over the type hash and the typed fields gives a 32-byte message. ml_dsa44.sign(digest, secretKey) gives a 2,420-byte signature. The page verifies the new signature with the public key before it is sent. The contract rebuilds the digest and calls MLDSA44Verifier.verify(publicKey, digest, signature)."
+},
+{
+"href":"/docs/cryptography/ml-dsa-44#hedged-and-deterministic-signing",
+"page":"ML-DSA-44",
+"title":"Hedged and deterministic signing",
+"text":"By default @noble/post-quantum signs in hedged mode: it mixes 32 fresh random bytes into each signature, so signing the same digest twice gives two different valid signatures. The site uses this default. The test fixtures in these docs use deterministic signing ( { extraEntropy: false } , which sets the random input to 32 zero bytes) so anyone can reproduce them. Verification treats both kinds the same."
+},
+{
+"href":"/docs/cryptography/ml-dsa-44#pure-mode-and-context",
+"page":"ML-DSA-44",
+"title":"Pure mode and context",
+"text":"FIPS 204 pure mode signs M' = 0x00 ‖ len(ctx) ‖ ctx ‖ M . {{BRAND}} uses an empty context, so M' = 0x00 ‖ 0x00 ‖ digest . This is what ml_dsa44.sign(msg, secretKey) and ml_dsa44.verify(sig, msg, publicKey) do without options, and what the on-chain verifier implements. Pre-hash mode (HashML-DSA) is not used."
+},
+{
+"href":"/docs/cryptography/ml-dsa-44#on-chain-verification",
+"page":"ML-DSA-44",
+"title":"On-chain verification",
+"text":"MLDSA44Verifier implements FIPS 204 verification in Solidity. One verification costs about 4.2 million gas, against 3,000 for the ecrecover precompile. See Verifier ."
+},
+{
+"href":"/docs/cryptography/identity-address",
+"page":"Identity address",
+"title":"Identity address",
+"text":"The SHA-256 commitment that names an identity, off-chain and on-chain."
+},
+{
+"href":"/docs/cryptography/identity-address#address-anatomy",
+"page":"Identity address",
+"title":"Address anatomy",
+"text":"Select a part of the address. The example is the test fixture key, derived from a seed of 32 bytes of 0x07 . Never use that key for anything real. Test fixture address Unpublished test fixture veriq v1 ml-dsa-44 a84a0ac834…cbb94506 Protocol namespace for {{SHORT}} identity addresses. veriq:v1:ml-dsa- 44 :a84a0ac8342f7ceb38bcb11eca943a71cab56ddcaa2507bf599ed143cbb94506 Protocol namespace for {{SHORT}} identity addresses. Version of the address and commitment format. The FIPS 204 parameter set of the public key. 64 lowercase hex digits: SHA-256 of the UTF-8 prefix veriq:v1:ml-dsa-44: followed by the raw 1,312-byte public key."
+},
+{
+"href":"/docs/cryptography/identity-address#computing-the-commitment",
+"page":"Identity address",
+"title":"Computing the commitment",
+"text":"The hash input is the UTF-8 prefix followed by the raw public key bytes, not their hex text. The contracts compute the same value with sha256(abi.encodePacked(PREFIX, publicKey)) . JavaScript Solidity Copy import { sha256 } from \"@noble/hashes/sha2.js\" const PREFIX = \"veriq:v1:ml-dsa-44:\" const bytes = new Uint8Array([... new TextEncoder().encode(PREFIX), ...publicKey]) // raw 1,312 bytes, not hex const hex = Array. from (sha256(bytes), (b) => b.toString( 16 ).padStart( 2 , \"0\" )).join( \"\" ) const address = PREFIX + hex // identity address const id = \"0x\" + hex // bytes32 on-chain"
+},
+{
+"href":"/docs/cryptography/identity-address#two-encodings",
+"page":"Identity address",
+"title":"Two encodings",
+"text":"Form Example Used in Identity address veriq:v1:ml-dsa-44:a84a0ac8342f… The site, backup files and proof files Identity id, bytes32 0xa84a0ac8342f… Contract calls and events To convert, drop the prefix and add 0x , or the reverse. Both forms always use lowercase hex."
+},
+{
+"href":"/docs/cryptography/identity-address#verify-the-commitment",
+"page":"Identity address",
+"title":"Verify the commitment",
+"text":"Recompute the SHA-256 commitment from the public key and compare all 32 bytes. A substituted key gives a different commitment. The registry computes the identity itself in register() , and the vault refuses a withdrawal whose key does not hash to the vault's identity ( WrongKey )."
+},
+{
+"href":"/docs/cryptography/identity-address#not-an-account",
+"page":"Identity address",
+"title":"Not an account",
+"text":"An identity is not an EVM address. It cannot hold funds or send transactions. To put funds under an identity, deposit them into the vault with deposit(identity) ."
+},
+{
+"href":"/docs/cryptography/signed-digests",
+"page":"Signed digests",
+"title":"Signed digests",
+"text":"The four 32-byte messages an ML-DSA-44 key signs, and how to rebuild them."
+},
+{
+"href":"/docs/cryptography/signed-digests#construction",
+"page":"Signed digests",
+"title":"Construction",
+"text":"TYPEHASH = keccak256(<type string>) digest = keccak256(abi.encode(TYPEHASH, chainId, contract, ...fields)) The ML-DSA-44 key signs the 32 digest bytes. Every digest names the chain ID and the contract that will check it, so a signature cannot be reused on another chain or contract. The type hash keeps the four kinds apart."
+},
+{
+"href":"/docs/cryptography/signed-digests#type-strings",
+"page":"Signed digests",
+"title":"Type strings",
+"text":"Kind Type string Checked by Binding Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity) VeriqRegistry.register Proof Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt) VeriqRegistry.publishProof Transfer Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt) VeriqRegistry.transfer , transferToken Withdraw Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt) VeriqVault.withdraw Kind Type hash Binding 0xd0c75f7f5ee3ebddcef0dfe1044bcb3f463cfd729e9a4dd4e9158c1515c66024 Proof 0x67857e033599ad75d25470a5203274e2156e268032fca74f1611ab1f9c87b5b8 Transfer 0xf704e6d857322f598b1ea1ce721f67f38cfdd2f8901df44819eef93b9e57c61d Withdraw 0xcbd07b972634c71f7e117b28ddaa1431d1dc0a1512987489e99efed8ad9a93bb"
+},
+{
+"href":"/docs/cryptography/signed-digests#digest-calculator",
+"page":"Signed digests",
+"title":"Digest calculator",
+"text":"Change a field to see the digest change. The calculator uses the same code as the site ( veriq-core.js ). Fields are ABI-encoded as 32-byte words in type-string order, after the type hash. Digest calculator Prefilled with test fixture values Digest kind Binding Proof Transfer Withdraw Proof digest of the test fixture: 0x0d18c813e6522e5090213df9d2db5b1db26d7a3edf851c050b9e88e53f10dda4"
+},
+{
+"href":"/docs/cryptography/signed-digests#field-rules",
+"page":"Signed digests",
+"title":"Field rules",
+"text":"asset is address(0) for ETH, otherwise the token contract. Times are Unix seconds. A window may be at most one day: expiresAt no later than the block time plus one day. The registry nonce is per wallet and shared by proofs and transfers. The vault nonce is per identity. Nonces only increase, so a signature cannot be replayed. The Binding digest has no nonce or expiry. Only the wallet it names can submit it, through register() ."
+},
+{
+"href":"/docs/cryptography/signed-digests#not-eip-712",
+"page":"Signed digests",
+"title":"Not EIP-712",
+"text":"The digests look like EIP-712 struct hashes, but there is no EIP-712 domain separator and no 0x1901 prefix. Your wallet never sees them and cannot display them. Only the ML-DSA-44 key signs them, inside the page."
+},
+{
+"href":"/docs/cryptography/signed-digests#test-vectors",
+"page":"Signed digests",
+"title":"Test vectors",
+"text":"Computed with src/lib/core.js for the test fixture identity 0xa84a0ac8342f… , chain ID 4663, registry 0x2222222222222222222222222222222222222222 , vault 0x3333333333333333333333333333333333333333 , wallet 0x1111111111111111111111111111111111111111 and recipient 0x4444444444444444444444444444444444444444 . These are placeholder addresses. Kind Other fields Digest Binding none 0xbf1bcf5a627f5fce9c605bd5a3bcc3b8a87feaa626fd2d9ab0f384e6f6170366 Proof nonce 0, issuedAt 1765300000, expiresAt 1765300300 0x0d18c813e6522e5090213df9d2db5b1db26d7a3edf851c050b9e88e53f10dda4 Transfer ETH, amount 10000000000000000, nonce 1, expiresAt 1765303600 0x19e711aa2ff14fd1404c91521ebf640587822d830f0653215d5f579d3bc0e2fd Withdraw ETH, amount 50000000000000000, nonce 0, expiresAt 1765303600 0x0900a9dce2fb21699f833906d1ffad43dd2666df0f1b8fbf6d2402274bf15299"
+},
+{
+"href":"/docs/contracts",
+"page":"Contracts overview",
+"title":"Contracts overview",
+"text":"There is no HTTP API. Everything goes through three contracts on Robinhood Chain."
+},
+{
+"href":"/docs/contracts#the-three-contracts",
+"page":"Contracts overview",
+"title":"The three contracts",
+"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract No contract has an owner, an admin, an upgrade path or a fee. The registry and the vault take the verifier address in their constructor and keep it as an immutable. Unaudited. The contracts have not had an external audit."
+},
+{
+"href":"/docs/contracts#deterministic-deployment",
+"page":"Contracts overview",
+"title":"Deterministic deployment",
+"text":"All three contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on Robinhood Chain, with one fixed salt: Item Value Factory 0x4e59b44847b379578588920ca78fbf26c0b4956c Salt keccak256(\"veriq-protocol/v1\") = 0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404 Address The last 20 bytes of keccak256(0xff ‖ factory ‖ salt ‖ keccak256(initCode)) Init code The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument. So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. Anyone can deploy the contracts from the deploy page : the verifier first, then the registry and the vault. The site checks eth_getCode and turns the on-chain features on once the code exists."
+},
+{
+"href":"/docs/contracts#addresses",
+"page":"Contracts overview",
+"title":"Addresses",
+"text":"The addresses this build expects, and whether code exists there now. They come from src/lib/deployments.gen.json , which the build writes. Addresses in this build Robinhood Chain · chain 4663 Contract Address Code on-chain MLDSA44Verifier Not listed in this build Not checked VeriqRegistry Not listed in this build Not checked VeriqVault Not listed in this build Not checked"
+},
+{
+"href":"/docs/contracts#calling-the-contracts",
+"page":"Contracts overview",
+"title":"Calling the contracts",
+"text":"Use any EVM library, or raw JSON-RPC. The examples read identityOf(wallet) . The integration guide covers writes, events and proof checks. viem ethers JSON-RPC ABI Copy // chain.js import { createPublicClient, defineChain, http } from \"viem\" export const robinhood = defineChain({ id: 4663, name: \"Robinhood Chain\" , nativeCurrency: { name: \"Ether\" , symbol: \"ETH\" , decimals: 18 }, rpcUrls: { default: { http: [ \"https://rpc.mainnet.chain.robinhood.com\" ] } }, blockExplorers: { default: { name: \"Explorer\" , url: \"https://robinhoodchain.blockscout.com\" } }, }) export const client = createPublicClient({ chain: robinhood, transport: http() }) // Contract addresses: see \"Addresses\" in the contracts overview. export const REGISTRY = \"0x…\" export const VAULT = \"0x…\" import { parseAbi } from \"viem\" import { registryAbi } from \"./abi.js\" const registry = { address: REGISTRY, abi: parseAbi(registryAbi) } const [identity, registeredAt, nonce, proofCount] = await client.readContract({ ...registry, functionName: \"identityOf\" , args: [wallet], }) if (BigInt(identity) === 0n ) console.log( \"No identity registered\" ) else console.log( \"veriq:v1:ml-dsa-44:\" + identity.slice( 2 ), \"nonce\" , nonce, \"proofs\" , proofCount)"
+},
+{
+"href":"/docs/contracts#read-playground",
+"page":"Contracts overview",
+"title":"Read playground",
+"text":"Build an eth_call , see the exact JSON-RPC request and send it to the public RPC. Reads cost nothing and need no wallet. Read playground eth_call through the public RPC Function identityOf(address wallet) publicKeyOf(address wallet) walletOf(bytes32 identity) nonces(address wallet) proofOf(address wallet, uint256 nonce) proofsOf(address wallet, 0, 10) directorySize() directory(0, 10) balanceOf(bytes32 identity, ETH) nonceOf(bytes32 identity) totalHeld(address asset) Wallet address Nonce eth_call identityOf(0x1111111111111111111111111111111111111111) Send request Reset Copy request"
+},
+{
+"href":"/docs/contracts#errors",
+"page":"Contracts overview",
+"title":"Errors",
+"text":"The contracts revert with custom errors. The first 4 bytes of the revert data name the error. Error Selector When InvalidSignature() 0x8baa579f The ML-DSA-44 signature does not verify, or a length is wrong. Registry and vault. NotRegistered() 0xaba47339 The wallet has no identity. Registry. IdentityInUse() 0xf48973bc The key is registered to another wallet. Registry. Expired() 0x203d82d8 The block time is after expiresAt . Registry and vault. BadWindow() 0x5419376a The window is longer than one day, or issuedAt is invalid. Registry and vault. TransferFailed() 0x90b8ec18 The ETH or token transfer failed, or the token has no code. Registry and vault. WrongKey() 0x431e1648 The public key does not hash to the identity. Vault. InsufficientBalance() 0xf4d678b8 The vault holds less than the amount. Vault. ZeroAmount() 0x1f2a2005 The amount, or the amount received, is zero. Vault. Reentrancy() 0xab143c06 A token called back into the vault. Vault."
+},
+{
+"href":"/docs/contracts#gas",
+"page":"Contracts overview",
+"title":"Gas",
+"text":"Action Cost One ML-DSA-44 verification About 4.19 million register() 5,329,962: about 1.1 million for calldata and storing the key in 42 slots, plus one verification publishProof() 4,517,184 transfer() 4,396,919 (ETH) · 4,421,921 for transferToken() withdraw() 4,333,511 deposit() 68,575 for a vault's first deposit, about 34,000 after that Reads ( eth_call ) Free These are the gasUsed figures from contracts/test/protocol.test.mjs --real on December 9, 2026, on a local chain with the real verifier. One verify over a 32-byte digest used 4,189,531 to 4,193,530 gas inside a staticcall ; it varies a little with the key and message. Any change to the contracts changes these numbers, so rerun the test to check them. A wallet's estimate on Robinhood Chain is somewhat higher, because the chain also charges gas for posting calldata to its parent chain. On December 9, 2026, the RPC estimated 118,850 gas for a call carrying 2,420 bytes of calldata, against 59,720 under the usual Ethereum calldata rule. At the gas price it reported that day, 0.02 gwei, a 5.3 million gas registration costs about 0.00011 ETH. Gas prices change, so check your wallet's estimate."
+},
+{
+"href":"/docs/contracts/registry",
+"page":"Registry",
+"title":"Registry",
+"text":"VeriqRegistry: identity registration, proofs of possession and attested transfers."
+},
+{
+"href":"/docs/contracts/registry#constants",
+"page":"Registry",
+"title":"Constants",
+"text":"Name Value BINDING_TYPEHASH 0xd0c75f7f5ee3ebddcef0dfe1044bcb3f463cfd729e9a4dd4e9158c1515c66024 PROOF_TYPEHASH 0x67857e033599ad75d25470a5203274e2156e268032fca74f1611ab1f9c87b5b8 TRANSFER_TYPEHASH 0xf704e6d857322f598b1ea1ce721f67f38cfdd2f8901df44819eef93b9e57c61d MAX_WINDOW 1 day (86,400 seconds) CLOCK_SKEW 10 minutes (600 seconds), the most issuedAt may lead the block time verifier The MLDSA44Verifier address, immutable"
+},
+{
+"href":"/docs/contracts/registry#write-functions",
+"page":"Registry",
+"title":"Write functions",
+"text":"WRITE register(bytes publicKey, bytes signature) Binds msg.sender to an ML-DSA-44 key, or replaces its current key. Item Details Selector 0xa3747fef Caller The wallet itself Signed digest bindingDigest(msg.sender, sha256(PREFIX ‖ publicKey)) Effects Stores the key, sets walletOf , adds the wallet to the directory on first registration, releases the previous identity Event IdentityRegistered(wallet, identity, previous) Errors IdentityInUse , InvalidSignature Register an identity WRITE revoke() Removes the caller's identity, public key and directory entry. Needs no ML-DSA-44 signature. Item Details Selector 0xb6549f75 Caller The wallet itself Effects Deletes the identity and key. Keeps the nonce and the proofs. Event IdentityRevoked(wallet, identity) Errors NotRegistered Replace or revoke WRITE publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature) returns (uint256 nonce) Verifies and stores a proof of possession for wallet . Anyone may submit it and pay the fee. Item Details Selector 0x8f38e91b Caller Anyone Signed digest proofDigest(wallet, identity, nonces[wallet], issuedAt, expiresAt) Window Not expired; issuedAt at most 10 minutes ahead of the block time; issuedAt < expiresAt ; at most one day long Effects Increments nonces[wallet] , appends {nonce, identity, digest, issuedAt, expiresAt, publishedAt} to the wallet's proofs and indexes it by nonce for proofOf Event ProofPublished(wallet, identity, nonce, digest, signature) Errors NotRegistered , Expired , BadWindow , InvalidSignature Proof of possession PAYABLE transfer(address to, uint64 …"
+},
+{
+"href":"/docs/contracts/registry#read-functions",
+"page":"Registry",
+"title":"Read functions",
+"text":"Function Returns identityOf(address wallet) (bytes32 identity, uint64 registeredAt, uint256 nonce, uint256 proofCount) . A zero identity means not registered. publicKeyOf(address wallet) bytes : the 1,312-byte key, or empty walletOf(bytes32 identity) address , or zero nonces(address wallet) The next nonce for a proof or a transfer directorySize() The number of registered wallets directory(uint256 start, uint256 count) (address[] wallets, bytes32[] identities) . Revoking moves the last entry into the freed position, so the order can change. proofOf(address wallet, uint256 nonce) The Proof published with that nonce. All fields are zero, and publishedAt is 0, when the nonce was not used by a proof. proofsOf(address wallet, uint256 start, uint256 count) Proof[] in publication order. start and count are positions in that list, not nonces, because attested transfers use the same nonce counter. Both return this struct: struct Proof { uint256 nonce; // the registry nonce the proof used bytes32 identity; // the identity that signed it bytes32 digest; // the Proof digest that was verified uint64 issuedAt; uint64 expiresAt; uint64 publishedAt; // block time of publishProof } In an ABI it is tuple(uint256,bytes32,bytes32,uint64,uint64,uint64) ."
+},
+{
+"href":"/docs/contracts/registry#digest-functions",
+"page":"Registry",
+"title":"Digest functions",
+"text":"Function Digest bindingDigest(address wallet, bytes32 identity) Binding proofDigest(address wallet, bytes32 identity, uint256 nonce, uint64 issuedAt, uint64 expiresAt) Proof transferDigest(address wallet, bytes32 identity, address asset, address to, uint256 amount, uint256 nonce, uint64 expiresAt) Transfer These return what the contract will check. They are useful in tests. When you sign, compute the digest locally: a digest read through an RPC is only as trustworthy as that RPC. See Signed digests ."
+},
+{
+"href":"/docs/contracts/registry#events",
+"page":"Registry",
+"title":"Events",
+"text":"Event Topic 0 IdentityRegistered(address indexed wallet, bytes32 indexed identity, bytes32 previous) 0xfb23ad329cb6bab0baba98c1d56cd6a398d70bc1246285a5b59fee1e9bb79568 IdentityRevoked(address indexed wallet, bytes32 indexed identity) 0x898185a9e0933bcd25b9f43bc589ab95570a5c4b75d013955435eaf290380d4c ProofPublished(address indexed wallet, bytes32 indexed identity, uint256 nonce, bytes32 digest, bytes signature) 0x326aabbb8ff00c8a5cafa60c845f7dbbfa1b65a9a543bb2a87cc3e79a3cc9389 TransferAttested(address indexed wallet, address indexed to, address indexed asset, uint256 amount, uint256 nonce, bytes32 digest, bytes signature) 0xedeb27c0b9875f5888d700854431965efb83b274f6e47fb0f677fb62cb70ccba"
+},
+{
+"href":"/docs/contracts/registry#errors",
+"page":"Registry",
+"title":"Errors",
+"text":"Error Selector When InvalidSignature() 0x8baa579f Bad signature, or a key or signature of the wrong length NotRegistered() 0xaba47339 The wallet has no identity IdentityInUse() 0xf48973bc The key belongs to another wallet Expired() 0x203d82d8 The block time is after expiresAt BadWindow() 0x5419376a The window breaks a rule above TransferFailed() 0x90b8ec18 The ETH or token transfer failed"
+},
+{
+"href":"/docs/contracts/vault",
+"page":"Vault contract",
+"title":"Vault contract",
+"text":"VeriqVault: deposits by anyone, withdrawals only with an ML-DSA-44 signature."
+},
+{
+"href":"/docs/contracts/vault#constants",
+"page":"Vault contract",
+"title":"Constants",
+"text":"Name Value WITHDRAW_TYPEHASH 0xcbd07b972634c71f7e117b28ddaa1431d1dc0a1512987489e99efed8ad9a93bb MAX_WINDOW 1 day (86,400 seconds) ETH address(0) verifier The MLDSA44Verifier address, immutable"
+},
+{
+"href":"/docs/contracts/vault#write-functions",
+"page":"Vault contract",
+"title":"Write functions",
+"text":"PAYABLE deposit(bytes32 identity) Adds the attached ETH to identity 's vault. Anyone can deposit into any vault. Item Details Selector 0xb214faa5 Event Deposited(identity, address(0), from, amount) Errors ZeroAmount viem ethers Transaction Copy import { parseAbi, parseEther } from \"viem\" import { vaultAbi } from \"./abi.js\" const vault = { address: VAULT, abi: parseAbi(vaultAbi) } // identity: the bytes32 form, \"0x\" + the 64 hex digits of the identity address await wallet.writeContract({ ...vault, functionName: \"deposit\" , args: [identity], value: parseEther( \"0.1\" ) }) const balance = await client.readContract({ ...vault, functionName: \"balanceOf\" , args: [identity, \"0x0000000000000000000000000000000000000000\" ] }) WRITE depositToken(bytes32 identity, address token, uint256 amount) Pulls amount of an ERC-20 from the caller with transferFrom . Approve the vault first. The vault credits what actually arrived. Item Details Selector 0x7573cd15 Event Deposited(identity, token, from, received) Errors ZeroAmount , TransferFailed , Reentrancy WRITE withdraw(bytes32 identity, address asset, address to, uint256 amount, uint64 expiresAt, bytes publicKey, bytes signature) Pays amount of asset from identity 's vault to to . Anyone may submit it and pay the fee. Item Details Selector 0x9e936500 Caller Anyone Key check sha256(PREFIX ‖ publicKey) == identity Signed digest withdrawDigest(identity, asset, to, amount, nonceOf[identity], expiresAt) Effects Increments the nonce, lowers the balance and totalHeld , then pays Event Withdrawn(identity, asset, to, amount, nonce, digest) Errors …"
+},
+{
+"href":"/docs/contracts/vault#read-functions",
+"page":"Vault contract",
+"title":"Read functions",
+"text":"Function Returns balanceOf(bytes32 identity, address asset) The vault's balance of one asset nonceOf(bytes32 identity) The next withdrawal nonce totalHeld(address asset) The total held across all vaults withdrawDigest(bytes32 identity, address asset, address to, uint256 amount, uint256 nonce, uint64 expiresAt) The Withdraw digest totalHeld(asset) should never exceed the vault contract's own balance of that asset. Anyone can compare them."
+},
+{
+"href":"/docs/contracts/vault#events",
+"page":"Vault contract",
+"title":"Events",
+"text":"Event Topic 0 Deposited(bytes32 indexed identity, address indexed asset, address indexed from, uint256 amount) 0xcfccc5211684bc31ce945214025a7453ba30a1ffcc38fcb691ce742437f3f256 Withdrawn(bytes32 indexed identity, address indexed asset, address indexed to, uint256 amount, uint256 nonce, bytes32 digest) 0xada38253669ccf5c59768d249d6095c57dd4dc89c1af62b0f2eafb9e0e244539"
+},
+{
+"href":"/docs/contracts/vault#errors",
+"page":"Vault contract",
+"title":"Errors",
+"text":"Error Selector When ZeroAmount() 0x1f2a2005 Zero amount, or nothing arrived from the token Expired() 0x203d82d8 The block time is after expiresAt BadWindow() 0x5419376a expiresAt is more than one day ahead WrongKey() 0x431e1648 The public key does not hash to the identity InsufficientBalance() 0xf4d678b8 The vault holds less than the amount InvalidSignature() 0x8baa579f The signature does not verify TransferFailed() 0x90b8ec18 The payout or token pull failed Reentrancy() 0xab143c06 A call came back into the vault during a deposit or withdrawal"
+},
+{
+"href":"/docs/contracts/verifier",
+"page":"Verifier",
+"title":"Verifier",
+"text":"MLDSA44Verifier: FIPS 204 ML-DSA-44 verification in Solidity."
+},
+{
+"href":"/docs/contracts/verifier#interface",
+"page":"Verifier",
+"title":"Interface",
+"text":"function verify(bytes calldata publicKey, bytes calldata message, bytes calldata signature) external view returns (bool) Computes ML-DSA.Verify with an empty context, pure mode, as in FIPS 204. Returns false for a wrong-length key or signature, or any malformed input. It never reverts on bad input. Has no storage, no owner and no constructor arguments. Selector 0xde8f50a1 ."
+},
+{
+"href":"/docs/contracts/verifier#how-the-contracts-call-it",
+"page":"Verifier",
+"title":"How the contracts call it",
+"text":"The registry and the vault call it through the Veriq.verify library function: Return false unless the key is 1,312 bytes and the signature 2,420 bytes. staticcall the verifier with the 32 digest bytes as the message. Treat a revert, a missing contract or malformed return data as a failed check."
+},
+{
+"href":"/docs/contracts/verifier#gas",
+"page":"Verifier",
+"title":"Gas",
+"text":"One verify over a 32-byte digest used 4,189,531 to 4,193,530 gas inside a staticcall , and eth_estimateGas gave about 4,270,000 for a direct call. The exact figure varies a little with the public key and the message length. It dominates the cost of every registry and vault action that checks a signature. See Gas for whole transactions. The runtime bytecode is 14,787 bytes, under the 24,576-byte limit."
+},
+{
+"href":"/docs/contracts/verifier#testing",
+"page":"Verifier",
+"title":"Testing",
+"text":"contracts/test/mldsa.test.mjs checks the verifier against @noble/post-quantum on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. A run on December 9, 2026 passed all 147 cases. contracts/test/protocol.test.mjs checks that the digests built by src/lib/core.js equal the contracts' own *Digest() functions."
+},
+{
+"href":"/docs/contracts/verifier#call-it-directly",
+"page":"Verifier",
+"title":"Call it directly",
+"text":"Anyone can call verify with eth_call at no cost, for example to check a signature against the same code the contracts use. viem Copy import { parseAbi, bytesToHex } from \"viem\" const verifierAbi = parseAbi([ \"function verify(bytes publicKey, bytes message, bytes signature) view returns (bool)\" ]) // message: the 32 digest bytes. Pure ML-DSA-44 with an empty context, like ml_dsa44.verify. const ok = await client.readContract({ address: VERIFIER, abi: verifierAbi, functionName: \"verify\" , args: [bytesToHex(publicKey), digest, bytesToHex(signature)], })"
+},
+{
+"href":"/docs/developers/proof-format",
+"page":"Public proof format",
+"title":"Public proof format",
+"text":"The version 1 proof file and how to check it."
+},
+{
+"href":"/docs/developers/proof-format#inspect-a-public-proof",
+"page":"Public proof format",
+"title":"Inspect a public proof",
+"text":"The example is a test fixture. Its key comes from a seed of 32 bytes of 0x07 , and its wallet and registry are placeholder addresses. It was signed offline and never published. Verify proof runs checks 1 and 2 in your browser, then reads the chain if the file names this build's registry. You can also open your own proof file. Public proof inspector Unpublished test fixture Open JSON file Reset fixture Copy JSON Identity Public key Challenge Digest Signature Transaction The identity address: the prefix and the SHA-256 commitment of the public key. veriq:v1:ml-dsa-44:a84a0ac8342f7ceb38bcb11eca943a71cab56ddcaa2507bf599ed143cbb94506 Proof file Object · 11 version 1 type \"veriq.proof\" chainId 4663 registry \"0x2222222222222222222222222222222222222222\" wallet \"0x1111111111111111111111111111111111111111\" identity \"veriq:v1:ml-dsa-44:a84a0ac8342f7ceb38bcb11eca943a71cab56ddcaa2507bf599ed143cbb94506\" nonce \"0\" issuedAt 1765300000 expiresAt 1765300300 publicKey …"
+},
+{
+"href":"/docs/developers/proof-format#fields",
+"page":"Public proof format",
+"title":"Fields",
+"text":"Field Type Value version number 1 type string \"veriq.proof\" chainId number 4663 registry string The registry address, lowercase 0x hex wallet string The wallet address, lowercase 0x hex identity string The identity address, veriq:v1:ml-dsa-44: and 64 hex digits nonce string Decimal registry nonce used by the proof issuedAt , expiresAt number Unix seconds publicKey string 1,312 bytes as 2,624 lowercase hex characters, no 0x signature string 2,420 bytes as 4,840 lowercase hex characters, no 0x transaction string, optional The publishProof transaction hash"
+},
+{
+"href":"/docs/developers/proof-format#checks",
+"page":"Public proof format",
+"title":"Checks",
+"text":"The commitment of publicKey equals identity . The ML-DSA-44 signature verifies over the Proof digest of the file's fields. On the named chain and registry, proofOf(wallet, nonce) returns a record with the same digest. Its publishedAt is the block time. identityOf(wallet) still names this identity. Revocation does not invalidate a historical proof. Code for each check is in the integration guide ."
+},
+{
+"href":"/docs/developers/proof-format#accepted-input",
+"page":"Public proof format",
+"title":"Accepted input",
+"text":"A proof file is about 7.7 KB. The inspector reads files up to 16 KiB and refuses any file that contains a field named like a secret, such as ciphertext , seed , secretKey or passphrase . A backup file is not a proof."
+},
+{
+"href":"/docs/developers/proof-format#test-fixture",
+"page":"Public proof format",
+"title":"Test fixture",
+"text":"Item Value Seed 32 bytes of 0x07 Identity veriq:v1:ml-dsa-44:a84a0ac8342f7ceb38bcb11eca943a71cab56ddcaa2507bf599ed143cbb94506 Wallet 0x1111111111111111111111111111111111111111 (placeholder) Registry 0x2222222222222222222222222222222222222222 (placeholder) Proof digest 0x0d18c813e6522e5090213df9d2db5b1db26d7a3edf851c050b9e88e53f10dda4 Signing Deterministic, ml_dsa44.sign(digest, secretKey, { extraEntropy: false }) Anyone can rebuild it with @noble/post-quantum . Because the seed is public, the fixture key proves nothing about anyone."
+},
+{
+"href":"/docs/developers/integration",
+"page":"Integration guide",
+"title":"Integration guide",
+"text":"Read the registry, check proofs and send transactions from your own code."
+},
+{
+"href":"/docs/developers/integration#install",
+"page":"Integration guide",
+"title":"Install",
+"text":"npm install viem @noble/post-quantum @noble/hashes # or, with ethers v6 npm install ethers @noble/post-quantum The examples are ES modules. They split into three small files: chain.js (network and addresses), abi.js (contract ABIs) and veriq.js (identity, digests and proof checks)."
+},
+{
+"href":"/docs/developers/integration#network-setup",
+"page":"Integration guide",
+"title":"Network setup",
+"text":"viem ethers abi.js Copy // chain.js import { createPublicClient, defineChain, http } from \"viem\" export const robinhood = defineChain({ id: 4663, name: \"Robinhood Chain\" , nativeCurrency: { name: \"Ether\" , symbol: \"ETH\" , decimals: 18 }, rpcUrls: { default: { http: [ \"https://rpc.mainnet.chain.robinhood.com\" ] } }, blockExplorers: { default: { name: \"Explorer\" , url: \"https://robinhoodchain.blockscout.com\" } }, }) export const client = createPublicClient({ chain: robinhood, transport: http() }) // Contract addresses: see \"Addresses\" in the contracts overview. export const REGISTRY = \"0x…\" export const VAULT = \"0x…\""
+},
+{
+"href":"/docs/developers/integration#read-an-identity",
+"page":"Integration guide",
+"title":"Read an identity",
+"text":"viem ethers JSON-RPC Copy import { parseAbi } from \"viem\" import { client, REGISTRY } from \"./chain.js\" import { registryAbi } from \"./abi.js\" const registry = { address: REGISTRY, abi: parseAbi(registryAbi) } const [identity, registeredAt, nonce, proofCount] = await client.readContract({ ...registry, functionName: \"identityOf\" , args: [wallet], }) if (BigInt(identity) === 0n ) console.log( \"No identity registered\" ) else console.log( \"veriq:v1:ml-dsa-44:\" + identity.slice( 2 ), \"nonce\" , nonce, \"proofs\" , proofCount)"
+},
+{
+"href":"/docs/developers/integration#verify-a-proof-file",
+"page":"Integration guide",
+"title":"Verify a proof file",
+"text":"Checks 1 and 2 need no network: recompute the commitment, rebuild the Proof digest and verify the ML-DSA-44 signature with @noble/post-quantum . viem + noble ethers + noble Browser (veriq-core.js) Copy // veriq.js: identity, digests and proof checks for the Veriq contracts (viem + noble) import { bytesToHex, concat, encodeAbiParameters, hexToBytes, keccak256, toBytes } from \"viem\" import { sha256 } from \"@noble/hashes/sha2.js\" import { ml_dsa44 } from \"@noble/post-quantum/ml-dsa.js\" export const PREFIX = \"veriq:v1:ml-dsa-44:\" const TYPES = { binding: \"Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity)\" , proof: \"Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)\" , transfer: \"Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)\" , withdraw: \"Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)\" , } // identity (bytes32) = SHA-256(UTF-8 prefix ‖ raw 1,312-byte public key) export const identityOf = (publicKey) => bytesToHex(sha256(concat([toBytes(PREFIX), publicKey]))) // digest = keccak256(abi.encode(keccak256(type string), ...fields in type-string order)) export function digest(kind, values) { const types = TYPES[kind].slice(TYPES[kind].indexOf( \"(\" ) + 1 , - 1 ).split( \",\" ).map((f) => ({ type: f.split( \" \" )[ 0 ] })) return keccak256(encodeAbiParameters([{ type: \"bytes32\" }, ...types], …"
+},
+{
+"href":"/docs/developers/integration#find-the-on-chain-record",
+"page":"Integration guide",
+"title":"Find the on-chain record",
+"text":"Checks 3 and 4 read the chain. Look the proof up with proofOf(wallet, nonce) and compare its digest with the one you computed. A record with publishedAt 0 means no proof used that nonce. viem Copy import { parseAbi, parseAbiItem } from \"viem\" import { client, REGISTRY } from \"./chain.js\" import { registryAbi } from \"./abi.js\" import { checkProofFile } from \"./veriq.js\" const registry = { address: REGISTRY, abi: parseAbi(registryAbi) } const { valid, digest } = checkProofFile(p) // checks 1 and 2, offline if (!valid || p.chainId !== 4663 || p.registry !== REGISTRY.toLowerCase()) throw new Error( \"Not valid for this registry\" ) // Check 3: the proof stored under this nonce has the same digest. publishedAt is 0 when there is none. const record = await client.readContract({ ...registry, functionName: \"proofOf\" , args: [p.wallet, BigInt(p.nonce)] }) const stored = record.publishedAt > 0n && record.digest === digest console.log(stored ? \"Published at \" + new Date(Number(record.publishedAt) * 1000 ).toISOString() : \"Not published\" ) // Check 4: does the wallet still use this identity? const [current] = await client.readContract({ ...registry, functionName: \"identityOf\" , args: [p.wallet] }) console.log( \"veriq:v1:ml-dsa-44:\" + current.slice( 2 ) === p.identity ? \"Current identity\" : \"Identity replaced or revoked\" ) // The same record as an event (the public RPC accepts ranges of up to 10,000,000 blocks per query). const logs = await client.getLogs({ address: REGISTRY, event: parseAbiItem( \"event ProofPublished(address indexed wallet, bytes32 indexed identity, uint256 …"
+},
+{
+"href":"/docs/developers/integration#register-from-a-script",
+"page":"Integration guide",
+"title":"Register from a script",
+"text":"For tests and tooling. The Identity page does the same in the browser and keeps the seed encrypted. viem Copy // Node script for testing. In production, keep the seed encrypted like the Identity page does. import { createWalletClient, http, parseAbi, bytesToHex, hexToBytes } from \"viem\" import { privateKeyToAccount } from \"viem/accounts\" import { ml_dsa44 } from \"@noble/post-quantum/ml-dsa.js\" import { client, robinhood, REGISTRY } from \"./chain.js\" import { registryAbi } from \"./abi.js\" import { identityOf, digest } from \"./veriq.js\" const account = privateKeyToAccount(process.env.WALLET_KEY) const wallet = createWalletClient({ account, chain: robinhood, transport: http() }) const registry = { address: REGISTRY, abi: parseAbi(registryAbi) } const seed = crypto.getRandomValues( new Uint8Array( 32 )) // the identity's only secret const { publicKey, secretKey } = ml_dsa44.keygen(seed) const identity = identityOf(publicKey) // Compute the digest locally. Do not sign a digest that an RPC handed you. const binding = digest( \"binding\" , [BigInt(robinhood.id), REGISTRY, account.address, identity]) const signature = ml_dsa44.sign(hexToBytes(binding), secretKey) const hash = await wallet.writeContract({ ...registry, functionName: \"register\" , args: [bytesToHex(publicKey), bytesToHex(signature)] }) await client.waitForTransactionReceipt({ hash })"
+},
+{
+"href":"/docs/developers/integration#attested-transfers",
+"page":"Integration guide",
+"title":"Attested transfers",
+"text":"Continues the script above: wallet , registry , identity and secretKey are already defined. ETH ERC-20 Copy import { parseEther, zeroAddress, bytesToHex, hexToBytes } from \"viem\" const to = \"0x…\" , amount = parseEther( \"0.01\" ) const expiresAt = BigInt(Math.floor(Date.now() / 1000 ) + 600 ) // at most one day ahead const nonce = await client.readContract({ ...registry, functionName: \"nonces\" , args: [account.address] }) const intent = digest( \"transfer\" , [BigInt(robinhood.id), REGISTRY, account.address, identity, zeroAddress, to, amount, nonce, expiresAt]) const signature = ml_dsa44.sign(hexToBytes(intent), secretKey) // The ETH attached to the call is the signed amount. await wallet.writeContract({ ...registry, functionName: \"transfer\" , args: [to, expiresAt, bytesToHex(signature)], value: amount })"
+},
+{
+"href":"/docs/developers/integration#vault-deposits-and-withdrawals",
+"page":"Integration guide",
+"title":"Vault deposits and withdrawals",
+"text":"Deposit Withdraw Copy import { parseAbi, parseEther } from \"viem\" import { vaultAbi } from \"./abi.js\" const vault = { address: VAULT, abi: parseAbi(vaultAbi) } // identity: the bytes32 form, \"0x\" + the 64 hex digits of the identity address await wallet.writeContract({ ...vault, functionName: \"deposit\" , args: [identity], value: parseEther( \"0.1\" ) }) const balance = await client.readContract({ ...vault, functionName: \"balanceOf\" , args: [identity, \"0x0000000000000000000000000000000000000000\" ] })"
+},
+{
+"href":"/docs/developers/integration#events",
+"page":"Integration guide",
+"title":"Events",
+"text":"viem ethers JSON-RPC Copy import { parseAbi } from \"viem\" import { registryAbi } from \"./abi.js\" // Attested transfers sent by one wallet, newest last const logs = await client.getContractEvents({ address: REGISTRY, abi: parseAbi(registryAbi), eventName: \"TransferAttested\" , args: { wallet }, fromBlock: 0n , }) for ( const { args, transactionHash } of logs) console.log(args.to, args.asset, args.amount, args.nonce, transactionHash) // Watch for identity changes of a wallet you rely on client.watchContractEvent({ address: REGISTRY, abi: parseAbi(registryAbi), eventName: \"IdentityRegistered\" , args: { wallet }, onLogs: (logs) => console.log( \"Identity changed\" , logs), })"
+},
+{
+"href":"/docs/developers/integration#link-to-a-utility",
+"page":"Integration guide",
+"title":"Link to a utility",
+"text":"Use /scanner?address=0x… to open a scan, and /verify?wallet=0x…&nonce=N to open a published proof. Both links carry only public data."
+},
+{
+"href":"/docs/security",
+"page":"Security model",
+"title":"Security model",
+"text":"What {{BRAND}} protects, what it does not, and what you have to protect yourself."
+},
+{
+"href":"/docs/security#status",
+"page":"Security model",
+"title":"Status",
+"text":"Unaudited. The contracts and the verifier have not had an external audit. Keep amounts small until they have."
+},
+{
+"href":"/docs/security#what-protects-what",
+"page":"Security model",
+"title":"What protects what",
+"text":"Asset or record Protected by ETH and tokens in your wallet Your secp256k1 ECDSA key only. {{BRAND}} does not change this. Your registered identity Your wallet's ECDSA key. Registering a key also needs that key's ML-DSA-44 signature, but revoking or replacing needs only the wallet. Proofs of possession ML-DSA-44. Only the holder of the registered key can sign one. Attested transfers ECDSA and ML-DSA-44 together, for that path only. The ECDSA key alone can still move funds outside it. Vault funds ML-DSA-44 only. No ECDSA key can move them. The vault is the quantum-safe custody. The registry features are records and gates on top of an ECDSA wallet."
+},
+{
+"href":"/docs/security#assumptions",
+"page":"Security model",
+"title":"Assumptions",
+"text":"ML-DSA-44 is secure, as specified in FIPS 204. SHA-256 and keccak256 are collision resistant. MLDSA44Verifier implements FIPS 204 verification correctly. @noble/post-quantum generates and signs correctly. Your browser, device and extensions are not compromised. Your passphrase is strong and the backup is kept safe. The RPC you read from returns honest results. The contracts do not depend on this; the page's display does."
+},
+{
+"href":"/docs/security#local-keys",
+"page":"Security model",
+"title":"Local keys",
+"text":"The seed is encrypted with PBKDF2-SHA-256 (600,000 iterations) and AES-256-GCM. That slows guessing but does not stop it: a weak passphrase can be found by anyone who gets the file. While a session is unlocked, the secret key is in page memory. A local key is only as safe as the passphrase and the device."
+},
+{
+"href":"/docs/security#when-it-matters",
+"page":"Security model",
+"title":"When it matters",
+"text":"No one can break secp256k1 with a quantum computer today. The risk is in the future, but exposure happens now: an account's public key is on the chain from its first transaction, permanently. Funds that should stay safe in that future need custody that does not depend on ECDSA, which is what the vault provides."
+},
+{
+"href":"/docs/security#read-next",
+"page":"Security model",
+"title":"Read next",
+"text":"Threat model : scenarios and precautions. Implementation limitations : known limits of this build."
+},
+{
+"href":"/docs/security/threat-model",
+"page":"Threat model",
+"title":"Threat model",
+"text":"Scenarios, the controls that apply, and what remains exposed."
+},
+{
+"href":"/docs/security/threat-model#inspect-the-trust-boundaries",
+"page":"Threat model",
+"title":"Inspect the trust boundaries",
+"text":"The user device holds the encrypted seed and, during a session, the secret key. The public network sees all transactions and reads. The contracts trust only signatures and the verifier. Protocol map Select a component User device Your wallet {{SHORT}} Identity ML-DSA-44 signer IndexedDB Proof file Public network Public RPC Fee payer Independent verifier Robinhood Chain VeriqRegistry VeriqVault MLDSA44Verifier {{SHORT}} Identity Generates the ML-DSA-44 key, encrypts its seed with your passphrase and registers the public key. Related documentation → Boundary User device Inputs Passphrase and 32 random bytes Outputs Public key, identity address and encrypted backup Direct connections ML-DSA-44 signer, IndexedDB An ordinary EVM wallet. It signs every transaction with secp256k1 ECDSA and pays the fee. Generates the ML-DSA-44 key, encrypts its seed with your passphrase and registers the public key. veriq-core.js signs 32-byte digests in the page with @noble/post-quantum and checks each signature before it is used. Stores the encrypted seed of one identity per wallet in this browser. A public JSON file with the public key, the challenge fields and the ML-DSA-44 signature. Relays transactions and answers reads such as eth_call, eth_getLogs and eth_getCode. It cannot fake an on-chain signature check, but it can return wrong read results. Anyone can submit publishProof() or a vault withdraw() and pay the fee. They cannot change any signed field. Anyone who checks a proof file or an on-chain record with the Verify page or their own code. Links a wallet to an ML-DSA-44 key, stores proofs …"
+},
+{
+"href":"/docs/security/threat-model#explore-a-threat-scenario",
+"page":"Threat model",
+"title":"Explore a threat scenario",
+"text":"Each scenario lists what an attacker can do and a precaution. Threat scenario Quantum attack on your wallet key Compromised browser or extension Lost passphrase or backup Lost or wiped device Wrong or malicious RPC Replay of a signature Someone else submits your withdrawal Phishing copy of the site Bug in a contract or the verifier Substituted public key Quantum attack on your wallet key An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet, revoke or replace your registered identity, and then send attested transfers with their own ML-DSA-44 key. They cannot withdraw from your vault and cannot forge a proof for your ML-DSA-44 key. Precaution. Keep long-term funds in the vault. Watch IdentityRegistered and IdentityRevoked for your wallet. An attacker recovers your secp256k1 private key from an exposed public key. They can move the ETH and tokens in the wallet, revoke or replace your registered identity, and then send attested transfers with their own ML-DSA-44 key. They cannot withdraw from your vault and cannot forge a proof for your ML-DSA-44 key. Keep long-term funds in the vault. Watch IdentityRegistered and IdentityRevoked for your wallet. Malicious code in the page or an extension can read your passphrase as you type it, read the secret key during an unlocked session, or ask the key to sign a withdrawal to its own address. Use a dedicated browser profile with no extra extensions. Check the recipient and amount before you sign. Lock the session when you are done. Without the passphrase, the backup …"
+},
+{
+"href":"/docs/security/threat-model#residual-risks",
+"page":"Threat model",
+"title":"Residual risks",
+"text":"Funds outside the vault depend on ECDSA. The registry link can be changed by whoever holds the wallet's ECDSA key. The contracts are unaudited and immutable. A compromised device can sign with the key while a session is unlocked."
+},
+{
+"href":"/docs/security/limitations",
+"page":"Implementation limitations",
+"title":"Implementation limitations",
+"text":"Known limits of this implementation. Read them before you rely on it."
+},
+{
+"href":"/docs/security/limitations#unaudited-contracts",
+"page":"Implementation limitations",
+"title":"Unaudited contracts",
+"text":"VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against @noble/post-quantum . Tests do not prove the absence of bugs."
+},
+{
+"href":"/docs/security/limitations#ecdsa-still-guards-your-wallet",
+"page":"Implementation limitations",
+"title":"ECDSA still guards your wallet",
+"text":"Ordinary ETH and tokens in an externally owned account are protected only by its secp256k1 ECDSA key. Registering an identity, publishing proofs and sending attested transfers do not change that."
+},
+{
+"href":"/docs/security/limitations#attested-transfers-are-a-record-and-a-gate",
+"page":"Implementation limitations",
+"title":"Attested transfers are a record and a gate",
+"text":"An attested transfer runs only if the ML-DSA-44 key signed it, and it leaves a public record. It does not replace the ECDSA key. The same wallet can still send funds directly, and whoever holds its ECDSA key can register a different ML-DSA-44 key. For quantum-safe custody, use the vault."
+},
+{
+"href":"/docs/security/limitations#verification-gas",
+"page":"Implementation limitations",
+"title":"Verification gas",
+"text":"Each ML-DSA-44 verification costs about 4.2 million gas, against 3,000 for ecrecover . A registration costs about 5.3 million. At the 0.02 gwei gas price Robinhood Chain reported on December 9, 2026, that is about 0.00011 ETH. On a chain with high gas prices the same design would be expensive. Registration also stores the 1,312-byte key in contract storage."
+},
+{
+"href":"/docs/security/limitations#keys-in-the-browser",
+"page":"Implementation limitations",
+"title":"Keys in the browser",
+"text":"The key is only as safe as the passphrase and the device. JavaScript cannot guarantee that memory holding the secret key is wiped. No hardware wallet signs ML-DSA-44 for this protocol today. The identity is stored per browser profile and per wallet."
+},
+{
+"href":"/docs/security/limitations#no-recovery",
+"page":"Implementation limitations",
+"title":"No recovery",
+"text":"There is no recovery without the backup file and its passphrase. A vault whose key is lost is locked forever."
+},
+{
+"href":"/docs/security/limitations#no-upgrades",
+"page":"Implementation limitations",
+"title":"No upgrades",
+"text":"The contracts have no admin and no upgrade path. A fix means new code, which gets new addresses through CREATE2. Identities would have to register again and vault funds would have to be withdrawn and deposited again."
+},
+{
+"href":"/docs/security/limitations#reads-through-a-public-rpc",
+"page":"Implementation limitations",
+"title":"Reads through a public RPC",
+"text":"The site shows what the public RPC returns. A wrong or malicious RPC can show wrong balances, registrations or proof records. The site builds every digest it signs locally, so the RPC cannot change what you sign."
+},
+{
+"href":"/docs/security/limitations#one-chain",
+"page":"Implementation limitations",
+"title":"One chain",
+"text":"Every digest includes chain ID 4663 and a contract address. Signatures and proofs are valid only there."
+},
+{
+"href":"/docs/security/limitations#tokens",
+"page":"Implementation limitations",
+"title":"Tokens",
+"text":"The vault credits fee-on-transfer tokens by the amount received. It does not follow rebasing tokens: balance changes after the deposit are not credited, and a negative rebase can leave the vault short of that token. transferToken needs an allowance for the registry first."
+},
+{
+"href":"/docs/glossary",
+"page":"Glossary",
+"title":"Glossary",
+"text":"Terms used throughout {{SHORT}} Docs."
+},
+{
+"href":"/docs/glossary#keys-and-identities",
+"page":"Glossary",
+"title":"Keys and identities",
+"text":"ECDSA The signature scheme of EVM wallets, over the secp256k1 curve. Shor's algorithm on a large quantum computer would break it. secp256k1 The elliptic curve used by EVM wallet keys. ML-DSA-44 The smallest parameter set of the NIST FIPS 204 lattice signature scheme. Public key 1,312 bytes, signature 2,420 bytes. Seed The 32 random bytes from which the ML-DSA-44 key pair is derived. The only secret that is stored. Identity An ML-DSA-44 key pair, named by the SHA-256 commitment of its public key. Identity address veriq:v1:ml-dsa-44: followed by the 64 hex digits of the commitment. Identity id The same commitment as a bytes32 , used on-chain. Commitment SHA-256 of the UTF-8 prefix and the raw public key. Signing session The time an identity stays unlocked in a tab. It locks 15 minutes after its last use. Backup file The encrypted identity export: public fields, salt, IV and AES-256-GCM ciphertext of the seed."
+},
+{
+"href":"/docs/glossary#protocol",
+"page":"Glossary",
+"title":"Protocol",
+"text":"Digest The 32-byte keccak256 message an ML-DSA-44 key signs. Type string The text that names a digest kind and its fields, such as Veriq.Proof(…) . Its keccak256 is the type hash. Binding The digest that links a wallet to an identity, signed for register() . Proof of possession A signature over a fresh challenge with an on-chain nonce, verified and stored by the registry. Proof file The version 1 JSON export of a proof: fields, public key and signature. Attested transfer A transfer through the registry that runs only if the ML-DSA-44 key signed the exact asset, recipient, amount, nonce and expiry. Vault The contract that holds funds per identity and releases them only for a valid ML-DSA-44 signature. Nonce A counter that only increases. The registry keeps one per wallet, the vault one per identity. Window The time between signing and expiresAt . At most one day. Fee payer Any account that submits a signed proof or withdrawal and pays the gas. Verifier MLDSA44Verifier, the contract that checks ML-DSA-44 signatures."
+},
+{
+"href":"/docs/glossary#chain-and-scanner",
+"page":"Glossary",
+"title":"Chain and Scanner",
+"text":"Robinhood Chain The EVM layer-2 network {{BRAND}} runs on. Chain ID 4663, native currency ETH. EOA Externally owned account: an address controlled by a private key. EIP-7702 A standard that lets an EOA delegate to contract code. Its code is 0xef0100 followed by the delegate address. Public key exposure The state of an account whose public key can be read from the chain, usually because it has signed a transaction. ERC-20 The standard interface of fungible tokens on EVM chains. CREATE2 An EVM opcode that creates a contract at an address computed from the deployer, a salt and the init code. Deterministic deployment proxy The CREATE2 factory at 0x4e59b44847b379578588920ca78fbf26c0b4956c , used to deploy the contracts at fixed addresses. RPC The JSON-RPC endpoint the site uses to read the chain and relay transactions."
+},
+{
+"href":"/docs/faq",
+"page":"FAQ",
+"title":"FAQ",
+"text":"Answers to common Identity, Wallet, Scanner, Verify and Vault questions."
+},
+{
+"href":"/docs/faq#do-i-need-a-wallet-to-verify-a-proof",
+"page":"FAQ",
+"title":"Do I need a wallet to verify a proof?",
+"text":"No. Docs, Scanner and proof checks are open to anyone. Generating and registering an identity, publishing a proof and using the vault need a connected wallet on Robinhood Chain."
+},
+{
+"href":"/docs/faq#does-registering-protect-my-eth",
+"page":"FAQ",
+"title":"Does registering an identity protect my ETH?",
+"text":"No. ETH in your wallet stays protected only by its ECDSA key. To hold funds that only your ML-DSA-44 key can move, deposit them into the vault ."
+},
+{
+"href":"/docs/faq#can-my-wallet-restore-my-identity",
+"page":"FAQ",
+"title":"Can my wallet restore my identity?",
+"text":"No. The identity comes from its own random seed, not from your wallet. Restore it from the encrypted backup file with its passphrase."
+},
+{
+"href":"/docs/faq#is-there-a-server-or-api",
+"page":"FAQ",
+"title":"Is there a server or an API?",
+"text":"No. The site is static. It reads the chain through a public RPC and sends transactions through your wallet. The contracts are the only shared state. See the contracts overview ."
+},
+{
+"href":"/docs/faq#what-if-i-lose-my-backup",
+"page":"FAQ",
+"title":"What if I lose my backup?",
+"text":"If you also lose the browser data or the passphrase, the key is gone. You can register a new key to your wallet, but a vault tied to the old identity is locked forever."
+},
+{
+"href":"/docs/faq#why-are-transactions-expensive-in-gas",
+"page":"FAQ",
+"title":"Why do these transactions use so much gas?",
+"text":"Each one verifies an ML-DSA-44 signature on-chain, which costs about 4.2 million gas. See Gas ."
+},
+{
+"href":"/docs/faq#who-can-withdraw-from-my-vault",
+"page":"FAQ",
+"title":"Who can withdraw from my vault?",
+"text":"Only someone with your ML-DSA-44 key can sign a withdrawal. Anyone can submit that signed withdrawal and pay the fee, but the asset, amount and recipient are fixed by the signature."
+},
+{
+"href":"/docs/faq#can-someone-replay-my-proof",
+"page":"FAQ",
+"title":"Can someone replay my proof or transfer?",
+"text":"No. Each signature covers a nonce that increases when it is used, plus the chain ID and the contract address. Expired signatures are refused."
+},
+{
+"href":"/docs/faq#why-does-scanner-say-public-key-exposed",
+"page":"FAQ",
+"title":"Why does Scanner say my public key is exposed?",
+"text":"Your address has sent a transaction, or set an EIP-7702 delegation. Every such signature lets anyone recover your secp256k1 public key."
+},
+{
+"href":"/docs/faq#are-the-contracts-audited",
+"page":"FAQ",
+"title":"Are the contracts audited?",
+"text":"Not yet. Keep amounts small. The contracts have no owner and no upgrade path."
+},
+{
+"href":"/docs/faq#who-deploys-the-contracts",
+"page":"FAQ",
+"title":"Who deploys the contracts?",
+"text":"Anyone, from the deploy page . The addresses depend only on the code, so every deployment lands at the same addresses and no deployer gains any control."
+}
+]

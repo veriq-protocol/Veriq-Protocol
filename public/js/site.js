@@ -1,0 +1,753 @@
+/* Shared site behaviour: header, theme, scramble labels, mobile menu, wallet connection. */
+(() => {
+  "use strict";
+
+  const SITE = window.SITE || {};
+  const THEME_KEY = "site-theme";
+  const THEME_EVENT = "site:themechange";
+  const WALLET_KEY = "site-wallet";
+
+  const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+
+  // Calls `fn(rect)` on scroll/resize, throttled to animation frames. Returns an unsubscribe.
+  function observeRect(el, fn) {
+    let frame = 0;
+    const run = () => {
+      frame = 0;
+      fn(el.getBoundingClientRect());
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(run);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    run();
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }
+
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  /* ---------- Routes ----------
+     Pages use clean URLs (/identity, /docs/quickstart). The offline HTML export sets SITE.root
+     (relative path to the site root) and stores each page as a .html file instead. */
+  const ROUTE = SITE.route || location.pathname.replace(/\/index\.html$/, "").replace(/(.)\/+$/, "$1") || "/";
+  const OFFLINE = typeof SITE.root === "string";
+  // All-in-one HTML file: every page lives in one file and is shown in a frame by
+  // a small router in the parent, which also hands over the query and fragment.
+  const BUNDLE = !!SITE.bundle && window.parent !== window && !!window.parent.__app;
+  const search = () => (BUNDLE ? SITE.search || "" : location.search);
+  const fragment = () => (BUNDLE ? SITE.hash || "" : location.hash);
+  // Go to another page of the site (path such as "/scanner?address=…").
+  function go(path) {
+    if (BUNDLE) window.parent.__app.go(path);
+    else location.href = href(path);
+  }
+  // Absolute link to a page, for "copy link" buttons; empty when there is no public address.
+  function shareUrl(path) {
+    const base = (SITE.url || "").replace(/\/$/, "") || (/^https?:$/.test(location.protocol) ? location.origin : "");
+    return base ? base + path : "";
+  }
+  const ASSET = /^\/(css|js|fonts|brand)\/|\.(json|svg|png|ico|woff2?)$/;
+  function href(path) {
+    if (!OFFLINE || typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return path;
+    const m = path.match(/^([^?#]*)(.*)$/);
+    const clean = m[1].replace(/\/+$/, "");
+    if (ASSET.test(clean)) return SITE.root + clean.slice(1) + m[2];
+    return SITE.root + (clean ? clean.slice(1) : "index") + ".html" + m[2];
+  }
+  function relink(root) {
+    if (!OFFLINE) return;
+    const fix = (a) => {
+      const v = a.getAttribute("href");
+      if (v && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/api/")) a.setAttribute("href", href(v));
+    };
+    if (root.matches?.("a[href]")) fix(root);
+    root.querySelectorAll?.("a[href]").forEach(fix);
+  }
+
+  /* ---------- Chain ----------
+     The site runs on an EVM network (site.config.json → evm): accounts are 0x addresses
+     (secp256k1 keys), the native currency is ETH and reads go through its public JSON-RPC. */
+  const EVM = { name: "Robinhood Chain", chainId: 4663, currency: "ETH", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com", ...(SITE.evm || {}) };
+  const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+  // Normalised (lowercase) address, or null.
+  function validAddress(value) {
+    const v = String(value || "").trim();
+    return EVM_ADDRESS.test(v) ? v.toLowerCase() : null;
+  }
+  const scanAddress = validAddress;
+  const addressHint = `${EVM.name} address (0x followed by 40 hexadecimal characters)`;
+
+  let rpcId = 0;
+  async function rpc(method, params = [], signal) {
+    const res = await fetch(EVM.rpc, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method, params }),
+      cache: "no-store",
+      signal,
+    });
+    if (!res.ok) throw new Error(`${EVM.name} RPC ${method} failed (${res.status})`);
+    const json = await res.json();
+    if (json.error) {
+      // Keep the JSON-RPC code and revert data, so callers can decode custom errors.
+      const err = new Error(json.error.message || `${EVM.name} RPC ${method} error`);
+      err.code = json.error.code;
+      err.data = json.error.data;
+      throw err;
+    }
+    return json.result;
+  }
+  function explorerUrl(kind, value) {
+    return `${EVM.explorer.replace(/\/$/, "")}/${kind}/${encodeURIComponent(value)}`;
+  }
+  // Wei (hex string or bigint) to a readable ETH amount.
+  function formatEth(wei, digits = 6) {
+    const v = typeof wei === "bigint" ? wei : BigInt(wei || 0);
+    const whole = v / 10n ** 18n;
+    let frac = (v % 10n ** 18n).toString().padStart(18, "0").slice(0, digits).replace(/0+$/, "");
+    return `${whole.toLocaleString("en-US")}${frac ? "." + frac : ""}`;
+  }
+
+  /* ---------- Theme ---------- */
+  function isDark() {
+    return document.documentElement.dataset.theme === "dark";
+  }
+  function syncThemeButtons() {
+    document.querySelectorAll(".theme-switch").forEach((b) => b.setAttribute("aria-pressed", String(isDark())));
+  }
+  function toggleTheme() {
+    const next = isDark() ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {}
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }
+  window.addEventListener(THEME_EVENT, syncThemeButtons);
+  window.addEventListener("storage", (e) => {
+    if (e.key === THEME_KEY || e.key === null) {
+      document.documentElement.dataset.theme = e.newValue === "dark" ? "dark" : "light";
+      window.dispatchEvent(new Event(THEME_EVENT));
+    }
+  });
+
+  /* ---------- Scramble label ---------- */
+  const SCRAMBLE = "#%*=+01";
+  function scramble(span) {
+    const text = span.dataset.text || span.textContent;
+    span.dataset.text = text;
+    const mq = matchMedia("(prefers-reduced-motion: reduce), (hover: none)");
+    if (mq.matches) return;
+    cancelAnimationFrame(span._scramble || 0);
+    const chars = [...text];
+    const start = performance.now();
+    const step = (now) => {
+      const p = mq.matches ? 1 : Math.min((now - start) / 230, 1);
+      const shown = Math.floor(p * chars.length);
+      const tick = Math.floor((now - start) / 36);
+      span.textContent = chars
+        .map((c, i) => (i <= shown || !/[a-z0-9]/i.test(c) ? c : SCRAMBLE[(3 * i + tick) % SCRAMBLE.length]))
+        .join("");
+      if (p < 1) span._scramble = requestAnimationFrame(step);
+    };
+    span._scramble = requestAnimationFrame(step);
+  }
+  function bindScramble(root = document) {
+    root
+      .querySelectorAll(".desktop-nav a > span, .mobile-links a > span, .action-link > span[aria-hidden]")
+      .forEach((span) => {
+        if (span._scrambleBound) return;
+        span._scrambleBound = true;
+        span.addEventListener("pointerenter", () => scramble(span));
+      });
+  }
+
+  /* ---------- Header ---------- */
+  function initHeader() {
+    const header = document.querySelector(".site-header");
+    if (!header) return;
+    const isHome = ROUTE === "/";
+    if (isHome) {
+      let floating = false;
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        const y = window.scrollY;
+        floating = floating ? y > 25 : y >= 72;
+        header.dataset.floating = String(floating);
+      };
+      const schedule = () => {
+        if (!frame) frame = requestAnimationFrame(update);
+      };
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("pageshow", schedule);
+      schedule();
+    }
+
+    header.querySelectorAll(".theme-switch").forEach((b) => b.addEventListener("click", toggleTheme));
+    syncThemeButtons();
+
+    const menu = header.querySelector(".mobile-menu");
+    const trigger = header.querySelector(".menu-trigger");
+    if (menu && trigger) {
+      trigger.addEventListener("click", () => {
+        menu.showModal();
+        trigger.setAttribute("aria-expanded", "true");
+      });
+      menu.addEventListener("close", () => trigger.setAttribute("aria-expanded", "false"));
+      menu.querySelector(".menu-close")?.addEventListener("click", () => menu.close());
+      menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => menu.close()));
+      matchMedia("(min-width: 1400px)").addEventListener("change", (e) => e.matches && menu.open && menu.close());
+    }
+  }
+
+  /* ---------- Wallet ----------
+     Browser wallets announce themselves with EIP-6963; older ones only set window.ethereum.
+     Every request goes through the wallet's EIP-1193 provider, so keys never reach the page. */
+  const INSTALLS = [
+    { name: "MetaMask", url: "https://metamask.io/download/" },
+    { name: "Rabby", url: "https://rabby.io/" },
+    { name: "Coinbase Wallet", url: "https://www.coinbase.com/wallet/downloads" },
+  ];
+  const CHAIN_HEX = "0x" + Number(EVM.chainId).toString(16);
+  const announced = new Map();
+  window.addEventListener("eip6963:announceProvider", (e) => {
+    const d = e.detail;
+    if (!d?.info?.uuid || !d.provider) return;
+    announced.set(d.info.uuid, d);
+    if (document.getElementById("wallet-selection")?.open) renderChoices();
+  });
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+
+  function injectedName(p) {
+    if (p.isRabby) return "Rabby";
+    if (p.isCoinbaseWallet) return "Coinbase Wallet";
+    if (p.isBraveWallet) return "Brave Wallet";
+    if (p.isOkxWallet || p.isOKExWallet) return "OKX Wallet";
+    if (p.isTrust || p.isTrustWallet) return "Trust Wallet";
+    if (p.isMetaMask) return "MetaMask";
+    return "Browser wallet";
+  }
+  function detectedWallets() {
+    const list = [...announced.values()].map((d) => ({ id: d.info.rdns || d.info.uuid, name: d.info.name || "Browser wallet", icon: d.info.icon, instance: d.provider }));
+    const eth = window.ethereum;
+    if (!list.length && eth?.request) list.push({ id: "injected", name: injectedName(eth), icon: null, instance: eth });
+    return list;
+  }
+
+  const wallet = {
+    address: null,
+    name: null,
+    id: null,
+    provider: null,
+    chainId: null,
+    connecting: null,
+    listeners: new Set(),
+    on(fn) {
+      this.listeners.add(fn);
+      return () => this.listeners.delete(fn);
+    },
+    emit() {
+      this.listeners.forEach((fn) => fn(this));
+      window.dispatchEvent(new CustomEvent("site:wallet", { detail: this.address }));
+    },
+    get onChain() {
+      return this.chainId === Number(EVM.chainId);
+    },
+    request(method, params) {
+      if (!this.provider) return Promise.reject(new Error("Connect a wallet first."));
+      return this.provider.request(params === undefined ? { method } : { method, params });
+    },
+    // Ask the wallet to use the configured chain, adding it to the wallet when it is unknown.
+    async ensureChain() {
+      if (!this.provider) throw new Error("Connect a wallet first.");
+      if (this.onChain) return;
+      try {
+        await this.request("wallet_switchEthereumChain", [{ chainId: CHAIN_HEX }]);
+      } catch (err) {
+        const code = err?.code ?? err?.data?.originalError?.code;
+        if (code !== 4902 && !/unrecognized|not been added|unknown chain/i.test(err?.message || "")) throw friendly(err, `Switch your wallet to ${EVM.name} to continue.`);
+        await this.request("wallet_addEthereumChain", [
+          { chainId: CHAIN_HEX, chainName: EVM.name, nativeCurrency: { name: "Ether", symbol: EVM.currency, decimals: 18 }, rpcUrls: [EVM.rpc], blockExplorerUrls: [EVM.explorer] },
+        ]).catch((e) => {
+          throw friendly(e, `Add ${EVM.name} to your wallet to continue.`);
+        });
+      }
+      this.chainId = Number.parseInt(await this.request("eth_chainId"), 16);
+      if (!this.onChain) throw new Error(`Switch your wallet to ${EVM.name} to continue.`);
+      this.emit();
+    },
+    // EIP-191 personal_sign of a UTF-8 message; returns the 65-byte signature as hex.
+    async signMessage(text) {
+      const hex = "0x" + [...new TextEncoder().encode(text)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      return this.request("personal_sign", [hex, this.address]).catch((e) => {
+        throw friendly(e, "The wallet did not sign the message.");
+      });
+    },
+    // Sends a transaction from the connected account on the configured chain; resolves with its hash.
+    async sendTransaction(tx) {
+      await this.ensureChain();
+      const clean = { from: this.address, ...tx };
+      if (typeof clean.value === "bigint") clean.value = "0x" + clean.value.toString(16);
+      if (typeof clean.gas === "bigint") clean.gas = "0x" + clean.gas.toString(16);
+      return this.request("eth_sendTransaction", [clean]).catch((e) => {
+        throw friendly(e, "The wallet did not send the transaction.");
+      });
+    },
+  };
+  function friendly(err, fallback) {
+    const code = err?.code;
+    const text = String(err?.message || "");
+    const keep = (e) => Object.assign(e, { code, data: err?.data ?? err?.error?.data });
+    if (code === 4001 || /user (rejected|denied)|rejected by user|cancel/i.test(text)) return keep(new Error("You declined the request in your wallet."));
+    if (/insufficient funds/i.test(text)) return keep(new Error(`Not enough ${EVM.currency} on ${EVM.name} to pay for this transaction.`));
+    return keep(new Error(text && text.length < 160 ? text : fallback));
+  }
+
+  let bound = null;
+  function bindProvider(p) {
+    unbindProvider();
+    const accounts = (list) => {
+      const next = validAddress(list?.[0]);
+      if (!next) return disconnectWallet();
+      if (next === wallet.address) return;
+      wallet.address = next;
+      closeAccount();
+      renderTrigger();
+      wallet.emit();
+    };
+    const chain = (id) => {
+      wallet.chainId = Number.parseInt(id, 16);
+      renderTrigger();
+      if (document.querySelector(".wallet-account")) openAccount();
+      wallet.emit();
+    };
+    const gone = () => disconnectWallet();
+    p.on?.("accountsChanged", accounts);
+    p.on?.("chainChanged", chain);
+    p.on?.("disconnect", gone);
+    bound = () => {
+      p.removeListener?.("accountsChanged", accounts);
+      p.removeListener?.("chainChanged", chain);
+      p.removeListener?.("disconnect", gone);
+    };
+  }
+  function unbindProvider() {
+    bound?.();
+    bound = null;
+  }
+
+  async function connectWallet(entry, silent = false) {
+    wallet.connecting = entry.name;
+    renderTrigger();
+    renderChoices();
+    try {
+      const list = await entry.instance.request({ method: silent ? "eth_accounts" : "eth_requestAccounts" });
+      const address = validAddress(list?.[0]);
+      if (!address) {
+        if (silent) return false;
+        throw new Error("The wallet returned no account.");
+      }
+      wallet.address = address;
+      wallet.name = entry.name;
+      wallet.id = entry.id;
+      wallet.provider = entry.instance;
+      wallet.chainId = Number.parseInt(await entry.instance.request({ method: "eth_chainId" }), 16);
+      bindProvider(entry.instance);
+      try {
+        localStorage.setItem(WALLET_KEY, entry.id);
+      } catch {}
+      return true;
+    } catch (err) {
+      if (!silent) showFeedback(friendly(err, "Wallet connection failed.").message);
+      return false;
+    } finally {
+      wallet.connecting = null;
+      renderTrigger();
+      renderChoices();
+      wallet.emit();
+    }
+  }
+
+  async function disconnectWallet() {
+    // EIP-1193 has no disconnect; drop the site's permission where the wallet supports it.
+    wallet.provider?.request?.({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(() => {});
+    unbindProvider();
+    wallet.address = wallet.name = wallet.id = wallet.provider = wallet.chainId = null;
+    try {
+      localStorage.removeItem(WALLET_KEY);
+    } catch {}
+    closeAccount();
+    renderTrigger();
+    wallet.emit();
+  }
+
+  let feedbackTimer = 0;
+  function showFeedback(text) {
+    const control = document.querySelector(".site-header .wallet-control");
+    if (!control) return;
+    let el = control.querySelector(".wallet-feedback");
+    if (!el) {
+      el = document.createElement("p");
+      el.className = "wallet-feedback";
+      el.setAttribute("role", "status");
+      control.append(el);
+    }
+    el.textContent = text;
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => el.remove(), 4200);
+  }
+
+  const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+  function renderTrigger() {
+    const btn = document.querySelector(".site-header .wallet-trigger");
+    if (!btn) return;
+    if (wallet.address) {
+      const off = !wallet.onChain;
+      btn.innerHTML = `<i class="wallet-connected-dot"${off ? ' data-off="true"' : ""}></i><span>${short(wallet.address)}</span><span aria-hidden="true">⌄</span>`;
+      btn.setAttribute("aria-label", `Connected wallet ${short(wallet.address)}${off ? `, not on ${EVM.name}` : ""}`);
+      btn.removeAttribute("aria-haspopup");
+      btn.setAttribute("aria-expanded", String(!!document.querySelector(".wallet-account")));
+      btn.setAttribute("aria-disabled", "false");
+    } else if (wallet.connecting) {
+      btn.innerHTML = `<i class="wallet-spinner"></i>Connecting…`;
+      btn.setAttribute("aria-label", "Connecting wallet");
+      btn.setAttribute("aria-disabled", "true");
+    } else {
+      btn.innerHTML = `Connect<span class="wallet-trigger-extra"> Wallet</span><span class="wallet-trigger-arrow" aria-hidden="true">↗</span>`;
+      btn.setAttribute("aria-label", "Connect Wallet");
+      btn.setAttribute("aria-haspopup", "dialog");
+      btn.removeAttribute("aria-expanded");
+      btn.setAttribute("aria-disabled", "false");
+    }
+  }
+
+  // Link that opens this page inside a wallet app's own browser (phones have no extensions).
+  function inAppLinks() {
+    if (!/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])/.test(location.hostname)) return [];
+    const page = shareUrl(ROUTE) || location.href;
+    const bare = page.replace(/^https?:\/\//, "");
+    return [
+      { name: "MetaMask app", url: `https://metamask.app.link/dapp/${bare}` },
+      { name: "Coinbase Wallet app", url: `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(page)}` },
+    ];
+  }
+
+  function renderChoices() {
+    const box = document.querySelector("#wallet-selection .wallet-choices");
+    if (!box) return;
+    const found = detectedWallets();
+    const rows = [];
+    const row = (inner, attrs) => `<${attrs.tag} class="wallet-row" ${attrs.extra}>${inner}<span class="wallet-row-arrow" aria-hidden="true">↗</span></${attrs.tag}>`;
+    const generic = `<i class="wallet-generic-icon"></i>`;
+    if (!found.length) {
+      const phone = matchMedia("(hover: none) and (pointer: coarse)").matches;
+      rows.push(
+        `<p class="wallet-availability">${phone ? "Phones have no wallet extensions. Open this page inside your wallet app's browser, or install a wallet below." : "No browser wallet found. Install one below, then reload this page."}</p>`,
+      );
+      if (phone)
+        inAppLinks().forEach((w) =>
+          rows.push(row(`<span class="wallet-row-icon" aria-hidden="true">${generic}</span><span><strong>${esc(w.name)}</strong><small>Open ${esc(SITE.brand || "")} there</small></span>`, { tag: "a", extra: `href="${esc(w.url)}" rel="noopener noreferrer"` })),
+        );
+    }
+    found.forEach((w, i) => {
+      const icon = w.icon && /^data:image\/(png|svg\+xml|webp|jpeg)[;,]/.test(w.icon) ? `<img src="${esc(w.icon)}" width="27" height="27" alt="">` : generic;
+      rows.push(
+        row(`<span class="wallet-row-icon" aria-hidden="true">${icon}</span><span><strong>${esc(w.name)}</strong><small>${wallet.connecting === w.name ? "Connecting…" : "Detected"}</small></span>`, {
+          tag: "button",
+          extra: `type="button" data-connect="${i}"${wallet.connecting ? " disabled" : ""}`,
+        }),
+      );
+    });
+    INSTALLS.filter((w) => !found.some((f) => f.name.toLowerCase().startsWith(w.name.toLowerCase()))).forEach((w) => {
+      rows.push(row(`<span class="wallet-row-icon" aria-hidden="true">${generic}</span><span><strong>${w.name}</strong><small>Install</small></span>`, { tag: "a", extra: `href="${w.url}" target="_blank" rel="noopener noreferrer"` }));
+    });
+    box.innerHTML = rows.join("");
+    box.querySelectorAll("[data-connect]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const entry = found[Number(b.dataset.connect)];
+        if (entry && (await connectWallet(entry))) document.getElementById("wallet-selection")?.close();
+      }),
+    );
+  }
+
+  let returnFocus = null;
+  function openWalletDialog(from) {
+    const dialog = document.getElementById("wallet-selection");
+    if (!dialog || dialog.open || wallet.connecting) return;
+    if (wallet.address) return;
+    returnFocus = from || document.activeElement;
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+    renderChoices();
+    dialog.showModal();
+  }
+
+  function closeAccount() {
+    document.querySelector(".wallet-account")?.remove();
+    const btn = document.querySelector(".site-header .wallet-trigger");
+    if (btn && wallet.address) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function openAccount() {
+    const control = document.querySelector(".site-header .wallet-control");
+    if (!control || !wallet.address) return;
+    closeAccount();
+    const off = !wallet.onChain;
+    const box = document.createElement("div");
+    box.className = "wallet-account";
+    box.id = "connected-wallet-account";
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "Connected wallet account");
+    box.innerHTML =
+      `<div class="wallet-account-summary"><div class="wallet-account-provider"><span><i${off ? ' data-off="true"' : ""}></i>${esc(wallet.name)}</span><small>${off ? "Other network" : esc(EVM.name)}</small></div>` +
+      `<code class="wallet-full-address">${esc(wallet.address)}</code>` +
+      `<div class="wallet-balance"><span>Balance on ${esc(EVM.name)}</span><strong aria-live="polite">Loading…</strong></div></div>` +
+      `<div class="wallet-account-actions">` +
+      (off ? `<button type="button" data-switch>Switch to ${esc(EVM.name)}<span aria-hidden="true">⇄</span></button>` : "") +
+      `<button type="button" data-copy>Copy address<span aria-hidden="true">⧉</span></button><a href="${explorerUrl("address", wallet.address)}" target="_blank" rel="noopener noreferrer">View on explorer<span aria-hidden="true">↗</span></a><button type="button" class="wallet-disconnect">Disconnect<span aria-hidden="true">↘</span></button></div>`;
+    control.append(box);
+    control.querySelector(".wallet-trigger").setAttribute("aria-expanded", "true");
+    const balance = box.querySelector(".wallet-balance strong");
+    rpc("eth_getBalance", [wallet.address, "latest"])
+      .then((wei) => (balance.textContent = `${formatEth(wei)} ${EVM.currency}`))
+      .catch(() => (balance.textContent = "Unavailable"));
+    box.querySelector("[data-switch]")?.addEventListener("click", () => wallet.ensureChain().catch((e) => showFeedback(e.message)));
+    const copy = box.querySelector("[data-copy]");
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(wallet.address);
+        copy.firstChild.textContent = "Address copied";
+      } catch {
+        copy.firstChild.textContent = "Copy failed · retry";
+      }
+      setTimeout(() => copy.isConnected && (copy.firstChild.textContent = "Copy address"), 1800);
+    });
+    box.querySelector(".wallet-disconnect").addEventListener("click", () => {
+      disconnectWallet();
+      control.querySelector(".wallet-trigger")?.focus({ preventScroll: true });
+    });
+  }
+
+  function initWallet() {
+    const dialog = document.getElementById("wallet-selection");
+    const trigger = document.querySelector(".site-header .wallet-trigger");
+    if (!dialog || !trigger) return;
+    trigger.addEventListener("click", () => {
+      if (wallet.connecting) return;
+      if (wallet.address) {
+        document.querySelector(".wallet-account") ? closeAccount() : openAccount();
+      } else openWalletDialog(trigger);
+    });
+    dialog.querySelector(".wallet-dialog-close")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());
+    dialog.addEventListener("close", () => {
+      const target = returnFocus?.isConnected ? returnFocus : trigger;
+      returnFocus = null;
+      target?.focus({ preventScroll: true });
+    });
+    document.addEventListener("pointerdown", (e) => {
+      const control = document.querySelector(".site-header .wallet-control");
+      if (document.querySelector(".wallet-account") && !control.contains(e.target)) closeAccount();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.querySelector(".wallet-account")) {
+        closeAccount();
+        trigger.focus({ preventScroll: true });
+      }
+    });
+    // Any page button marked data-wallet-connect opens the wallet selection.
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-wallet-connect]");
+      if (btn) {
+        e.preventDefault();
+        openWalletDialog(btn);
+      }
+    });
+    // Reconnect silently (eth_accounts never prompts) when this site was connected before.
+    let remembered = null;
+    try {
+      remembered = localStorage.getItem(WALLET_KEY);
+    } catch {}
+    if (remembered) {
+      setTimeout(() => {
+        const entry = detectedWallets().find((w) => w.id === remembered);
+        if (entry) connectWallet(entry, true);
+      }, 250);
+    }
+  }
+
+  /* ---------- DOM morph: patch existing nodes so CSS transitions keep running ---------- */
+  function sameNode(a, b) {
+    return (
+      a.nodeType === b.nodeType &&
+      a.nodeName === b.nodeName &&
+      (a.nodeType !== 1 || a.getAttribute("data-key") === b.getAttribute("data-key"))
+    );
+  }
+  function morphChildren(target, source) {
+    const current = [...target.childNodes];
+    const next = [...source.childNodes];
+    next.forEach((node, i) => {
+      const existing = current[i];
+      if (!existing) return target.appendChild(node);
+      if (!sameNode(existing, node)) return target.replaceChild(node, existing);
+      if (node.nodeType !== 1) {
+        if (existing.nodeValue !== node.nodeValue) existing.nodeValue = node.nodeValue;
+        return;
+      }
+      for (const { name } of [...existing.attributes]) if (!node.hasAttribute(name)) existing.removeAttribute(name);
+      for (const { name, value } of [...node.attributes]) if (existing.getAttribute(name) !== value) existing.setAttribute(name, value);
+      morphChildren(existing, node);
+    });
+    for (let i = current.length - 1; i >= next.length; i--) current[i].remove();
+  }
+  function morph(target, html) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    morphChildren(target, tpl.content);
+  }
+
+  /* ---------- Tablist with arrow-key navigation ---------- */
+  function tablist(el, { onSelect, orientation = "horizontal" }) {
+    const mobile = matchMedia("(max-width: 760px)");
+    const dir = () => (mobile.matches ? "horizontal" : orientation);
+    const sync = () => el.setAttribute("aria-orientation", dir());
+    mobile.addEventListener("change", sync);
+    sync();
+    const buttons = () => [...el.querySelectorAll('[role="tab"]')];
+    el.addEventListener("click", (e) => {
+      const btn = e.target.closest('[role="tab"]');
+      if (btn) onSelect(buttons().indexOf(btn));
+    });
+    el.addEventListener("keydown", (e) => {
+      const btn = e.target.closest('[role="tab"]');
+      if (!btn) return;
+      const prev = dir() === "vertical" ? "ArrowUp" : "ArrowLeft";
+      const next = dir() === "vertical" ? "ArrowDown" : "ArrowRight";
+      if (![prev, next, "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      const list = buttons();
+      const i = list.indexOf(btn);
+      const to = e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : (list.length + i + (e.key === prev ? -1 : 1)) % list.length;
+      onSelect(to);
+      list[to]?.focus();
+    });
+    return {
+      set(active) {
+        buttons().forEach((b, i) => {
+          b.setAttribute("aria-selected", String(i === active));
+          b.tabIndex = i === active ? 0 : -1;
+        });
+      },
+    };
+  }
+
+  /* ---------- HD canvas rendering ----------
+     Canvases draw at the screen's full pixel density (up to 3×) and up to 60
+     frames per second. frameGuard() reports a device that cannot keep up, so
+     the canvas can fall back to a lighter density and frame rate. */
+  const HD_MAX_RATIO = 3;
+  const HD_FPS = 60;
+  function hdRatio(w, h, budget) {
+    return Math.max(1, Math.min(devicePixelRatio || 1, HD_MAX_RATIO, Math.sqrt(budget / Math.max(1, w * h))));
+  }
+  // Calls onSlow once when draws cost too much or frames arrive too late.
+  function frameGuard(onSlow) {
+    const WARMUP = 10;
+    let n = -WARMUP,
+      cost = 0,
+      gap = 0,
+      gaps = 0,
+      tripped = false;
+    const guard = (drawMs, gapMs, targetMs) => {
+      if (tripped || ++n <= 0) return;
+      cost += drawMs;
+      if (gapMs > 0) {
+        gap += Math.min(gapMs, 250);
+        gaps++;
+      }
+      if (n < 30) return;
+      const slow = cost / n > 9 || (gaps > 20 && gap / gaps > targetMs * 1.7);
+      n = cost = gap = gaps = 0;
+      if (slow) {
+        tripped = true;
+        onSlow();
+      }
+    };
+    guard.reset = () => {
+      if (tripped) return;
+      n = -WARMUP;
+      cost = gap = gaps = 0;
+    };
+    return guard;
+  }
+
+  window.Site = { clamp, observeRect, esc, validAddress, rpc, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, scanAddress, addressHint };
+
+  function boot() {
+    if (OFFLINE) {
+      relink(document);
+      new MutationObserver((list) => list.forEach((m) => (m.type === "attributes" ? relink(m.target) : m.addedNodes.forEach(relink)))).observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["href"],
+      });
+    }
+    initHeader();
+    initWallet();
+    bindScramble();
+    initShortPlaceholders();
+    initTocSpy();
+  }
+
+  // Legal pages: mark the table-of-contents link of the section being read.
+  function initTocSpy() {
+    const links = [...document.querySelectorAll(".legal-toc a[href^='#']")];
+    if (!links.length || !("IntersectionObserver" in window)) return;
+    const map = new Map();
+    links.forEach((a) => {
+      const id = decodeURIComponent(a.getAttribute("href").slice(1));
+      const el = id && document.getElementById(id);
+      if (el) map.set(el.closest("section") || el, a);
+    });
+    if (!map.size) return;
+    const visible = new Set();
+    const update = () => {
+      let best = null;
+      for (const el of map.keys()) if (visible.has(el) && (!best || el.getBoundingClientRect().top < best.getBoundingClientRect().top)) best = el;
+      if (!best) return;
+      links.forEach((a) => a.removeAttribute("aria-current"));
+      map.get(best).setAttribute("aria-current", "true");
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+        update();
+      },
+      { rootMargin: "-20% 0px -55% 0px" }
+    );
+    map.forEach((_, el) => io.observe(el));
+  }
+
+  // Inputs with data-placeholder-short swap to the short text on narrow screens, so the hint is not cut off.
+  function initShortPlaceholders() {
+    const inputs = [...document.querySelectorAll("[data-placeholder-short]")];
+    if (!inputs.length || !window.matchMedia) return;
+    inputs.forEach((el) => (el.dataset.placeholderLong = el.placeholder));
+    const mq = matchMedia("(max-width: 520px)");
+    const apply = () => inputs.forEach((el) => (el.placeholder = mq.matches ? el.dataset.placeholderShort : el.dataset.placeholderLong));
+    apply();
+    if (mq.addEventListener) mq.addEventListener("change", apply);
+    else if (mq.addListener) mq.addListener(apply);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

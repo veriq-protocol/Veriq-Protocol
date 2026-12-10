@@ -1,0 +1,264 @@
+<!--{"route":"/docs/quickstart","title":"Quickstart · Docs | {{BRAND}}","description":"From a connected wallet to a registered identity and a public proof that anyone can check.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-getting-started">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a aria-current="page" href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-developers">Developers<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-developers" hidden="">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">−</span></button>
+        <ul id="drawer-getting-started">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a aria-current="page" href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-developers">Developers<span aria-hidden="true">+</span></button>
+        <ul id="drawer-developers" hidden="">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#before-you-start" aria-current="location">Before you start</a></li>
+        <li><a href="#setup-walkthrough">Setup walkthrough</a></li>
+        <li><a href="#what-you-have-now">What you have now</a></li>
+        <li><a href="#next-steps">Next steps</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#before-you-start" aria-current="location">Before you start</a></li>
+            <li><a href="#setup-walkthrough">Setup walkthrough</a></li>
+            <li><a href="#what-you-have-now">What you have now</a></li>
+            <li><a href="#next-steps">Next steps</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><span aria-current="page">Quickstart</span>
+      </nav>
+      <h1>Quickstart</h1>
+      <p>From a connected wallet to a registered identity and a public proof that anyone can check.</p>
+    </header>
+    <section aria-labelledby="before-you-start" class="docs-section">
+      <h2 id="before-you-start">Before you start<a class="docs-heading-anchor" href="#before-you-start" aria-label="Link to Before you start">#</a></h2>
+      <p>You need an EVM browser wallet and a small amount of ETH on {{SCAN_NET}} to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.</p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Setting</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Network name</th><td>{{SCAN_NET}}</td></tr>
+            <tr><th scope="row">Chain ID</th><td><code>{{EVM_CHAIN_ID}}</code></td></tr>
+            <tr><th scope="row">Currency</th><td>ETH</td></tr>
+            <tr><th scope="row">RPC URL</th><td><code>{{EVM_RPC_TEXT}}</code></td></tr>
+            <tr><th scope="row">Explorer</th><td><a href="{{EVM_EXPLORER}}" target="_blank" rel="noopener noreferrer">{{EVM_EXPLORER_TEXT}}</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The on-chain steps work once the contracts are deployed. The <a href="/deploy">deploy page</a> shows their status.</p>
+    </section>
+    <section aria-labelledby="setup-walkthrough" class="docs-section">
+      <h2 id="setup-walkthrough">Setup walkthrough<a class="docs-heading-anchor" href="#setup-walkthrough" aria-label="Link to Setup walkthrough">#</a></h2>
+      <p>The walkthrough previews each step. The work happens in the linked page.</p>
+      <div class="docs-panel docs-sequence">
+        <div class="docs-panel-head"><span>Setup walkthrough</span><span class="docs-muted">1 / 7</span></div>
+        <div class="docs-sequence-grid">
+          <ol>
+            <li>
+              <button type="button" aria-current="step" data-text="Open Identity and connect your wallet. The site asks it to switch to {{SCAN_NET}}." data-href="/identity" data-action="Connect wallet" data-note="Connecting shares your address with the page. It does not sign anything."><span>01</span>Connect a wallet</button>
+            </li>
+            <li>
+              <button type="button" data-text="Choose a passphrase of at least 12 characters. The browser draws a 32-byte seed and derives the ML-DSA-44 key pair." data-href="/identity" data-action="Generate identity" data-note="The seed is encrypted with your passphrase before it is stored."><span>02</span>Generate an identity</button>
+            </li>
+            <li>
+              <button type="button" data-text="Download the encrypted backup file. Keep it and the passphrase in separate places." data-href="/identity" data-action="Export encrypted backup" data-note="There is no recovery without this file or the original browser."><span>03</span>Export the backup</button>
+            </li>
+            <li>
+              <button type="button" data-text="The ML-DSA-44 key signs the binding digest. Your wallet sends register(). The contract verifies the signature." data-href="/identity" data-action="Register identity" data-note="The transaction stores your 1,312-byte public key on-chain."><span>04</span>Register on-chain</button>
+            </li>
+            <li>
+              <button type="button" data-text="Sign a fresh challenge that expires in 5 minutes. publishProof() verifies it on-chain. Download the proof file." data-href="/verify" data-action="Publish proof" data-note="Publishing makes the link between your wallet and your identity public."><span>05</span>Publish a proof</button>
+            </li>
+            <li>
+              <button type="button" data-text="Anyone can open the proof file or look up the wallet in Verify. No wallet connection is needed." data-href="/verify" data-action="Verify proof"><span>06</span>Check it</button>
+            </li>
+            <li>
+              <button type="button" data-text="Paste any 0x address into Scanner to see whether its public key is exposed." data-href="/scanner" data-action="Scan address"><span>07</span>Scan an address</button>
+            </li>
+          </ol>
+          <div class="docs-stage" aria-live="polite">
+            <div class="docs-preview" aria-label="Interface preview"><span>Connect a wallet</span><span aria-hidden="true">Connect wallet</span></div>
+            <h3>Connect a wallet</h3>
+            <p>Open Identity and connect your wallet. The site asks it to switch to {{SCAN_NET}}.</p>
+            <p class="docs-muted">Connecting shares your address with the page. It does not sign anything.</p>
+            <a href="/identity">Open identity →</a>
+          </div>
+        </div>
+        <div class="docs-controls">
+          <button type="button" disabled="">Previous</button><button type="button">Next</button><button type="button">Replay</button>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="what-you-have-now" class="docs-section">
+      <h2 id="what-you-have-now">What you have now<a class="docs-heading-anchor" href="#what-you-have-now" aria-label="Link to What you have now">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Item</th><th scope="col">Where it lives</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Encrypted seed</th><td>IndexedDB in this browser, and your backup file</td></tr>
+            <tr><th scope="row">Public key and identity</th><td>VeriqRegistry storage, readable with <code>identityOf</code> and <code>publicKeyOf</code></td></tr>
+            <tr><th scope="row">Proof of possession</th><td>VeriqRegistry storage, the <code>ProofPublished</code> event and your proof file</td></tr>
+            <tr><th scope="row">Your ETH</th><td>Your wallet, still protected by ECDSA only</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="next-steps" class="docs-section">
+      <h2 id="next-steps">Next steps<a class="docs-heading-anchor" href="#next-steps" aria-label="Link to Next steps">#</a></h2>
+      <ul>
+        <li>Move long-term funds into the <a href="/docs/vault">Vault</a>, where only the ML-DSA-44 key can withdraw them.</li>
+        <li>Send an <a href="/docs/wallet/attested-transfers">attested transfer</a>.</li>
+        <li>Read the registry from your own code with the <a href="/docs/developers/integration">integration guide</a>.</li>
+      </ul>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs"><span>← Previous</span><strong>{{SHORT}} Docs</strong></a><a href="/docs/architecture"><span>Next →</span><strong>Architecture</strong></a>
+    </nav>
+  </main>
+</div>

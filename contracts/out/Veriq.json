@@ -1,0 +1,17 @@
+{
+  "contract": "Veriq",
+  "source": "IMLDSA44Verifier.sol",
+  "compiler": "0.8.39+commit.ce47f2c8.Emscripten.clang",
+  "settings": {
+    "evmVersion": "shanghai",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "viaIR": true
+  },
+  "abi": [],
+  "bytecode": "0x6080806040523460175760039081601c823930815050f35b5f80fdfe5f80fd",
+  "deployedBytecode": "0x5f80fd",
+  "methodIdentifiers": {}
+}

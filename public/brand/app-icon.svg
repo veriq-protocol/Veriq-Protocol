@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="vq-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17443d"/>
+      <stop offset=".55" stop-color="#0e2522"/>
+      <stop offset="1" stop-color="#091513"/>
+    </linearGradient>
+    <linearGradient id="vq-left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a6e0d8"/>
+      <stop offset="1" stop-color="#6db3a8"/>
+    </linearGradient>
+    <linearGradient id="vq-right" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#caeae7"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" fill="url(#vq-tile)"/>
+  <g transform="translate(32 32) scale(.9) translate(-33 -32)">
+    <path fill="url(#vq-left)" d="M12.5 21h9.4l9.6 19.6-4.8 9.4Z"/>
+    <path fill="url(#vq-right)" d="M26.7 50 43.8 14h9.7L31.6 50Z"/>
+    <rect x="45" y="41" width="6.5" height="6.5" rx=".6" fill="#caeae7"/>
+  </g>
+</svg>

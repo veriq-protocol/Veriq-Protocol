@@ -1,0 +1,355 @@
+<!--{"route":"/docs/contracts/vault","title":"Vault contract · Docs | {{BRAND}}","description":"VeriqVault: deposits by anyone, withdrawals only with an ML-DSA-44 signature.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="drawer-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#constants" aria-current="location">Constants</a></li>
+        <li><a href="#write-functions">Write functions</a></li>
+        <li><a href="#read-functions">Read functions</a></li>
+        <li><a href="#events">Events</a></li>
+        <li><a href="#errors">Errors</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#constants" aria-current="location">Constants</a></li>
+            <li><a href="#write-functions">Write functions</a></li>
+            <li><a href="#read-functions">Read functions</a></li>
+            <li><a href="#events">Events</a></li>
+            <li><a href="#errors">Errors</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/contracts">Contracts overview</a><span aria-hidden="true">/</span><span aria-current="page">Vault contract</span>
+      </nav>
+      <h1>Vault contract</h1>
+      <p>VeriqVault: deposits by anyone, withdrawals only with an ML-DSA-44 signature.</p>
+    </header>
+    <section aria-labelledby="constants" class="docs-section">
+      <h2 id="constants">Constants<a class="docs-heading-anchor" href="#constants" aria-label="Link to Constants">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>WITHDRAW_TYPEHASH</code></th><td><code>0xcbd07b972634c71f7e117b28ddaa1431d1dc0a1512987489e99efed8ad9a93bb</code></td></tr>
+            <tr><th scope="row"><code>MAX_WINDOW</code></th><td>1 day (86,400 seconds)</td></tr>
+            <tr><th scope="row"><code>ETH</code></th><td><code>address(0)</code></td></tr>
+            <tr><th scope="row"><code>verifier</code></th><td>The MLDSA44Verifier address, immutable</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="write-functions" class="docs-section">
+      <h2 id="write-functions">Write functions<a class="docs-heading-anchor" href="#write-functions" aria-label="Link to Write functions">#</a></h2>
+      <details id="deposit" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">PAYABLE</span><code>deposit(bytes32 identity)</code></summary>
+        <div class="docs-widget-body">
+          <p>Adds the attached ETH to <code>identity</code>'s vault. Anyone can deposit into any vault.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0xb214faa5</code></td></tr>
+                <tr><th scope="row">Event</th><td><code>Deposited(identity, address(0), from, amount)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>ZeroAmount</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="docs-panel docs-code">
+            <div class="docs-panel-head docs-code-nav">
+              <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button><button type="button" aria-pressed="false">ethers</button><button type="button" aria-pressed="false">Transaction</button></div>
+              <button type="button" aria-live="polite">Copy</button>
+            </div>
+            <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, parseEther } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+<span class="docs-token-keyword">import</span> { vaultAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
+
+<span class="docs-token-keyword">const</span> vault = { address: VAULT, abi: parseAbi(vaultAbi) }
+<span class="docs-token-comment">// identity: the bytes32 form, &quot;0x&quot; + the 64 hex digits of the identity address</span>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ ...vault, functionName: <span class="docs-token-string">&quot;deposit&quot;</span>, args: [identity], value: parseEther(<span class="docs-token-string">&quot;0.1&quot;</span>) })
+<span class="docs-token-keyword">const</span> balance = <span class="docs-token-keyword">await</span> client.readContract({ ...vault, functionName: <span class="docs-token-string">&quot;balanceOf&quot;</span>, args: [identity, <span class="docs-token-string">&quot;0x0000000000000000000000000000000000000000&quot;</span>] })</code></pre>
+            <template data-tab="ethers">import { Contract, parseEther, ZeroAddress } from &quot;ethers&quot;
+import { vaultAbi } from &quot;./abi.js&quot;
+
+const vault = new Contract(VAULT, vaultAbi, signer)
+await (await vault.deposit(identity, { value: parseEther(&quot;0.1&quot;) })).wait()
+const balance = await vault.balanceOf(identity, ZeroAddress)</template>
+            <template data-tab="Transaction"># deposit(bytes32): selector 0xb214faa5, then the identity. Send it from your wallet with value set.
+{&quot;to&quot;:&quot;&lt;vault address&gt;&quot;,&quot;value&quot;:&quot;0x16345785d8a0000&quot;,&quot;data&quot;:&quot;0xb214faa5a84a0ac8342f7ceb38bcb11eca943a71cab56ddcaa2507bf599ed143cbb94506&quot;}</template>
+          </div>
+        </div>
+      </details>
+      <details id="deposittoken" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>depositToken(bytes32 identity, address token, uint256 amount)</code></summary>
+        <div class="docs-widget-body">
+          <p>Pulls <code>amount</code> of an ERC-20 from the caller with <code>transferFrom</code>. Approve the vault first. The vault credits what actually arrived.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x7573cd15</code></td></tr>
+                <tr><th scope="row">Event</th><td><code>Deposited(identity, token, from, received)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>ZeroAmount</code>, <code>TransferFailed</code>, <code>Reentrancy</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+      
+        </div>
+      </details>
+      <details id="withdraw" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>withdraw(bytes32 identity, address asset, address to, uint256 amount, uint64 expiresAt, bytes publicKey, bytes signature)</code></summary>
+        <div class="docs-widget-body">
+          <p>Pays <code>amount</code> of <code>asset</code> from <code>identity</code>'s vault to <code>to</code>. Anyone may submit it and pay the fee.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x9e936500</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone</td></tr>
+                <tr><th scope="row">Key check</th><td><code>sha256(PREFIX ‖ publicKey) == identity</code></td></tr>
+                <tr><th scope="row">Signed digest</th><td><code>withdrawDigest(identity, asset, to, amount, nonceOf[identity], expiresAt)</code></td></tr>
+                <tr><th scope="row">Effects</th><td>Increments the nonce, lowers the balance and <code>totalHeld</code>, then pays</td></tr>
+                <tr><th scope="row">Event</th><td><code>Withdrawn(identity, asset, to, amount, nonce, digest)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>ZeroAmount</code>, <code>Expired</code>, <code>BadWindow</code>, <code>WrongKey</code>, <code>InsufficientBalance</code>, <code>InvalidSignature</code>, <code>TransferFailed</code>, <code>Reentrancy</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="docs-panel docs-code">
+            <div class="docs-panel-head docs-code-nav">
+              <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+              <button type="button" aria-live="polite">Copy</button>
+            </div>
+            <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, parseEther, zeroAddress, bytesToHex, hexToBytes } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+<span class="docs-token-keyword">import</span> { vaultAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
+
+<span class="docs-token-keyword">const</span> vault = { address: VAULT, abi: parseAbi(vaultAbi) }
+<span class="docs-token-keyword">const</span> asset = zeroAddress, to = <span class="docs-token-string">&quot;0x…&quot;</span>, amount = parseEther(<span class="docs-token-string">&quot;0.05&quot;</span>)
+<span class="docs-token-keyword">const</span> expiresAt = BigInt(Math.floor(Date.now() / <span class="docs-token-number">1000</span>) + <span class="docs-token-number">600</span>)
+<span class="docs-token-keyword">const</span> nonce = <span class="docs-token-keyword">await</span> client.readContract({ ...vault, functionName: <span class="docs-token-string">&quot;nonceOf&quot;</span>, args: [identity] })
+<span class="docs-token-keyword">const</span> payout = digest(<span class="docs-token-string">&quot;withdraw&quot;</span>, [BigInt(robinhood.id), VAULT, identity, asset, to, amount, nonce, expiresAt])
+<span class="docs-token-keyword">const</span> signature = ml_dsa44.sign(hexToBytes(payout), secretKey)
+
+<span class="docs-token-comment">// Any account can submit this and pay the fee. It cannot change a signed field.</span>
+<span class="docs-token-keyword">await</span> feePayer.writeContract({
+  ...vault, functionName: <span class="docs-token-string">&quot;withdraw&quot;</span>,
+  args: [identity, asset, to, amount, expiresAt, bytesToHex(publicKey), bytesToHex(signature)],
+})</code></pre>
+          </div>
+          <ul>
+            <li><a href="/docs/vault">{{SHORT}} Vault</a></li>
+          </ul>
+        </div>
+      </details>
+    </section>
+    <section aria-labelledby="read-functions" class="docs-section">
+      <h2 id="read-functions">Read functions<a class="docs-heading-anchor" href="#read-functions" aria-label="Link to Read functions">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Function</th><th scope="col">Returns</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>balanceOf(bytes32 identity, address asset)</code></th><td>The vault's balance of one asset</td></tr>
+            <tr><th scope="row"><code>nonceOf(bytes32 identity)</code></th><td>The next withdrawal nonce</td></tr>
+            <tr><th scope="row"><code>totalHeld(address asset)</code></th><td>The total held across all vaults</td></tr>
+            <tr><th scope="row"><code>withdrawDigest(bytes32 identity, address asset, address to, uint256 amount, uint256 nonce, uint64 expiresAt)</code></th><td>The Withdraw digest</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>totalHeld(asset)</code> should never exceed the vault contract's own balance of that asset. Anyone can compare them.</p>
+    </section>
+    <section aria-labelledby="events" class="docs-section">
+      <h2 id="events">Events<a class="docs-heading-anchor" href="#events" aria-label="Link to Events">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Event</th><th scope="col">Topic 0</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>Deposited(bytes32 indexed identity, address indexed asset, address indexed from, uint256 amount)</code></th><td><code>0xcfccc5211684bc31ce945214025a7453ba30a1ffcc38fcb691ce742437f3f256</code></td></tr>
+            <tr><th scope="row"><code>Withdrawn(bytes32 indexed identity, address indexed asset, address indexed to, uint256 amount, uint256 nonce, bytes32 digest)</code></th><td><code>0xada38253669ccf5c59768d249d6095c57dd4dc89c1af62b0f2eafb9e0e244539</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="errors" class="docs-section">
+      <h2 id="errors">Errors<a class="docs-heading-anchor" href="#errors" aria-label="Link to Errors">#</a></h2>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Error</th><th scope="col">Selector</th><th scope="col">When</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>ZeroAmount()</code></th><td><code>0x1f2a2005</code></td><td>Zero amount, or nothing arrived from the token</td></tr>
+            <tr><th scope="row"><code>Expired()</code></th><td><code>0x203d82d8</code></td><td>The block time is after <code>expiresAt</code></td></tr>
+            <tr><th scope="row"><code>BadWindow()</code></th><td><code>0x5419376a</code></td><td><code>expiresAt</code> is more than one day ahead</td></tr>
+            <tr><th scope="row"><code>WrongKey()</code></th><td><code>0x431e1648</code></td><td>The public key does not hash to the identity</td></tr>
+            <tr><th scope="row"><code>InsufficientBalance()</code></th><td><code>0xf4d678b8</code></td><td>The vault holds less than the amount</td></tr>
+            <tr><th scope="row"><code>InvalidSignature()</code></th><td><code>0x8baa579f</code></td><td>The signature does not verify</td></tr>
+            <tr><th scope="row"><code>TransferFailed()</code></th><td><code>0x90b8ec18</code></td><td>The payout or token pull failed</td></tr>
+            <tr><th scope="row"><code>Reentrancy()</code></th><td><code>0xab143c06</code></td><td>A call came back into the vault during a deposit or withdrawal</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/contracts/registry"><span>← Previous</span><strong>Registry</strong></a><a href="/docs/contracts/verifier"><span>Next →</span><strong>Verifier</strong></a>
+    </nav>
+  </main>
+</div>

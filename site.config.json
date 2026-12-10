@@ -1,0 +1,54 @@
+{
+  "brand": "Veriq Protocol",
+  "short": "Veriq",
+  "handle": "veriq",
+  "tagline": "Post-Quantum Security Infrastructure",
+  "chain": "Robinhood",
+  "chainUrl": "https://robinhood.com/",
+  "chainLogo": "",
+  "chainLogoDark": "",
+  "chainOwner": "Robinhood Markets, Inc.",
+  "url": "https://veriqprotocol.com",
+  "x": "",
+  "ca": "",
+  "evm": {
+    "name": "Robinhood Chain",
+    "chainId": 4663,
+    "rpc": "https://rpc.mainnet.chain.robinhood.com",
+    "explorer": "https://robinhoodchain.blockscout.com",
+    "currency": "ETH"
+  },
+  "token": {
+    "name": "",
+    "ticker": "",
+    "supply": "",
+    "allocation": [],
+    "buyUrl": "",
+    "chartUrl": "",
+    "decimals": ""
+  },
+  "theme": {
+    "light": {
+      "page": "#caeae7",
+      "surface": "#e4f4f2",
+      "ink": "#0f1a19",
+      "muted": "#45605c",
+      "border": "#a3cdc8",
+      "signal": "#0f1a19"
+    },
+    "dark": {
+      "page": "#07110f",
+      "surface": "#0f1d1b",
+      "ink": "#e3f4f1",
+      "muted": "#8fb1ac",
+      "border": "#24403c",
+      "signal": "#caeae7"
+    }
+  },
+  "legal": {
+    "entity": "",
+    "email": "",
+    "jurisdiction": ""
+  },
+  "year": 2026
+}

@@ -1,0 +1,530 @@
+<!--{"route":"/docs/developers/integration","title":"Integration guide · Docs | {{BRAND}}","description":"Read the registry, check proofs and send transactions from your own code.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="drawer-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#install" aria-current="location">Install</a></li>
+        <li><a href="#network-setup">Network setup</a></li>
+        <li><a href="#read-an-identity">Read an identity</a></li>
+        <li><a href="#verify-a-proof-file">Verify a proof file</a></li>
+        <li><a href="#find-the-on-chain-record">Find the on-chain record</a></li>
+        <li><a href="#register-from-a-script">Register from a script</a></li>
+        <li><a href="#attested-transfers">Attested transfers</a></li>
+        <li><a href="#vault-deposits-and-withdrawals">Vault deposits and withdrawals</a></li>
+        <li><a href="#events">Events</a></li>
+        <li><a href="#link-to-a-utility">Link to a utility</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#install" aria-current="location">Install</a></li>
+            <li><a href="#network-setup">Network setup</a></li>
+            <li><a href="#read-an-identity">Read an identity</a></li>
+            <li><a href="#verify-a-proof-file">Verify a proof file</a></li>
+            <li><a href="#find-the-on-chain-record">Find the on-chain record</a></li>
+            <li><a href="#register-from-a-script">Register from a script</a></li>
+            <li><a href="#attested-transfers">Attested transfers</a></li>
+            <li><a href="#vault-deposits-and-withdrawals">Vault deposits and withdrawals</a></li>
+            <li><a href="#events">Events</a></li>
+            <li><a href="#link-to-a-utility">Link to a utility</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><span aria-current="page">Integration guide</span>
+      </nav>
+      <h1>Integration guide</h1>
+      <p>Read the registry, check proofs and send transactions from your own code.</p>
+    </header>
+    <section aria-labelledby="install" class="docs-section">
+      <h2 id="install">Install<a class="docs-heading-anchor" href="#install" aria-label="Link to Install">#</a></h2>
+      <pre class="docs-pre" tabindex="0"><code>npm install viem @noble/post-quantum @noble/hashes
+<span class="docs-token-comment"># or, with ethers v6</span>
+npm install ethers @noble/post-quantum</code></pre>
+      <p>The examples are ES modules. They split into three small files: <code>chain.js</code> (network and addresses), <code>abi.js</code> (contract ABIs) and <code>veriq.js</code> (identity, digests and proof checks).</p>
+    </section>
+    <section aria-labelledby="network-setup" class="docs-section">
+      <h2 id="network-setup">Network setup<a class="docs-heading-anchor" href="#network-setup" aria-label="Link to Network setup">#</a></h2>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button><button type="button" aria-pressed="false">ethers</button><button type="button" aria-pressed="false">abi.js</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-comment">// chain.js</span>
+<span class="docs-token-keyword">import</span> { createPublicClient, defineChain, http } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> robinhood = defineChain({
+  id: {{EVM_CHAIN_ID}},
+  name: <span class="docs-token-string">&quot;{{SCAN_NET}}&quot;</span>,
+  nativeCurrency: { name: <span class="docs-token-string">&quot;Ether&quot;</span>, symbol: <span class="docs-token-string">&quot;ETH&quot;</span>, decimals: <span class="docs-token-number">18</span> },
+  rpcUrls: { default: { http: [<span class="docs-token-string">&quot;{{EVM_RPC}}&quot;</span>] } },
+  blockExplorers: { default: { name: <span class="docs-token-string">&quot;Explorer&quot;</span>, url: <span class="docs-token-string">&quot;{{EVM_EXPLORER}}&quot;</span> } },
+})
+
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> client = createPublicClient({ chain: robinhood, transport: http() })
+<span class="docs-token-comment">// Contract addresses: see &quot;Addresses&quot; in the contracts overview.</span>
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> REGISTRY = <span class="docs-token-string">&quot;0x…&quot;</span>
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> VAULT = <span class="docs-token-string">&quot;0x…&quot;</span></code></pre>
+        <template data-tab="ethers">// chain.js
+import { JsonRpcProvider } from &quot;ethers&quot;
+
+export const provider = new JsonRpcProvider(&quot;{{EVM_RPC}}&quot;, {{EVM_CHAIN_ID}}, { staticNetwork: true })
+// Contract addresses: see &quot;Addresses&quot; in the contracts overview.
+export const REGISTRY = &quot;0x…&quot;
+export const VAULT = &quot;0x…&quot;</template>
+        <template data-tab="abi.js">// abi.js: human-readable ABIs, accepted by viem (parseAbi) and ethers (new Contract)
+export const registryAbi = [
+  &quot;function register(bytes publicKey, bytes signature)&quot;,
+  &quot;function revoke()&quot;,
+  &quot;function publishProof(address wallet, uint64 issuedAt, uint64 expiresAt, bytes signature) returns (uint256 nonce)&quot;,
+  &quot;function transfer(address to, uint64 expiresAt, bytes signature) payable&quot;,
+  &quot;function transferToken(address token, address to, uint256 amount, uint64 expiresAt, bytes signature)&quot;,
+  &quot;function identityOf(address wallet) view returns (bytes32 identity, uint64 registeredAt, uint256 nonce, uint256 proofCount)&quot;,
+  &quot;function publicKeyOf(address wallet) view returns (bytes)&quot;,
+  &quot;function walletOf(bytes32 identity) view returns (address)&quot;,
+  &quot;function nonces(address wallet) view returns (uint256)&quot;,
+  &quot;function directorySize() view returns (uint256)&quot;,
+  &quot;function directory(uint256 start, uint256 count) view returns (address[] wallets, bytes32[] identities)&quot;,
+  &quot;function proofOf(address wallet, uint256 nonce) view returns ((uint256 nonce, bytes32 identity, bytes32 digest, uint64 issuedAt, uint64 expiresAt, uint64 publishedAt))&quot;,
+  &quot;function proofsOf(address wallet, uint256 start, uint256 count) view returns ((uint256 nonce, bytes32 identity, bytes32 digest, uint64 issuedAt, uint64 expiresAt, uint64 publishedAt)[])&quot;,
+  &quot;event IdentityRegistered(address indexed wallet, bytes32 indexed identity, bytes32 previous)&quot;,
+  &quot;event IdentityRevoked(address indexed wallet, bytes32 indexed identity)&quot;,
+  &quot;event ProofPublished(address indexed wallet, bytes32 indexed identity, uint256 nonce, bytes32 digest, bytes signature)&quot;,
+  &quot;event TransferAttested(address indexed wallet, address indexed to, address indexed asset, uint256 amount, uint256 nonce, bytes32 digest, bytes signature)&quot;,
+]
+
+export const vaultAbi = [
+  &quot;function deposit(bytes32 identity) payable&quot;,
+  &quot;function depositToken(bytes32 identity, address token, uint256 amount)&quot;,
+  &quot;function withdraw(bytes32 identity, address asset, address to, uint256 amount, uint64 expiresAt, bytes publicKey, bytes signature)&quot;,
+  &quot;function balanceOf(bytes32 identity, address asset) view returns (uint256)&quot;,
+  &quot;function nonceOf(bytes32 identity) view returns (uint256)&quot;,
+  &quot;function totalHeld(address asset) view returns (uint256)&quot;,
+  &quot;event Deposited(bytes32 indexed identity, address indexed asset, address indexed from, uint256 amount)&quot;,
+  &quot;event Withdrawn(bytes32 indexed identity, address indexed asset, address indexed to, uint256 amount, uint256 nonce, bytes32 digest)&quot;,
+]</template>
+      </div>
+    </section>
+    <section aria-labelledby="read-an-identity" class="docs-section">
+      <h2 id="read-an-identity">Read an identity<a class="docs-heading-anchor" href="#read-an-identity" aria-label="Link to Read an identity">#</a></h2>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button><button type="button" aria-pressed="false">ethers</button><button type="button" aria-pressed="false">JSON-RPC</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+<span class="docs-token-keyword">import</span> { client, REGISTRY } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./chain.js&quot;</span>
+<span class="docs-token-keyword">import</span> { registryAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
+
+<span class="docs-token-keyword">const</span> registry = { address: REGISTRY, abi: parseAbi(registryAbi) }
+<span class="docs-token-keyword">const</span> [identity, registeredAt, nonce, proofCount] = <span class="docs-token-keyword">await</span> client.readContract({
+  ...registry, functionName: <span class="docs-token-string">&quot;identityOf&quot;</span>, args: [wallet],
+})
+<span class="docs-token-keyword">if</span> (BigInt(identity) === <span class="docs-token-number">0n</span>) console.log(<span class="docs-token-string">&quot;No identity registered&quot;</span>)
+<span class="docs-token-keyword">else</span> console.log(<span class="docs-token-string">&quot;veriq:v1:ml-dsa-44:&quot;</span> + identity.slice(<span class="docs-token-number">2</span>), <span class="docs-token-string">&quot;nonce&quot;</span>, nonce, <span class="docs-token-string">&quot;proofs&quot;</span>, proofCount)</code></pre>
+        <template data-tab="ethers">import { Contract } from &quot;ethers&quot;
+import { provider, REGISTRY } from &quot;./chain.js&quot;
+import { registryAbi } from &quot;./abi.js&quot;
+
+const registry = new Contract(REGISTRY, registryAbi, provider)
+const [identity, registeredAt, nonce, proofCount] = await registry.identityOf(wallet)
+if (BigInt(identity) === 0n) console.log(&quot;No identity registered&quot;)
+else console.log(&quot;veriq:v1:ml-dsa-44:&quot; + identity.slice(2), &quot;nonce&quot;, nonce, &quot;proofs&quot;, proofCount)</template>
+        <template data-tab="JSON-RPC"># identityOf(address): selector 0xc6345626, then the wallet left-padded to 32 bytes
+curl -s {{EVM_RPC}} \
+  -H 'Content-Type: application/json' \
+  --data '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;eth_call&quot;,&quot;params&quot;:[{&quot;to&quot;:&quot;&lt;registry address&gt;&quot;,&quot;data&quot;:&quot;0xc63456260000000000000000000000001111111111111111111111111111111111111111&quot;},&quot;latest&quot;]}'
+
+# The result is four 32-byte words: identity, registeredAt, nonce, proofCount.</template>
+      </div>
+    </section>
+    <section aria-labelledby="verify-a-proof-file" class="docs-section">
+      <h2 id="verify-a-proof-file">Verify a proof file<a class="docs-heading-anchor" href="#verify-a-proof-file" aria-label="Link to Verify a proof file">#</a></h2>
+      <p>Checks 1 and 2 need no network: recompute the commitment, rebuild the Proof digest and verify the ML-DSA-44 signature with <code>@noble/post-quantum</code>.</p>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem + noble</button><button type="button" aria-pressed="false">ethers + noble</button><button type="button" aria-pressed="false">Browser (veriq-core.js)</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-comment">// veriq.js: identity, digests and proof checks for the Veriq contracts (viem + noble)</span>
+<span class="docs-token-keyword">import</span> { bytesToHex, concat, encodeAbiParameters, hexToBytes, keccak256, toBytes } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+<span class="docs-token-keyword">import</span> { sha256 } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;@noble/hashes/sha2.js&quot;</span>
+<span class="docs-token-keyword">import</span> { ml_dsa44 } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;@noble/post-quantum/ml-dsa.js&quot;</span>
+
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> PREFIX = <span class="docs-token-string">&quot;veriq:v1:ml-dsa-44:&quot;</span>
+<span class="docs-token-keyword">const</span> TYPES = {
+  binding: <span class="docs-token-string">&quot;Veriq.Binding(uint256 chainId,address registry,address wallet,bytes32 identity)&quot;</span>,
+  proof: <span class="docs-token-string">&quot;Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)&quot;</span>,
+  transfer: <span class="docs-token-string">&quot;Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)&quot;</span>,
+  withdraw: <span class="docs-token-string">&quot;Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)&quot;</span>,
+}
+
+<span class="docs-token-comment">// identity (bytes32) = SHA-256(UTF-8 prefix ‖ raw 1,312-byte public key)</span>
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">const</span> identityOf = (publicKey) =&gt; bytesToHex(sha256(concat([toBytes(PREFIX), publicKey])))
+
+<span class="docs-token-comment">// digest = keccak256(abi.encode(keccak256(type string), ...fields in type-string order))</span>
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">function</span> digest(kind, values) {
+  <span class="docs-token-keyword">const</span> types = TYPES[kind].slice(TYPES[kind].indexOf(<span class="docs-token-string">&quot;(&quot;</span>) + <span class="docs-token-number">1</span>, -<span class="docs-token-number">1</span>).split(<span class="docs-token-string">&quot;,&quot;</span>).map((f) =&gt; ({ type: f.split(<span class="docs-token-string">&quot; &quot;</span>)[<span class="docs-token-number">0</span>] }))
+  <span class="docs-token-keyword">return</span> keccak256(encodeAbiParameters([{ type: <span class="docs-token-string">&quot;bytes32&quot;</span> }, ...types], [keccak256(toBytes(TYPES[kind])), ...values]))
+}
+
+<span class="docs-token-comment">// Checks 1 and 2 of a v1 proof file: the key matches the identity, and the signature is valid.</span>
+<span class="docs-token-keyword">export</span> <span class="docs-token-keyword">function</span> checkProofFile(p) {
+  <span class="docs-token-keyword">if</span> (p.version !== <span class="docs-token-number">1</span> || p.type !== <span class="docs-token-string">&quot;veriq.proof&quot;</span>) <span class="docs-token-keyword">throw</span> <span class="docs-token-keyword">new</span> Error(<span class="docs-token-string">&quot;Not a version 1 proof file&quot;</span>)
+  <span class="docs-token-keyword">const</span> publicKey = hexToBytes(<span class="docs-token-string">&quot;0x&quot;</span> + p.publicKey)
+  <span class="docs-token-keyword">const</span> identity = identityOf(publicKey)
+  <span class="docs-token-keyword">if</span> (PREFIX + identity.slice(<span class="docs-token-number">2</span>) !== p.identity) <span class="docs-token-keyword">return</span> { valid: <span class="docs-token-keyword">false</span>, reason: <span class="docs-token-string">&quot;The public key does not match the identity.&quot;</span> }
+  <span class="docs-token-keyword">const</span> d = digest(<span class="docs-token-string">&quot;proof&quot;</span>, [BigInt(p.chainId), p.registry, p.wallet, identity, BigInt(p.nonce), BigInt(p.issuedAt), BigInt(p.expiresAt)])
+  <span class="docs-token-keyword">const</span> valid = ml_dsa44.verify(hexToBytes(<span class="docs-token-string">&quot;0x&quot;</span> + p.signature), hexToBytes(d), publicKey)
+  <span class="docs-token-keyword">return</span> { valid, digest: d, reason: valid ? <span class="docs-token-string">&quot;&quot;</span> : <span class="docs-token-string">&quot;The ML-DSA-44 signature does not verify.&quot;</span> }
+}</code></pre>
+        <template data-tab="ethers + noble">// The same checks with ethers v6 (ethers ships SHA-256; noble does ML-DSA-44)
+import { AbiCoder, concat, getBytes, keccak256, sha256, toUtf8Bytes } from &quot;ethers&quot;
+import { ml_dsa44 } from &quot;@noble/post-quantum/ml-dsa.js&quot;
+
+const PREFIX = &quot;veriq:v1:ml-dsa-44:&quot;
+const PROOF_TYPE = &quot;Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)&quot;
+const abi = AbiCoder.defaultAbiCoder()
+
+export function checkProofFile(p) {
+  const publicKey = getBytes(&quot;0x&quot; + p.publicKey)
+  const identity = sha256(concat([toUtf8Bytes(PREFIX), publicKey]))
+  if (PREFIX + identity.slice(2) !== p.identity) return { valid: false, reason: &quot;The public key does not match the identity.&quot; }
+  const digest = keccak256(abi.encode(
+    [&quot;bytes32&quot;, &quot;uint256&quot;, &quot;address&quot;, &quot;address&quot;, &quot;bytes32&quot;, &quot;uint256&quot;, &quot;uint64&quot;, &quot;uint64&quot;],
+    [keccak256(toUtf8Bytes(PROOF_TYPE)), p.chainId, p.registry, p.wallet, identity, p.nonce, p.issuedAt, p.expiresAt],
+  ))
+  const valid = ml_dsa44.verify(getBytes(&quot;0x&quot; + p.signature), getBytes(digest), publicKey)
+  return { valid, digest }
+}</template>
+        <template data-tab="Browser (veriq-core.js)">// Pages that load /js/veriq-core.js get window.Veriq (built from src/lib/core.js)
+const V = window.Veriq
+const pk = V.fromHex(file.publicKey)
+V.identityAddress(pk) === file.identity                       // check 1
+const d = V.digests.proof({ chainId: file.chainId, registry: file.registry, wallet: file.wallet,
+  identity: V.identityId(file.identity), nonce: BigInt(file.nonce), issuedAt: file.issuedAt, expiresAt: file.expiresAt })
+V.pq.verify(V.fromHex(file.signature), d, pk)                 // check 2</template>
+      </div>
+    </section>
+    <section aria-labelledby="find-the-on-chain-record" class="docs-section">
+      <h2 id="find-the-on-chain-record">Find the on-chain record<a class="docs-heading-anchor" href="#find-the-on-chain-record" aria-label="Link to Find the on-chain record">#</a></h2>
+      <p>Checks 3 and 4 read the chain. Look the proof up with <code>proofOf(wallet, nonce)</code> and compare its digest with the one you computed. A record with <code>publishedAt</code> 0 means no proof used that nonce.</p>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, parseAbiItem } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+<span class="docs-token-keyword">import</span> { client, REGISTRY } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./chain.js&quot;</span>
+<span class="docs-token-keyword">import</span> { registryAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
+<span class="docs-token-keyword">import</span> { checkProofFile } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./veriq.js&quot;</span>
+
+<span class="docs-token-keyword">const</span> registry = { address: REGISTRY, abi: parseAbi(registryAbi) }
+<span class="docs-token-keyword">const</span> { valid, digest } = checkProofFile(p) <span class="docs-token-comment">// checks 1 and 2, offline</span>
+<span class="docs-token-keyword">if</span> (!valid || p.chainId !== {{EVM_CHAIN_ID}} || p.registry !== REGISTRY.toLowerCase()) <span class="docs-token-keyword">throw</span> <span class="docs-token-keyword">new</span> Error(<span class="docs-token-string">&quot;Not valid for this registry&quot;</span>)
+
+<span class="docs-token-comment">// Check 3: the proof stored under this nonce has the same digest. publishedAt is 0 when there is none.</span>
+<span class="docs-token-keyword">const</span> record = <span class="docs-token-keyword">await</span> client.readContract({ ...registry, functionName: <span class="docs-token-string">&quot;proofOf&quot;</span>, args: [p.wallet, BigInt(p.nonce)] })
+<span class="docs-token-keyword">const</span> stored = record.publishedAt &gt; <span class="docs-token-number">0n</span> &amp;&amp; record.digest === digest
+console.log(stored ? <span class="docs-token-string">&quot;Published at &quot;</span> + <span class="docs-token-keyword">new</span> Date(Number(record.publishedAt) * <span class="docs-token-number">1000</span>).toISOString() : <span class="docs-token-string">&quot;Not published&quot;</span>)
+
+<span class="docs-token-comment">// Check 4: does the wallet still use this identity?</span>
+<span class="docs-token-keyword">const</span> [current] = <span class="docs-token-keyword">await</span> client.readContract({ ...registry, functionName: <span class="docs-token-string">&quot;identityOf&quot;</span>, args: [p.wallet] })
+console.log(<span class="docs-token-string">&quot;veriq:v1:ml-dsa-44:&quot;</span> + current.slice(<span class="docs-token-number">2</span>) === p.identity ? <span class="docs-token-string">&quot;Current identity&quot;</span> : <span class="docs-token-string">&quot;Identity replaced or revoked&quot;</span>)
+
+<span class="docs-token-comment">// The same record as an event (the public RPC accepts ranges of up to 10,000,000 blocks per query).</span>
+<span class="docs-token-keyword">const</span> logs = <span class="docs-token-keyword">await</span> client.getLogs({
+  address: REGISTRY,
+  event: parseAbiItem(<span class="docs-token-string">&quot;event ProofPublished(address indexed wallet, bytes32 indexed identity, uint256 nonce, bytes32 digest, bytes signature)&quot;</span>),
+  args: { wallet: p.wallet },
+  fromBlock: <span class="docs-token-number">0n</span>,
+})
+console.log(logs.find((l) =&gt; l.args.digest === digest)?.transactionHash)</code></pre>
+      </div>
+    </section>
+    <section aria-labelledby="register-from-a-script" class="docs-section">
+      <h2 id="register-from-a-script">Register from a script<a class="docs-heading-anchor" href="#register-from-a-script" aria-label="Link to Register from a script">#</a></h2>
+      <p>For tests and tooling. The Identity page does the same in the browser and keeps the seed encrypted.</p>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-comment">// Node script for testing. In production, keep the seed encrypted like the Identity page does.</span>
+<span class="docs-token-keyword">import</span> { createWalletClient, http, parseAbi, bytesToHex, hexToBytes } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+<span class="docs-token-keyword">import</span> { privateKeyToAccount } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem/accounts&quot;</span>
+<span class="docs-token-keyword">import</span> { ml_dsa44 } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;@noble/post-quantum/ml-dsa.js&quot;</span>
+<span class="docs-token-keyword">import</span> { client, robinhood, REGISTRY } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./chain.js&quot;</span>
+<span class="docs-token-keyword">import</span> { registryAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
+<span class="docs-token-keyword">import</span> { identityOf, digest } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./veriq.js&quot;</span>
+
+<span class="docs-token-keyword">const</span> account = privateKeyToAccount(process.env.WALLET_KEY)
+<span class="docs-token-keyword">const</span> wallet = createWalletClient({ account, chain: robinhood, transport: http() })
+<span class="docs-token-keyword">const</span> registry = { address: REGISTRY, abi: parseAbi(registryAbi) }
+
+<span class="docs-token-keyword">const</span> seed = crypto.getRandomValues(<span class="docs-token-keyword">new</span> Uint8Array(<span class="docs-token-number">32</span>)) <span class="docs-token-comment">// the identity's only secret</span>
+<span class="docs-token-keyword">const</span> { publicKey, secretKey } = ml_dsa44.keygen(seed)
+<span class="docs-token-keyword">const</span> identity = identityOf(publicKey)
+
+<span class="docs-token-comment">// Compute the digest locally. Do not sign a digest that an RPC handed you.</span>
+<span class="docs-token-keyword">const</span> binding = digest(<span class="docs-token-string">&quot;binding&quot;</span>, [BigInt(robinhood.id), REGISTRY, account.address, identity])
+<span class="docs-token-keyword">const</span> signature = ml_dsa44.sign(hexToBytes(binding), secretKey)
+
+<span class="docs-token-keyword">const</span> hash = <span class="docs-token-keyword">await</span> wallet.writeContract({ ...registry, functionName: <span class="docs-token-string">&quot;register&quot;</span>, args: [bytesToHex(publicKey), bytesToHex(signature)] })
+<span class="docs-token-keyword">await</span> client.waitForTransactionReceipt({ hash })</code></pre>
+      </div>
+    </section>
+    <section aria-labelledby="attested-transfers" class="docs-section">
+      <h2 id="attested-transfers">Attested transfers<a class="docs-heading-anchor" href="#attested-transfers" aria-label="Link to Attested transfers">#</a></h2>
+      <p>Continues the script above: <code>wallet</code>, <code>registry</code>, <code>identity</code> and <code>secretKey</code> are already defined.</p>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">ETH</button><button type="button" aria-pressed="false">ERC-20</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseEther, zeroAddress, bytesToHex, hexToBytes } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+
+<span class="docs-token-keyword">const</span> to = <span class="docs-token-string">&quot;0x…&quot;</span>, amount = parseEther(<span class="docs-token-string">&quot;0.01&quot;</span>)
+<span class="docs-token-keyword">const</span> expiresAt = BigInt(Math.floor(Date.now() / <span class="docs-token-number">1000</span>) + <span class="docs-token-number">600</span>) <span class="docs-token-comment">// at most one day ahead</span>
+<span class="docs-token-keyword">const</span> nonce = <span class="docs-token-keyword">await</span> client.readContract({ ...registry, functionName: <span class="docs-token-string">&quot;nonces&quot;</span>, args: [account.address] })
+<span class="docs-token-keyword">const</span> intent = digest(<span class="docs-token-string">&quot;transfer&quot;</span>, [BigInt(robinhood.id), REGISTRY, account.address, identity, zeroAddress, to, amount, nonce, expiresAt])
+<span class="docs-token-keyword">const</span> signature = ml_dsa44.sign(hexToBytes(intent), secretKey)
+
+<span class="docs-token-comment">// The ETH attached to the call is the signed amount.</span>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ ...registry, functionName: <span class="docs-token-string">&quot;transfer&quot;</span>, args: [to, expiresAt, bytesToHex(signature)], value: amount })</code></pre>
+        <template data-tab="ERC-20">import { erc20Abi, bytesToHex, hexToBytes } from &quot;viem&quot;
+
+// 1. Allow the registry to move the tokens.
+await wallet.writeContract({ address: token, abi: erc20Abi, functionName: &quot;approve&quot;, args: [REGISTRY, amount] })
+// 2. Sign the transfer with the token as the asset.
+const nonce = await client.readContract({ ...registry, functionName: &quot;nonces&quot;, args: [account.address] })
+const intent = digest(&quot;transfer&quot;, [BigInt(robinhood.id), REGISTRY, account.address, identity, token, to, amount, nonce, expiresAt])
+const signature = ml_dsa44.sign(hexToBytes(intent), secretKey)
+// 3. The registry calls transferFrom(wallet, to, amount).
+await wallet.writeContract({ ...registry, functionName: &quot;transferToken&quot;, args: [token, to, amount, expiresAt, bytesToHex(signature)] })</template>
+      </div>
+    </section>
+    <section aria-labelledby="vault-deposits-and-withdrawals" class="docs-section">
+      <h2 id="vault-deposits-and-withdrawals">Vault deposits and withdrawals<a class="docs-heading-anchor" href="#vault-deposits-and-withdrawals" aria-label="Link to Vault deposits and withdrawals">#</a></h2>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">Deposit</button><button type="button" aria-pressed="false">Withdraw</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, parseEther } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+<span class="docs-token-keyword">import</span> { vaultAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
+
+<span class="docs-token-keyword">const</span> vault = { address: VAULT, abi: parseAbi(vaultAbi) }
+<span class="docs-token-comment">// identity: the bytes32 form, &quot;0x&quot; + the 64 hex digits of the identity address</span>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ ...vault, functionName: <span class="docs-token-string">&quot;deposit&quot;</span>, args: [identity], value: parseEther(<span class="docs-token-string">&quot;0.1&quot;</span>) })
+<span class="docs-token-keyword">const</span> balance = <span class="docs-token-keyword">await</span> client.readContract({ ...vault, functionName: <span class="docs-token-string">&quot;balanceOf&quot;</span>, args: [identity, <span class="docs-token-string">&quot;0x0000000000000000000000000000000000000000&quot;</span>] })</code></pre>
+        <template data-tab="Withdraw">import { parseAbi, parseEther, zeroAddress, bytesToHex, hexToBytes } from &quot;viem&quot;
+import { vaultAbi } from &quot;./abi.js&quot;
+
+const vault = { address: VAULT, abi: parseAbi(vaultAbi) }
+const asset = zeroAddress, to = &quot;0x…&quot;, amount = parseEther(&quot;0.05&quot;)
+const expiresAt = BigInt(Math.floor(Date.now() / 1000) + 600)
+const nonce = await client.readContract({ ...vault, functionName: &quot;nonceOf&quot;, args: [identity] })
+const payout = digest(&quot;withdraw&quot;, [BigInt(robinhood.id), VAULT, identity, asset, to, amount, nonce, expiresAt])
+const signature = ml_dsa44.sign(hexToBytes(payout), secretKey)
+
+// Any account can submit this and pay the fee. It cannot change a signed field.
+await feePayer.writeContract({
+  ...vault, functionName: &quot;withdraw&quot;,
+  args: [identity, asset, to, amount, expiresAt, bytesToHex(publicKey), bytesToHex(signature)],
+})</template>
+      </div>
+    </section>
+    <section aria-labelledby="events" class="docs-section">
+      <h2 id="events">Events<a class="docs-heading-anchor" href="#events" aria-label="Link to Events">#</a></h2>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button><button type="button" aria-pressed="false">ethers</button><button type="button" aria-pressed="false">JSON-RPC</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+<span class="docs-token-keyword">import</span> { registryAbi } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;./abi.js&quot;</span>
+
+<span class="docs-token-comment">// Attested transfers sent by one wallet, newest last</span>
+<span class="docs-token-keyword">const</span> logs = <span class="docs-token-keyword">await</span> client.getContractEvents({
+  address: REGISTRY, abi: parseAbi(registryAbi), eventName: <span class="docs-token-string">&quot;TransferAttested&quot;</span>,
+  args: { wallet }, fromBlock: <span class="docs-token-number">0n</span>,
+})
+<span class="docs-token-keyword">for</span> (<span class="docs-token-keyword">const</span> { args, transactionHash } <span class="docs-token-keyword">of</span> logs) console.log(args.to, args.asset, args.amount, args.nonce, transactionHash)
+
+<span class="docs-token-comment">// Watch for identity changes of a wallet you rely on</span>
+client.watchContractEvent({
+  address: REGISTRY, abi: parseAbi(registryAbi), eventName: <span class="docs-token-string">&quot;IdentityRegistered&quot;</span>,
+  args: { wallet }, onLogs: (logs) =&gt; console.log(<span class="docs-token-string">&quot;Identity changed&quot;</span>, logs),
+})</code></pre>
+        <template data-tab="ethers">import { Contract } from &quot;ethers&quot;
+import { registryAbi } from &quot;./abi.js&quot;
+
+const registry = new Contract(REGISTRY, registryAbi, provider)
+const logs = await registry.queryFilter(registry.filters.TransferAttested(wallet))
+for (const { args, transactionHash } of logs) console.log(args.to, args.asset, args.amount, args.nonce, transactionHash)
+
+registry.on(registry.filters.IdentityRegistered(wallet), (wallet, identity, previous) =&gt; console.log(&quot;Identity changed&quot;, identity))</template>
+        <template data-tab="JSON-RPC"># ProofPublished for one wallet: topic 0 is the event, topic 1 the indexed wallet
+curl -s {{EVM_RPC}} \
+  -H 'Content-Type: application/json' \
+  --data '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;eth_getLogs&quot;,&quot;params&quot;:[{&quot;address&quot;:&quot;&lt;registry address&gt;&quot;,&quot;fromBlock&quot;:&quot;0x0&quot;,&quot;toBlock&quot;:&quot;latest&quot;,&quot;topics&quot;:[&quot;0x326aabbb8ff00c8a5cafa60c845f7dbbfa1b65a9a543bb2a87cc3e79a3cc9389&quot;,&quot;0x000000000000000000000000&lt;wallet, 40 hex&gt;&quot;]}]}'</template>
+      </div>
+    </section>
+    <section aria-labelledby="link-to-a-utility" class="docs-section">
+      <h2 id="link-to-a-utility">Link to a utility<a class="docs-heading-anchor" href="#link-to-a-utility" aria-label="Link to Link to a utility">#</a></h2>
+      <p>Use <code>/scanner?address=0x…</code> to open a scan, and <code>/verify?wallet=0x…&amp;nonce=N</code> to open a published proof. Both links carry only public data.</p>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/developers/proof-format"><span>← Previous</span><strong>Public proof format</strong></a><a href="/docs/security"><span>Next →</span><strong>Security model</strong></a>
+    </nav>
+  </main>
+</div>

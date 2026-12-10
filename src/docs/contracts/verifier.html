@@ -1,0 +1,227 @@
+<!--{"route":"/docs/contracts/verifier","title":"Verifier · Docs | {{BRAND}}","description":"MLDSA44Verifier: FIPS 204 ML-DSA-44 verification in Solidity.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="drawer-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#interface" aria-current="location">Interface</a></li>
+        <li><a href="#how-the-contracts-call-it">How the contracts call it</a></li>
+        <li><a href="#gas">Gas</a></li>
+        <li><a href="#testing">Testing</a></li>
+        <li><a href="#call-it-directly">Call it directly</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#interface" aria-current="location">Interface</a></li>
+            <li><a href="#how-the-contracts-call-it">How the contracts call it</a></li>
+            <li><a href="#gas">Gas</a></li>
+            <li><a href="#testing">Testing</a></li>
+            <li><a href="#call-it-directly">Call it directly</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/contracts">Contracts overview</a><span aria-hidden="true">/</span><span aria-current="page">Verifier</span>
+      </nav>
+      <h1>Verifier</h1>
+      <p>MLDSA44Verifier: FIPS 204 ML-DSA-44 verification in Solidity.</p>
+    </header>
+    <section aria-labelledby="interface" class="docs-section">
+      <h2 id="interface">Interface<a class="docs-heading-anchor" href="#interface" aria-label="Link to Interface">#</a></h2>
+      <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">function</span> verify(bytes calldata publicKey, bytes calldata message, bytes calldata signature) external view returns (bool)</code></pre>
+      <ul>
+        <li>Computes ML-DSA.Verify with an empty context, pure mode, as in FIPS 204.</li>
+        <li>Returns <code>false</code> for a wrong-length key or signature, or any malformed input. It never reverts on bad input.</li>
+        <li>Has no storage, no owner and no constructor arguments.</li>
+        <li>Selector <code>0xde8f50a1</code>.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="how-the-contracts-call-it" class="docs-section">
+      <h2 id="how-the-contracts-call-it">How the contracts call it<a class="docs-heading-anchor" href="#how-the-contracts-call-it" aria-label="Link to How the contracts call it">#</a></h2>
+      <p>The registry and the vault call it through the <code>Veriq.verify</code> library function:</p>
+      <ol>
+        <li>Return false unless the key is 1,312 bytes and the signature 2,420 bytes.</li>
+        <li><code>staticcall</code> the verifier with the 32 digest bytes as the message.</li>
+        <li>Treat a revert, a missing contract or malformed return data as a failed check.</li>
+      </ol>
+    </section>
+    <section aria-labelledby="gas" class="docs-section">
+      <h2 id="gas">Gas<a class="docs-heading-anchor" href="#gas" aria-label="Link to Gas">#</a></h2>
+      <p>One <code>verify</code> over a 32-byte digest used 4,189,531 to 4,193,530 gas inside a <code>staticcall</code>, and <code>eth_estimateGas</code> gave about 4,270,000 for a direct call. The exact figure varies a little with the public key and the message length. It dominates the cost of every registry and vault action that checks a signature. See <a href="/docs/contracts#gas">Gas</a> for whole transactions.</p>
+      <p>The runtime bytecode is 14,787 bytes, under the 24,576-byte limit.</p>
+    </section>
+    <section aria-labelledby="testing" class="docs-section">
+      <h2 id="testing">Testing<a class="docs-heading-anchor" href="#testing" aria-label="Link to Testing">#</a></h2>
+      <p><code>contracts/test/mldsa.test.mjs</code> checks the verifier against <code>@noble/post-quantum</code> on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. A run on December 9, 2026 passed all 147 cases. <code>contracts/test/protocol.test.mjs</code> checks that the digests built by <code>src/lib/core.js</code> equal the contracts' own <code>*Digest()</code> functions.</p>
+    </section>
+    <section aria-labelledby="call-it-directly" class="docs-section">
+      <h2 id="call-it-directly">Call it directly<a class="docs-heading-anchor" href="#call-it-directly" aria-label="Link to Call it directly">#</a></h2>
+      <p>Anyone can call <code>verify</code> with <code>eth_call</code> at no cost, for example to check a signature against the same code the contracts use.</p>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, bytesToHex } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+
+<span class="docs-token-keyword">const</span> verifierAbi = parseAbi([<span class="docs-token-string">&quot;function verify(bytes publicKey, bytes message, bytes signature) view returns (bool)&quot;</span>])
+<span class="docs-token-comment">// message: the 32 digest bytes. Pure ML-DSA-44 with an empty context, like ml_dsa44.verify.</span>
+<span class="docs-token-keyword">const</span> ok = <span class="docs-token-keyword">await</span> client.readContract({
+  address: VERIFIER, abi: verifierAbi, functionName: <span class="docs-token-string">&quot;verify&quot;</span>,
+  args: [bytesToHex(publicKey), digest, bytesToHex(signature)],
+})</code></pre>
+      </div>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/contracts/vault"><span>← Previous</span><strong>Vault contract</strong></a><a href="/docs/developers/proof-format"><span>Next →</span><strong>Public proof format</strong></a>
+    </nav>
+  </main>
+</div>
