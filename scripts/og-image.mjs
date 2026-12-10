@@ -4,12 +4,16 @@
 //
 // Writes:
 //   public/brand/og.png                1200×630 preview for og:image / twitter:image
+//   public/brand/og/<page>.png         1200×630 preview for each app page and for the docs
+//                                      (build.mjs uses one when it exists for a page's route)
 //   public/brand/apple-touch-icon.png  180×180 home-screen icon
 //   public/brand/icon-512.png          512×512 icon for site.webmanifest
 //
 // The icons are drawn from public/brand/app-icon.svg; the preview uses logo-mark.svg.
 // The committed PNGs were then reduced to 256 colours (Pillow, Floyd–Steinberg
 // dither) to keep them small; that step is optional.
+//
+// [scene] changes the 3D scene of og.png only (default: lattice).
 //
 // The page is drawn with the site's own built CSS, fonts and 3D renderer from
 // dist/ (dist/js/scene3d.js), so the image follows site.config.json: brand,
@@ -20,7 +24,7 @@
 // Playwright is not a project dependency: install it globally (or set
 // NODE_PATH). Nothing is fetched from the network: every request is answered
 // from dist/ and anything else is aborted.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -72,7 +76,20 @@ const W = 1200;
 const H = 630;
 const M = 36;
 const FIG = { x: 640, y: M + 44 + 26, w: W - M - 30 - 640, h: H - M - 60 - (M + 44 + 26) };
-const ogHtml = `${head(`
+// Per-page previews: the page's own 3D scene and caption, with the page named in large type.
+const PAGES = [
+  { slug: "identity", title: "Identity", line: "Create an ML-DSA-44 key in your browser and link it to your wallet.", scene: "lattice", fig: "Module lattice", formula: "t = As + e", right: "FIPS 204", app: "Identity" },
+  { slug: "wallet", title: "Wallet", line: "Send ETH and tokens that move only if your ML-DSA-44 key signed the transfer.", scene: "gyro", fig: "Signature gimbal", formula: "ECDSA 65 B · ML-DSA-44 2,420 B", right: "Attested", app: "Wallet" },
+  { slug: "vault", title: "Vault", line: "Deposits that only an ML-DSA-44 signature can withdraw.", scene: "shells", fig: "Custody layers", formula: "id = sha256(prefix ‖ pk)", right: "Checked on-chain", app: "Vault" },
+  { slug: "scanner", title: "Scanner", line: "Inspect a wallet's public cryptographic exposure.", scene: "radar", fig: "Exposure radar", formula: "Q = d·G", right: "Read-only", app: "Scanner" },
+  { slug: "verify", title: "Verify", line: "Prove you hold your key, or check any published proof.", scene: "merkle", fig: "Commitment path", formula: "Verify(pk, M, σ)", right: "Proof v1", app: "Verify" },
+  { slug: "monitor", title: "Quantum Monitor", line: "Published estimates, standards and deadlines for the quantum threat to elliptic-curve signatures.", scene: "bloch", fig: "Bloch sphere", formula: "|ψ⟩ = α|0⟩ + β|1⟩", right: "Sources cited" },
+  { slug: "token", title: "Token", line: "Token details, and how to check them on-chain before you buy.", scene: "token", fig: "Token", formula: `${network}`, right: "Verify first" },
+  { slug: "deploy", title: "Deploy", line: "Deploy the verifier, registry and vault to their fixed addresses. No owner, no admin key.", scene: "exposure", data: { state: "contract" }, fig: "Contract account", formula: "CREATE2 · fixed salt", right: "No owner key" },
+  { slug: "docs", title: "Docs", line: "How the keys, signed digests, contracts, proofs and Scanner work.", scene: "field", fig: "Interference field", formula: "FIPS 204 · EIP-155", right: "32 pages" },
+];
+
+const cardHtml = (card) => `${head(`
   .card { position: relative; width: ${W}px; height: ${H}px; background: var(--page); }
   .grid { position: absolute; inset: ${M}px; border: 1.5px solid var(--ink);
     background-image: linear-gradient(to right, color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1px),
@@ -95,6 +112,14 @@ const ogHtml = `${head(`
   .tagline { margin: 30px 0 0; font: 400 27px/1.32 var(--font-body); color: var(--muted); max-width: 30ch; }
   .apps { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 34px 0 0; padding: 18px 0 0; border-top: 1px solid var(--ink);
     font: 500 17px/1.2 var(--font-mono); }
+  .apps b { font-weight: 500; background: var(--ink); color: var(--page); padding: 0 6px; margin: 0 -6px; }
+  .page .copy { top: ${M + 44 + 50}px; }
+  .page .eyebrow { margin-bottom: 26px; }
+  .page .brand { gap: 12px; margin: 0 0 16px; font: 600 20px/1 var(--font-mono); letter-spacing: -0.02em; }
+  .page .brand img { width: 40px; height: 40px; }
+  .page h1 { font-size: 68px; }
+  .page h1.long { font-size: 60px; }
+  .page .tagline { margin-top: 24px; font-size: 25px; }
   .fig { position: absolute; left: ${FIG.x}px; top: ${FIG.y}px; width: ${FIG.w}px; height: ${FIG.h}px; box-sizing: border-box;
     background: var(--surface); border: 1px solid var(--ink); display: grid; grid-template-rows: 35px 1fr 33px; }
   .fig-bar, .fig-foot { display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
@@ -109,7 +134,7 @@ const ogHtml = `${head(`
     color: var(--muted); font: 400 13px/1 var(--font-mono); letter-spacing: 0.02em; }
   .foot::before { content: ""; position: absolute; left: -34px; right: -30px; top: -19px; height: 1px; background: var(--ink); opacity: 0.25; }
 `)}
-<body><div class="card">
+<body><div class="card${card ? " page" : ""}">
   <div class="grid"></div>
   ${[
     [M, M],
@@ -122,14 +147,20 @@ const ogHtml = `${head(`
   <div class="strip"><span>${esc(brand)}</span><span>Post-quantum security</span></div>
   <div class="copy">
     <p class="eyebrow"><i></i>${esc(network)} · ML-DSA-44</p>
-    <div class="brand"><img src="${logoUri}" alt="" /><h1>${esc(brand)}</h1></div>
-    <p class="tagline">${esc(tagline)}</p>
-    <p class="apps">${apps.map((a) => `<span>/${a}</span>`).join("")}</p>
+    ${
+      card
+        ? `<div class="brand"><img src="${logoUri}" alt="" /><span>${esc(brand)}</span></div>
+    <h1${card.title.length > 12 ? ' class="long"' : ""}>${esc(card.title)}</h1>
+    <p class="tagline">${esc(card.line)}</p>`
+        : `<div class="brand"><img src="${logoUri}" alt="" /><h1>${esc(brand)}</h1></div>
+    <p class="tagline">${esc(tagline)}</p>`
+    }
+    <p class="apps">${apps.map((a) => (card && card.app === a ? `<b>/${a}</b>` : `<span>/${a}</span>`)).join("")}</p>
   </div>
   <figure class="fig" style="margin:0">
-    <figcaption class="fig-bar"><span><i></i>Fig. 01 · Module lattice</span><span>3D</span></figcaption>
+    <figcaption class="fig-bar"><span><i></i>Fig. 01 · ${esc(card ? card.fig : "Module lattice")}</span><span>3D</span></figcaption>
     <canvas width="${FIG.w - 2}" height="${FIG.h - 2 - 35 - 33}"></canvas>
-    <div class="fig-foot"><span class="formula">t = As + e</span><span>FIPS 204</span></div>
+    <div class="fig-foot"><span class="formula">${esc(card ? card.formula : "t = As + e")}</span><span>${esc(card ? card.right : "FIPS 204")}</span></div>
   </figure>
   <div class="foot"><span>${esc(host || "No accounts · No tracking · Keys stay on your device")}</span><span>Docs · Scanner · Token</span></div>
 </div>
@@ -151,7 +182,8 @@ const iconHtml = (size) => `${head(`
   img { width: ${appIconUri ? size : Math.round(size * 0.66)}px; height: ${appIconUri ? size : Math.round(size * 0.66)}px; display: block; }
 `)}<body><img src="${appIconUri || logoUri}" alt="" /></body></html>`;
 
-const pages = { "/og.html": ogHtml, "/icon-180.html": iconHtml(180), "/icon-512.html": iconHtml(512) };
+const pages = { "/og.html": cardHtml(null), "/icon-180.html": iconHtml(180), "/icon-512.html": iconHtml(512) };
+for (const card of PAGES) pages[`/og-${card.slug}.html`] = cardHtml(card);
 const types = { ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
 
 const browser = await chromium.launch();
@@ -172,9 +204,10 @@ try {
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
 
-  await page.goto(`${ORIGIN}/og.html`, { waitUntil: "load" });
+  const drawCard = async (path, scene, data, file) => {
+  await page.goto(`${ORIGIN}${path}`, { waitUntil: "load" });
   await page.evaluate(
-    async ({ scene, colors }) => {
+    async ({ scene, data, colors }) => {
       await document.fonts.ready;
       await Promise.all([
         document.fonts.load('600 64px "IBM Plex Mono"'),
@@ -184,7 +217,7 @@ try {
       const canvas = document.querySelector("canvas");
       const ctx = canvas.getContext("2d");
       if (!window.Scene3D) throw new Error("Scene3D did not load");
-      window.Scene3D.drawStill(ctx, scene, {}, {
+      window.Scene3D.drawStill(ctx, scene, data, {
         x: 0,
         y: 0,
         w: canvas.width,
@@ -193,9 +226,16 @@ try {
         colors: { ink: colors.ink, page: colors.surface, muted: colors.muted, font: '"IBM Plex Mono", monospace' },
       });
     },
-    { scene: SCENE, colors },
+    { scene, data, colors },
   );
-  await page.screenshot({ path: join(brandDir, "og.png"), clip: { x: 0, y: 0, width: W, height: H } });
+  await page.screenshot({ path: file, clip: { x: 0, y: 0, width: W, height: H } });
+  };
+  await drawCard("/og.html", SCENE, {}, join(brandDir, "og.png"));
+  mkdirSync(join(brandDir, "og"), { recursive: true });
+  for (const card of PAGES) await drawCard(`/og-${card.slug}.html`, card.scene, card.data || {}, join(brandDir, "og", `${card.slug}.png`));
+  // Alt text for each preview, read by build.mjs.
+  const alt = Object.fromEntries(PAGES.map((card) => [card.slug, `${brand} ${card.title}: ${card.line} Beside it, a line drawing titled ${card.fig}.`]));
+  writeFileSync(join(brandDir, "og", "alt.json"), `${JSON.stringify(alt, null, 2)}\n`);
 
   for (const size of [180, 512]) {
     await page.setViewportSize({ width: size, height: size });
@@ -212,6 +252,7 @@ try {
 // Check the PNG headers: width and height are big-endian at bytes 16 and 20.
 for (const [name, w, h] of [
   ["og.png", W, H],
+  ...PAGES.map((card) => [`og/${card.slug}.png`, W, H]),
   ["apple-touch-icon.png", 180, 180],
   ["icon-512.png", 512, 512],
 ]) {

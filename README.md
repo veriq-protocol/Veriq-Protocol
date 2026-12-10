@@ -16,6 +16,7 @@
 <p align="center">
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/ci.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml/badge.svg" alt="Deploy site"></a>
+  <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/uptime.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/uptime.yml/badge.svg" alt="Uptime"></a>
   <img src="https://img.shields.io/badge/signature-ML--DSA--44%20%C2%B7%20FIPS%20204-caeae7?labelColor=0f1a19" alt="ML-DSA-44, NIST FIPS 204">
   <img src="https://img.shields.io/badge/network-Robinhood%20Chain%20%C2%B7%204663-caeae7?labelColor=0f1a19" alt="Robinhood Chain, chain ID 4663">
   <img src="https://img.shields.io/badge/solidity-0.8.39-caeae7?labelColor=0f1a19" alt="Solidity 0.8.39">
@@ -373,6 +374,7 @@ The layout is checked from **320 px phones to 2560 px screens**, in portrait and
 - **A looping 3D video** behind the homepage hero (WebM and MP4, 720p on small screens). It loads only when visible, pauses when off-screen, and is replaced by a still image when the system asks for reduced motion or the browser asks to save data.
 - **Reduced motion** is respected everywhere: figures are drawn once, page transitions are instant, smooth scrolling is off.
 - **Accessible by default**: semantic HTML, visible focus rings, keyboard navigation, labelled controls.
+- **Lighthouse** (13.8, December 10, 2026, on a local build): accessibility, best practices and SEO score 100 on the home page, every app page, a legal page and the documentation pages tested; performance scores 91 to 100 on a simulated mid-range phone and 100 on desktop.
 - **Typography**: IBM Plex Mono and Archivo, self-hosted (SIL Open Font License). No external font requests.
 
 ## Tech stack
@@ -461,13 +463,14 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 |---|---|
 | `public/brand/logo-mark.svg` | Logo and favicon |
 | `public/brand/app-icon.svg` | Edge-to-edge mark for home-screen icons |
-| `public/brand/og.png` | Link-preview image (1200×630) |
+| `public/brand/og.png` | Link-preview image (1200×630) for the home page, the legal pages and the 404 page |
+| `public/brand/og/<page>.png`, `og/alt.json` | A preview for each app page (Identity, Wallet, Vault, Scanner, Verify, Monitor, Token, Deploy) and one for all documentation pages, with their alt text. The build picks the file that matches the first part of a page's address |
 | `public/brand/apple-touch-icon.png`, `icon-512.png` | App icons |
 | `public/brand/hero-loop.webm`, `hero-loop.mp4` | 1920×1080 hero video for desktop |
 | `public/brand/hero-loop-720.mp4` | 1280×720 hero video for screens up to 900 px wide |
 | `public/brand/hero-poster.jpg` | First frame, shown until the video plays |
 
-The link-preview image and app icons are drawn by `node build.mjs && node scripts/og-image.mjs` (needs Playwright). Run it again after changing the logo, brand or colours.
+The link-preview images and app icons are drawn by `node build.mjs && node scripts/og-image.mjs` (needs Playwright) with the site's own fonts and 3D figures. Run it again after changing the logo, brand or colours, then build again. Each page's title, line of text and figure are listed in `PAGES` at the top of the script.
 
 ## Testing
 
@@ -544,6 +547,14 @@ dig www.veriqprotocol.com +noall +answer
 
 In the [Privy dashboard](https://dashboard.privy.io/), open the app, then **Configuration → App settings → Domains**, and add `https://veriqprotocol.com` and `https://www.veriqprotocol.com`. Once domains are listed, Privy refuses sign-in from pages on any other origin, so also add `http://localhost:4173` if you test locally with the same app, or use a separate Privy app for development.
 
+### 4. Uptime and certificate check
+
+The [Uptime](.github/workflows/uptime.yml) workflow runs `scripts/uptime.mjs` every hour. It checks that every page in the sitemap returns 200 with the site's HTML, that `robots.txt`, the web manifest, the preview image and `site.js` load, that an unknown address returns 404, that `http://` and `www` redirect to `https://veriqprotocol.com`, and that the TLS certificate is trusted, covers the domain and has at least 14 days left. Each request is tried three times before it counts as failed.
+
+When a check fails, the run fails, so GitHub emails whoever watches the repository, and an issue labelled `uptime` is opened with the report. While it stays open, a comment is added only when the set of failing checks changes. The workflow closes the issue once every check passes again. Run the same check from a terminal with `node scripts/uptime.mjs`.
+
+GitHub pauses scheduled workflows in a public repository after 60 days without activity. If that happens, turn it back on under **Actions → Uptime → Enable workflow**.
+
 ### Other hosts
 
 `dist/` is a plain static folder, so any static host works as well (Vercel, Netlify, Cloudflare Pages, S3, nginx). Pages use clean URLs: `/identity` resolves to `/identity/index.html`. The build also writes `404.html`, `robots.txt`, `site.webmanifest`, `sitemap.xml`, `CNAME` and `.nojekyll`. Hosts other than GitHub Pages ignore the last two.
@@ -555,6 +566,7 @@ In the [Privy dashboard](https://dashboard.privy.io/), open the app, then **Conf
   workflows/pages.yml     builds and deploys the site to GitHub Pages
   workflows/ci.yml        tests: site, links, every page in a browser, contracts
   workflows/contributors.yml  refreshes the contributor list in this README
+  workflows/uptime.yml    hourly check of the live site and its certificate
   dependabot.yml          monthly dependency update pull requests
   assets/                 images used in this README
 audit/
@@ -568,7 +580,7 @@ contracts/
   compile.mjs             compiles src/ into out/
   PROTOCOL.md             protocol specification
 public/
-  brand/                  logo, icons, preview image, hero video
+  brand/                  logo, icons, preview images (og.png, og/), hero video
   css/                    stylesheets
   fonts/                  IBM Plex Mono and Archivo (SIL Open Font License)
   js/site.js              header, theme, wallet connection (Privy or browser wallets), RPC helpers
@@ -579,7 +591,8 @@ scripts/
   dev-chain.mjs           local chain with the contracts deployed
   serve.mjs               local static server
   export.mjs              offline folder, zip and single file
-  og-image.mjs            link-preview image and app icons
+  og-image.mjs            link-preview images and app icons
+  uptime.mjs              checks the live site: pages, redirects, 404, certificate
   check-site.mjs          checks links, anchors, metadata and the sitemap in dist/
   e2e/harness.cjs         Playwright helpers for end-to-end tests
   e2e/smoke.cjs           opens every page on a desktop and a phone
@@ -606,6 +619,7 @@ SECURITY.md               how to report a vulnerability
 - [x] Read-only Scanner with share cards, and proof verification
 - [x] Offline single-file and folder export
 - [x] Live at [veriqprotocol.com](https://veriqprotocol.com): GitHub Pages with a custom domain, HTTPS, and a deploy on every push to `main`
+- [x] A link-preview image for each app page and for the docs, and an hourly uptime and certificate check that opens an issue when the site is down
 - [ ] Contracts deployed on Robinhood Chain mainnet
 - [ ] External security audit of the contracts
 - [ ] Token details (name, ticker, supply, allocation, contract address)

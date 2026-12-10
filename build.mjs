@@ -1,7 +1,7 @@
 // Static site builder — no dependencies.
 // Reads src/ + public/ and writes the finished site to dist/.
 // Brand name, links and RPC endpoint come from site.config.json.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPrivy } from "./scripts/build-privy.mjs";
@@ -214,6 +214,22 @@ const absolute = (path) => (SITE_URL ? SITE_URL + path : path);
 const TAGLINE = (config.tagline || "").trim();
 const OG_IMAGE = absolute("/brand/og.png");
 const OG_ALT = `${config.brand}${TAGLINE ? `: ${TAGLINE}` : ""}. The logo and name beside a line drawing of a 3D lattice.`;
+// Per-page previews from scripts/og-image.mjs: public/brand/og/<first path segment>.png, with its
+// alt text in alt.json. Pages without one (home, legal, 404) use og.png.
+const OG_PAGES = (() => {
+  try {
+    return JSON.parse(readFileSync(join(root, "public/brand/og/alt.json"), "utf8"));
+  } catch {
+    return {};
+  }
+})();
+function ogImage(route) {
+  const slug = route.split("/")[1] || "";
+  if (slug && OG_PAGES[slug] && existsSync(join(root, "public/brand/og", `${slug}.png`))) {
+    return { url: absolute(`/brand/og/${slug}.png`), alt: OG_PAGES[slug] };
+  }
+  return { url: OG_IMAGE, alt: OG_ALT };
+}
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 function webManifest() {
   return JSON.stringify(
@@ -350,6 +366,7 @@ function page(file) {
   const canonical = SITE_URL && route !== "/404" ? SITE_URL + route : "";
   const title = tokens(meta.title);
   const description = tokens(meta.description);
+  const og = ogImage(route);
   const css = ["fonts.css", "social.css", ...(TESTNET ? ["network.css"] : []), "base.css", "theme.css", ...meta.css];
   const js = ["site.js", ...meta.js];
   const client = {
@@ -379,14 +396,14 @@ function page(file) {
     `<meta property="og:site_name" content="${esc(config.brand)}" />`,
     '<meta property="og:type" content="website" />',
     ...(canonical ? [`<meta property="og:url" content="${esc(canonical)}" />`] : []),
-    `<meta property="og:image" content="${esc(OG_IMAGE)}" />`,
+    `<meta property="og:image" content="${esc(og.url)}" />`,
     '<meta property="og:image:type" content="image/png" />',
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    `<meta property="og:image:alt" content="${esc(OG_ALT)}" />`,
+    `<meta property="og:image:alt" content="${esc(og.alt)}" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
-    `<meta name="twitter:image" content="${esc(OG_IMAGE)}" />`,
-    `<meta name="twitter:image:alt" content="${esc(OG_ALT)}" />`,
+    `<meta name="twitter:image" content="${esc(og.url)}" />`,
+    `<meta name="twitter:image:alt" content="${esc(og.alt)}" />`,
     ...(canonical ? [`<link rel="canonical" href="${esc(canonical)}" />`] : []),
     '<link rel="icon" href="/brand/logo-mark.svg" type="image/svg+xml" />',
     '<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />',
