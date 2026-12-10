@@ -717,6 +717,7 @@ Everyone who has authored a commit on `main` ([full graph](https://github.com/ve
 <table>
   <tr>
     <td align="center" width="128"><a href="https://github.com/claude"><img src="https://avatars.githubusercontent.com/u/81847?v=4&amp;s=96" width="64" alt="claude"><br><sub><b>claude</b></sub></a><br><sub>AI</sub></td>
+    <td align="center" width="128"><a href="https://github.com/apps/github-actions"><img src="https://avatars.githubusercontent.com/in/15368?v=4&amp;s=96" width="64" alt="github-actions[bot]"><br><sub><b>github-actions[bot]</b></sub></a><br><sub>Bot</sub></td>
     <td align="center" width="128"><a href="https://github.com/veriq-protocol"><img src="https://avatars.githubusercontent.com/u/367352625?v=4&amp;s=96" width="64" alt="veriq-protocol"><br><sub><b>veriq-protocol</b></sub></a><br><sub>Maintainer</sub></td>
   </tr>
 </table>
