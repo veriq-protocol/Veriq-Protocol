@@ -33,7 +33,7 @@
 "href":"/docs#status",
 "page":"{{SHORT}} Docs",
 "title":"Status",
-"text":"Unaudited. The contracts have not had an external audit. Keep amounts small until they have. The contracts have fixed addresses that depend only on their code. The site checks for code at those addresses and turns the on-chain features on when it finds it. Anyone can deploy them from the deploy page . See deterministic deployment ."
+"text":"Unaudited. The contracts have not had an external audit. Keep amounts small until they have. The contracts are live on Robinhood Chain and on its testnet, at the same addresses, with their source verified. The addresses depend only on the code, and the site turns the on-chain features on when it finds code at them. The deploy page shows their status on the network you have chosen. See deterministic deployment ."
 },
 {
 "href":"/docs/quickstart",
@@ -45,7 +45,7 @@
 "href":"/docs/quickstart#before-you-start",
 "page":"Quickstart",
 "title":"Before you start",
-"text":"<!--if:privy-->You need a wallet and a small amount of ETH on Robinhood Chain to pay fees. Connect a wallet you already have, or sign in with your email address and Privy creates a wallet for you; send it a little ETH before your first transaction. The site asks the wallet to switch to the network, or to add it if it is missing.<!--else:privy-->You need an EVM browser wallet and a small amount of ETH on Robinhood Chain to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.<!--endif:privy--> Setting Value Network name Robinhood Chain Chain ID 4663 Currency ETH RPC URL https://rpc.mainnet.chain.robinhood.com Explorer https://robinhoodchain.blockscout.com The on-chain steps work once the contracts are deployed. The deploy page shows their status.<!--if:testnet--> Try it on the testnet first. Every page also works on Robinhood Chain Testnet (chain ID 46630), where ETH has no value. Open the menu and choose Network → Testnet, or open any page with ?network=testnet. Get testnet ETH from the Robinhood Chain faucet. The contracts have the same addresses on both networks, but each network has its own records.<!--endif:testnet-->"
+"text":"<!--if:privy-->You need a wallet and a small amount of ETH on Robinhood Chain to pay fees. Connect a wallet you already have, or sign in with your email address and Privy creates a wallet for you; send it a little ETH before your first transaction. The site asks the wallet to switch to the network, or to add it if it is missing.<!--else:privy-->You need an EVM browser wallet and a small amount of ETH on Robinhood Chain to pay fees. The site asks your wallet to switch to the network, or to add it if it is missing.<!--endif:privy--> Setting Value Network name Robinhood Chain Chain ID 4663 Currency ETH RPC URL https://rpc.mainnet.chain.robinhood.com Explorer https://robinhoodchain.blockscout.com The contracts are deployed on Robinhood Chain and on its testnet, at the same addresses. The deploy page shows their status on the network you have chosen.<!--if:testnet--> Try it on the testnet first. Every page also works on Robinhood Chain Testnet (chain ID 46630), where ETH has no value. Open the menu and choose Network → Testnet, or open any page with ?network=testnet. Get testnet ETH from the Robinhood Chain faucet. The contracts have the same addresses on both networks, but each network has its own records.<!--endif:testnet-->"
 },
 {
 "href":"/docs/quickstart#setup-walkthrough",
@@ -789,7 +789,7 @@
 "href":"/docs/contracts#calling-the-contracts",
 "page":"Contracts overview",
 "title":"Calling the contracts",
-"text":"Use any EVM library, or raw JSON-RPC. The examples read identityOf(wallet) . The integration guide covers writes, events and proof checks. viem ethers JSON-RPC ABI Copy // chain.js import { createPublicClient, defineChain, http } from \"viem\" export const robinhood = defineChain({ id: 4663, name: \"Robinhood Chain\" , nativeCurrency: { name: \"Ether\" , symbol: \"ETH\" , decimals: 18 }, rpcUrls: { default: { http: [ \"https://rpc.mainnet.chain.robinhood.com\" ] } }, blockExplorers: { default: { name: \"Explorer\" , url: \"https://robinhoodchain.blockscout.com\" } }, }) export const client = createPublicClient({ chain: robinhood, transport: http() }) // Contract addresses: see \"Addresses\" in the contracts overview. export const REGISTRY = \"0x…\" export const VAULT = \"0x…\" import { parseAbi } from \"viem\" import { registryAbi } from \"./abi.js\" const registry = { address: REGISTRY, abi: parseAbi(registryAbi) } const [identity, registeredAt, nonce, proofCount] = await client.readContract({ ...registry, functionName: \"identityOf\" , args: [wallet], }) if (BigInt(identity) === 0n ) console.log( \"No identity registered\" ) else console.log( \"veriq:v1:ml-dsa-44:\" + identity.slice( 2 ), \"nonce\" , nonce, \"proofs\" , proofCount)"
+"text":"Use any EVM library, or raw JSON-RPC. The examples read identityOf(wallet) . The integration guide covers writes, events and proof checks. viem ethers JSON-RPC ABI Copy // chain.js import { createPublicClient, defineChain, http } from \"viem\" export const robinhood = defineChain({ id: 4663, name: \"Robinhood Chain\" , nativeCurrency: { name: \"Ether\" , symbol: \"ETH\" , decimals: 18 }, rpcUrls: { default: { http: [ \"https://rpc.mainnet.chain.robinhood.com\" ] } }, blockExplorers: { default: { name: \"Explorer\" , url: \"https://robinhoodchain.blockscout.com\" } }, }) export const client = createPublicClient({ chain: robinhood, transport: http() }) // The same addresses on Robinhood Chain and its testnet (CREATE2). See \"Addresses\" in the contracts overview. export const REGISTRY = \"{{REGISTRY_ADDRESS}}\" export const VAULT = \"{{VAULT_ADDRESS}}\" import { parseAbi } from \"viem\" import { registryAbi } from \"./abi.js\" const registry = { address: REGISTRY, abi: parseAbi(registryAbi) } const [identity, registeredAt, nonce, proofCount] = await client.readContract({ ...registry, functionName: \"identityOf\" , args: [wallet], }) if (BigInt(identity) === 0n ) console.log( \"No identity registered\" ) else console.log( \"veriq:v1:ml-dsa-44:\" + identity.slice( 2 ), \"nonce\" , nonce, \"proofs\" , proofCount)"
 },
 {
 "href":"/docs/contracts#read-playground",
@@ -915,7 +915,7 @@
 "href":"/docs/contracts/verifier#testing",
 "page":"Verifier",
 "title":"Testing",
-"text":"contracts/test/mldsa.test.mjs checks the verifier against @noble/post-quantum on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. A run on December 9, 2026 passed all 147 cases. contracts/test/protocol.test.mjs checks that the digests built by src/lib/core.js equal the contracts' own *Digest() functions."
+"text":"contracts/test/mldsa.test.mjs checks the verifier against @noble/post-quantum on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. CI runs its 147 cases on every push, and every run so far has matched noble on all of them. contracts/test/protocol.test.mjs checks that the digests built by src/lib/core.js equal the contracts' own *Digest() functions."
 },
 {
 "href":"/docs/contracts/verifier#call-it-directly",
@@ -975,7 +975,7 @@
 "href":"/docs/developers/integration#network-setup",
 "page":"Integration guide",
 "title":"Network setup",
-"text":"viem ethers abi.js Copy // chain.js import { createPublicClient, defineChain, http } from \"viem\" export const robinhood = defineChain({ id: 4663, name: \"Robinhood Chain\" , nativeCurrency: { name: \"Ether\" , symbol: \"ETH\" , decimals: 18 }, rpcUrls: { default: { http: [ \"https://rpc.mainnet.chain.robinhood.com\" ] } }, blockExplorers: { default: { name: \"Explorer\" , url: \"https://robinhoodchain.blockscout.com\" } }, }) export const client = createPublicClient({ chain: robinhood, transport: http() }) // Contract addresses: see \"Addresses\" in the contracts overview. export const REGISTRY = \"0x…\" export const VAULT = \"0x…\""
+"text":"viem ethers abi.js Copy // chain.js import { createPublicClient, defineChain, http } from \"viem\" export const robinhood = defineChain({ id: 4663, name: \"Robinhood Chain\" , nativeCurrency: { name: \"Ether\" , symbol: \"ETH\" , decimals: 18 }, rpcUrls: { default: { http: [ \"https://rpc.mainnet.chain.robinhood.com\" ] } }, blockExplorers: { default: { name: \"Explorer\" , url: \"https://robinhoodchain.blockscout.com\" } }, }) export const client = createPublicClient({ chain: robinhood, transport: http() }) // The same addresses on Robinhood Chain and its testnet (CREATE2). See \"Addresses\" in the contracts overview. export const REGISTRY = \"{{REGISTRY_ADDRESS}}\" export const VAULT = \"{{VAULT_ADDRESS}}\""
 },
 {
 "href":"/docs/developers/integration#read-an-identity",
@@ -1035,7 +1035,7 @@
 "href":"/docs/security#status",
 "page":"Security model",
 "title":"Status",
-"text":"Unaudited. The contracts and the verifier have not had an external audit. Keep amounts small until they have."
+"text":"Unaudited. The contracts and the verifier have not had an external audit. Keep amounts small until they have. The contracts are live on Robinhood Chain and on its testnet, at the same addresses, with their source verified on the explorer and on Sourcify.<!--if:repo--> To report a vulnerability, use the private reporting form on GitHub rather than a public issue. The security policy says what to include.<!--endif:repo-->"
 },
 {
 "href":"/docs/security#what-protects-what",
@@ -1251,6 +1251,6 @@
 "href":"/docs/faq#who-deploys-the-contracts",
 "page":"FAQ",
 "title":"Who deploys the contracts?",
-"text":"Anyone, from the deploy page . The addresses depend only on the code, so every deployment lands at the same addresses and no deployer gains any control."
+"text":"Anyone could: deployment goes through a public proxy, so the addresses depend only on the code and the deployer gains no control. They have been deployed on Robinhood Chain and on its testnet since December 10, 2026. The deploy page shows their status on the network you have chosen."
 }
 ]

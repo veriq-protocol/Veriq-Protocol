@@ -2,7 +2,7 @@
 
 This folder is for anyone reviewing the Veriq Protocol contracts, including an external auditor. It says what is in scope, how to rebuild the exact bytecode, how to run every test suite, and what is already known.
 
-**Status:** the contracts are **not deployed** and **have not been audited by a third party**. They have had one internal, AI-assisted review ([internal-review.md](internal-review.md)). Its findings are fixed or documented (section 9 of the report). That review is not an audit.
+**Status:** the contracts are **live on Robinhood Chain mainnet (4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](../contracts/DEPLOYMENTS.md)). They **have not been audited by a third party**. They have had one internal, AI-assisted review ([internal-review.md](internal-review.md)). Its findings are fixed or documented (section 9 of the report). That review is not an audit.
 
 ## Contents
 

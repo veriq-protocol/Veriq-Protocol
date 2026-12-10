@@ -6,3 +6,8 @@
 .site-actions .x-social-link[aria-disabled=true]{opacity:.55}
 @media (max-width:480px){.site-actions .x-social-link{display:none}}
 .mobile-menu-social{color:var(--muted);font:500 .8rem/1.3 var(--font-mono);align-items:center;gap:.75rem;margin:1.1rem 0 0;display:flex}
+
+/* The GitHub link adds a fourth 44px control to the header actions, so the
+   absolutely placed desktop nav sits one control further from the right edge. */
+.site-header:has(.site-actions .gh-social-link) .desktop-nav{right:calc(var(--nav-pad) + var(--nav-wallet-width) + 132px + var(--nav-gap) * 4)}
+.mobile-menu-social+.mobile-menu-social{margin-top:.6rem}

@@ -38,6 +38,16 @@ function xLink() {
     : `<span class="x-social-link" role="link" aria-disabled="true" aria-label="X profile coming soon" title="X profile coming soon">${X_ICON}</span>`;
 }
 
+// GitHub's mark (Octicons "mark-github", MIT). Shown only when config.repo is set.
+const GH_ICON =
+  '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg>';
+
+function ghLink() {
+  return REPO
+    ? `<a class="x-social-link gh-social-link" href="${esc(REPO)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(config.brand)} on GitHub (opens in a new tab)" title="${esc(config.brand)} on GitHub">${GH_ICON}</a>`
+    : "";
+}
+
 const COPY_ICON =
   '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5.5 5.5h8v8h-8zM2.5 10V2.5H10"></path></svg>';
 
@@ -265,9 +275,12 @@ function sitemap(routes) {
 
 /* ---------- Legal pages ----------
    config.legal = { entity, email, jurisdiction } names who runs the site. Each
-   field may stay empty: the pages then say "the operators of <brand>", give the
-   X account as the contact when config.x is set (otherwise they say contact
-   details will be published), and leave out the governing-law clause. */
+   field may stay empty. Without an entity the pages say "the maintainers of the
+   open-source <brand> project" when config.repo is set, else "the operators of
+   <brand>". The contacts are the email, the X account (config.x) and, with
+   config.repo, the GitHub issue tracker and the private vulnerability form; with
+   none of these they say contact details will be published. Without a
+   jurisdiction the governing-law clause is left out. */
 /* ---------- Privy ----------
    With privy.appId set, "Connect Wallet" signs in through Privy (email or an external wallet) and the
    build bundles Privy into dist/js/privy/. Without it, the site lists browser wallets itself.
@@ -291,7 +304,7 @@ const PRIVY_CLIENT = PRIVY_APP_ID && !process.argv.includes("--no-privy")
 // The public source repository (config.repo): footer links to the code, the license and the vulnerability form.
 const REPO = String(config.repo || "").trim().replace(/\/+$/, "");
 const ext = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}&nbsp;↗</a>`;
-const CODE_LINKS = REPO ? [ext(REPO, "Source code"), ext(`${REPO}/blob/main/LICENSE`, "MIT License"), ext(`${REPO}/security/advisories/new`, "Report a vulnerability")].join("") : "";
+const CODE_LINKS = REPO ? [ext(REPO, "GitHub"), ext(`${REPO}/blob/main/LICENSE`, "MIT License"), ext(`${REPO}/security/advisories/new`, "Report a vulnerability")].join("") : "";
 const ADDR = Object.fromEntries(
   Object.entries(deployments(root, Number((config.evm && config.evm.chainId) || 4663)).contracts).map(([k, c]) => [k, getAddress(c.address)]),
 );
@@ -313,10 +326,28 @@ function legalTokens() {
   const contact = [
     email ? `Email <a href="mailto:${esc(email)}">${esc(email)}</a>.` : "",
     x ? `${email ? "You can also reach" : "Reach"} us through <a href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(config.brand)} on X</a>.` : "",
+    // The public repository is a real way to reach the maintainers: its issue tracker (public) and
+    // GitHub's private vulnerability reporting form.
+    REPO
+      ? `Questions about the site or these pages can go to the project’s <a href="${esc(REPO)}/issues" target="_blank" rel="noopener noreferrer">issue tracker on GitHub</a>. Issues are public, so never post personal details, private keys or seed phrases there.`
+      : "",
+    REPO
+      ? `Report a security problem privately, through <a href="${esc(REPO)}/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub’s vulnerability reporting form</a>.`
+      : "",
   ].filter(Boolean);
   const owner = (config.chainOwner || "").trim();
+  // How to ask for a Privy sign-in account to be deleted (Privacy page), without posting personal data in public.
+  const deleteRequest = email
+    ? `email <a href="mailto:${esc(email)}">${esc(email)}</a> and we will delete it in Privy.`
+    : REPO
+      ? `open an issue in the project’s <a href="${esc(REPO)}/issues/new" target="_blank" rel="noopener noreferrer">issue tracker on GitHub</a> that asks for a private way to reach us, without your email address or wallet address in it. We will answer there, then delete the account in Privy.`
+      : x
+        ? `contact us through <a href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(config.brand)} on X</a> and we will delete it in Privy.`
+        : "contact us and we will delete it in Privy.";
   return {
-    LEGAL_OPERATOR: esc(entity || `the operators of ${config.brand}`),
+    LEGAL_DELETE: deleteRequest,
+    // With no legal entity in site.config.json, name who actually runs the site rather than invent one.
+    LEGAL_OPERATOR: esc(entity || (REPO ? `the maintainers of the open-source ${config.brand} project` : `the operators of ${config.brand}`)),
     LEGAL_CONTACT: contact.length ? contact.join(" ") : "Contact details will be published here.",
     LEGAL_LAW: law ? `<p>These terms are governed by the laws of ${esc(law)}.</p>` : "",
     // A whole sentence, so an owner name that ends in a full stop ("Inc.") does not get a second one.
@@ -344,6 +375,7 @@ function tokens(html, extra = {}) {
     SLUG: slug,
     YEAR: String(config.year ?? new Date().getFullYear()),
     X_LINK: xLink(),
+    GH_LINK: ghLink(),
     X_CAPTION: (config.x || "").trim() ? `Follow ${esc(config.brand)} on X` : "X profile coming soon",
     CA_BLOCK: caBlock(),
     CHAIN: esc(CHAIN),
@@ -460,9 +492,16 @@ ${tokens(/<footer\b/.test(pageBody) ? pageBody : pageBody + SITE_FOOTER)}
 
 /* ---------- Docs search index ----------
    src/docs-index.json lists every docs page and section: {href, page, title, text}.
-   Brand tokens inside it are filled with the raw config values; <!--if:flag--> blocks work as in pages. */
+   Brand and contract address tokens inside it are filled with the raw values; <!--if:flag--> blocks work as in pages.
+   It is written by hand: when a docs section changes, change its entry too. */
 function docsIndex() {
-  const raw = { BRAND: config.brand, SHORT: config.short, HANDLE: config.handle, SLUG: slug };
+  const raw = {
+    BRAND: config.brand,
+    SHORT: config.short,
+    HANDLE: config.handle,
+    SLUG: slug,
+    ...Object.fromEntries(Object.entries(ADDR).map(([k, v]) => [`${k.toUpperCase()}_ADDRESS`, v])),
+  };
   const fill = (s) => conditionals(s).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m));
   const entries = JSON.parse(readFileSync(join(root, "src/docs-index.json"), "utf8"));
   return entries.map((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, fill(v)])));

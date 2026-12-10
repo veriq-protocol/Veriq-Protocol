@@ -15,6 +15,20 @@
 .deploy-network .network-switch{margin:0}
 .deploy-network p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.45}
 
+/* In the header row the badge has a fixed width, so the absolutely placed desktop nav (base.css,
+   social.css) can leave room for it beside the other controls. */
+@media (min-width:481px){
+  .site-header{--nav-badge-width:5rem}
+  .site-actions .network-badge{width:var(--nav-badge-width);padding:0}
+  .site-header:has(.network-badge) .desktop-nav{right:calc(var(--nav-pad) + var(--nav-wallet-width) + 88px + var(--nav-badge-width) + var(--nav-gap) * 4)}
+  .site-header:has(.network-badge):has(.site-actions .gh-social-link) .desktop-nav{right:calc(var(--nav-pad) + var(--nav-wallet-width) + 132px + var(--nav-badge-width) + var(--nav-gap) * 5)}
+}
+/* Up to 540px the badge, GitHub, X, theme, wallet and menu do not all fit beside the logo: the
+   GitHub link is then only in the menu. */
+@media (min-width:481px) and (max-width:540px){
+  .site-header:has(.network-badge) .site-actions .gh-social-link{display:none}
+}
+
 /* Phones have no room in the header row: the badge hangs below the logo like a tab. */
 @media (max-width:480px){
   .network-badge{position:absolute;left:max(var(--nav-pad,1rem),env(safe-area-inset-left));bottom:-10px;height:20px;padding:0 .45rem;border-style:solid;background:var(--page);font-size:.58rem;z-index:1}

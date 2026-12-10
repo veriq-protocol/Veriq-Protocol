@@ -18,11 +18,12 @@
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/ci.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/pages.yml/badge.svg" alt="Deploy site"></a>
   <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/uptime.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/uptime.yml/badge.svg" alt="Uptime"></a>
+  <a href="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/codeql.yml"><img src="https://github.com/veriq-protocol/veriq-protocol/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
   <img src="https://img.shields.io/badge/signature-ML--DSA--44%20%C2%B7%20FIPS%20204-caeae7?labelColor=0f1a19" alt="ML-DSA-44, NIST FIPS 204">
   <img src="https://img.shields.io/badge/network-Robinhood%20Chain%20%C2%B7%204663-caeae7?labelColor=0f1a19" alt="Robinhood Chain, chain ID 4663">
   <img src="https://img.shields.io/badge/solidity-0.8.39-caeae7?labelColor=0f1a19" alt="Solidity 0.8.39">
   <img src="https://img.shields.io/badge/node-%E2%89%A520.19-caeae7?labelColor=0f1a19" alt="Node.js 20.19 or newer">
-  <img src="https://img.shields.io/badge/contracts-testnet%20live%20%C2%B7%20mainnet%20pending%20%C2%B7%20unaudited-e0a84a?labelColor=0f1a19" alt="Contracts live on the testnet, not yet on mainnet, unaudited">
+  <img src="https://img.shields.io/badge/contracts-live%20on%20mainnet%20%C2%B7%20unaudited-e0a84a?labelColor=0f1a19" alt="Contracts live on mainnet, unaudited">
 </p>
 
 ---
@@ -285,11 +286,11 @@ Unlocking re-derives the key pair from the seed and checks that the public key a
 
 | Contract | Role | Address (both networks) | Mainnet (4663) | Testnet (46630) |
 |---|---|---|---|---|
-| `MLDSA44Verifier` | ML-DSA-44 signature verification (FIPS 204) | `0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832` | [Not deployed yet](https://robinhoodchain.blockscout.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832?tab=contract) |
-| `VeriqRegistry` | Identities, proofs of possession, attested transfers | `0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a` | [Not deployed yet](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) |
-| `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` | [Not deployed yet](https://robinhoodchain.blockscout.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) |
+| `MLDSA44Verifier` | ML-DSA-44 signature verification (FIPS 204) | `0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832` | [Deployed, verified](https://robinhoodchain.blockscout.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832?tab=contract) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832?tab=contract) |
+| `VeriqRegistry` | Identities, proofs of possession, attested transfers | `0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a` | [Deployed, verified](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) |
+| `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` | [Deployed, verified](https://robinhoodchain.blockscout.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) |
 
-The testnet deployment, its source verification and a live end-to-end run of every write path are recorded in [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
+Both deployments (December 10, 2026), their source verification, an end-to-end run of every write path on the testnet and read-only checks on mainnet are recorded in [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
 The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.39` and `contracts/compile.mjs` pins the settings, so a rebuild gives the same bytecode and the same addresses. All three contracts are created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`. For source verification on an explorer, `contracts/out/<Contract>.input.json` holds the exact solc standard JSON input of each contract.
 
@@ -328,12 +329,14 @@ At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration cos
   <img src=".github/assets/deploy.jpg" alt="The /deploy page" width="100%">
 </p>
 
+The contracts are already live on Robinhood Chain and its testnet, so `/deploy` shows them as deployed there. These steps are for a local chain, or for another network that has the same deployment proxy.
+
 1. Open [veriqprotocol.com/deploy](https://veriqprotocol.com/deploy) (or `/deploy` on a local build).
 2. Pick the network. Start with **Testnet**: its ETH is free from the [faucet](https://faucet.testnet.chain.robinhood.com) and has no value.
 3. Connect a wallet that holds a little ETH on that network.
 4. Deploy the verifier first, then the registry and the vault.
 
-Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier costs about 3.3 million gas, the registry about 2.1 million and the vault about 0.8 million. The testnet deployment has been done this way; see [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
+Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier used 3,230,350 gas, the registry 2,035,538 and the vault 801,287, the same on both networks. On mainnet the three together cost 0.00012474 ETH. Both deployments went through this proxy with the same init code; see [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
 ## Security model
 
@@ -457,7 +460,7 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 | `x` | X profile URL. When empty, the X button shows "coming soon" |
 | `ca` | Token contract address for the hero and the Token page. When empty, both say it is not published yet |
 | `token` | Token page data: `name`, `ticker`, `supply`, `decimals`, `buyUrl`, `chartUrl` and `allocation` entries `{ "label": "Community", "percent": 40, "note": "optional" }`. The build warns when allocations do not add up to 100. Empty fields show "To be announced" |
-| `legal` | `entity`, `email` and `jurisdiction` for the Privacy, Terms and Disclaimer pages. Empty fields are fine: the pages then say "the operators of Veriq Protocol" and leave out the governing-law clause |
+| `legal` | `entity`, `email` and `jurisdiction` for the Privacy, Terms and Disclaimer pages. Empty fields are fine: with `repo` set, the pages then say the site is run by "the maintainers of the open-source Veriq Protocol project" and give the GitHub issue tracker and the private vulnerability form as contacts (without `repo`, "the operators of Veriq Protocol" and the X profile, if any), and leave out the governing-law clause |
 | `theme` | Light and dark colours: `page`, `surface`, `ink`, `muted`, `border` and `signal`. Written to `css/theme.css` |
 | `year` | Copyright year in the footer |
 
@@ -491,7 +494,7 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 | `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked. Fails on an uncaught error, a file that does not load or a page wider than the screen. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
 | `npm run chain` | A local chain on port 8545 (chain ID 4663) with the contracts at their real addresses. Set `evm.rpc` to `http://127.0.0.1:8545` to use it. `--fast-verifier` installs a verifier that accepts everything, for quick UI work. `--no-deploy` installs only the deployment proxy, to try `/deploy` |
 
-The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain` on every push and pull request, and weekly, without the `-- --real` options. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds.
+The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain` on every push and pull request, and weekly, without the `-- --real` options. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds. The [CodeQL](.github/workflows/codeql.yml) workflow scans the JavaScript and the workflow files for security problems on pushes to `main`, on pull requests to `main` and weekly; its results are under **Security → Code scanning**.
 
 `scripts/e2e/harness.cjs` provides Playwright helpers for end-to-end tests against the local chain: it routes the public RPC to the local node and announces a test wallet through EIP-6963. The full identity flow (create, lock and unlock, register, publish a proof, verify it, reject a tampered one) has been run end to end with it, and so has key management with the real verifier: register, revoke with the key, register again, replace the key from a second device with the previous key's approval, and revoke with the new key.
 
@@ -575,6 +578,7 @@ GitHub pauses scheduled workflows in a public repository after 60 days without a
   workflows/ci.yml        tests: site, links, every page in a browser, contracts
   workflows/contributors.yml  refreshes the contributor list in this README
   workflows/uptime.yml    hourly check of the live site and its certificate
+  workflows/codeql.yml    CodeQL code scanning of the JavaScript and the workflows
   dependabot.yml          monthly dependency update pull requests
   assets/                 images used in this README
 audit/
@@ -647,7 +651,7 @@ LICENSE                   MIT license
 - [x] [Whitepaper](launch/whitepaper.pdf), [one-pager](launch/one-pager.pdf) and [promo video](launch/promo.mp4)
 - [x] Open-source under the [MIT license](LICENSE)
 - [x] Contracts deployed on Robinhood Chain Testnet, with source verified on the explorer and Sourcify and every write path run end to end on-chain ([record](contracts/DEPLOYMENTS.md))
-- [ ] Contracts deployed on Robinhood Chain mainnet
+- [x] Contracts deployed on Robinhood Chain mainnet, at the same addresses, with source verified on the explorer and Sourcify ([record](contracts/DEPLOYMENTS.md#robinhood-chain-4663))
 - [ ] External security audit of the contracts
 - [ ] Token details (name, ticker, supply, allocation, contract address)
 - [ ] X profile
@@ -671,7 +675,7 @@ Verifying a 2,420-byte ML-DSA-44 signature in the EVM takes about 4.19 million g
 No. Sign in with your email address and Privy creates a wallet for you. Send it a little ETH on Robinhood Chain to pay for transactions.
 
 **Can I try it without real money?**
-Yes. Open the menu and choose **Network → Testnet**, or add `?network=testnet` to any address. Testnet ETH comes free from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and has no value. The contracts are live on the testnet, at the same addresses they will have on mainnet.
+Yes. Open the menu and choose **Network → Testnet**, or add `?network=testnet` to any address. Testnet ETH comes free from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and has no value. The contracts are live on the testnet at the same addresses as on mainnet.
 
 **Does the Scanner need my wallet?**
 No. It only reads public data from the chain.

@@ -4,10 +4,10 @@ The three contracts have the same addresses on every network that has the standa
 
 | Network | Chain ID | Status |
 |---|---|---|
-| Robinhood Chain | 4663 | Not deployed yet |
+| Robinhood Chain | 4663 | Deployed on December 10, 2026, source verified |
 | Robinhood Chain Testnet | 46630 | Deployed on December 10, 2026, source verified, tested end to end |
 
-The contracts have not had an external audit. Testnet ETH has no value.
+On both networks the runtime code at each address is byte-for-byte the same. The contracts have not had an external audit. Testnet ETH has no value.
 
 ## Robinhood Chain Testnet (46630)
 
@@ -51,4 +51,33 @@ The remaining 0.000005 test ETH stays in the vault.
 
 ## Robinhood Chain (4663)
 
-Not deployed yet. On December 10, 2026, an `eth_call` through the proxy on mainnet returned the same three addresses, and `eth_estimateGas` gave 3,283,961 gas for the verifier, 2,070,184 for the registry and 816,342 for the vault, the same as on the testnet.
+Deployed on December 10, 2026, between 15:22:50 and 15:22:53 UTC, from `0x1DAC3Ad98Dfa6fC925470CC964c8798BB3768a9C`, the same address that deployed on the testnet. It holds no rights over the contracts. The three transactions cost 0.00012474 ETH in total, at a gas price of about 0.0205 gwei.
+
+| Contract | Address | Block | Gas used | Deployment transaction |
+|---|---|---|---|---|
+| `MLDSA44Verifier` | [`0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832`](https://robinhoodchain.blockscout.com/address/0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832?tab=contract) | 134805431 | 3,230,350 | [`0xf8dbd52a…69dae9`](https://robinhoodchain.blockscout.com/tx/0xf8dbd52ad94d018550891592fda526bc8abf52154bfa7f3bbd0d2b6ab469dae9) |
+| `VeriqRegistry` | [`0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a`](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) | 134805443 | 2,035,538 | [`0xedabbd7f…ab85f8`](https://robinhoodchain.blockscout.com/tx/0xedabbd7f6ce10910da5e1efd51243f186729aa709e9aa2a4a5963128c5ab85f8) |
+| `VeriqVault` | [`0x57f5601c7ebf1a6717e01179132fff7f057ef10b`](https://robinhoodchain.blockscout.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) | 134805455 | 801,287 | [`0xd4626aed…b083a8`](https://robinhoodchain.blockscout.com/tx/0xd4626aed64e876a7fce77ea13870558fed424962a5010beb98a4ef5a94b083a8) |
+
+### Checks after deployment
+
+- **Addresses.** Before each transaction, an `eth_call` through the proxy returned the address in `src/lib/deployments.gen.json`.
+- **Bytecode.** The runtime code of all three contracts has the same size and code hash as on the testnet (see the table above), so it matches `contracts/out` in the same way.
+- **Source verification.** All three contracts are verified on [Sourcify](https://repo.sourcify.dev/4663/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a) from the same `contracts/out/<Contract>.input.json`, with the creation code and the runtime code both matching, and the [explorer](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) shows them as verified (partial match, for the reason given above).
+
+### Checks of behaviour, without transactions
+
+No transaction was sent on mainnet after deployment. With `eth_call` and `eth_estimateGas`, which change nothing and cost nothing, a script using the site's own library checked the live contracts with a fresh ML-DSA-44 key:
+
+| Check | Result |
+|---|---|
+| `VeriqRegistry.verifier()` and `VeriqVault.verifier()` | Both return `0xa11dc29f…a832` |
+| `MLDSA44Verifier.verify` with a valid signature | `true` |
+| The same signature with one bit flipped, or over a changed message | `false` |
+| `register` from the wallet the binding signature names | Succeeds (estimated at about 5.4 million gas; the exact figure varies with the signature) |
+| `register` with a signature from a different key | Reverted with `InvalidSignature()` |
+| `register` with a signature made for the testnet (chain ID 46630) | Reverted with `InvalidSignature()` |
+| `register` sent from a different wallet | Reverted with `InvalidSignature()` |
+| `deposit` of 0.00001 ETH to an identity | Succeeds |
+
+The full write path (register, publish a proof, deposit and withdraw) ran with real transactions on the testnet, against the same code; see above.
