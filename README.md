@@ -9,6 +9,7 @@
   <a href="https://veriqprotocol.com/docs">Docs</a> ·
   <a href="https://veriqprotocol.com/docs/quickstart">Quickstart</a> ·
   <a href="contracts/PROTOCOL.md">Protocol spec</a> ·
+  <a href="launch/whitepaper.pdf">Whitepaper</a> ·
   <a href="https://veriqprotocol.com/scanner">Scan a wallet</a> ·
   <a href="https://veriqprotocol.com/deploy">Deploy the contracts</a>
 </p>
@@ -472,6 +473,8 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 
 The link-preview images and app icons are drawn by `node build.mjs && node scripts/og-image.mjs` (needs Playwright) with the site's own fonts and 3D figures. Run it again after changing the logo, brand or colours, then build again. Each page's title, line of text and figure are listed in `PAGES` at the top of the script.
 
+The [whitepaper](launch/whitepaper.pdf) and [one-pager](launch/one-pager.pdf) are written in HTML in `launch/` and rendered to A4 PDF by `node scripts/launch-pdf.mjs` (needs Playwright), with the same fonts and no network access. Edit the HTML, run the script again and commit both files. They are not part of the website build.
+
 ## Testing
 
 | Command | Checks |
@@ -572,6 +575,10 @@ GitHub pauses scheduled workflows in a public repository after 60 days without a
 audit/
   README.md               audit-preparation package: scope, build, tests, known issues
   internal-review.md      internal security review and the status of each finding
+launch/
+  whitepaper.html, .pdf   whitepaper: HTML source and the rendered PDF
+  one-pager.html, .pdf    one-page summary
+  print.css, assets/      shared print styles and cover art
 contracts/
   src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault (+ interface)
   out/                    compiled artifacts (ABI + bytecode)
@@ -593,6 +600,7 @@ scripts/
   export.mjs              offline folder, zip and single file
   og-image.mjs            link-preview images and app icons
   uptime.mjs              checks the live site: pages, redirects, 404, certificate
+  launch-pdf.mjs          renders the whitepaper and one-pager to PDF
   check-site.mjs          checks links, anchors, metadata and the sitemap in dist/
   e2e/harness.cjs         Playwright helpers for end-to-end tests
   e2e/smoke.cjs           opens every page on a desktop and a phone
@@ -620,6 +628,7 @@ SECURITY.md               how to report a vulnerability
 - [x] Offline single-file and folder export
 - [x] Live at [veriqprotocol.com](https://veriqprotocol.com): GitHub Pages with a custom domain, HTTPS, and a deploy on every push to `main`
 - [x] A link-preview image for each app page and for the docs, and an hourly uptime and certificate check that opens an issue when the site is down
+- [x] [Whitepaper](launch/whitepaper.pdf) and [one-pager](launch/one-pager.pdf)
 - [ ] Contracts deployed on Robinhood Chain mainnet
 - [ ] External security audit of the contracts
 - [ ] Token details (name, ticker, supply, allocation, contract address)

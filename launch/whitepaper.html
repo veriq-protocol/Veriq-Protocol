@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Veriq Protocol whitepaper</title>
+<meta name="description" content="Post-quantum evidence and custody for EVM wallets on Robinhood Chain." />
+<link rel="stylesheet" href="print.css" />
+<style>
+  @page {
+    @bottom-left {
+      content: "Veriq Protocol · Whitepaper v1.0 · December 2026";
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+    }
+  }
+  .cover {
+    page: cover;
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    background: var(--night);
+    color: var(--night-ink);
+    overflow: hidden;
+    break-after: page;
+  }
+  .cover-art {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 22mm;
+    height: 170mm;
+    background: url(assets/cover.jpg) 50% 50% / cover no-repeat;
+  }
+  .cover-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--night) 0%, transparent 18%, transparent 70%, var(--night) 100%);
+  }
+  .cover-top,
+  .cover-copy,
+  .cover-foot {
+    position: absolute;
+    left: 20mm;
+    right: 20mm;
+  }
+  .cover-top {
+    top: 18mm;
+    display: flex;
+    justify-content: space-between;
+    font: 500 8pt/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--night-muted);
+  }
+  .cover-top b {
+    color: var(--night-ink);
+    font-weight: 600;
+  }
+  .cover-copy {
+    top: 188mm;
+  }
+  .cover-copy .eyebrow {
+    color: var(--night-muted);
+  }
+  .cover-copy .eyebrow::before {
+    background: var(--tint-2);
+  }
+  .cover h1 {
+    font-size: 40pt;
+    letter-spacing: -0.065em;
+    margin: 0 0 5mm;
+    line-height: 1;
+  }
+  .cover .sub {
+    font: 400 15pt/1.35 var(--body);
+    color: var(--night-muted);
+    margin: 0;
+    max-width: 150mm;
+  }
+  .cover-foot {
+    bottom: 18mm;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    border-top: 0.3mm solid #caeae755;
+    padding-top: 4mm;
+    font: 400 8pt/1.5 var(--mono);
+    color: var(--night-muted);
+  }
+  .cover-foot b {
+    display: block;
+    color: var(--night-ink);
+    font-weight: 500;
+  }
+  .toc {
+    list-style: none;
+    padding: 0;
+    margin: 4mm 0 8mm;
+    font: 400 10pt/1 var(--mono);
+  }
+  .toc li {
+    display: flex;
+    gap: 3mm;
+    padding: 2.4mm 0;
+    border-bottom: 0.3mm solid var(--rule);
+    margin: 0;
+  }
+  .toc span {
+    color: var(--muted);
+    width: 8mm;
+  }
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border: 0.3mm solid var(--ink);
+    margin: 3mm 0 6mm;
+  }
+  .status-grid div {
+    padding: 3mm;
+    border-right: 0.3mm solid var(--rule);
+  }
+  .status-grid div:last-child {
+    border: 0;
+  }
+  .status-grid b {
+    display: block;
+    font: 600 12pt/1.1 var(--mono);
+    letter-spacing: -0.03em;
+    margin-bottom: 1mm;
+  }
+  .status-grid small {
+    font: 400 7.5pt/1.35 var(--mono);
+    color: var(--muted);
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<!-- Cover -->
+<section class="cover">
+  <div class="cover-art"></div>
+  <div class="cover-top"><b>Veriq Protocol</b><span>Whitepaper · v1.0</span></div>
+  <div class="cover-copy">
+    <p class="eyebrow">ML-DSA-44 · NIST FIPS 204 · Robinhood Chain</p>
+    <h1>Veriq Protocol</h1>
+    <p class="sub">Post-quantum evidence and custody for EVM wallets on Robinhood Chain</p>
+  </div>
+  <div class="cover-foot">
+    <div><b>Version</b>1.0 · December 10, 2026</div>
+    <div><b>Website</b>veriqprotocol.com</div>
+    <div><b>Code</b>github.com/veriq-protocol/veriq-protocol</div>
+  </div>
+</section>
+
+<!-- Status and contents -->
+<section>
+  <p class="eyebrow">Read this first</p>
+  <h2>Status of this document</h2>
+  <p>This paper describes Veriq Protocol as it stands on December 10, 2026. Every figure in it comes from the published code, its tests or the sources listed in the references.</p>
+  <div class="status-grid">
+    <div><b>Live</b><small>Website at veriqprotocol.com, with all key handling in the browser</small></div>
+    <div><b>Not deployed</b><small>The three contracts have fixed addresses but are not on mainnet yet</small></div>
+    <div><b>Not audited</b><small>One internal, AI-assisted review; no third-party audit yet</small></div>
+    <div><b>No token</b><small>No token details have been published</small></div>
+  </div>
+  <div class="note warn">
+    <p><strong>Experimental software.</strong> Veriq Protocol has not been audited by a third party. Nothing in this paper is financial, investment or legal advice, or an offer of any asset. Robinhood marks belong to Robinhood Markets, Inc. Veriq Protocol is an independent project and is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
+  </div>
+  <h3>Contents</h3>
+  <ol class="toc">
+    <li><span>01</span>Summary</li>
+    <li><span>02</span>The quantum threat to wallet signatures</li>
+    <li><span>03</span>Design goals</li>
+    <li><span>04</span>Cryptography</li>
+    <li><span>05</span>Smart contracts</li>
+    <li><span>06</span>Applications</li>
+    <li><span>07</span>Security model</li>
+    <li><span>08</span>Costs</li>
+    <li><span>09</span>Status and roadmap</li>
+    <li><span>10</span>References</li>
+  </ol>
+</section>
+
+<!-- 1 -->
+<section class="section new-page">
+  <h2><span class="num">01</span>Summary</h2>
+  <p class="lead">Wallets on Robinhood Chain, like every EVM chain, authorize everything with secp256k1 ECDSA signatures. A large enough quantum computer running Shor's algorithm could derive an ECDSA private key from its public key. Nobody knows when such a machine will exist, but standards bodies have already published the replacement and proposed deadlines for the switch.</p>
+  <p>Veriq Protocol does not replace the wallet. It adds a second key next to it: an ML-DSA-44 key, the lattice-based signature scheme standardized by NIST in FIPS 204. The key is generated and kept in the user's browser. Three contracts on Robinhood Chain then make that key useful on-chain:</p>
+  <ul>
+    <li><strong>MLDSA44Verifier</strong> verifies ML-DSA-44 signatures on-chain. It is FIPS 204 verification written in Solidity.</li>
+    <li><strong>VeriqRegistry</strong> links one ML-DSA-44 key to one wallet. Once linked, the key can publish proofs of possession and attested transfers for the wallet, and only the key can replace or remove the link.</li>
+    <li><strong>VeriqVault</strong> holds ETH and ERC-20 tokens that only an ML-DSA-44 signature can withdraw. No ECDSA key can move them.</li>
+  </ul>
+  <p>The contracts have no owner, no admin key, no upgrade path and no fee. They are deployed through the standard deterministic deployment proxy, so their addresses are fixed before deployment and are the same on mainnet and testnet. The website is static: there is no Veriq server, no account and no analytics.</p>
+  <p>The result is post-quantum evidence that exists today, alongside the wallet: a record that a quantum-safe key controlled a wallet at a given time, transfers that ran only because that key signed them, and custody that an attacker who breaks ECDSA still cannot touch.</p>
+  <div class="figure">
+    <svg viewBox="0 0 680 246" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#0f1a19">
+      <defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#0f1a19"/></marker></defs>
+      <rect x="1" y="1" width="250" height="244" fill="#e4f4f2" stroke="#0f1a19" stroke-width="1"/>
+      <text x="14" y="22" font-weight="600" font-size="11">YOUR DEVICE</text>
+      <rect x="16" y="38" width="220" height="48" fill="#fff" stroke="#0f1a19"/>
+      <text x="28" y="58" font-weight="600">ML-DSA-44 key</text><text x="28" y="74" fill="#45605c">encrypted in IndexedDB</text>
+      <rect x="16" y="98" width="220" height="48" fill="#fff" stroke="#0f1a19"/>
+      <text x="28" y="118" font-weight="600">Veriq site</text><text x="28" y="134" fill="#45605c">static HTML and JavaScript</text>
+      <rect x="16" y="158" width="220" height="48" fill="#fff" stroke="#0f1a19"/>
+      <text x="28" y="178" font-weight="600">Browser wallet</text><text x="28" y="194" fill="#45605c">secp256k1 ECDSA</text>
+      <path d="M126 86v12" stroke="#0f1a19" marker-end="url(#a)"/>
+      <path d="M126 146v12" stroke="#0f1a19" marker-end="url(#a)"/>
+      <text x="134" y="94" fill="#45605c" font-size="8.5">signs 32-byte digests</text>
+      <text x="134" y="154" fill="#45605c" font-size="8.5">builds the call</text>
+      <rect x="420" y="1" width="258" height="244" fill="#fff" stroke="#0f1a19"/>
+      <text x="434" y="22" font-weight="600" font-size="11">ROBINHOOD CHAIN · 4663</text>
+      <rect x="436" y="38" width="220" height="48" fill="#e4f4f2" stroke="#0f1a19"/>
+      <text x="448" y="58" font-weight="600">VeriqRegistry</text><text x="448" y="74" fill="#45605c">identities, proofs, transfers</text>
+      <rect x="436" y="98" width="220" height="48" fill="#e4f4f2" stroke="#0f1a19"/>
+      <text x="448" y="118" font-weight="600">VeriqVault</text><text x="448" y="134" fill="#45605c">post-quantum custody</text>
+      <rect x="436" y="158" width="220" height="48" fill="#0f1a19" stroke="#0f1a19"/>
+      <text x="448" y="178" font-weight="600" fill="#e3f4f1">MLDSA44Verifier</text><text x="448" y="194" fill="#8fb1ac">FIPS 204 verification</text>
+      <path d="M236 182H404V62H433" fill="none" stroke="#0f1a19" marker-end="url(#a)"/>
+      <path d="M404 122H433" fill="none" stroke="#0f1a19" marker-end="url(#a)"/>
+      <circle cx="404" cy="122" r="2" fill="#0f1a19"/>
+      <text x="246" y="174" fill="#45605c" font-size="8.5">transaction + key + signature</text>
+      <path d="M656 62H668V182H659" fill="none" stroke="#0f1a19" marker-end="url(#a)"/>
+      <path d="M656 122H668" fill="none" stroke="#0f1a19"/>
+      <circle cx="668" cy="122" r="2" fill="#0f1a19"/>
+      <text x="436" y="228" fill="#45605c" font-size="8.5">Registry and vault call verify() read-only</text>
+    </svg>
+    <figcaption>Figure 1. The key signs on the device, the ordinary wallet sends the transaction, and the contracts verify the ML-DSA-44 signature on-chain.</figcaption>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="section">
+  <h2><span class="num">02</span>The quantum threat to wallet signatures</h2>
+  <h3>Elliptic-curve signatures and Shor's algorithm</h3>
+  <p>An EVM account is controlled by a secp256k1 private key. Its security rests on the elliptic-curve discrete logarithm problem: given a public key, finding the private key is infeasible for classical computers. In 1994 Peter Shor published quantum algorithms that solve factoring and discrete logarithms in polynomial time [1]. A quantum computer large and reliable enough to run Shor's algorithm against a 256-bit curve would turn any visible public key into its private key.</p>
+  <h3>When a public key becomes visible</h3>
+  <p>An EVM address is derived from a keccak256 hash of the public key, so the key itself is not public until the account signs something. Every transaction carries an ECDSA signature from which anyone can recover the signer's public key; this is how <code>ecrecover</code> works. An account that has sent even one transaction, or set an EIP-7702 delegation, has therefore published its public key. An account that has only received funds has not. Its key is protected by the hash until it signs for the first time, and at that moment it is exposed.</p>
+  <h3>Published estimates and deadlines</h3>
+  <p>These are the reference figures Veriq's Monitor page shows. They are published estimates and proposed dates, not measurements of any existing machine.</p>
+  <table>
+    <thead><tr><th>Indicator</th><th>Figure</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Breaking a 256-bit elliptic curve (the problem behind ECDSA and Ed25519)</td><td>about <strong>2,330 logical qubits</strong> for Shor's algorithm</td><td>Roetteler, Naehrig, Svore and Lauter, 2017 [2]</td></tr>
+      <tr><td>Breaking RSA-2048 in under a week</td><td><strong>fewer than 1 million noisy qubits</strong>, about 20 times less than the 2019 estimate of 20 million</td><td>Gidney, 2025 [3]</td></tr>
+      <tr><td>First post-quantum standards</td><td><strong>August 2024</strong>: FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA)</td><td>NIST [4]</td></tr>
+      <tr><td>Proposed transition dates</td><td>weakest quantum-vulnerable signatures <strong>deprecated after 2030</strong>; ECDSA and EdDSA <strong>disallowed after 2035</strong></td><td>NIST IR 8547, initial public draft [5]</td></tr>
+    </tbody>
+  </table>
+  <table class="keep">
+    <thead><tr><th style="width:18mm">Year</th><th>Milestone</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1994</td><td>Shor publishes polynomial-time quantum algorithms for factoring and discrete logarithms.</td></tr>
+      <tr><td class="mono">2016</td><td>NIST opens its call for post-quantum cryptography proposals.</td></tr>
+      <tr><td class="mono">2022</td><td>NIST selects CRYSTALS-Dilithium, FALCON and SPHINCS+ for standardization as signatures.</td></tr>
+      <tr><td class="mono">2024</td><td>FIPS 204 standardizes Dilithium as ML-DSA.</td></tr>
+      <tr><td class="mono">2030</td><td>Proposed: 112-bit quantum-vulnerable signatures deprecated.</td></tr>
+      <tr><td class="mono">2035</td><td>Proposed: quantum-vulnerable signatures disallowed.</td></tr>
+    </tbody>
+  </table>
+  <h3>What this means for wallets today</h3>
+  <p>Wallets cannot switch signature schemes overnight. The chain's transaction format, wallets and applications all assume ECDSA. What a user can do today is create evidence and custody that do not depend on ECDSA alone, so that ownership, transfers and funds can be tied to a key that stays secure if ECDSA falls. Evidence published now stays verifiable later, and a key generated now has a recorded history by the time it matters. That is the gap Veriq Protocol fills.</p>
+</section>
+
+<!-- 3 -->
+<section class="section">
+  <h2><span class="num">03</span>Design goals</h2>
+  <table>
+    <thead><tr><th style="width:52mm">Goal</th><th>How Veriq meets it</th></tr></thead>
+    <tbody>
+      <tr><th>Work with today's wallets</th><td>Users keep their wallet. The ML-DSA-44 key signs a digest, and the wallet sends an ordinary transaction that carries the key and signature as calldata.</td></tr>
+      <tr><th>Keys never leave the device</th><td>The key is generated in the browser from 32 random bytes, encrypted with the user's passphrase and stored in IndexedDB. It leaves the device only as a backup file the user downloads.</td></tr>
+      <tr><th>Verify on-chain, not on a server</th><td>Every ML-DSA-44 signature the protocol relies on is verified by a contract. There is no off-chain service to trust or to fail.</td></tr>
+      <tr><th>No privileged parties</th><td>No owner, admin key, upgrade path, pause switch or fee. Anyone can deploy the contracts, and the result is the same whoever pays.</td></tr>
+      <tr><th>Exact intent</th><td>Each signature covers the chain, the contract and every field of one action (wallet, recipient, asset, amount, nonce, expiry). It cannot be reused for anything else.</td></tr>
+      <tr><th>Publicly checkable</th><td>Proofs, attested transfers and vault movements are on-chain records. Anyone can check a proof file without a wallet.</td></tr>
+    </tbody>
+  </table>
+  <h3>Non-goals</h3>
+  <ul>
+    <li><strong>Replacing ECDSA in wallets.</strong> Funds held directly by an ECDSA wallet remain protected only by ECDSA. Only vault funds are held by the post-quantum key alone.</li>
+    <li><strong>Key recovery.</strong> Nobody can recover a lost ML-DSA-44 key. There is no custodian by design.</li>
+    <li><strong>Protecting a compromised device.</strong> Malware or a malicious browser extension active while the key is unlocked is outside the threat model.</li>
+  </ul>
+</section>
+
+<!-- 4 -->
+<section class="section">
+  <h2><span class="num">04</span>Cryptography</h2>
+  <h3>ML-DSA-44</h3>
+  <p>ML-DSA is the Module-Lattice-Based Digital Signature Algorithm of NIST FIPS 204 [4], derived from CRYSTALS-Dilithium. Its security rests on lattice problems (Module-LWE and Module-SIS) for which no efficient quantum algorithm is known. Veriq uses the smallest parameter set, ML-DSA-44, in pure mode with an empty context string, through the open-source library <code>@noble/post-quantum</code>.</p>
+  <table>
+    <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>NIST security category</td><td>2</td></tr>
+      <tr><td>Seed</td><td>32 bytes from <code>crypto.getRandomValues</code></td></tr>
+      <tr><td>Public key</td><td>1,312 bytes</td></tr>
+      <tr><td>Signature</td><td>2,420 bytes</td></tr>
+      <tr><td>Signed message</td><td>a 32-byte digest (below)</td></tr>
+    </tbody>
+  </table>
+  <h3>Identities</h3>
+  <p>An identity is a commitment to a public key: <code>SHA-256("veriq:v1:ml-dsa-44:" ‖ publicKey)</code>, 32 bytes. On-chain it is a <code>bytes32</code>; for people it is written as <code>veriq:v1:ml-dsa-44:</code> followed by the 64 hexadecimal characters of the commitment. The prefix names the version and scheme, so a future scheme gets a different identity space.</p>
+  <h3>Key storage on the device</h3>
+  <p>The seed is encrypted with AES-256-GCM under a key derived from the user's passphrase with PBKDF2-SHA-256 (600,000 iterations, 16-byte random salt). The additional authenticated data binds the ciphertext to the wallet, identity address, public key and creation time, so a backup cannot be swapped onto another identity unnoticed. Unlocking re-derives the key pair from the seed and checks that the public key and address match. The same JSON structure is the downloadable backup file.</p>
+  <h3>Signed digests</h3>
+  <p>The ML-DSA-44 key never signs free-form data. It signs a 32-byte digest, <code>keccak256(abi.encode(TYPEHASH, chainId, contract, …fields))</code>, where the type hash is the keccak256 of a type string that differs per kind of action:</p>
+  <table>
+    <thead><tr><th style="width:30mm">Kind</th><th>Fields after chain ID and contract</th><th style="width:38mm">Used by</th></tr></thead>
+    <tbody>
+      <tr><td>Binding</td><td>wallet, identity, nonce</td><td><code>register</code>, <code>rotate</code> (new key)</td></tr>
+      <tr><td>Unbind</td><td>wallet, identity, next, nonce, expiresAt</td><td><code>rotate</code>, <code>revoke</code> (current key)</td></tr>
+      <tr><td>Proof</td><td>wallet, identity, nonce, issuedAt, expiresAt</td><td><code>publishProof</code></td></tr>
+      <tr><td>Transfer</td><td>wallet, identity, asset, to, amount, nonce, expiresAt</td><td><code>transfer</code>, <code>transferToken</code></td></tr>
+      <tr><td>Withdraw</td><td>identity, asset, to, amount, nonce, expiresAt</td><td>vault <code>withdraw</code></td></tr>
+    </tbody>
+  </table>
+  <h4>Replay protection</h4>
+  <ul>
+    <li><strong>Chain and contract.</strong> Every digest includes the chain ID and the contract address, so a signature for testnet, another chain or another deployment is worthless here.</li>
+    <li><strong>Kind.</strong> The type hash keeps a signature for one function from being accepted by another.</li>
+    <li><strong>Nonce.</strong> The registry keeps one nonce per wallet, the vault one per identity. Every accepted signature consumes the nonce it names, and nonces only increase, so no signature can be used twice.</li>
+    <li><strong>Expiry.</strong> Proof, transfer, unbind and withdrawal signatures expire. A window is at most one day; a proof's issue time may be at most 10 minutes ahead of the chain's clock.</li>
+  </ul>
+</section>
+
+<!-- 5 -->
+<section class="section">
+  <h2><span class="num">05</span>Smart contracts</h2>
+  <p>Three contracts, compiled with Solidity 0.8.39 (pinned) for the Shanghai EVM. They are created through the deterministic deployment proxy <code>0x4e59b44847b379578588920ca78fbf26c0b4956c</code> with the salt <code>keccak256("veriq-protocol/v1")</code>, so each address depends only on the bytecode. Anyone can deploy them from the website's deploy page, and the site turns its on-chain features on by itself once the code exists. CI checks that the pinned compiler reproduces the committed bytecode byte for byte.</p>
+  <table>
+    <thead><tr><th>Contract</th><th>Address (mainnet and testnet)</th><th class="num">Runtime size</th></tr></thead>
+    <tbody>
+      <tr><td>MLDSA44Verifier</td><td class="mono">0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832</td><td class="num">14,787 bytes</td></tr>
+      <tr><td>VeriqRegistry</td><td class="mono">0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a</td><td class="num">9,142 bytes</td></tr>
+      <tr><td>VeriqVault</td><td class="mono">0x57f5601c7ebf1a6717e01179132fff7f057ef10b</td><td class="num">3,342 bytes</td></tr>
+    </tbody>
+  </table>
+  <p class="small">The addresses are fixed but the contracts are not deployed yet. Before using any address, check on the explorer that code exists there.</p>
+
+  <h3>MLDSA44Verifier</h3>
+  <p><code>verify(publicKey, message, signature)</code> implements FIPS 204 ML-DSA-44 verification: key and signature decoding, hint unpacking, the norm bound on the response, SampleInBall, ExpandA, the number-theoretic transform and the final challenge comparison. It is written largely in inline assembly, with the Keccak permutation and NTT tables generated by a script that CI re-runs to confirm the source is unchanged. It returns false for a wrong-length or malformed key or signature. The registry and vault call it through a small library that treats a revert, a missing verifier or any answer other than true as a failed verification. A differential test compares it with <code>@noble/post-quantum</code> on valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the norm bound: 147 cases in the run of December 10, 2026, all matching.</p>
+
+  <h3>VeriqRegistry</h3>
+  <p>The registry links one ML-DSA-44 identity to one wallet and records what the key signs for that wallet.</p>
+  <div class="figure">
+    <svg viewBox="0 0 680 150" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#0f1a19">
+      <defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#0f1a19"/></marker></defs>
+      <rect x="1" y="50" width="150" height="50" fill="#fff" stroke="#0f1a19"/><text x="14" y="72" font-weight="600">No identity</text><text x="14" y="88" fill="#45605c" font-size="9">wallet only</text>
+      <rect x="265" y="50" width="150" height="50" fill="#e4f4f2" stroke="#0f1a19"/><text x="278" y="72" font-weight="600">Key A linked</text><text x="278" y="88" fill="#45605c" font-size="9">proofs · transfers</text>
+      <rect x="529" y="50" width="150" height="50" fill="#e4f4f2" stroke="#0f1a19"/><text x="542" y="72" font-weight="600">Key B linked</text><text x="542" y="88" fill="#45605c" font-size="9">A is free again</text>
+      <path d="M151 66H263" stroke="#0f1a19" marker-end="url(#b)"/><text x="160" y="58" font-size="9">register</text><text x="160" y="40" fill="#45605c" font-size="8.5">wallet tx + A's Binding</text>
+      <path d="M415 66H527" stroke="#0f1a19" marker-end="url(#b)"/><text x="424" y="58" font-size="9">rotate</text><text x="424" y="40" fill="#45605c" font-size="8.5">B's Binding + A's Unbind</text>
+      <path d="M265 92 151 92" stroke="#0f1a19" stroke-dasharray="3 3" marker-end="url(#b)"/><text x="160" y="116" font-size="9">revoke</text><text x="160" y="132" fill="#45605c" font-size="8.5">A's Unbind(next = 0)</text>
+      <path d="M560 100V140H76V102" fill="none" stroke="#0f1a19" stroke-dasharray="3 3" marker-end="url(#b)"/><text x="424" y="132" fill="#45605c" font-size="8.5">or B's Unbind(next = 0)</text>
+    </svg>
+    <figcaption>Figure 2. Identity lifecycle. Every change to an existing link needs the current ML-DSA-44 key. A revoke can be submitted by anyone.</figcaption>
+  </div>
+  <table>
+    <thead><tr><th style="width:44mm">Function</th><th>What it needs and does</th></tr></thead>
+    <tbody>
+      <tr><td><code>register</code></td><td>For a wallet's first identity only. The wallet sends the transaction and the key signs a Binding over the wallet's current nonce. A key can belong to one wallet at a time.</td></tr>
+      <tr><td><code>rotate</code></td><td>Replaces the identity. The new key signs a Binding; the current key signs an Unbind that names the new identity. Both cover the same nonce, which is consumed.</td></tr>
+      <tr><td><code>revoke</code></td><td>Removes the identity with an Unbind from the current key naming no successor. Anyone may submit it, so the key holder can release the key from a wallet whose ECDSA key has been lost or compromised.</td></tr>
+      <tr><td><code>publishProof</code></td><td>Publishes a proof of possession: the key signs a Proof digest, the contract verifies it and stores the digest, times and nonce. Anyone may submit it.</td></tr>
+      <tr><td><code>transfer</code>, <code>transferToken</code></td><td>Send ETH or an ERC-20 from the wallet only if its ML-DSA-44 key signed that exact transfer, and emit <code>TransferAttested</code>. A per-wallet <code>transferCount</code> counts them.</td></tr>
+    </tbody>
+  </table>
+  <p>Because the wallet's ECDSA key alone cannot replace or remove the identity, an attacker who someday derives that ECDSA key cannot swap in a key of their own and then sign proofs or attested transfers in the wallet's name. The registry's records stay evidence of the ML-DSA-44 key, which is the point of keeping them.</p>
+
+  <h3>VeriqVault</h3>
+  <p>Each vault is named by an identity commitment. Anyone can deposit ETH or ERC-20 tokens into any vault; for tokens, the vault credits the amount that actually arrived. A withdrawal needs an ML-DSA-44 signature over the exact asset, recipient, amount, nonce and expiry, together with the public key, whose commitment must equal the identity. Anyone can submit a signed withdrawal and pay the fee, but nobody can change its fields. For tokens the vault also refuses an address with no code and charges any amount a token takes beyond the signed amount to the withdrawing vault, so one token's transfer fee cannot drain other vaults. The vault does not read the registry: it depends only on the verifier.</p>
+  <p><strong>No ECDSA key can move vault funds.</strong> This is the part of Veriq that protects funds, not just evidence, against a quantum attack on ECDSA. The protection ends at the payout: funds withdrawn to an ordinary address are guarded by that address's ECDSA key again.</p>
+</section>
+
+<!-- 6 -->
+<section class="section">
+  <h2><span class="num">06</span>Applications</h2>
+  <p>The website at veriqprotocol.com is a static site. Every page reads the chain through its public RPC and explorer and asks the user's wallet to send transactions; all ML-DSA-44 key generation and signing happens in the browser.</p>
+  <table>
+    <thead><tr><th style="width:28mm">Page</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><th>Identity</th><td>Generate an ML-DSA-44 key, lock it with a passphrase, export a backup, and register, replace or revoke the wallet's identity.</td></tr>
+      <tr><th>Wallet</th><td>See the wallet's ETH and token balances and send attested transfers that the registry runs only with the key's signature.</td></tr>
+      <tr><th>Vault</th><td>Deposit ETH or tokens into a vault named by an identity, and withdraw with an ML-DSA-44 signature.</td></tr>
+      <tr><th>Scanner</th><td>Read-only check of any address: whether its secp256k1 public key is exposed, its account type, balances, and whether a Veriq identity, proofs or attested transfers are linked to it. Results can be shared as an image card.</td></tr>
+      <tr><th>Verify</th><td>Publish a proof of possession, or check any proof file or on-chain proof without a wallet, step by step.</td></tr>
+      <tr><th>Monitor</th><td>The published estimates, standards and deadlines for the quantum threat, with their sources.</td></tr>
+      <tr><th>Deploy</th><td>Deploy the three contracts to their fixed addresses from any wallet.</td></tr>
+      <tr><th>Docs</th><td>32 pages covering the protocol, contracts, cryptography, security model and integration, with test vectors.</td></tr>
+    </tbody>
+  </table>
+  <h3>Privacy</h3>
+  <p>No analytics and no tracking. The site talks to the public Robinhood Chain RPC, the Blockscout explorer API and the user's wallet. Wallet sign-in goes through Privy, whose code is served from the site; with an existing wallet, Privy only checks a sign-in message, and with email, Privy creates and secures the ECDSA wallet. Either way the ML-DSA-44 key is generated and kept on the device. The site's privacy page lists every request it makes.</p>
+  <h3>Integration</h3>
+  <p>The browser library behind the site exposes the identity commitment, every digest, ABI encoding and contract calls. The specification (<code>contracts/PROTOCOL.md</code>) documents the key and backup formats, every signed digest, the contract interfaces and the public proof file format, so other applications can create and check Veriq evidence without the site.</p>
+</section>
+
+<!-- 7 -->
+<section class="section">
+  <h2><span class="num">07</span>Security model</h2>
+  <div class="cols">
+    <div>
+      <h3>Protected against</h3>
+      <p>If an attacker someday derives a user's ECDSA private key, they still cannot:</p>
+      <ul>
+        <li>withdraw from the user's vault, which needs the ML-DSA-44 key;</li>
+        <li>make an attested transfer or publish a proof in the user's name, which need the ML-DSA-44 key too;</li>
+        <li>replace or remove the registered identity, because every change needs the current ML-DSA-44 key.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Not protected against</h3>
+      <ul>
+        <li>Theft of funds held directly in the ECDSA wallet. Only vault funds are held by the post-quantum key alone.</li>
+        <li>Losing both the passphrase and the backup file. Nobody can recover the key, and the wallet's registered identity can then never change.</li>
+        <li>Malware or a malicious extension on the device while the key is unlocked.</li>
+        <li>Bugs in the contracts or the site.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Trust assumptions and limits</h3>
+  <ul>
+    <li><strong>A lost key freezes the binding.</strong> Rotating or revoking needs the current key; without it, use another wallet for a new identity.</li>
+    <li><strong>Vault identities cannot be rotated.</strong> If a vault key leaks, the only defence is to withdraw first.</li>
+    <li><strong>Sequencer time.</strong> Expiry checks use the block timestamp, which the chain's sequencer sets within its allowed variation. Windows are kept short.</li>
+    <li><strong>Keys must be generated honestly.</strong> FIPS 204 does not validate public keys; a degenerate key has signatures anyone can forge. Only its owner is exposed, but a depositor should only use identities received from their owner.</li>
+    <li><strong>Tokens.</strong> Rebasing tokens are not supported by the vault, and an attested transfer reports the signed amount rather than what a fee-on-transfer token delivered.</li>
+    <li><strong>No sweep.</strong> Assets sent to the contracts directly, or deposited for an identity nobody holds, cannot be recovered.</li>
+    <li><strong>Unpublished proofs.</strong> A signed proof that has not been published yet can be published by anyone until it expires. Publish a proof before sharing it.</li>
+  </ul>
+  <h3>Verification and review</h3>
+  <table>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Protocol tests: registration, rotation, revocation, proofs, attested transfers, vault, nonces, expiry, replay, browser digests against the contracts</td><td>78 passed, with a test verifier and with the real verifier</td></tr>
+      <tr><td>Adversarial tests from the internal review: hostile receivers and tokens, cross-function and cross-chain replay, identity takeover with the wallet key alone, gas griefing, accounting fuzzing</td><td>46 passed, also with real signatures</td></tr>
+      <tr><td>Verifier against the reference implementation</td><td>147 cases, all matching</td></tr>
+      <tr><td>Reproducible build: generator and pinned compiler reproduce the committed source and bytecode</td><td>Checked in CI on every push</td></tr>
+    </tbody>
+  </table>
+  <p>On December 10, 2026 the contracts had an internal, AI-assisted security review. It found no critical or high-severity issue: 1 medium, 2 low and 11 informational findings. The medium finding was that the wallet's ECDSA key alone could replace or revoke its ML-DSA-44 identity; the fix is the rotate-and-revoke design described above. Every finding was fixed or documented before deployment, and the report is published in the repository (<code>audit/internal-review.md</code>).</p>
+  <div class="note warn"><p><strong>The internal review is not an audit.</strong> An external audit by an independent firm is planned before the contracts hold meaningful value. Until then, keep vault amounts small. Security reports go to the repository's private vulnerability reporting, as described in <code>SECURITY.md</code>.</p></div>
+</section>
+
+<!-- 8 -->
+<section class="section">
+  <div class="keep">
+  <h2><span class="num">08</span>Costs</h2>
+  <p>Verifying a 2,420-byte ML-DSA-44 signature in the EVM is expensive compared with <code>ecrecover</code> (3,000 gas), but it is affordable on a layer-2 chain. Figures measured with the real verifier on a local chain with Shanghai rules:</p>
+  <table>
+    <thead><tr><th>Action</th><th class="num">Gas</th></tr></thead>
+    <tbody>
+      <tr><td>One ML-DSA-44 verification (inside the call)</td><td class="num">about 4.19 million</td></tr>
+      <tr><td><code>register</code></td><td class="num">5,352,939</td></tr>
+      <tr><td><code>rotate</code> (two verifications)</td><td class="num">8,778,715</td></tr>
+      <tr><td><code>revoke</code></td><td class="num">4,295,770</td></tr>
+      <tr><td><code>publishProof</code></td><td class="num">4,518,552</td></tr>
+      <tr><td><code>transfer</code> / <code>transferToken</code></td><td class="num">4,418,665 / 4,426,644</td></tr>
+      <tr><td>vault <code>deposit</code> (ETH, first)</td><td class="num">68,575</td></tr>
+      <tr><td>vault <code>withdraw</code> (ETH / token)</td><td class="num">4,333,470 / 4,339,104</td></tr>
+      <tr><td>Deploying all three contracts</td><td class="num">about 6.07 million</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Every call fits within the 32 million gas per-transaction limit of Arbitrum chains. At the gas price Robinhood Chain reported on December 9, 2026, 0.02 gwei, a registration costs about 0.00011 ETH. The chain also charges for posting calldata to its parent chain, so a wallet's estimate is somewhat higher. Gas prices change; the wallet's estimate is the figure to trust.</p>
+</section>
+
+<!-- 9 -->
+<section class="section">
+  <h2><span class="num">09</span>Status and roadmap</h2>
+  <table>
+    <thead><tr><th style="width:24mm">Status</th><th>Item</th></tr></thead>
+    <tbody>
+      <tr><td>Done</td><td>Website with Identity, Wallet, Vault, Scanner, Verify, Monitor, Deploy and 32 documentation pages, in light and dark themes, from 320 px phones to 2560 px screens</td></tr>
+      <tr><td>Done</td><td>ML-DSA-44 key generation, encryption, backup and signing in the browser</td></tr>
+      <tr><td>Done</td><td>Verifier, registry and vault contracts with fixed deterministic addresses, tested as described in section 07</td></tr>
+      <tr><td>Done</td><td>Internal security review, with every finding fixed or documented</td></tr>
+      <tr><td>Done</td><td>Support for Robinhood Chain Testnet (chain ID 46630) alongside mainnet, at the same addresses</td></tr>
+      <tr><td>Next</td><td>Deploy the contracts on Robinhood Chain mainnet</td></tr>
+      <tr><td>Next</td><td>External security audit of the contracts</td></tr>
+      <tr><td>Open</td><td>Open-source license, legal entity and contact details for the legal pages</td></tr>
+    </tbody>
+  </table>
+  <h3>Token</h3>
+  <p>Veriq Protocol has not published token details: no name, ticker, supply, allocation or contract address. This paper describes no token and makes no statement about one. The website's Token page will show those details if and when they are published, with instructions for checking them on-chain.</p>
+  <h3>Get involved</h3>
+  <ul>
+    <li>Website: veriqprotocol.com</li>
+    <li>Code, specification and review: github.com/veriq-protocol/veriq-protocol</li>
+    <li>Security reports: private vulnerability reporting on the GitHub repository (see <code>SECURITY.md</code>)</li>
+  </ul>
+</section>
+
+<!-- 10 -->
+<section class="section">
+  <h2><span class="num">10</span>References</h2>
+  <ol class="refs">
+    <li>P. W. Shor, "Algorithms for quantum computation: discrete logarithms and factoring," Proceedings of the 35th Annual Symposium on Foundations of Computer Science, 1994.</li>
+    <li>M. Roetteler, M. Naehrig, K. M. Svore and K. Lauter, "Quantum resource estimates for computing elliptic curve discrete logarithms," ASIACRYPT 2017. arxiv.org/abs/1706.06752</li>
+    <li>C. Gidney, "How to factor 2048 bit RSA integers with less than a million noisy qubits," 2025. arxiv.org/abs/2505.15917</li>
+    <li>NIST, FIPS 204, "Module-Lattice-Based Digital Signature Standard," August 2024. csrc.nist.gov/pubs/fips/204/final</li>
+    <li>NIST, IR 8547 (initial public draft), "Transition to Post-Quantum Cryptography Standards," November 2024. csrc.nist.gov/pubs/ir/8547/ipd</li>
+    <li>Veriq Protocol, protocol specification v1, <code>contracts/PROTOCOL.md</code>, and internal security review, <code>audit/internal-review.md</code>. github.com/veriq-protocol/veriq-protocol</li>
+  </ol>
+  <h3>Disclaimer</h3>
+  <p class="small">Veriq Protocol is experimental software provided as is. The contracts have not been audited by a third party. Using them can result in the loss of funds. Nothing in this paper is financial, investment, tax or legal advice, or an offer or solicitation to buy or sell any asset. Estimates of quantum computing progress are published research and proposed dates, and they change. Robinhood marks belong to Robinhood Markets, Inc.; Veriq Protocol is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
+</section>
+
+</body>
+</html>

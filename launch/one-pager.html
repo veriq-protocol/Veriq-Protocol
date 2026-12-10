@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Veriq Protocol one-pager</title>
+<meta name="description" content="Veriq Protocol on one page: post-quantum evidence and custody for EVM wallets on Robinhood Chain." />
+<link rel="stylesheet" href="print.css" />
+<style>
+  @page {
+    margin: 0;
+  }
+  body {
+    font-size: 8.5pt;
+    line-height: 1.45;
+  }
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .band {
+    position: relative;
+    height: 72mm;
+    flex: none;
+    background: var(--night);
+    color: var(--night-ink);
+    overflow: hidden;
+  }
+  .band-art {
+    position: absolute;
+    top: 0;
+    right: -6mm;
+    width: 92mm;
+    height: 72mm;
+    background: url(assets/cover.jpg) 50% 46% / cover no-repeat;
+  }
+  .band-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--night) 0%, transparent 34%);
+  }
+  .band-top {
+    position: absolute;
+    top: 12mm;
+    left: 14mm;
+    right: 14mm;
+    display: flex;
+    justify-content: space-between;
+    font: 500 7pt/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--night-muted);
+  }
+  .band-top b {
+    color: var(--night-ink);
+    font-weight: 600;
+  }
+  .band-copy {
+    position: absolute;
+    left: 14mm;
+    bottom: 10mm;
+    width: 118mm;
+  }
+  .band h1 {
+    font-size: 22pt;
+    letter-spacing: -0.05em;
+    line-height: 1.05;
+    margin: 0 0 3.5mm;
+  }
+  .band p {
+    hyphens: manual;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: var(--night-muted);
+    margin: 0;
+  }
+  .status {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 0.4mm solid var(--ink);
+  }
+  .status div {
+    padding: 3mm 4mm 3mm 14mm;
+    border-right: 0.3mm solid var(--rule);
+  }
+  .status div + div {
+    padding-left: 4mm;
+  }
+  .status div:last-child {
+    border: 0;
+  }
+  .status b {
+    display: block;
+    font: 600 10pt/1.1 var(--mono);
+    letter-spacing: -0.03em;
+    margin-bottom: 0.8mm;
+  }
+  .status small {
+    display: block;
+    font: 400 6.6pt/1.35 var(--mono);
+    color: var(--muted);
+  }
+  .body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    gap: 8mm;
+    padding: 6mm 14mm 0;
+  }
+  .body > * {
+    min-width: 0;
+  }
+  h2 {
+    font-size: 10.5pt;
+    letter-spacing: -0.02em;
+    margin: 0 0 2mm;
+    padding: 0;
+  }
+  h2 + p,
+  h2 + ul,
+  h2 + ol,
+  h2 + table {
+    margin-top: 0;
+  }
+  .block {
+    margin-bottom: 4.5mm;
+  }
+  .block:last-child {
+    margin-bottom: 0;
+  }
+  p {
+    margin: 0 0 2mm;
+  }
+  ul,
+  ol {
+    margin: 0;
+  }
+  li {
+    margin-bottom: 0.8mm;
+  }
+  .steps {
+    list-style: none;
+    padding: 0;
+    counter-reset: step;
+  }
+  .steps li {
+    position: relative;
+    padding-left: 8mm;
+    margin-bottom: 1.4mm;
+    counter-increment: step;
+  }
+  .steps li::before {
+    content: counter(step, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 0.2mm;
+    font: 600 7.5pt/1.4 var(--mono);
+    color: var(--muted);
+  }
+  table {
+    font-size: 7.8pt;
+    margin: 0;
+    hyphens: manual;
+  }
+  th,
+  td {
+    padding: 1.1mm 2mm 1.1mm 0;
+  }
+  tbody th {
+    font-weight: 600;
+    width: 27mm;
+  }
+  .foot {
+    flex: none;
+    margin: 0 14mm;
+    padding: 3.5mm 0 3mm;
+    border-top: 0.4mm solid var(--ink);
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    font: 400 7.4pt/1.5 var(--mono);
+    color: var(--muted);
+  }
+  .foot b {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .disclaimer {
+    flex: none;
+    margin: 0 14mm 8mm;
+    font-size: 6.6pt;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header class="band">
+    <div class="band-art"></div>
+    <div class="band-top"><b>Veriq Protocol</b><span>One-pager · December 2026</span></div>
+    <div class="band-copy">
+      <h1>Post-quantum evidence and custody for EVM wallets</h1>
+      <p>A quantum-safe ML-DSA-44 key next to the wallet you already use, verified on-chain on Robinhood Chain.</p>
+    </div>
+  </header>
+
+  <section class="status" aria-label="Status">
+    <div><b>Live</b><small>veriqprotocol.com, with all key handling in the browser</small></div>
+    <div><b>Not deployed</b><small>Fixed contract addresses, not on mainnet yet</small></div>
+    <div><b>Not audited</b><small>One internal, AI-assisted review; no third-party audit yet</small></div>
+    <div><b>No token</b><small>No token details have been published</small></div>
+  </section>
+
+  <div class="body">
+    <div>
+      <div class="block">
+        <h2>The problem</h2>
+        <p>Every EVM wallet authorizes everything with a secp256k1 ECDSA signature. A large enough quantum computer running Shor's algorithm could derive an ECDSA private key from its public key, and every account that has sent a transaction has published that key. Nobody knows when such a machine will exist, but NIST has already standardized the replacement (FIPS 204, August 2024) and, in a draft, proposed disallowing ECDSA after 2035.</p>
+      </div>
+      <div class="block">
+        <h2>What Veriq adds</h2>
+        <p>Veriq does not replace the wallet. It adds a second key, generated and kept in the user's browser, and three contracts that make it useful on-chain:</p>
+        <ul>
+          <li><strong>MLDSA44Verifier</strong> verifies ML-DSA-44 (FIPS 204) signatures in Solidity.</li>
+          <li><strong>VeriqRegistry</strong> links one ML-DSA-44 key to one wallet, and records proofs of possession and transfers that ran only because that key signed them.</li>
+          <li><strong>VeriqVault</strong> holds ETH and ERC-20 tokens that only an ML-DSA-44 signature can withdraw.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li>The site generates an ML-DSA-44 key on the device and stores it encrypted with the user's passphrase.</li>
+          <li>The key signs a 32-byte digest that covers the chain, the contract and every field of one action.</li>
+          <li>The ordinary wallet sends the transaction; the contract verifies the ML-DSA-44 signature and acts only if it is valid.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div>
+      <div class="block">
+        <h2>Key facts</h2>
+        <table>
+          <tbody>
+            <tr><th>Signature scheme</th><td>ML-DSA-44, NIST FIPS 204, security category 2</td></tr>
+            <tr><th>Key and signature</th><td>1,312-byte public key, 2,420-byte signature</td></tr>
+            <tr><th>Chain</th><td>Robinhood Chain (4663); testnet 46630 at the same addresses</td></tr>
+            <tr><th>Gas</th><td>About 4.19 million per verification; registration 5.35 million</td></tr>
+            <tr><th>Control</th><td>No owner, no admin key, no upgrade path, no fee</td></tr>
+            <tr><th>Deployment</th><td>Deterministic: addresses are fixed before deployment</td></tr>
+            <tr><th>Website</th><td>Static; no Veriq server, no account, no analytics</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="block">
+        <h2>How it is checked</h2>
+        <ul>
+          <li>78 protocol checks, run with the real verifier and with a mock.</li>
+          <li>46 adversarial tests from the internal review.</li>
+          <li>147 differential cases against <code>@noble/post-quantum</code>, all matching.</li>
+          <li>A reproducible build: CI confirms the committed bytecode on every push.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h2>Limits</h2>
+        <ul>
+          <li>No third-party audit yet. Keep amounts small until there is one.</li>
+          <li>A lost ML-DSA-44 key cannot be recovered; the wallet's identity can then never change.</li>
+          <li>Funds held directly by the ECDSA wallet stay protected by ECDSA alone; only vault funds need the ML-DSA-44 key.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <div><b>Website</b>veriqprotocol.com</div>
+    <div><b>Code and specification</b>github.com/veriq-protocol/veriq-protocol</div>
+    <div><b>Security reports</b>Private reporting on GitHub (SECURITY.md)</div>
+  </footer>
+  <p class="disclaimer">Experimental software. Not financial, investment or legal advice, and not an offer of any asset. Robinhood marks belong to Robinhood Markets, Inc. Veriq Protocol is an independent project and is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
+</main>
+</body>
+</html>
