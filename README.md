@@ -321,10 +321,11 @@ At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration cos
 </p>
 
 1. Open [veriqprotocol.com/deploy](https://veriqprotocol.com/deploy) (or `/deploy` on a local build).
-2. Connect a wallet that holds a little ETH on Robinhood Chain.
-3. Deploy the verifier first, then the registry and the vault.
+2. Pick the network. Start with **Testnet**: its ETH is free from the [faucet](https://faucet.testnet.chain.robinhood.com) and has no value.
+3. Connect a wallet that holds a little ETH on that network.
+4. Deploy the verifier first, then the registry and the vault.
 
-Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt.
+Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier costs about 3.3 million gas.
 
 ## Security model
 
@@ -381,7 +382,7 @@ The layout is checked from **320 px phones to 2560 px screens**, in portrait and
 | Local chain and tests | [Ganache](https://github.com/trufflesuite/ganache) |
 | End-to-end tests | [Playwright](https://playwright.dev/) |
 | Sign-in and wallets | [Privy](https://www.privy.io/) ([`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth)): existing wallets, or email with a wallet Privy creates. Plain EIP-1193 / EIP-6963 wallet list as the fallback |
-| Network | Robinhood Chain (chain ID 4663), public RPC and Blockscout |
+| Network | Robinhood Chain (chain ID 4663) and Robinhood Chain Testnet (46630), public RPC and Blockscout |
 | Hosting | GitHub Pages, deployed by GitHub Actions |
 
 ## Getting started
@@ -437,7 +438,8 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 | `tagline` | The line under the brand name |
 | `chain`, `chainUrl`, `chainOwner` | The chain's name in the copy, the footer link and the trademark line |
 | `chainLogo`, `chainLogoDark` | Optional logo before "Built on …", placed in `public/brand/` |
-| `evm` | The network: `name`, `chainId`, `rpc`, `explorer`, `currency`. `chainId` also decides the contract addresses. For the testnet use chain ID 46630 and `https://rpc.testnet.chain.robinhood.com` |
+| `evm` | The main network: `name`, `chainId`, `rpc`, `explorer`, `currency` |
+| `testnet` | Optional second network with the same fields plus `faucet`: Robinhood Chain Testnet (chain ID 46630) by default. Visitors switch to it under **Network** in the menu, on the deploy page or with `?network=testnet`; a **Testnet** badge shows in the header while it is on. Remove the field to hide the switch |
 | `url` | The public address (`https://veriqprotocol.com`). Makes share links and preview images absolute and adds `og:url`, canonical links, `sitemap.xml` and the GitHub Pages `CNAME` file |
 | `privy` | Sign-in: `appId` from the [Privy dashboard](https://dashboard.privy.io/) (25 characters, checked by the build), an optional `clientId`, and optional `loginMethods` such as `["wallet", "email"]` (empty uses the dashboard's settings). With an empty `appId`, Connect Wallet shows the plain browser-wallet list |
 | `x` | X profile URL. When empty, the X button shows "coming soon" |
@@ -615,6 +617,9 @@ Verifying a 2,420-byte ML-DSA-44 signature in the EVM takes about 4.19 million g
 
 **Do I need a crypto wallet already?**
 No. Sign in with your email address and Privy creates a wallet for you. Send it a little ETH on Robinhood Chain to pay for transactions.
+
+**Can I try it without real money?**
+Yes. Open the menu and choose **Network → Testnet**, or add `?network=testnet` to any address. Testnet ETH comes free from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and has no value. The contracts have the same addresses on both networks.
 
 **Does the Scanner need my wallet?**
 No. It only reads public data from the chain.

@@ -18,6 +18,14 @@
     "explorer": "https://robinhoodchain.blockscout.com",
     "currency": "ETH"
   },
+  "testnet": {
+    "name": "Robinhood Chain Testnet",
+    "chainId": 46630,
+    "rpc": "https://rpc.testnet.chain.robinhood.com",
+    "explorer": "https://explorer.testnet.chain.robinhood.com",
+    "currency": "ETH",
+    "faucet": "https://faucet.testnet.chain.robinhood.com"
+  },
   "privy": {
     "appId": "cmxhhm5ar00r70hl5e65byoph",
     "clientId": "",

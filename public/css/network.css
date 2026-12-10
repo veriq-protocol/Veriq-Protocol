@@ -1,0 +1,23 @@
+/* Network switch (menu and deploy page) and the testnet badge in the header.
+   Included only when site.config.json configures a testnet. */
+.network-switch{display:flex;align-items:center;margin:1.1rem 0 0;font:500 .8rem/1 var(--font-mono)}
+.network-switch-label{margin-right:.8rem;color:var(--muted);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase}
+.network-switch button{min-height:40px;padding:0 1rem;border:1px solid var(--border);background:transparent;color:var(--ink);font:inherit;cursor:pointer;transition:background-color .16s,border-color .16s,color .16s}
+.network-switch button+button{margin-left:-1px}
+.network-switch button:hover{border-color:var(--ink)}
+.network-switch button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page);cursor:default}
+.network-switch button:focus-visible{position:relative;z-index:1;outline:2px solid var(--ink);outline-offset:2px}
+
+.network-badge{flex:none;height:30px;padding:0 .65rem;border:1px dashed currentColor;background:transparent;color:var(--ink);font:600 .7rem/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.network-badge:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.deploy-network{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.3rem;margin:0;padding:.85rem 1.1rem;border-bottom:1px solid var(--border)}
+.deploy-network .network-switch{margin:0}
+.deploy-network p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.45}
+
+/* Phones have no room in the header row: the badge hangs below the logo like a tab. */
+@media (max-width:480px){
+  .network-badge{position:absolute;left:max(var(--nav-pad,1rem),env(safe-area-inset-left));bottom:-10px;height:20px;padding:0 .45rem;border-style:solid;background:var(--page);font-size:.58rem;z-index:1}
+}
+
+@media (prefers-reduced-motion:reduce){.network-switch button{transition:none}}

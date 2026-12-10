@@ -72,8 +72,25 @@
 
   /* ---------- Chain ----------
      The site runs on an EVM network (site.config.json → evm): accounts are 0x addresses
-     (secp256k1 keys), the native currency is ETH and reads go through its public JSON-RPC. */
-  const EVM = { name: "Robinhood Chain", chainId: 4663, currency: "ETH", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com", ...(SITE.evm || {}) };
+     (secp256k1 keys), the native currency is ETH and reads go through its public JSON-RPC.
+     With a testnet configured (→ testnet), visitors can switch to it in the menu or with
+     ?network=testnet. The choice is kept in localStorage and every page script reads the
+     chosen network as Site.EVM. Contract addresses are the same on both networks. */
+  const NETWORK_KEY = "veriq-network";
+  const NETWORKS = {
+    mainnet: { name: "Robinhood Chain", chainId: 4663, currency: "ETH", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com", ...(SITE.evm || {}), testnet: false },
+    ...(SITE.testnet ? { testnet: { currency: "ETH", ...SITE.testnet, testnet: true } } : {}),
+  };
+  const NETWORK = (() => {
+    let pick = null;
+    try {
+      const asked = new URLSearchParams(location.search).get("network");
+      if (asked && NETWORKS[asked]) localStorage.setItem(NETWORK_KEY, asked);
+      pick = localStorage.getItem(NETWORK_KEY);
+    } catch {}
+    return pick && NETWORKS[pick] ? pick : "mainnet";
+  })();
+  const EVM = NETWORKS[NETWORK];
   const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
   // Normalised (lowercase) address, or null.
   function validAddress(value) {
@@ -815,7 +832,43 @@
     return guard;
   }
 
-  window.Site = { clamp, observeRect, esc, validAddress, rpc, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, scanAddress, addressHint };
+  /* ---------- Network switch ----------
+     Buttons with data-network inside .network-switch (in the menu, and on the deploy page) pick the
+     network; the page then reloads so every script starts on the new one. On the testnet a badge
+     next to the logo says so, and elements marked data-network-name show the network's name. */
+  function setNetwork(name) {
+    if (!NETWORKS[name] || name === NETWORK) return;
+    try {
+      localStorage.setItem(NETWORK_KEY, name);
+    } catch {}
+    const url = new URL(location.href);
+    if (url.searchParams.has("network")) {
+      url.searchParams.delete("network");
+      location.replace(url.href);
+    } else location.reload();
+  }
+  function initNetwork() {
+    if (!NETWORKS.testnet) return;
+    document.querySelectorAll(".network-switch [data-network]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.network === NETWORK));
+      btn.addEventListener("click", () => setNetwork(btn.dataset.network));
+    });
+    document.querySelectorAll("[data-network-name]").forEach((el) => (el.textContent = EVM.name));
+    document.documentElement.dataset.network = NETWORK;
+    if (NETWORK !== "testnet") return;
+    const actions = document.querySelector(".site-header .site-actions");
+    if (actions && !document.querySelector(".network-badge")) {
+      const badge = document.createElement("button");
+      badge.type = "button";
+      badge.className = "network-badge";
+      badge.textContent = "Testnet";
+      badge.title = `${EVM.name} (chain ID ${EVM.chainId}). Its ETH has no value. Open the menu to switch back to mainnet.`;
+      badge.addEventListener("click", () => document.querySelector(".menu-trigger")?.click());
+      actions.prepend(badge);
+    }
+  }
+
+  window.Site = { clamp, observeRect, esc, validAddress, rpc, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, NETWORK, NETWORKS, setNetwork, scanAddress, addressHint };
 
   function boot() {
     if (OFFLINE) {
@@ -828,6 +881,7 @@
       });
     }
     initHeader();
+    initNetwork();
     initWallet();
     bindScramble();
     initShortPlaceholders();

@@ -3,7 +3,8 @@
 (() => {
   "use strict";
   const SITE = window.SITE || {};
-  const EVM = window.Site && window.Site.EVM;
+  // The token lives on mainnet, whichever network the visitor picked for the rest of the site.
+  const EVM = window.Site && ((window.Site.NETWORKS && window.Site.NETWORKS.mainnet) || window.Site.EVM);
   const page = document.querySelector("main.token-page");
   if (!page) return;
   const $ = (name) => page.querySelector(`[data-token="${name}"]`);

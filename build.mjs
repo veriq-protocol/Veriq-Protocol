@@ -81,6 +81,22 @@ function navLinks(route) {
 // The scanner reads an EVM chain when config.evm names an RPC endpoint.
 const EVM_NET = config.evm && config.evm.rpc ? config.evm : null;
 const SCAN_NET = EVM_NET ? EVM_NET.name : CHAIN;
+/* Optional second network (site.config.json → testnet). Visitors switch between the two in the menu
+   or with ?network=testnet; the contract addresses are the same on both (CREATE2 depends only on code). */
+const TESTNET = EVM_NET && config.testnet && config.testnet.rpc ? { currency: "ETH", faucet: "", ...config.testnet } : null;
+if (TESTNET) {
+  const bad = (msg) => {
+    throw new Error(`site.config.json testnet: ${msg}`);
+  };
+  if (!Number.isSafeInteger(TESTNET.chainId) || TESTNET.chainId <= 0) bad("chainId must be a positive integer");
+  if (TESTNET.chainId === Number(EVM_NET.chainId)) bad("chainId must differ from evm.chainId");
+  for (const k of ["rpc", "explorer", "faucet"]) if (TESTNET[k] && !/^https:\/\//.test(TESTNET[k])) bad(`${k} must be an https:// URL`);
+  if (!TESTNET.name) bad("name is required");
+}
+// The menu's network switch (and the deploy page's): rendered only when a testnet is configured.
+const NETWORK_SWITCH = TESTNET
+  ? `<div class="network-switch" role="group" aria-label="Network"><span class="network-switch-label">Network</span><button type="button" data-network="mainnet" aria-pressed="true">Mainnet</button><button type="button" data-network="testnet" aria-pressed="false">Testnet</button></div>`
+  : "";
 
 /* ---------- Token page ----------
    Everything shown comes from site.config.json (`ca`, `token`, `evm`). Empty
@@ -254,7 +270,7 @@ const PRIVY_CLIENT = PRIVY_APP_ID && !process.argv.includes("--no-privy")
     }
   : null;
 // Optional blocks in pages: <!--if:privy-->shown with Privy<!--else:privy-->shown without<!--endif:privy-->
-const FLAGS = { privy: !!PRIVY_CLIENT };
+const FLAGS = { privy: !!PRIVY_CLIENT, testnet: !!TESTNET };
 function conditionals(html) {
   return html.replace(/<!--if:([a-z]+)-->([\s\S]*?)<!--endif:\1-->/g, (m, flag, inner) => {
     if (!(flag in FLAGS)) throw new Error(`Unknown condition "${flag}"`);
@@ -285,6 +301,13 @@ function legalTokens() {
     EVM_EXPLORER: esc(EVM_NET ? EVM_NET.explorer.replace(/\/$/, "") : ""),
     EVM_RPC_TEXT: urlText(EVM_NET ? EVM_NET.rpc : config.rpc || ""),
     EVM_EXPLORER_TEXT: urlText(EVM_NET ? EVM_NET.explorer.replace(/\/$/, "") : ""),
+    TESTNET_NAME: esc(TESTNET ? TESTNET.name : ""),
+    TESTNET_CHAIN_ID: TESTNET ? esc(String(TESTNET.chainId)) : "",
+    TESTNET_RPC_TEXT: urlText(TESTNET ? TESTNET.rpc : ""),
+    TESTNET_EXPLORER: esc(TESTNET ? TESTNET.explorer.replace(/\/$/, "") : ""),
+    TESTNET_EXPLORER_TEXT: urlText(TESTNET ? TESTNET.explorer.replace(/\/$/, "") : ""),
+    TESTNET_FAUCET: esc(TESTNET ? TESTNET.faucet || "" : ""),
+    TESTNET_FAUCET_TEXT: urlText(TESTNET ? TESTNET.faucet || "" : ""),
   };
 }
 
@@ -303,6 +326,7 @@ function tokens(html, extra = {}) {
     CHAIN_ATTRIBUTION: chainAttribution(),
     CHAIN_LEGAL: esc(chainLegal()),
     SCAN_NET: esc(SCAN_NET),
+    NETWORK_SWITCH,
     ...tokenTokens(),
     ...legalTokens(),
     SCAN_PLACEHOLDER: esc(EVM_NET ? `Enter ${EVM_NET.name} address (0x…)` : `Enter ${CHAIN} wallet address`),
@@ -326,7 +350,7 @@ function page(file) {
   const canonical = SITE_URL && route !== "/404" ? SITE_URL + route : "";
   const title = tokens(meta.title);
   const description = tokens(meta.description);
-  const css = ["fonts.css", "social.css", "base.css", "theme.css", ...meta.css];
+  const css = ["fonts.css", "social.css", ...(TESTNET ? ["network.css"] : []), "base.css", "theme.css", ...meta.css];
   const js = ["site.js", ...meta.js];
   const client = {
     brand: config.brand,
@@ -335,6 +359,7 @@ function page(file) {
     ca: config.ca || "",
     chain: CHAIN,
     evm: config.evm && config.evm.rpc ? config.evm : null,
+    testnet: TESTNET,
     token: config.token || null,
     x: config.x || "",
     url: config.url || "",

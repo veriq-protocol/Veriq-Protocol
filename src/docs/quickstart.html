@@ -178,18 +178,25 @@
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
-            <tr><th scope="col">Setting</th><th scope="col">Value</th></tr>
+            <tr><th scope="col">Setting</th><!--if:testnet--><th scope="col">Mainnet</th><th scope="col">Testnet</th><!--else:testnet--><th scope="col">Value</th><!--endif:testnet--></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Network name</th><td>{{SCAN_NET}}</td></tr>
-            <tr><th scope="row">Chain ID</th><td><code>{{EVM_CHAIN_ID}}</code></td></tr>
-            <tr><th scope="row">Currency</th><td>ETH</td></tr>
-            <tr><th scope="row">RPC URL</th><td><code>{{EVM_RPC_TEXT}}</code></td></tr>
-            <tr><th scope="row">Explorer</th><td><a href="{{EVM_EXPLORER}}" target="_blank" rel="noopener noreferrer">{{EVM_EXPLORER_TEXT}}</a></td></tr>
+            <tr><th scope="row">Network name</th><td>{{SCAN_NET}}</td><!--if:testnet--><td>{{TESTNET_NAME}}</td><!--endif:testnet--></tr>
+            <tr><th scope="row">Chain ID</th><td><code>{{EVM_CHAIN_ID}}</code></td><!--if:testnet--><td><code>{{TESTNET_CHAIN_ID}}</code></td><!--endif:testnet--></tr>
+            <tr><th scope="row">Currency</th><td>ETH</td><!--if:testnet--><td>ETH, with no value</td><!--endif:testnet--></tr>
+            <tr><th scope="row">RPC URL</th><td><code>{{EVM_RPC_TEXT}}</code></td><!--if:testnet--><td><code>{{TESTNET_RPC_TEXT}}</code></td><!--endif:testnet--></tr>
+            <tr><th scope="row">Explorer</th><td><a href="{{EVM_EXPLORER}}" target="_blank" rel="noopener noreferrer">{{EVM_EXPLORER_TEXT}}</a></td><!--if:testnet--><td><a href="{{TESTNET_EXPLORER}}" target="_blank" rel="noopener noreferrer">{{TESTNET_EXPLORER_TEXT}}</a></td><!--endif:testnet--></tr>
           </tbody>
         </table>
       </div>
       <p>The on-chain steps work once the contracts are deployed. The <a href="/deploy">deploy page</a> shows their status.</p>
+      <!--if:testnet--><h3 id="try-the-testnet">Try it on the testnet first</h3>
+      <p>
+        Every page also works on {{TESTNET_NAME}}, where ETH has no value. Open the menu and choose <strong>Network → Testnet</strong>, or open any page with
+        <code>?network=testnet</code>. A <strong>Testnet</strong> badge in the header shows while it is on; the choice is kept in this browser until you switch back.
+        Get testnet ETH from the <a href="{{TESTNET_FAUCET}}" target="_blank" rel="noopener noreferrer">Robinhood Chain faucet</a>. The contracts have the same
+        addresses on both networks, but each network has its own records: an identity registered on the testnet does not exist on mainnet.
+      </p><!--endif:testnet-->
     </section>
     <section aria-labelledby="setup-walkthrough" class="docs-section">
       <h2 id="setup-walkthrough">Setup walkthrough<a class="docs-heading-anchor" href="#setup-walkthrough" aria-label="Link to Setup walkthrough">#</a></h2>

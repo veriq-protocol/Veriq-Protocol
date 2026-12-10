@@ -1,7 +1,7 @@
 <!--{"route": "/deploy", "title": "Deploy the contracts | {{BRAND}}", "description": "Deploy the {{SHORT}} verifier, registry and vault contracts to their fixed addresses on {{SCAN_NET}}.", "css": ["deploy.css"], "js": ["deploy-data.js", "veriq-core.js", "deploy.js"], "floating": true}-->
 <main class="deploy-page" id="main">
   <header class="deploy-head">
-    <p class="pq-eyebrow"><i></i>Contracts on {{SCAN_NET}}</p>
+    <p class="pq-eyebrow"><i></i>Contracts on <span data-network-name>{{SCAN_NET}}</span></p>
     <h1>Deploy the contracts</h1>
     <p>
       {{BRAND}} runs on three contracts. Each one has a fixed address that only depends on its code, because it is created through the standard CREATE2
@@ -15,6 +15,10 @@
       <h2 id="deploy-list-title">Status</h2>
       <span class="deploy-net" data-deploy="net">Reading {{SCAN_NET}}…</span>
     </div>
+    <!--if:testnet--><div class="deploy-network">
+      {{NETWORK_SWITCH}}
+      <p>Try the contracts on the testnet first: its ETH has no value. The addresses are the same on both networks.</p>
+    </div><!--endif:testnet-->
     <ol class="deploy-items" data-deploy="items"><li class="deploy-empty">Loading…</li></ol>
     <p class="deploy-message" data-deploy="message" role="status"></p>
   </section>
