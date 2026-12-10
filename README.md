@@ -528,6 +528,8 @@ dig www.veriqprotocol.com +noall +answer
 ```
 .github/
   workflows/pages.yml     builds and deploys the site to GitHub Pages
+  workflows/contributors.yml  refreshes the contributor list in this README
+  dependabot.yml          monthly dependency update pull requests
   assets/                 images used in this README
 contracts/
   src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault (+ interface)
@@ -550,6 +552,7 @@ scripts/
   export.mjs              offline folder, zip and single file
   og-image.mjs            link-preview image and app icons
   e2e/harness.cjs         Playwright helpers for end-to-end tests
+  update-contributors.mjs writes the contributor list into this README
 src/
   lib/core.js             browser library: ML-DSA-44, digests, ABI, contract calls
   pages/*.html            pages (JSON front matter on line 1)
@@ -607,32 +610,36 @@ Everyone and everything that has worked on this repository, in three groups: the
   </tr>
   <tr>
     <td align="center" width="25%">
-      <a href="https://claude.com/claude-code"><img src="https://github.com/anthropics.png?size=120" width="72" alt="Claude"><br><b>Claude</b></a><br>
-      <sub>by Anthropic</sub><br>
+      <a href="https://github.com/claude"><img src="https://avatars.githubusercontent.com/u/81847?v=4&s=144" width="72" alt="claude"><br><b>@claude</b></a><br>
+      <sub>Claude, by Anthropic</sub><br>
       <sub>Co-author: site, contracts, tests, docs and design</sub>
     </td>
     <td align="center" width="25%">
       <a href="https://github.com/features/actions"><img src="https://avatars.githubusercontent.com/in/15368?s=120&v=4" width="72" alt="github-actions[bot]"><br><b>github-actions[bot]</b></a><br>
-      <sub>Builds and deploys<br>veriqprotocol.com on every push</sub>
+      <sub>Deploys veriqprotocol.com<br>and keeps the list below current</sub>
     </td>
     <td align="center" width="25%">
       <a href="https://docs.github.com/code-security/dependabot"><img src="https://avatars.githubusercontent.com/in/29110?s=120&v=4" width="72" alt="dependabot[bot]"><br><b>dependabot[bot]</b></a><br>
       <sub>Monthly pull requests for<br>npm and Actions updates</sub>
     </td>
     <td align="center" width="25%">
-      <a href="https://github.com/veriq-protocol"><img src="https://github.com/veriq-protocol.png?size=120" width="72" alt="veriq-protocol"><br><b>@veriq-protocol</b></a><br>
+      <a href="https://github.com/veriq-protocol"><img src="https://avatars.githubusercontent.com/u/367352625?v=4&s=144" width="72" alt="veriq-protocol"><br><b>@veriq-protocol</b></a><br>
       <sub>Project owner and maintainer</sub>
     </td>
   </tr>
 </table>
 
-Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in.
+Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in. dependabot[bot] joins GitHub's contributor count once one of its pull requests is merged; right now every dependency is up to date, so it has not opened one.
 
-Every account that has committed to `main` appears here automatically:
+Everyone who has committed to `main`, from the [GitHub contributors API](https://github.com/veriq-protocol/veriq-protocol/graphs/contributors). github-actions[bot] refreshes this list every Monday through the [Update contributors](.github/workflows/contributors.yml) workflow:
 
-<a href="https://github.com/veriq-protocol/veriq-protocol/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=veriq-protocol/veriq-protocol" alt="Contributors to veriq-protocol">
-</a>
+<!-- contributors:start -->
+<table>
+  <tr>
+    <td align="center" width="128"><a href="https://github.com/claude"><img src="https://avatars.githubusercontent.com/u/81847?v=4&amp;s=96" width="64" alt="claude"><br><sub><b>claude</b></sub></a><br><sub>AI · 1 commit</sub></td>
+  </tr>
+</table>
+<!-- contributors:end -->
 
 ### Built on the work of
 

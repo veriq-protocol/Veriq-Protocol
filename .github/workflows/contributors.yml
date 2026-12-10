@@ -1,0 +1,42 @@
+# Keeps the contributor list in README.md up to date. github-actions[bot] commits the change.
+# Runs every Monday, by hand from the Actions tab, and when this workflow or its script changes.
+name: Update contributors
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/contributors.yml
+      - scripts/update-contributors.mjs
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contributors
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/update-contributors.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit the list if it changed
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "Contributors unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update contributors in README" -- README.md
+          git push
