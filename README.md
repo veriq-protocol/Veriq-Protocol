@@ -156,7 +156,7 @@ Send ETH and ERC-20 tokens with a post-quantum signature attached.
 ### Veriq Vault
 
 <p align="center">
-  <a href="https://veriqprotocol.com/vault/"><img src=".github/assets/vault.jpg" alt="Veriq Vault page in the dark theme" width="100%"></a>
+  <a href="https://veriqprotocol.com/vault/"><img src=".github/assets/vault.jpg" alt="Veriq Vault page in the dark theme, with the live vault contract" width="100%"></a>
 </p>
 
 Custody that only the post-quantum key can move.
@@ -169,7 +169,7 @@ Custody that only the post-quantum key can move.
 ### Veriq Scanner
 
 <p align="center">
-  <a href="https://veriqprotocol.com/scanner/"><img src=".github/assets/scanner.jpg" alt="Veriq Scanner page" width="100%"></a>
+  <a href="https://veriqprotocol.com/scanner/"><img src=".github/assets/scanner.jpg" alt="Veriq Scanner rating the live vault contract PQ Enforced" width="100%"></a>
 </p>
 
 A read-only quantum-exposure check for any address on Robinhood Chain. No wallet connection needed.
@@ -369,7 +369,7 @@ The full threat model and implementation limitations are in the docs: [Security 
   <img src=".github/assets/mobile.jpg" alt="Veriq on phones: home, identity, scanner, wallet and the menu" width="100%">
 </p>
 
-The layout was checked by hand from **320 px phones to 2560 px screens**, in portrait and landscape, in light and dark themes. The automated smoke test (`scripts/e2e/smoke.cjs`, `npm run test:smoke`) opens every page in at least two viewports, 1280 × 800 and 390 × 844, and fails on horizontal overflow, page errors or files that do not load.
+The layout was checked by hand from **320 px phones to 2560 px screens**, in portrait and landscape, in light and dark themes. The automated smoke test (`scripts/e2e/smoke.cjs`, `npm run test:smoke`) opens every page in at least two viewports, 1280 × 800 and 390 × 844, opens and closes the navigation menu, and fails on horizontal overflow, page errors, files that do not load or a menu that does not open.
 
 <p align="center">
   <img src=".github/assets/themes.jpg" alt="The Identity page in the light and dark theme" width="100%">
