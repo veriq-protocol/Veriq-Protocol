@@ -631,12 +631,12 @@ Everyone and everything that has worked on this repository, in three groups: the
 
 Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in. dependabot[bot] joins GitHub's contributor count once one of its pull requests is merged; right now every dependency is up to date, so it has not opened one.
 
-Everyone who has committed to `main`, from the [GitHub contributors API](https://github.com/veriq-protocol/veriq-protocol/graphs/contributors). github-actions[bot] refreshes this list every Monday through the [Update contributors](.github/workflows/contributors.yml) workflow:
+Everyone who has authored a commit on `main` ([full graph](https://github.com/veriq-protocol/veriq-protocol/graphs/contributors)). github-actions[bot] refreshes this list every Monday through the [Update contributors](.github/workflows/contributors.yml) workflow:
 
 <!-- contributors:start -->
 <table>
   <tr>
-    <td align="center" width="128"><a href="https://github.com/claude"><img src="https://avatars.githubusercontent.com/u/81847?v=4&amp;s=96" width="64" alt="claude"><br><sub><b>claude</b></sub></a><br><sub>AI · 1 commit</sub></td>
+    <td align="center" width="128"><a href="https://github.com/claude"><img src="https://avatars.githubusercontent.com/u/81847?v=4&amp;s=96" width="64" alt="claude"><br><sub><b>claude</b></sub></a><br><sub>AI</sub></td>
   </tr>
 </table>
 <!-- contributors:end -->
