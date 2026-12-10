@@ -3,7 +3,7 @@
   "wallet": "Veriq Protocol Wallet: Send ETH and tokens that move only if your ML-DSA-44 key signed the transfer. Beside it, a line drawing titled Signature gimbal.",
   "vault": "Veriq Protocol Vault: Deposits that only an ML-DSA-44 signature can withdraw. Beside it, a line drawing titled Custody layers.",
   "scanner": "Veriq Protocol Scanner: Inspect a wallet's public cryptographic exposure. Beside it, a line drawing titled Exposure radar.",
-  "verify": "Veriq Protocol Verify: Prove you hold your key, or check any published proof. Beside it, a line drawing titled Commitment path.",
+  "verify": "Veriq Protocol Verify: Prove you hold your key, or check any published proof. Beside it, a line drawing titled Identity commitment.",
   "monitor": "Veriq Protocol Quantum Monitor: Published estimates, standards and deadlines for the quantum threat to elliptic-curve signatures. Beside it, a line drawing titled Bloch sphere.",
   "token": "Veriq Protocol Token: Token details, and how to check them on-chain before you buy. Beside it, a line drawing titled Token.",
   "deploy": "Veriq Protocol Deploy: Deploy the verifier, registry and vault to their fixed addresses. No owner, no admin key. Beside it, a line drawing titled Contract account.",

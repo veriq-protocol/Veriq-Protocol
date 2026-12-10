@@ -11,10 +11,10 @@
       <button type="button" aria-pressed="true">Prove Identity</button><button type="button" aria-pressed="false">Verify Proof</button>
     </div>
   </header>
-  <figure class="scene" data-scene="merkle" aria-label="Animated hash path climbing a commitment tree">
-      <figcaption class="scene-bar"><span><i></i>Commitment path</span><span data-readout>Leaf 05 → root · depth 3</span></figcaption>
+  <figure class="scene" data-scene="commitment" aria-label="Animated SHA-256 pass over the prefix and public key, ending in the identity commitment">
+      <figcaption class="scene-bar"><span><i></i>Identity commitment</span><span data-readout>Block 01 of 21 · 64 / 1,331 B</span></figcaption>
       <div class="scene-stage"></div>
-      <div class="scene-caption"><span>Each step hashes a node with its sibling, up to the root</span><span>SHA-256</span></div>
+      <div class="scene-caption"><span>Prefix and key, folded in 64-byte blocks into one digest</span><span>SHA-256</span></div>
     </figure>
   </div>
   <div class="verify-grid">

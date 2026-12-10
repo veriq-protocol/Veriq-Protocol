@@ -741,9 +741,9 @@
      ===================================================================== */
   const QT_STAGES = [
     { name: "Inspect", command: "inspect --public-key", process: "Inspect classical public key", pending: "Reading sample key", result: "Key inspected", category: "SECP256K1", note: "Classical public-key family", ready: 1840, duration: 3850 },
-    { name: "Generate", command: "generate --pq-identity", process: "Generate independent PQ identity", pending: "Building sample chains", result: "Root generated", category: "PQ IDENTITY", note: "Root 8b31a6f2…", ready: 2090, duration: 4100 },
-    { name: "Sign", command: "sign --message", process: "Construct cryptographic signature", pending: "Selecting sample positions", result: "Signature built", category: "HASH CHAINS", note: "Fragments follow message digits", ready: 1870, duration: 4150 },
-    { name: "Verify", command: "verify --signature", process: "Verify cryptographic proof", pending: "Comparing sample endpoints", result: "Proof valid", category: "HASH MATCHED", note: "Sample commitment matched", ready: 2240, duration: 4750 },
+    { name: "Generate", command: "generate --pq-identity", process: "Generate independent PQ identity", pending: "Expanding sample matrix", result: "Key pair generated", category: "ML-DSA-44", note: "Commitment 8b31a6f2…", ready: 2090, duration: 4100 },
+    { name: "Sign", command: "sign --message", process: "Construct cryptographic signature", pending: "Sampling challenge positions", result: "Signature built", category: "ML-DSA-44", note: "Challenge follows the message digest", ready: 1870, duration: 4150 },
+    { name: "Verify", command: "verify --signature", process: "Verify cryptographic proof", pending: "Recomputing sample challenge", result: "Proof valid", category: "CHALLENGE MATCHED", note: "Sample challenge matched", ready: 2240, duration: 4750 },
   ];
   const QT_CHAINS = [
     { digit: 10, samples: ["39fd61c2", "9e0ac6f3", "8143d806"] },
@@ -786,13 +786,13 @@
         const state = b === st.active ? "active" : b < st.head ? (b >= st.accentFrom ? "verified" : "complete") : "waiting";
         return `<i class="qt-block" data-state="${state}" data-selected="${b === st.selected}"></i>`;
       }).join("");
-      return `<li class="qt-chain-grid qt-chain" data-ready="${st.ready}" data-matched="${matched}" aria-label="Chain ${id}, digit ${digit.toString(16)}: ${label}"><span class="qt-chain-id" aria-hidden="true">${id}</span><span class="qt-chain-digit" aria-hidden="true">d=${st.ready ? digit.toString(16) : "–"}</span><span class="qt-track" aria-hidden="true">${blocks}</span><span class="qt-chain-value" aria-hidden="true">${value ?? "--------"}${matched ? "<i></i>" : ""}</span></li>`;
+      return `<li class="qt-chain-grid qt-chain" data-ready="${st.ready}" data-matched="${matched}" aria-label="Row ${id}, index ${digit.toString(16)}: ${label}"><span class="qt-chain-id" aria-hidden="true">${id}</span><span class="qt-chain-digit" aria-hidden="true">d=${st.ready ? digit.toString(16) : "–"}</span><span class="qt-track" aria-hidden="true">${blocks}</span><span class="qt-chain-value" aria-hidden="true">${value ?? "--------"}${matched ? "<i></i>" : ""}</span></li>`;
     }).join("");
     const steps = QT_STAGES.map(({ process }, i) => {
       const status = i < stage || (i === stage && done) ? "Done" : i === stage ? "Active" : "Waiting";
       return `<li data-status="${status.toLowerCase()}"${i === stage ? ' aria-current="step"' : ""}><span class="qt-process-index" aria-hidden="true">0${i + 1}</span><span>${process}</span><span class="qt-process-status"><i aria-hidden="true"></i>${status}</span></li>`;
     }).join("");
-    return `<div class="qt-command"><code><span class="sr-only">${HANDLE}@security:~$ ${s.command}</span><span aria-hidden="true"><span class="qt-prompt">${HANDLE}@security:~$</span> ${typed}<i class="qt-cursor"></i></span></code></div><div class="qt-body"><div class="qt-chains" aria-label="Illustrative hash chains"><div class="qt-chain-grid qt-chain-head" aria-hidden="true"><span>Chain</span><span>Digit</span><span>Hash progression</span><span>Hex output</span></div><ul class="qt-chain-list">${chains}</ul></div><div class="qt-output"><span class="qt-output-label">Output</span><div class="qt-output-result"><strong data-key="${stage}-${done}" data-done="${done}" data-matched="${done && stage === 3}"><i aria-hidden="true"></i>${done ? s.result : s.pending}</strong><span>${done ? s.category : "In progress"}</span><small>${done ? s.note : "Sample data"}</small></div></div></div><div class="qt-process"><div class="qt-process-heading"><span>Process</span><span>Illustrative workflow</span></div><ol>${steps}</ol></div>`;
+    return `<div class="qt-command"><code><span class="sr-only">${HANDLE}@security:~$ ${s.command}</span><span aria-hidden="true"><span class="qt-prompt">${HANDLE}@security:~$</span> ${typed}<i class="qt-cursor"></i></span></code></div><div class="qt-body"><div class="qt-chains" aria-label="Illustrative coefficient sampling"><div class="qt-chain-grid qt-chain-head" aria-hidden="true"><span>Row</span><span>Index</span><span>Coefficient sampling</span><span>Hex output</span></div><ul class="qt-chain-list">${chains}</ul></div><div class="qt-output"><span class="qt-output-label">Output</span><div class="qt-output-result"><strong data-key="${stage}-${done}" data-done="${done}" data-matched="${done && stage === 3}"><i aria-hidden="true"></i>${done ? s.result : s.pending}</strong><span>${done ? s.category : "In progress"}</span><small>${done ? s.note : "Sample data"}</small></div></div></div><div class="qt-process"><div class="qt-process-heading"><span>Process</span><span>Illustrative workflow</span></div><ol>${steps}</ol></div>`;
   }
 
   function initQuantum() {
@@ -990,30 +990,36 @@
      Product explorer
      ===================================================================== */
   const PRODUCTS = [
-    { name: "Identity", href: "/identity", lead: "The foundation of post-quantum authorization.", detail: "An independent cryptographic identity designed to establish a new layer of digital ownership and authorization." },
+    { name: "Identity", href: "/identity", lead: "The foundation of post-quantum authorization.", detail: "An ML-DSA-44 key generated in your browser and linked to your wallet on Robinhood Chain." },
     { name: "Wallet", href: "/wallet", lead: "Identity-connected asset management.", detail: "An integrated interface for managing digital assets and cryptographic identities." },
     { name: "Vault", href: "/vault", lead: "A new approach to asset protection.", detail: "Asset storage designed around post-quantum authorization and on-chain verification." },
-    { name: "Scanner", href: "/scanner", lead: "Understand your cryptographic exposure.", detail: "Analyze wallet, token, and program authorities to understand potential cryptographic risks." },
+    { name: "Scanner", href: "/scanner", lead: "Understand your cryptographic exposure.", detail: `Check any Robinhood Chain address for public-key exposure, account type and linked ${SHORT} evidence.` },
     { name: "Verify", href: "/verify", lead: "Independent cryptographic verification.", detail: "Examine cryptographic identities, signatures, and proofs through an independent verification interface." },
   ];
   const PT_ENGINES = {
-    Identity: { engine: "Identity constructor", command: "identity --generate", steps: ["Initialize key material", "Construct hash chains", "Derive public commitment", "Prepare registration"], result: "IDENTITY GENERATED" },
+    Identity: { engine: "Identity constructor", command: "identity --generate", steps: ["Initialize key material", "Expand the public matrix", "Derive public commitment", "Prepare registration"], result: "IDENTITY GENERATED" },
     Wallet: { engine: "Account initializer", command: "wallet --initialize", steps: ["Initialize configuration", `Associate ${SHORT} Identity`, "Prepare authorization policy", "Configure local storage"], result: "ACCOUNT PREPARED" },
-    Vault: { engine: "Withdrawal authorizer", command: "vault --authorize", steps: ["Prepare sample request", "Build authorization proof", "Compare commitments", "Evaluate vault policy"], result: "AUTHORIZATION MATCHED" },
+    Vault: { engine: "Withdrawal authorizer", command: "vault --authorize", steps: ["Prepare sample request", "Sign withdrawal digest", "Compare commitments", "Evaluate vault policy"], result: "AUTHORIZATION MATCHED" },
     Scanner: { engine: "Wallet exposure scanner", command: "scan --wallet", steps: ["Inspect account", "Identify signature scheme", "Analyze public-key exposure", "Classify authorization"], result: "CLASSICAL CRYPTOGRAPHIC EXPOSURE" },
-    Verify: { engine: "Proof verifier", command: "verify --proof", steps: ["Load sample signature", "Reconstruct hash path", "Compare commitments", "Resolve verification"], result: "PROOF MATCHED" },
+    Verify: { engine: "Proof verifier", command: "verify --proof", steps: ["Load sample signature", "Verify the signature", "Compare commitments", "Resolve verification"], result: "PROOF MATCHED" },
   };
-  const PT_SAMPLE_ADDRESS = "7xKX...9fW2";
+  const PT_SAMPLE_ADDRESS = "0x7a3f...9e21";
   const PT_COMMITMENT = "8f21c0e4...a90c";
   const PT_TIMES = [880, 1840, 3420, 4480];
   const PT_HASHES = ["17d80344", "43e39d24", "91bf2dc3", "82bcafd4", "4cb7b96b", "e1a823cb"];
   const PT_STAGES = [
     { name: "Request", value: "Withdrawal" },
-    { name: "PQ signature", value: "Sample proof" },
-    { name: "Verification", value: "Root compare" },
+    { name: "PQ signature", value: "ML-DSA-44" },
+    { name: "Verification", value: "On-chain" },
     { name: "Vault policy", value: "Rule matched" },
   ];
-  const PT_LEAVES = ["17d8", "43e3", "91bf", "82bc"];
+  const PT_LEAVES = [
+    { label: "Prefix", value: "v1" },
+    { label: "Key", value: "1312 B" },
+    { label: "Digest", value: "32 B" },
+    { label: "Sig", value: "2420 B" },
+  ];
+  const PT_LEAF_NAMES = ["Commitment prefix, veriq:v1:ml-dsa-44", "Public key, 1,312 bytes", "Message digest, 32 bytes", "Signature, 2,420 bytes"];
   const PT_LEAF_PATHS = ["M12.5 77 V66 H25 V58", "M37.5 77 V66 H25 V58", "M62.5 77 V66 H75 V58", "M87.5 77 V66 H75 V58"];
   const PT_BRANCH_PATHS = ["M25 42 V32 H50 V24", "M75 42 V32 H50 V24"];
 
@@ -1036,14 +1042,14 @@
 
   const PT_SCENES = {
     Identity: () =>
-      `<div class="pt-main"><div class="pt-workspace"><h5>Hash-chain construction</h5><table class="pt-chains" aria-label="Six illustrative hash chains, each with fourteen steps"><thead><tr><th scope="col">Chain</th><th scope="col">Hash progression</th><th scope="col">Output</th></tr></thead><tbody>${PT_HASHES.map((hash, c) => {
+      `<div class="pt-main"><div class="pt-workspace"><h5>Key generation sample</h5><table class="pt-chains" aria-label="Six illustrative rows of sampled key coefficients"><thead><tr><th scope="col">Row</th><th scope="col">Coefficient sampling</th><th scope="col">Output</th></tr></thead><tbody>${PT_HASHES.map((hash, c) => {
         const start = 1840 + 190 * c;
         const blocks = Array.from({ length: 14 }, (_, i) => `<i style="${timing(start + 43 * i, 240)}"></i>`).join("");
         return `<tr class="pt-reveal" style="${timing(920 + 110 * c)}"><th scope="row">c0${c}</th><td><span class="pt-blocks" aria-hidden="true">${blocks}</span></td><td><span class="pt-type" style="${timing(start + 610, 310, hash.length)}">${hash}</span></td></tr>`;
       }).join("")}</tbody></table></div><div class="pt-meta"><h5>Parameters</h5>${ptData([
-        { label: "Approach", value: "Hash-based signatures" },
-        { label: "Key generation", value: "Client-side architecture" },
-        { label: "Chain steps", value: "14 per chain" },
+        { label: "Scheme", value: "ML-DSA-44 (FIPS 204)" },
+        { label: "Key generation", value: "In this browser" },
+        { label: "Public key", value: "1,312 bytes" },
         { label: "Authorization", value: "Independent key material" },
         { label: "Public commitment", value: PT_COMMITMENT, at: 3900, type: true },
       ])}</div></div>`,
@@ -1055,7 +1061,7 @@
         { label: "Initialization", value: "Prepared", at: 4950, tone: "done" },
       ])}</div><div class="pt-association" role="img" aria-label="Account associated with independent ${SHORT} Identity"><i style="${timing(2220, 670)}"></i></div><div class="pt-account"><h6>${SHORT} Identity</h6>${ptData([
         { label: "Public commitment", value: "8f21...a90c", at: 1840, type: true },
-        { label: "Approach", value: "Hash-based", at: 2230 },
+        { label: "Scheme", value: "ML-DSA-44", at: 2230 },
         { label: "Association", value: "Configured", at: 2920, tone: "done" },
         { label: "Authorization", value: "Independent", at: 3590 },
       ])}</div></div></div><div class="pt-meta"><h5>Configuration</h5>${ptData([
@@ -1072,7 +1078,7 @@
       }).join("")}</ol></div><div class="pt-meta"><h5>Request context</h5>${ptData([
         { label: "Asset type", value: "ETH / ERC-20" },
         { label: "Operation", value: "Withdrawal request" },
-        { label: "Authorization", value: "Hash-based signature" },
+        { label: "Authorization", value: "ML-DSA-44 signature" },
         { label: "Policy", value: "Independent authorization" },
         { label: "Proof", value: "Illustrative signature" },
       ])}</div></div>`,
@@ -1094,11 +1100,11 @@
     Verify: (state) => {
       const leaf = state.hover ?? state.leaf;
       const branch = Math.floor(leaf / 2);
-      return `<div class="pt-main"><div class="pt-workspace"><h5>Merkle proof path</h5><div class="pt-tree" role="group" aria-label="Select a sample leaf to trace its path to the public root"><svg class="pt-tree-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${PT_LEAF_PATHS.map((d) => `<path d="${d}"></path>`).join("")}${PT_BRANCH_PATHS.map((d) => `<path d="${d}"></path>`).join("")}<path class="pt-trace" d="${PT_LEAF_PATHS[leaf]}" style="${timing(1680, 660)}"></path><path class="pt-trace" d="${PT_BRANCH_PATHS[branch]}" style="${timing(2480, 700)}"></path></svg><div class="pt-tree-root pt-reveal" style="${timing(3060)}"><span>Public root</span><b>8f21…a90c</b></div><div class="pt-tree-branches">${["bd41", "e2ca"].map((h, c) => `<div class="pt-node pt-reveal" data-path="${branch === c}" style="${timing(2290 + 150 * c)}"><span>Hash ${c === 0 ? "A" : "B"}</span><b>${h}</b></div>`).join("")}</div><div class="pt-tree-leaves">${PT_LEAVES.map((h, e) => `<button type="button" class="pt-node pt-reveal" data-leaf="${e}" data-path="${leaf === e}" aria-label="Leaf H0${e}, ${h}" aria-pressed="${state.leaf === e}" style="${timing(1050 + 120 * e)}"><span>H0${e}</span><b>${h}</b></button>`).join("")}</div></div></div><div class="pt-meta"><h5>Commitment comparison</h5>${ptData([
-        { label: "Proof type", value: "Hash-based" },
+      return `<div class="pt-main"><div class="pt-workspace"><h5>Proof check</h5><div class="pt-tree" role="group" aria-label="Select an input to trace how it is checked"><svg class="pt-tree-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${PT_LEAF_PATHS.map((d) => `<path d="${d}"></path>`).join("")}${PT_BRANCH_PATHS.map((d) => `<path d="${d}"></path>`).join("")}<path class="pt-trace" d="${PT_LEAF_PATHS[leaf]}" style="${timing(1680, 660)}"></path><path class="pt-trace" d="${PT_BRANCH_PATHS[branch]}" style="${timing(2480, 700)}"></path></svg><div class="pt-tree-root pt-reveal" style="${timing(3060)}"><span>Identity proof</span><b>Accepted</b></div><div class="pt-tree-branches">${[["Commitment", "8f21…a90c"], ["Signature", "Valid"]].map(([n, h], c) => `<div class="pt-node pt-reveal" data-path="${branch === c}" style="${timing(2290 + 150 * c)}"><span>${n}</span><b>${h}</b></div>`).join("")}</div><div class="pt-tree-leaves">${PT_LEAVES.map((l, e) => `<button type="button" class="pt-node pt-reveal" data-leaf="${e}" data-path="${leaf === e}" aria-label="${PT_LEAF_NAMES[e]}" aria-pressed="${state.leaf === e}" style="${timing(1050 + 120 * e)}"><span>${l.label}</span><b>${l.value}</b></button>`).join("")}</div></div></div><div class="pt-meta"><h5>Commitment comparison</h5>${ptData([
+        { label: "Proof type", value: "ML-DSA-44" },
         { label: "Signature", value: "Sample data" },
-        { label: "Expected root", value: PT_COMMITMENT, at: 3570, type: true },
-        { label: "Computed root", value: PT_COMMITMENT, at: 4060, type: true },
+        { label: "Registered commitment", value: PT_COMMITMENT, at: 3570, type: true },
+        { label: "Computed commitment", value: PT_COMMITMENT, at: 4060, type: true },
       ])}</div></div>`;
     },
   };
@@ -1279,10 +1285,10 @@
      Protocol architecture — exploded assembly (canvas port of the WebGL view)
      ===================================================================== */
   const ARCH_LAYERS = [
-    { name: "Identity Layer", drawing: "Key structure", detail: "Independent key material establishes a cryptographic identity through a public identifier." },
-    { name: "Authorization Layer", drawing: "Signature plane", detail: "Post-quantum signatures are intended to authorize actions and provide proofs for verification." },
-    { name: "Asset Layer", drawing: "Asset containment", detail: "Wallet and Vault are designed to manage assets under the proposed authorization model." },
-    { name: "Verification Layer", drawing: "Proof topology", detail: "Public verification would allow independent inspection of signatures and their associated proofs." },
+    { name: "Identity Layer", drawing: "Key structure", detail: "An ML-DSA-44 key generated in the browser is the identity; the registry records its SHA-256 commitment." },
+    { name: "Authorization Layer", drawing: "Signature plane", detail: "ML-DSA-44 signatures over exact action digests authorize transfers, withdrawals and proofs." },
+    { name: "Asset Layer", drawing: "Asset containment", detail: "The vault holds ETH and ERC-20 tokens that only the identity's signature can withdraw." },
+    { name: "Verification Layer", drawing: "Proof topology", detail: "Anyone can check the signatures and proofs, on-chain or in the browser." },
     { name: "Robinhood Chain Layer", drawing: "Settlement mesh", detail: "Robinhood Chain, an EVM network, executes and settles the registry and vault contracts." },
   ];
   const range = (n, f) => Array.from({ length: n }, (_, c) => f(c));
@@ -1633,7 +1639,7 @@
       signature: 65,
       state: "Stateless",
       relevance:
-        "Provides the classical cryptographic baseline for evaluating wallet exposure and designing independent post-quantum authorization mechanisms. Sufficiently capable future quantum computers would threaten its underlying security assumptions.",
+        `The scheme ${SHORT} leaves in place: the wallet keeps signing with it, and the Scanner checks whether its public key is already exposed. Sufficiently capable future quantum computers would threaten its underlying security assumptions.`,
       standard: "SEC 2 · secp256k1",
       source: "https://www.secg.org/sec2-v2.pdf",
       command: "inspect --scheme secp256k1",
@@ -1650,7 +1656,7 @@
       approach: "Post-quantum",
       state: "One-time key",
       detail: ["Foundation", "Hash chains"],
-      relevance: "A candidate cryptographic primitive for independent identity, signature authorization, and asset protection workflows.",
+      relevance: `Shown for comparison. ${SHORT} does not use it: each WOTS+ key may sign only once.`,
       standard: "RFC 8391",
       source: "https://www.rfc-editor.org/rfc/rfc8391",
       command: "construct --scheme wots-plus",
@@ -1667,7 +1673,7 @@
       approach: "Post-quantum",
       state: "Stateful",
       detail: ["Key structure", "Merkle tree"],
-      relevance: "A candidate architecture for organizing multiple one-time signing keys beneath a persistent cryptographic identity, subject to secure state management.",
+      relevance: `Shown for comparison. ${SHORT} does not use it: the signer must track which one-time keys are spent.`,
       standard: "RFC 8391",
       source: "https://www.rfc-editor.org/rfc/rfc8391",
       command: "verify --scheme xmss",
@@ -1686,7 +1692,7 @@
       parameter: "ML-DSA-44",
       publicKey: 1312,
       signature: 2420,
-      relevance: "A standardized post-quantum signature scheme under evaluation for future authorization and verification architecture.",
+      relevance: `The scheme ${SHORT} uses. Keys sign in the browser, and the ${SHORT} contracts verify the signatures on-chain.`,
       standard: "FIPS 204",
       source: "https://csrc.nist.gov/pubs/fips/204/final",
       command: "inspect --scheme ml-dsa",
@@ -1705,7 +1711,7 @@
       parameter: "SLH-DSA-SHA2-128s",
       publicKey: 32,
       signature: 7856,
-      relevance: "A candidate standardized signature approach for applications requiring hash-based security without persistent signer-state management.",
+      relevance: `Shown for comparison. ${SHORT} does not use it: its signatures are about three times the size of ML-DSA-44's.`,
       standard: "FIPS 205",
       source: "https://csrc.nist.gov/pubs/fips/205/final",
       command: "inspect --scheme slh-dsa",

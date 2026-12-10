@@ -520,71 +520,85 @@
     };
   };
 
-  /* Verify — a commitment tree arranged on a cone. A hash path climbs from
-     one leaf to the root; the siblings it consumes are outlined. */
-  SCENES.merkle = () => {
-    const levels = [
-      { n: 1, r: 0, y: 1.15 },
-      { n: 2, r: 0.46, y: 0.42 },
-      { n: 4, r: 0.9, y: -0.3 },
-      { n: 8, r: 1.32, y: -1.02 },
-    ];
-    // Angles: leaves spread evenly; parents sit between their children.
-    const nodes = [];
-    levels[3].angles = Array.from({ length: 8 }, (_, i) => ((i + 0.5) / 8) * TAU);
-    for (let l = 2; l >= 0; l--) levels[l].angles = Array.from({ length: levels[l].n }, (_, i) => (levels[l + 1].angles[2 * i] + levels[l + 1].angles[2 * i + 1]) / 2);
-    levels.forEach((lv, l) => lv.angles.forEach((a, i) => nodes.push({ l, i, p: [Math.cos(a) * lv.r, lv.y, Math.sin(a) * lv.r] })));
-    const at = (l, i) => nodes.find((n) => n.l === l && n.i === i);
-    const PERIOD = 4.2;
-    const leafOf = (t) => [5, 2, 7, 0, 3, 6, 1, 4][Math.floor(t / PERIOD) % 8];
+  /* Verify — the identity commitment. SHA-256 reads the 19-byte prefix and the
+     1,312-byte public key as 21 blocks of 64 bytes (the last one padded) and
+     folds each block into its running state. The digest it ends on must equal
+     the commitment the registry holds for the wallet. */
+  const COMMIT_BLOCKS = 21;
+  const COMMIT_BYTES = 19 + 1312;
+  SCENES.commitment = () => {
+    const PERIOD = 6.4;
+    const ABSORB = 0.72; // share of each cycle spent on the blocks
+    const LINK = 0.82; // the final state reaches the digest
+    const spiral = (f) => {
+      const a = f * 1.2 * TAU + 0.5;
+      const r = 1.3 - 0.45 * f;
+      return [Math.cos(a) * r, -1.08 + 1.85 * f, Math.sin(a) * r];
+    };
+    const blocks = Array.from({ length: COMMIT_BLOCKS }, (_, i) => spiral(i / (COMMIT_BLOCKS - 1)));
+    const STEPS = 200;
+    const chain = Array.from({ length: STEPS + 1 }, (_, i) => spiral(i / STEPS));
+    const last = blocks[COMMIT_BLOCKS - 1];
+    const digest = [0, 1.25, 0];
+    const progressOf = (t) => (t % PERIOD) / PERIOD;
+    const countOf = (p) => clamp(p / ABSORB) * COMMIT_BLOCKS; // blocks folded in, 0..21
+    const pad = (n) => String(n).padStart(2, "0");
     return {
       fit: 1.65,
       fitX: 1.9,
       fitY: 1.78,
       dist: 11,
       offsetY: -0.05,
-      camera: (t) => ({ yaw: 0.22 * t, pitch: 0.36 }),
+      camera: (t) => ({ yaw: 0.2 * t, pitch: 0.24 }),
       draw(v, t) {
-        const leaf = leafOf(t);
-        const progress = (t % PERIOD) / PERIOD;
-        const climb = clamp(progress * 1.35) * 3; // 0..3 levels climbed
-        const path = [3, 2, 1, 0].map((l) => at(l, leaf >> (3 - l)));
+        const p = progressOf(t);
+        const count = countOf(p);
+        const active = count < COMMIT_BLOCKS ? Math.floor(count) : -1;
+        const reach = clamp((count - 1) / (COMMIT_BLOCKS - 1)); // the running state's place on the spiral
+        const link = clamp((p - ABSORB) / (LINK - ABSORB));
+        const match = p >= LINK;
         v.segment([0, -1.35, 0], [0, 1.5, 0], v.ink, 0.25, 0.8, [2, 4]);
-        v.polyline(circleXZ(1.32, -1.02, 96), { alpha: 0.3, back: 0.14, width: 0.8, dash: [2, 4] });
-        // Edges
-        for (const n of nodes) {
-          if (!n.l) continue;
-          const parent = at(n.l - 1, n.i >> 1);
-          const onPath = path[3 - n.l] === n;
-          const lit = onPath ? clamp(climb - (3 - n.l)) : 0;
-          const d = v.depth(v.project(n.p).z, 1.4);
-          v.segment(n.p, parent.p, v.ink, 0.18 + 0.4 * d, 0.9);
-          if (lit > 0) v.segment(n.p, [lerp(n.p[0], parent.p[0], lit), lerp(n.p[1], parent.p[1], lit), lerp(n.p[2], parent.p[2], lit)], v.green, 1, 2);
-        }
-        // Nodes
-        for (const n of nodes) {
-          const q = v.project(n.p);
-          const d = v.depth(q.z, 1.4);
-          const k = path.indexOf(n);
-          const reached = k >= 0 && climb >= k - 0.02;
-          const sibling = n.l && path[3 - n.l] && path[3 - n.l] !== n && n.i >> 1 === path[3 - n.l].i >> 1 && climb >= 3 - n.l - 0.02;
-          const size = (n.l === 0 ? 11 : n.l === 3 ? 6 : 8) * q.s;
-          if (sibling) {
-            v.style(v.ink, 0.9, 1, [2, 2]);
+        v.polyline(circleXZ(1.3, -1.08, 96), { alpha: 0.3, back: 0.14, width: 0.8, dash: [2, 4] });
+        // The chain of states, and the part already computed
+        v.polyline(chain, { alpha: 0.5, back: 0.2, width: 0.9 });
+        if (reach > 0) v.polyline(chain.slice(0, Math.max(2, Math.round(reach * STEPS) + 1)), { color: v.green, alpha: 1, back: 0.55, width: 2, backWidth: 1.4, dash: null });
+        v.segment(last, digest, v.ink, 0.35, 0.9, [2, 3]);
+        if (link > 0) v.segment(last, [lerp(last[0], digest[0], link), lerp(last[1], digest[1], link), lerp(last[2], digest[2], link)], v.green, 1, 2);
+        // Blocks: folded in (filled), being read (outlined), still to come
+        blocks.forEach((b, i) => {
+          const q = v.project(b);
+          const size = 7 * q.s;
+          if (i === active) {
+            v.style(v.amber, 0.95, 1, [2, 2]);
             v.ctx.strokeRect(q.x - size, q.y - size, size * 2, size * 2);
-          }
-          v.square(q.x, q.y, size, reached ? v.green : v.ink, reached ? 1 : 0.35 + 0.6 * d, reached ? 1.5 : 1, reached ? v.green : v.page);
+            v.square(q.x, q.y, size, v.amber, 1, 1.5, v.page);
+          } else if (i < count) v.square(q.x, q.y, size, v.green, 1, 1.2, v.green);
+          else v.square(q.x, q.y, size, v.ink, 0.35 + 0.6 * v.depth(q.z, 1.4), 1, v.page);
+        });
+        // The digest, inside the outline of the commitment the registry holds
+        const dq = v.project(digest);
+        v.style(match ? v.green : v.ink, 0.9, 1, [2, 2]);
+        v.ctx.strokeRect(dq.x - 12 * dq.s, dq.y - 12 * dq.s, 24 * dq.s, 24 * dq.s);
+        v.square(dq.x, dq.y, 11 * dq.s, match ? v.green : v.ink, 1, 1.5, match ? v.green : v.page);
+        if (match) {
+          const k = (p - LINK) / (1 - LINK);
+          v.polyline(circleXZ(0.1 + 0.45 * k, digest[1], 48), { color: v.green, alpha: 1 - k, back: 1 - k, width: 1.2, dash: null });
         }
-        const root = v.project(at(0, 0).p);
-        if (progress > 0.75) {
-          const k = (progress - 0.75) / 0.25;
-          v.polyline(circleXZ(0.08 + 0.45 * k, 1.15, 48), { color: v.green, alpha: 1 - k, back: 1 - k, width: 1.2, dash: null });
+        v.label(match ? "COMMITMENT · MATCH" : "COMMITMENT", dq.x, dq.y - 26, { color: match ? v.green : v.ink });
+        if (active >= 0) {
+          const aq = v.project(blocks[active]);
+          v.label(`BLOCK ${pad(active + 1)}`, aq.x, aq.y + 18, { size: 10, color: v.amber });
         }
-        v.label(progress > 0.75 ? "ROOT · MATCH" : "ROOT", root.x, root.y - 22, { color: progress > 0.75 ? v.green : v.ink });
-        const lq = v.project(path[0].p);
-        v.label(`LEAF ${String(leaf).padStart(2, "0")}`, lq.x, lq.y + 20, { size: 10 });
       },
-      readout: (t) => `Leaf ${String(leafOf(t)).padStart(2, "0")} → root · depth 3 · SHA-256`,
+      readout: (t) => {
+        const p = progressOf(t);
+        const count = countOf(p);
+        if (count < COMMIT_BLOCKS) {
+          const k = Math.floor(count) + 1;
+          return `Block ${pad(k)} of ${COMMIT_BLOCKS} · ${Math.min(COMMIT_BYTES, 64 * k).toLocaleString("en-US")} / 1,331 B`;
+        }
+        return p >= LINK ? "Digest matches commitment · SHA-256" : "Final state → digest · SHA-256";
+      },
     };
   };
 

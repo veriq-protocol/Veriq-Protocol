@@ -130,8 +130,8 @@
         <div class="qs-introduction">
           <p class="qs-intro-lead">{{BRAND}} brings post-quantum cryptography into a unified security infrastructure for Robinhood Chain.</p>
           <p class="qs-intro-detail">
-            Built around independent cryptographic identities, hash-based signatures, and verifiable authorization, {{BRAND}} is designed to introduce a new
-            approach to how digital assets are managed, authorized, and protected.
+            Built around independent cryptographic identities, ML-DSA-44 signatures (NIST FIPS 204) and on-chain verification, {{BRAND}} adds a second,
+            quantum-safe key to how digital assets are managed, authorized, and protected.
           </p>
         </div>
         <ol class="qs-capabilities" aria-label="{{SHORT}} capabilities">
@@ -181,7 +181,7 @@
               ><span class="qs-capability-copy"
                 ><span class="qs-capability-title" id="_R_4lflb_-capability-2">Post-Quantum Authorization</span
                 ><span class="qs-capability-description" id="_R_4lflb_-capability-2-description"
-                  >Introduce hash-based authorization into digital asset protection and signing workflows.</span
+                  >Authorize transfers and withdrawals with ML-DSA-44 signatures that the contracts verify on-chain.</span
                 ></span
               ><svg class="qs-capability-cue" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                 <path class="qs-cue-line" d="M1 9h10m-3-3 3 3-3 3"></path>
@@ -247,12 +247,12 @@
               ></code>
             </div>
             <div class="qt-body">
-              <div class="qt-chains" aria-label="Illustrative hash chains">
+              <div class="qt-chains" aria-label="Illustrative coefficient sampling">
                 <div class="qt-chain-grid qt-chain-head" aria-hidden="true">
-                  <span>Chain</span><span>Digit</span><span>Hash progression</span><span>Hex output</span>
+                  <span>Row</span><span>Index</span><span>Coefficient sampling</span><span>Hex output</span>
                 </div>
                 <ul class="qt-chain-list">
-                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c00, digit a: waiting for sample output">
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Row c00, index a: waiting for sample output">
                     <span class="qt-chain-id" aria-hidden="true">c00</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
                     ><span class="qt-track" aria-hidden="true"
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
@@ -266,7 +266,7 @@
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
                     ><span class="qt-chain-value" aria-hidden="true">--------</span>
                   </li>
-                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c01, digit d: waiting for sample output">
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Row c01, index d: waiting for sample output">
                     <span class="qt-chain-id" aria-hidden="true">c01</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
                     ><span class="qt-track" aria-hidden="true"
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
@@ -280,7 +280,7 @@
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
                     ><span class="qt-chain-value" aria-hidden="true">--------</span>
                   </li>
-                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c02, digit 7: waiting for sample output">
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Row c02, index 7: waiting for sample output">
                     <span class="qt-chain-id" aria-hidden="true">c02</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
                     ><span class="qt-track" aria-hidden="true"
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
@@ -294,7 +294,7 @@
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
                     ><span class="qt-chain-value" aria-hidden="true">--------</span>
                   </li>
-                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c03, digit b: waiting for sample output">
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Row c03, index b: waiting for sample output">
                     <span class="qt-chain-id" aria-hidden="true">c03</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
                     ><span class="qt-track" aria-hidden="true"
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
@@ -308,7 +308,7 @@
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
                     ><span class="qt-chain-value" aria-hidden="true">--------</span>
                   </li>
-                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c04, digit 5: waiting for sample output">
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Row c04, index 5: waiting for sample output">
                     <span class="qt-chain-id" aria-hidden="true">c04</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
                     ><span class="qt-track" aria-hidden="true"
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
@@ -322,7 +322,7 @@
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i></span
                     ><span class="qt-chain-value" aria-hidden="true">--------</span>
                   </li>
-                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Chain c05, digit 9: waiting for sample output">
+                  <li class="qt-chain-grid qt-chain" data-ready="false" data-matched="false" aria-label="Row c05, index 9: waiting for sample output">
                     <span class="qt-chain-id" aria-hidden="true">c05</span><span class="qt-chain-digit" aria-hidden="true">d=–</span
                     ><span class="qt-track" aria-hidden="true"
                       ><i class="qt-block" data-state="waiting" data-selected="false"></i><i class="qt-block" data-state="waiting" data-selected="false"></i
@@ -369,7 +369,7 @@
             </div>
           </div>
         </div>
-        <figcaption class="figure-caption"><span>The Quantum Shift</span><span>Hash-based signature study</span></figcaption>
+        <figcaption class="figure-caption"><span>The Quantum Shift</span><span>ML-DSA-44 signature study</span></figcaption>
       </figure>
     </div>
   </section>
@@ -407,12 +407,12 @@
                 </div>
                 <div class="pt-main">
                   <div class="pt-workspace">
-                    <h5>Hash-chain construction</h5>
-                    <table class="pt-chains" aria-label="Six illustrative hash chains, each with fourteen steps">
+                    <h5>Key generation sample</h5>
+                    <table class="pt-chains" aria-label="Six illustrative rows of sampled key coefficients">
                       <thead>
                         <tr>
-                          <th scope="col">Chain</th>
-                          <th scope="col">Hash progression</th>
+                          <th scope="col">Row</th>
+                          <th scope="col">Coefficient sampling</th>
                           <th scope="col">Output</th>
                         </tr>
                       </thead>
@@ -514,16 +514,16 @@
                     <h5>Parameters</h5>
                     <dl class="pt-data">
                       <div>
-                        <dt>Approach</dt>
-                        <dd>Hash-based signatures</dd>
+                        <dt>Scheme</dt>
+                        <dd>ML-DSA-44 (FIPS 204)</dd>
                       </div>
                       <div>
                         <dt>Key generation</dt>
-                        <dd>Client-side architecture</dd>
+                        <dd>In this browser</dd>
                       </div>
                       <div>
-                        <dt>Chain steps</dt>
-                        <dd>14 per chain</dd>
+                        <dt>Public key</dt>
+                        <dd>1,312 bytes</dd>
                       </div>
                       <div>
                         <dt>Authorization</dt>
@@ -555,7 +555,7 @@
                         ><span class="pt-status-done" style="--at: 3420ms">Done</span></span
                       >
                     </div>
-                    <span>Construct hash chains</span>
+                    <span>Expand the public matrix</span>
                   </li>
                   <li>
                     <div class="pt-step-heading">
@@ -595,7 +595,7 @@
             <div class="product-copy">
               <div class="text-mask"><h3>The foundation of post-quantum authorization.</h3></div>
               <div class="text-mask">
-                <p>An independent cryptographic identity designed to establish a new layer of digital ownership and authorization.</p>
+                <p>An ML-DSA-44 key generated in your browser and linked to your wallet on Robinhood Chain.</p>
               </div>
               <a class="research-link" href="/identity">Explore Identity<span aria-hidden="true">↗</span></a>
             </div>
@@ -719,8 +719,8 @@
           <span class="section-heading-line">Security, engineered</span> <span class="section-heading-line">at the cryptographic level.</span>
         </h2>
         <p class="editorial-copy">
-          Explore the cryptographic primitives behind {{BRAND}}'s proposed security architecture — from conventional wallet signatures to post-quantum identity,
-          authorization, and verification.
+          Compare the signature schemes behind {{BRAND}}: the ECDSA every wallet uses today, the ML-DSA-44 scheme {{BRAND}} uses for post-quantum identity,
+          authorization and verification, and the hash-based alternatives.
         </p>
       </div>
       <div class="lab-instrument">
@@ -814,7 +814,7 @@
               <div class="wb-relevance">
                 <h4>Relevance to {{BRAND}}</h4>
                 <p>
-                  Provides the classical cryptographic baseline for evaluating wallet exposure and designing independent post-quantum authorization mechanisms.
+                  The scheme {{SHORT}} leaves in place: the wallet keeps signing with it, and the Scanner checks whether its public key is already exposed.
                   Sufficiently capable future quantum computers would threaten its underlying security assumptions.
                 </p>
               </div>
