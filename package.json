@@ -2,6 +2,7 @@
   "name": "veriq-protocol",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Post-quantum security infrastructure for Robinhood Chain — static site, ML-DSA-44 in the browser, Solidity registry and vault.",
   "type": "module",
   "scripts": {

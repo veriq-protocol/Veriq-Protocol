@@ -619,6 +619,7 @@ src/
 build.mjs                 builds src/ + public/ into dist/
 site.config.json          brand, network, token, legal and theme
 SECURITY.md               how to report a vulnerability
+LICENSE                   MIT license
 ```
 
 ## Status and roadmap
@@ -633,12 +634,12 @@ SECURITY.md               how to report a vulnerability
 - [x] Live at [veriqprotocol.com](https://veriqprotocol.com): GitHub Pages with a custom domain, HTTPS, and a deploy on every push to `main`
 - [x] A link-preview image for each app page and for the docs, and an hourly uptime and certificate check that opens an issue when the site is down
 - [x] [Whitepaper](launch/whitepaper.pdf), [one-pager](launch/one-pager.pdf) and [promo video](launch/promo.mp4)
+- [x] Open-source under the [MIT license](LICENSE)
 - [ ] Contracts deployed on Robinhood Chain mainnet
 - [ ] External security audit of the contracts
 - [ ] Token details (name, ticker, supply, allocation, contract address)
 - [ ] X profile
 - [ ] Legal entity, contact email and jurisdiction for the legal pages
-- [ ] Open-source license
 
 ## FAQ
 
@@ -734,6 +735,8 @@ Issues and pull requests are welcome.
 3. If you touch the contracts or `src/lib/core.js`, run `npm run contracts`, `npm run test:contracts` and `npm run test:adversarial`. For changes to the verifier, also run `npm run test:mldsa`.
 4. Open a pull request that says what changed and how you checked it.
 
+By contributing, you agree that your contribution is released under the [MIT license](LICENSE).
+
 Please do not report security issues in a public issue. Open a [private security advisory](https://github.com/veriq-protocol/veriq-protocol/security/advisories/new) instead, as described in [SECURITY.md](SECURITY.md). Auditors can start from [audit/README.md](audit/README.md).
 
 ## Disclaimer
@@ -744,9 +747,15 @@ Robinhood marks belong to Robinhood Markets, Inc. Veriq Protocol is an independe
 
 ## License
 
-No open-source license has been chosen yet. Until one is added, all rights are reserved by the authors.
+The code in this repository is released under the [MIT license](LICENSE): the site, the scripts, the contracts and their tests. You may use, copy, change and redistribute it, including commercially, as long as the copyright notice and the license text come with it. It comes without any warranty.
 
-The bundled fonts, IBM Plex Mono and Archivo, are under the SIL Open Font License. [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) is under the MIT license.
+The license covers the code, not the Veriq Protocol name and logo, which identify the project and are not licensed for use by other projects.
+
+Third-party work keeps its own license:
+
+- The bundled fonts, IBM Plex Mono and Archivo, are under the SIL Open Font License 1.1.
+- [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), bundled into `dist/js/veriq-core.js`, is under the MIT license.
+- [`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth), bundled into `dist/js/privy/`, is under the Apache License 2.0. It brings in WalletConnect and Reown packages, which are under their own community license terms. None of this code is stored in the repository; `npm run build` adds it to the built site.
 
 ---
 
