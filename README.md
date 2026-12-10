@@ -570,8 +570,7 @@ site.config.json          brand, network, token, legal and theme
 - [x] One-click contract deployment page with fixed CREATE2 addresses
 - [x] Read-only Scanner with share cards, and proof verification
 - [x] Offline single-file and folder export
-- [x] GitHub Pages workflow and `veriqprotocol.com` configuration
-- [ ] DNS records for `veriqprotocol.com`
+- [x] Live at [veriqprotocol.com](https://veriqprotocol.com): GitHub Pages with a custom domain, HTTPS, and a deploy on every push to `main`
 - [ ] Contracts deployed on Robinhood Chain mainnet
 - [ ] External security audit of the contracts
 - [ ] Token details (name, ticker, supply, allocation, contract address)
