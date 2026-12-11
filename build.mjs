@@ -67,13 +67,6 @@ function caBlock() {
 /* ---------- Settlement chain name ---------- */
 const CHAIN = (config.chain || "Robinhood").trim();
 
-// Trademark line in the footer. The chain's marks belong to its owner, and the
-// site says it is not affiliated with them.
-function chainLegal() {
-  const owner = (config.chainOwner || "").trim();
-  const stop = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
-  return owner ? `${CHAIN} marks belong to ${stop(owner)} ${config.brand} is not affiliated with ${stop(owner)}` : `${CHAIN} marks belong to their owner.`;
-}
 function chainAttribution() {
   const light = (config.chainLogo || "").trim();
   const dark = (config.chainLogoDark || "").trim() || light;
@@ -196,7 +189,7 @@ const SITE_FOOTER = `
 <footer class="legal-footer">
   <div class="legal-footer-inner">
     <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a>{{CODE_LINKS}}</nav>
-    <p>© {{YEAR}} {{BRAND}}. {{CHAIN_LEGAL}}</p>
+    <p>© {{YEAR}} {{BRAND}}.</p>
   </div>
 </footer>`;
 
@@ -406,7 +399,6 @@ function tokens(html, extra = {}) {
     CHAIN: esc(CHAIN),
     CHAIN_URL: esc((config.chainUrl || "").trim()),
     CHAIN_ATTRIBUTION: chainAttribution(),
-    CHAIN_LEGAL: esc(chainLegal()),
     SCAN_NET: esc(SCAN_NET),
     NETWORK_SWITCH,
     REPO_URL: esc(REPO),
