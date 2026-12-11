@@ -10,6 +10,7 @@
   <a href="https://veriqprotocol.com/docs/quickstart/">Quickstart</a> ·
   <a href="contracts/PROTOCOL.md">Protocol spec</a> ·
   <a href="launch/whitepaper.pdf">Whitepaper</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://veriqprotocol.com/scanner/">Scan a wallet</a> ·
   <a href="https://veriqprotocol.com/deploy/">Contract status</a> ·
   <a href="https://x.com/veriqprotocol">X (@veriqprotocol)</a>
@@ -657,6 +658,7 @@ src/
 build.mjs                 builds src/ + public/ into dist/
 site.config.json          brand, network, token, legal and theme
 SECURITY.md               how to report a vulnerability
+CHANGELOG.md              what each release contains
 CONTRIBUTING.md           how to propose a change and which checks to run
 .nvmrc                    Node.js version used by CI and the deploy
 LICENSE                   MIT license
