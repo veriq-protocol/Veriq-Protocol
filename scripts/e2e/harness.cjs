@@ -41,7 +41,7 @@ function walletScript(account) {
           case "wallet_switchEthereumChain": chainId = params[0].chainId; (listeners.chainChanged || []).forEach((f) => f(chainId)); return null;
           case "wallet_addEthereumChain": return null;
           case "wallet_revokePermissions": return null;
-          // The local node has no personal_sign; its eth_sign applies the same EIP-191 prefix.
+          // Sent as eth_sign, which applies the same EIP-191 prefix on the local node (anvil).
           case "personal_sign": {
             const msg = String(params[0]);
             const hex = /^0x[0-9a-f]*$/i.test(msg) ? msg : "0x" + [...new TextEncoder().encode(msg)].map((b) => b.toString(16).padStart(2, "0")).join("");

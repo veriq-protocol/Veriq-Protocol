@@ -1,19 +1,17 @@
-// In-process test chain (ganache) plus tiny JSON-RPC helpers shared by the contract tests.
-import ganache from "ganache";
+// Test chain (Foundry's anvil, started as a child process) plus tiny JSON-RPC helpers shared by the
+// contract tests. Needs anvil: $ANVIL, or `anvil` on the PATH (see scripts/anvil.mjs to install it).
+// Each startChain() gets its own anvil on a free port (ANVIL_PORT picks the port), stopped on exit.
+// The tests set the gas of every transaction (send() defaults to 30,000,000), so anvil never estimates it.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { startAnvil, LOCAL_CHAIN } from "../../scripts/anvil.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const artifact = (name) => JSON.parse(fs.readFileSync(path.join(here, "..", "out", `${name}.json`), "utf8"));
 
 export async function startChain() {
-  const provider = ganache.provider({
-    logging: { quiet: true },
-    chain: { hardfork: "shanghai", chainId: 4663, allowUnlimitedContractSize: false },
-    miner: { blockGasLimit: 120_000_000, defaultTransactionGasLimit: 30_000_000 },
-    wallet: { totalAccounts: 6, defaultBalance: 1000 },
-  });
+  const { provider } = await startAnvil({ port: Number(process.env.ANVIL_PORT || 0), args: LOCAL_CHAIN });
   const rpc = (method, params = []) => provider.request({ method, params });
   const accounts = await rpc("eth_accounts");
   async function send(tx) {

@@ -35,7 +35,6 @@
     "@noble/post-quantum": "^0.8.0",
     "@privy-io/react-auth": "^3.53.0",
     "esbuild": "^0.28.2",
-    "ganache": "^7.9.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "solc": "^0.8.39",

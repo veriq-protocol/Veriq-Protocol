@@ -2,8 +2,8 @@
 // are described in audit/internal-review.md).
 //
 //   node contracts/test/adversarial.test.mjs                 registry/vault logic on the mock verifier, plus a
-//                                                            section on the real ML-DSA-44 verifier (~1 minute)
-//   node contracts/test/adversarial.test.mjs --real          registry/vault logic with real ML-DSA-44 signatures (slow)
+//                                                            section on the real ML-DSA-44 verifier
+//   node contracts/test/adversarial.test.mjs --real          registry/vault logic with real ML-DSA-44 signatures
 //   node contracts/test/adversarial.test.mjs --skip-verifier skip the real-verifier section
 //   VERIQ_CONTRACTS_SRC=/path/to/src node ...                test another copy of contracts/src (e.g. a candidate fix)
 //   VERIQ_CORE=/path/to/core.js node ...                     bundle another copy of src/lib/core.js (it needs its
@@ -12,6 +12,7 @@
 //   ADV_ONLY=<regex>                                         run only the tests whose label or name matches
 //
 // The contracts are compiled in memory from the sources; contracts/out is neither read nor written.
+// The chain is a local anvil node (Foundry) started by chain.mjs; anvil must be installed.
 // Helper contracts (hostile tokens, receivers, verifier doubles) are in Adversarial.sol.txt.
 //
 // Labels:

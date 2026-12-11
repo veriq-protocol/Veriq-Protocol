@@ -86,15 +86,15 @@ All three are created through the deterministic deployment proxy `0x4e59b44847b3
 
 ## Run the tests
 
-All suites run on an in-process ganache chain (Shanghai rules, chain ID 4663) and need no network.
+All suites run on a local [anvil](https://github.com/foundry-rs/foundry) chain (Shanghai rules, chain ID 4663) that each test starts on a free port and stops at the end, and need no network. Install Foundry first, which includes anvil: `curl -L https://foundry.paradigm.xyz | bash`, then `foundryup` (CI uses Foundry v1.5.1). Set `ANVIL` to use an anvil binary that is not on your `PATH`.
 
 | Command | What it checks | Time |
 | --- | --- | --- |
 | `npm run test:contracts` | 78 protocol checks: first registration, rotation with the current key's approval, revocation signed by the key, proofs, attested ETH and token transfers, `transferCount`, vault deposits and withdrawals, nonces, expiry, replay, and digests computed by `core.js` against the contracts. Uses a test stand-in for the verifier | a few seconds |
-| `npm run test:contracts -- --real` | The same 78 checks with real ML-DSA-44 signatures and the real verifier. Prints gas | about 2 min |
-| `npm run test:adversarial` | 46 checks from the internal review: hostile receivers and tokens, replays across functions, chains and contracts, identity takeover with the wallet key alone, nonce and gas griefing, vault accounting fuzzing, malformed verifier input | about 1.5 min |
-| `npm run test:adversarial -- --real` | The same with real signatures for every registry and vault test | about 9 min |
-| `npm run test:mldsa` | Differential test of the Solidity verifier against `@noble/post-quantum` on 147 cases: valid signatures, flipped bytes, wrong lengths, malformed hints, the z bound. Prints its seed; set `MLDSA_SEED` to replay a run | 2 to 4 min on CI |
+| `npm run test:contracts -- --real` | The same 78 checks with real ML-DSA-44 signatures and the real verifier. Prints gas | a few seconds |
+| `npm run test:adversarial` | 46 checks from the internal review: hostile receivers and tokens, replays across functions, chains and contracts, identity takeover with the wallet key alone, nonce and gas griefing, vault accounting fuzzing, malformed verifier input | under a minute |
+| `npm run test:adversarial -- --real` | The same with real signatures for every registry and vault test | under a minute |
+| `npm run test:mldsa` | Differential test of the Solidity verifier against `@noble/post-quantum` on 147 cases: valid signatures, flipped bytes, wrong lengths, malformed hints, the z bound. Prints its seed; set `MLDSA_SEED` to replay a run | under a minute |
 
 CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the generator and compiler reproduction checks, `test:contracts`, `test:adversarial` and `test:mldsa` on every push and pull request, and weekly.
 
@@ -102,7 +102,7 @@ For a local chain with the contracts at their real addresses, run `npm run chain
 
 ## Gas
 
-Measured with the real verifier on ganache (Shanghai):
+Measured with the real verifier on a local Shanghai chain (ganache, which the tests used before anvil; the same transaction uses the same gas on both):
 
 | Call | Gas |
 | --- | ---: |

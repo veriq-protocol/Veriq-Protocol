@@ -5,6 +5,9 @@
 #   mldsa      the Solidity ML-DSA-44 verifier agrees with the reference implementation on random cases
 #   pages      on a push to main (or a manual run on main), once site, smoke and contracts have passed:
 #              builds the site and publishes it on GitHub Pages (custom domain: veriqprotocol.com)
+# The contract tests and the ML-DSA-44 test run on anvil, Foundry's local chain, at the Foundry version
+# pinned below. The smoke job installs it too, for browser tests on scripts/dev-chain.mjs (the smoke
+# test itself blocks every request that leaves the site, chain RPC included).
 # It also runs weekly, so the ML-DSA-44 test meets fresh random cases and dependency drift shows up early.
 # The site is published only from here, so nothing reaches veriqprotocol.com before the tests pass.
 name: CI
@@ -59,6 +62,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Install Foundry (anvil, the local chain the tests run on)
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.5.1
+          cache: false
       - run: npm run build
       - name: Install Playwright and Chromium
         run: |
@@ -77,6 +85,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Install Foundry (anvil, the local chain the tests run on)
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.5.1
+          cache: false
       - name: The verifier generator reproduces the committed source
         run: |
           node contracts/tools/gen-mldsa44.mjs
@@ -102,6 +115,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Install Foundry (anvil, the local chain the tests run on)
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.5.1
+          cache: false
       - name: Differential test (the seed is printed; set MLDSA_SEED to replay a run)
         run: npm run test:mldsa
 

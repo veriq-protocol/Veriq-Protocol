@@ -1,4 +1,4 @@
-// Registry + vault logic tests on an in-process chain.
+// Registry + vault logic tests on a local anvil chain (chain.mjs starts it; anvil must be installed).
 //   node contracts/test/protocol.test.mjs          → uses a mock verifier (fast, logic only)
 //   node contracts/test/protocol.test.mjs --real   → uses MLDSA44Verifier with real ML-DSA-44 signatures
 // The browser bundle's digest/ABI code (src/lib/core.js) is checked against the contracts' own

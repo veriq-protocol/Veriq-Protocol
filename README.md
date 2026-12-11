@@ -392,7 +392,7 @@ The layout was checked by hand from **320 px phones to 2560 px screens**, in por
 | Post-quantum crypto | [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) (ML-DSA-44), bundled by [esbuild](https://esbuild.github.io/) |
 | Browser crypto | Web Crypto API: PBKDF2, AES-256-GCM, SHA-256 |
 | Smart contracts | Solidity 0.8.39 compiled with [solc-js](https://github.com/ethereum/solc-js) |
-| Local chain and tests | [Ganache](https://github.com/trufflesuite/ganache) |
+| Local chain and tests | [anvil](https://github.com/foundry-rs/foundry), Foundry's local Ethereum node |
 | End-to-end tests | [Playwright](https://playwright.dev/) |
 | Sign-in and wallets | [Privy](https://www.privy.io/) ([`@privy-io/react-auth`](https://www.npmjs.com/package/@privy-io/react-auth)): sign-in with a wallet you already have, wallets only. Plain EIP-1193 / EIP-6963 wallet list as the fallback |
 | Network | Robinhood Chain (chain ID 4663) and Robinhood Chain Testnet (46630), public RPC and Blockscout |
@@ -401,6 +401,18 @@ The layout was checked by hand from **320 px phones to 2560 px screens**, in por
 ## Getting started
 
 You need **Node.js 20.19 or newer** (the ML-DSA library needs it). CI and the deploy use Node.js 22, which `.nvmrc` names.
+
+The contract tests and `npm run chain` also need **anvil**, the local chain from [Foundry](https://github.com/foundry-rs/foundry). Building and serving the site do not. Install Foundry with its official installer, then run `foundryup`, which installs `forge`, `cast`, `anvil` and `chisel`:
+
+```bash
+curl -L https://foundry.paradigm.xyz | bash
+```
+
+```bash
+foundryup
+```
+
+The scripts run `anvil` from your `PATH`; set `ANVIL` to the path of the binary to use another one. CI uses Foundry v1.5.1.
 
 ```bash
 git clone https://github.com/veriq-protocol/veriq-protocol.git
@@ -428,7 +440,7 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 | `npm run export` | Build, then write the offline HTML files to `export/` |
 | `npm run contracts` | Compile `contracts/src` into `contracts/out/` |
 | `npm test` | `test:contracts`, then `test:adversarial` |
-| `npm run test:contracts` | Protocol tests on an in-memory chain |
+| `npm run test:contracts` | Protocol tests on a local anvil chain |
 | `npm run test:adversarial` | Attack and edge-case tests from the internal, AI-assisted review |
 | `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
 | `npm run chain` | Local chain with the three contracts deployed |
@@ -487,12 +499,14 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 
 | Command | Checks |
 |---|---|
-| `npm run test:contracts` | **78 checks** on an in-memory chain: registration, replacement with the previous key's approval, revocation signed by the key, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
-| `npm run test:adversarial` | **46 checks** from the [internal, AI-assisted review](audit/internal-review.md) (not an external audit): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (about 9 minutes) |
-| `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **147 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes 2 to 4 minutes on CI. Set `MLDSA_SEED` to repeat a run |
+| `npm run test:contracts` | **78 checks** on a local anvil chain that the test starts and stops: registration, replacement with the previous key's approval, revocation signed by the key, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
+| `npm run test:adversarial` | **46 checks** from the [internal, AI-assisted review](audit/internal-review.md) (not an external audit): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (under a minute) |
+| `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **147 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes under a minute. Set `MLDSA_SEED` to repeat a run |
 | `npm run check` | After a build: every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, every page has a title, description, canonical link and preview image, and `sitemap.xml` matches the pages |
 | `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked, and opens and closes the navigation menu on both. Fails on an uncaught error, a file that does not load, a page wider than the screen or a menu that does not open. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
-| `npm run chain` | A local chain on port 8545 (chain ID 4663) with the contracts at their real addresses. Set `evm.rpc` to `http://127.0.0.1:8545` to use it. `--fast-verifier` installs a verifier that accepts everything, for quick UI work. `--no-deploy` installs only the deployment proxy, to try `/deploy` |
+| `npm run chain` | A local anvil chain on port 8545 (chain ID 4663) with the contracts at their real addresses and six funded test accounts (anvil's default accounts). Set `evm.rpc` to `http://127.0.0.1:8545` to use it. `--fast-verifier` installs a verifier that accepts everything, for quick UI work. `--no-deploy` installs only the deployment proxy, to try `/deploy` |
+
+The contract tests, the verifier test and `npm run chain` run on anvil (see [Getting started](#getting-started)). Each test run starts its own anvil on a free port (`ANVIL_PORT` picks one) and stops it at the end; `scripts/anvil.mjs` starts it and fails with install instructions when anvil is missing.
 
 The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain` on every push and pull request, and weekly, without the `-- --real` options. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds. The [CodeQL](.github/workflows/codeql.yml) workflow scans the JavaScript and the workflow files for security problems on pushes to `main`, on pull requests to `main` and weekly; its results are under **Security → Code scanning**.
 
@@ -600,7 +614,7 @@ launch/
 contracts/
   src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault (+ interface)
   out/                    compiled artifacts (ABI + bytecode) and the solc input used to verify source
-  test/                   protocol, adversarial and verifier tests, chain.mjs (in-memory chain),
+  test/                   protocol, adversarial and verifier tests, chain.mjs (local anvil chain),
                           *.sol.txt test contracts (mock verifier, hostile tokens and receivers)
   tools/gen-mldsa44.mjs   generates the verifier's tables and Keccak
   compile.mjs             compiles src/ into out/
@@ -618,6 +632,7 @@ public/
 scripts/
   build-core.mjs          bundles core.js and computes the contract addresses
   dev-chain.mjs           local chain with the contracts deployed
+  anvil.mjs               starts and stops anvil for the tests and dev-chain.mjs
   serve.mjs               local static server
   export.mjs              offline folder, zip and single file
   app-shell.js, app-frame.js  router and page-frame script of the single-file export
@@ -724,7 +739,7 @@ Everyone and everything that has worked on this repository, in three groups: the
   </tr>
 </table>
 
-Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in. dependabot[bot] joins GitHub's contributor count once one of its pull requests is merged. Almost all open Dependabot alerts are in development-only test tooling: the Ganache local chain and the packages it bundles, which never ship to the site and which npm cannot update inside Ganache. One alert does reach the site: zod 3.22.4 ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), memory exhaustion when validating oversized collections) is part of the Privy sign-in bundle through WalletConnect, which pins that version. The fix exists only in zod 4.6.6 and later, so it will close with a Privy or WalletConnect update; forcing zod 4 under WalletConnect could break wallet connections.
+Commits made with Claude carry a `Co-Authored-By: Claude` trailer, so the history shows which work Claude took part in. dependabot[bot] joins GitHub's contributor count once one of its pull requests is merged. The contract tests used to run on Ganache, whose bundled packages, which never shipped to the site, carried almost all of the repository's Dependabot alerts; they now run on Foundry's anvil, which is not an npm package. One advisory does reach the site: zod 3.22.4 ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), memory exhaustion when validating oversized collections) is part of the Privy sign-in bundle through WalletConnect, which pins that version. The fix exists only in zod 4.6.6 and later, so it will close with a Privy or WalletConnect update; forcing zod 4 under WalletConnect could break wallet connections.
 
 Everyone who has authored a commit on `main` ([full graph](https://github.com/veriq-protocol/veriq-protocol/graphs/contributors)). github-actions[bot] refreshes this list every Monday through the [Update contributors](.github/workflows/contributors.yml) workflow:
 
@@ -760,7 +775,7 @@ Issues and pull requests are welcome.
 
 1. Fork the repository and create a branch from `main`.
 2. Run `npm install`, then `npm run dev` to see your change at http://localhost:4173.
-3. If you touch the contracts or `src/lib/core.js`, run `npm run contracts`, `npm run test:contracts` and `npm run test:adversarial`. For changes to the verifier, also run `npm run test:mldsa`.
+3. If you touch the contracts or `src/lib/core.js`, run `npm run contracts`, `npm run test:contracts` and `npm run test:adversarial`. For changes to the verifier, also run `npm run test:mldsa`. These tests need anvil from Foundry: `curl -L https://foundry.paradigm.xyz | bash`, then `foundryup` (see [Getting started](#getting-started)).
 4. Open a pull request that says what changed and how you checked it.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks CI runs and how to run them yourself.
