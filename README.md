@@ -189,10 +189,13 @@ A read-only quantum-exposure check for any address on Robinhood Chain. No wallet
 |---|---|
 | [**/verify**](https://veriqprotocol.com/verify/) | Check a public proof file, a transaction hash or an address against the chain: commitment, signature, on-chain record and current registration |
 | [**/monitor**](https://veriqprotocol.com/monitor/) | Reference indicators on quantum computing and the post-quantum transition, with sources |
-| [**/token**](https://veriqprotocol.com/token/) | The `$VERIQ` contract address on Robinhood Chain, the only place it is published, with "Copy address", a link to the explorer and a live check that the address holds a contract. Supply, decimals and the on-chain name are read from the contract when the page loads; no allocation has been published, and the page never shows placeholder numbers. Also network details and "Add Robinhood Chain to wallet" |
+| [**/token**](https://veriqprotocol.com/token/) | The `$VERIQ` contract address on Robinhood Chain, the only place it is published, with "Copy address", a link to the explorer and a live check that the address holds a contract. Supply, decimals and the on-chain name are read from the contract when the page loads; no allocation has been published, and the page never shows placeholder numbers. "Add $VERIQ to wallet" (EIP-747) switches the wallet to Robinhood Chain first, adding it if needed, then adds the token with the symbol and decimals read from the contract; a section below lists the four details for adding it by hand. Also network details, "Add Robinhood Chain to wallet" and a link to holders and transfers on the explorer |
 | [**/docs**](https://veriqprotocol.com/docs/) | 32 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts, integration guide, security model, threat model, glossary and FAQ. Searchable |
 | [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the three contracts on the network you pick, with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
+| [**/press**](https://veriqprotocol.com/press/) | Press kit: the logo as SVG and PNG, name and ticker, approved descriptions, the token and protocol contract addresses, the official links, what not to claim (no external audit, no affiliation) and the link-preview images |
 | **/privacy**, **/terms**, **/disclaimer** | Legal pages, with a table of contents that follows your reading position |
+
+Every footer shows the `$VERIQ` contract address in full, with a copy button and a link to the Token page.
 
 The homepage also explains the cryptography interactively: an exploded view of the protocol layers and a workbench that compares secp256k1, WOTS+, XMSS, ML-DSA and SLH-DSA.
 
@@ -666,7 +669,7 @@ LICENSE                   MIT license
 
 ## Status and roadmap
 
-- [x] Website: 13 pages, 32 documentation pages, light and dark themes, responsive from 320 px to 2560 px
+- [x] Website: 14 pages, 32 documentation pages, light and dark themes, responsive from 320 px to 2560 px
 - [x] ML-DSA-44 key generation, encryption, backup and signing in the browser
 - [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (78 protocol checks, 46 adversarial checks, 147 verifier cases)
 - [x] One internal, AI-assisted review of the contracts (not an external audit), with every finding fixed or documented ([report](audit/internal-review.md))

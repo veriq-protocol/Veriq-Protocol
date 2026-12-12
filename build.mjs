@@ -122,8 +122,9 @@ function tokenTokens() {
   const explorer = EVM_NET ? EVM_NET.explorer.replace(/\/$/, "") : "";
   const caUrl = ca && explorer ? `${explorer}/address/${ca}` : "";
   const tba = '<span class="token-tba">To be announced</span>';
+  const tokenUrl = ca && explorer ? `${explorer}/token/${ca}` : "";
   const contract = ca
-    ? `<code class="token-ca" data-ca="${esc(ca)}">${esc(ca)}</code><div class="token-ca-actions"><button type="button" class="pq-button" data-token="copy">Copy address</button><a class="pq-button ghost" href="${esc(caUrl)}" target="_blank" rel="noopener noreferrer">View on explorer <span>↗</span></a></div><p class="token-ca-status" data-token="code" role="status">Checking the contract on ${esc(SCAN_NET)}…</p>`
+    ? `<code class="token-ca" data-ca="${esc(ca)}">${esc(ca)}</code><div class="token-ca-actions"><button type="button" class="pq-button" data-token="copy">Copy address</button><a class="pq-button ghost" href="${esc(caUrl)}" target="_blank" rel="noopener noreferrer">View on explorer <span>↗</span></a>${EVM_NET ? `<button type="button" class="pq-button ghost" data-token="add-token">Add ${esc(ticker ? `$${ticker}` : config.short)} to wallet</button>` : ""}</div><p class="token-wallet-status" data-token="add-token-status" role="status"></p><p class="token-ca-status" data-token="code" role="status">Checking the contract on ${esc(SCAN_NET)}…</p>${tokenUrl ? `<p class="token-ca-more"><a href="${esc(tokenUrl)}" target="_blank" rel="noopener noreferrer">Holders and transfers on the explorer&nbsp;↗</a></p>` : ""}`
     : `<p class="token-ca-empty"><strong>Not published yet.</strong> The contract address will appear here, and only here, at launch. Until then, any address shared as the ${esc(config.short)} contract is not ours.</p>`;
   const links = [
     TOKEN.buyUrl ? `<a class="pq-button" href="${esc(TOKEN.buyUrl)}" target="_blank" rel="noopener noreferrer">Buy ${esc(ticker || config.short)} <span>↗</span></a>` : "",
@@ -152,7 +153,34 @@ function tokenTokens() {
         ["Network", `${esc(CHAIN)} ${esc(config.network || "")}`],
         ["RPC URL", `<code>${esc(config.rpc || "")}</code>`],
       ];
+  // Adding the token by hand, for wallets without EIP-747: the four details a wallet asks for.
+  const decimalsText = TOKEN.decimals !== undefined && TOKEN.decimals !== "" ? esc(String(TOKEN.decimals)) : "Reading…";
+  const wallet =
+    ca && EVM_NET
+      ? `<section class="pq-explain" aria-labelledby="token-wallet">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>In your wallet</p>
+        <h2 id="token-wallet">Add ${esc(ticker ? `$${ticker}` : config.short)} by hand</h2>
+      </div>
+      <p>If the button above does not work with your wallet, these four details are all it needs. Most wallets call this Import token or Custom token.</p>
+    </div>
+    <dl class="token-manual">
+      <div><dt>Network</dt><dd>${esc(EVM_NET.name)} <small>Chain ID ${esc(String(EVM_NET.chainId))}</small></dd></div>
+      <div class="token-manual-ca"><dt>Token contract address</dt><dd><code>${esc(ca)}</code><button type="button" class="pq-button ghost" data-token="copy">Copy</button></dd></div>
+      <div><dt>Symbol</dt><dd data-token="symbol">${ticker ? esc(ticker) : "Reading…"}</dd></div>
+      <div><dt>Decimals</dt><dd data-token="decimals">${decimalsText}</dd></div>
+    </dl>
+    <ol class="pq-steps" style="--steps: 4">
+      <li><span>01</span><h3>Select ${esc(EVM_NET.name)}</h3><p>Switch your wallet to ${esc(EVM_NET.name)}. If it is not listed, add it with the button at the top of this page or with the network details.</p></li>
+      <li><span>02</span><h3>Open Import token</h3><p>It is usually at the bottom of the token list, sometimes under Manage tokens or Custom token.</p></li>
+      <li><span>03</span><h3>Paste the address</h3><p>Copy it from this page. Do not type it from a message, a screenshot or a reply under a post.</p></li>
+      <li><span>04</span><h3>Check what it fills in</h3><p>Your wallet reads the symbol and decimals from the contract. They should match the ones above. If they do not, stop: it is another contract.</p></li>
+    </ol>
+  </section>`
+      : "";
   return {
+    TOKEN_WALLET_HTML: wallet,
     TOKEN_NAME: esc(name),
     TOKEN_TICKER: ticker ? esc(`$${ticker}`) : "To be announced",
     // Text for pages that mention the ticker: " ($VERIQ)" and a full sentence, or nothing.
@@ -197,7 +225,8 @@ const THEME = { light: palette("light"), dark: palette("dark") };
 const SITE_FOOTER = `
 <footer class="legal-footer">
   <div class="legal-footer-inner">
-    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a>{{CODE_LINKS}}</nav>
+    {{FOOTER_CA}}
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press">Press kit</a>{{CODE_LINKS}}</nav>
     <p>© {{YEAR}} {{BRAND}}.</p>
   </div>
 </footer>`;
@@ -331,6 +360,13 @@ const PRIVY_CLIENT = PRIVY_APP_ID && !process.argv.includes("--no-privy")
 // The public source repository (config.repo): footer links to the code, the license and the vulnerability form.
 const REPO = String(config.repo || "").trim().replace(/\/+$/, "");
 const ext = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}&nbsp;↗</a>`;
+// The token contract address in every footer, in full, with a copy button and the page that publishes it.
+const FOOTER_CA = (() => {
+  const ca = (config.ca || "").trim();
+  if (!ca) return "";
+  const what = `${TICKER ? `$${TICKER}` : `${config.short} token`} contract on ${SCAN_NET}`;
+  return `<p class="footer-ca"><span class="footer-ca-label">${esc(what)}</span><code translate="no">${esc(ca)}</code><button type="button" data-copy-text="${esc(ca)}" aria-label="Copy the ${esc(what)}">Copy</button><a href="/token">Token page&nbsp;→</a></p>`;
+})();
 const CODE_LINKS = REPO ? [ext(REPO, "GitHub"), ext(`${REPO}/blob/main/LICENSE`, "MIT License"), ext(`${REPO}/security/advisories/new`, "Report a vulnerability")].join("") : "";
 const ADDR = Object.fromEntries(
   Object.entries(deployments(root, Number((config.evm && config.evm.chainId) || 4663)).contracts).map(([k, c]) => [k, getAddress(c.address)]),
@@ -412,6 +448,10 @@ function tokens(html, extra = {}) {
     NETWORK_SWITCH,
     REPO_URL: esc(REPO),
     CODE_LINKS,
+    FOOTER_CA,
+    CA_ADDRESS: esc((config.ca || "").trim()),
+    X_URL: esc((config.x || "").trim()),
+    SITE_URL_TEXT: esc(SITE_URL.replace(/^https?:\/\//, "")),
     // Contract addresses (CREATE2: the same on every network), checksummed for code samples.
     ...Object.fromEntries(Object.entries(ADDR).map(([k, v]) => [`${k.toUpperCase()}_ADDRESS`, v])),
     ...tokenTokens(),

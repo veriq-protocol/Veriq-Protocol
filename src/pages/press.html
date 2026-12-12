@@ -1,0 +1,151 @@
+<!--{"route": "/press", "title": "Press kit | {{BRAND}}", "description": "The {{BRAND}} logo, official links and the facts about {{BRAND}} and its token that anyone can check on {{SCAN_NET}}.", "css": ["legal.css", "press.css"], "js": [], "floating": true}-->
+<main class="legal-page press-page" id="main">
+  <header class="legal-head">
+    <p class="legal-eyebrow"><i></i>Press · Brand</p>
+    <h1>Press kit</h1>
+    <p class="legal-lead">
+      The logo, the official links and the facts about {{BRAND}} that anyone can check on {{SCAN_NET}}. Use them when you write about the project, and link to the
+      pages they come from.
+    </p>
+  </header>
+
+  <div class="legal-layout">
+    <nav class="legal-toc" aria-labelledby="legal-toc-title">
+      <h2 id="legal-toc-title">On this page</h2>
+      <ol>
+        <li><a href="#logo">Logo</a></li>
+        <li><a href="#name">Name<!--if:token--> and ticker<!--endif:token--></a></li>
+        <li><a href="#descriptions">Descriptions</a></li>
+<!--if:token-->        <li><a href="#token">The token</a></li>
+<!--endif:token-->        <li><a href="#contracts">Protocol contracts</a></li>
+        <li><a href="#links">Official links</a></li>
+        <li><a href="#accuracy">Getting it right</a></li>
+        <li><a href="#images">Images</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <div class="legal-body">
+      <section aria-labelledby="logo">
+        <h2 id="logo">Logo</h2>
+        <div class="press-logos">
+          <figure class="press-logo">
+            <div class="press-logo-tile"><img src="/brand/logo-mark.svg" width="112" height="112" alt="The {{BRAND}} mark" /></div>
+            <figcaption><span>Mark · vector</span><a href="/brand/logo-mark.svg" download="veriq-protocol-mark.svg">Download SVG</a></figcaption>
+          </figure>
+          <figure class="press-logo">
+            <div class="press-logo-tile light"><img src="/brand/icon-512.png" width="112" height="112" alt="The {{BRAND}} app icon" /></div>
+            <figcaption><span>Icon · 512 × 512 PNG</span><a href="/brand/icon-512.png" download="veriq-protocol-icon-512.png">Download PNG</a></figcaption>
+          </figure>
+        </div>
+        <p>Use the mark as it is: do not recolour, stretch, rotate or redraw it. Leave clear space around it of at least a quarter of its width.</p>
+      </section>
+
+      <section aria-labelledby="name">
+        <h2 id="name">Name<!--if:token--> and ticker<!--endif:token--></h2>
+        <p>
+          Write <strong>{{BRAND}}</strong> in full the first time, then <strong>{{SHORT}}</strong>.<!--if:token--> The token’s ticker is
+          <strong>{{TOKEN_TICKER}}</strong>.<!--endif:token--> The network is <strong>{{SCAN_NET}}</strong>, written in full.
+        </p>
+      </section>
+
+      <section aria-labelledby="descriptions">
+        <h2 id="descriptions">Descriptions</h2>
+        <h3>One line</h3>
+        <blockquote class="press-quote">Post-quantum security infrastructure for {{SCAN_NET}}.</blockquote>
+        <h3>One paragraph</h3>
+        <blockquote class="press-quote">
+          {{BRAND}} is post-quantum security infrastructure for {{SCAN_NET}}. It lets anyone create an ML-DSA-44 key in the browser and link it to a wallet,
+          inspect a wallet’s public cryptographic exposure, keep funds in a vault that only an ML-DSA-44 signature can withdraw, and prove they hold their key.
+          Its contracts have no owner and no admin key, and the code is open source under the MIT License.
+        </blockquote>
+      </section>
+<!--if:token-->
+      <section aria-labelledby="token">
+        <h2 id="token">The token</h2>
+        <dl class="press-facts">
+          <div class="press-facts-ca">
+            <dt>Contract address</dt>
+            <dd><code translate="no">{{CA_ADDRESS}}</code><button type="button" data-copy-text="{{CA_ADDRESS}}">Copy</button></dd>
+          </div>
+          <div><dt>Network</dt><dd>{{SCAN_NET}}, chain ID {{EVM_CHAIN_ID}}</dd></div>
+          <div><dt>Standard</dt><dd>ERC-20</dd></div>
+          <div><dt>Ticker</dt><dd>{{TOKEN_TICKER}}</dd></div>
+          <div><dt>Supply and decimals</dt><dd>Read from the contract on the <a href="/token">token page</a></dd></div>
+        </dl>
+        <p>
+          The contract address is published on <a href="/token">{{SITE_URL_TEXT}}/token</a>. Quote it in full, not shortened, and link to that page so readers
+          can check it themselves.
+        </p>
+        <p>No allocation has been published. Please do not report an allocation, a price or a listing that this site does not show.</p>
+      </section>
+<!--endif:token-->
+      <section aria-labelledby="contracts">
+        <h2 id="contracts">Protocol contracts</h2>
+        <p>
+          The protocol’s three contracts are live on {{SCAN_NET}}, at the same addresses on every network. Their source is
+          <a href="/docs/contracts#deployments">verified on the explorer</a>.
+        </p>
+        <dl class="press-facts">
+          <div class="press-facts-ca">
+            <dt>ML-DSA-44 verifier</dt>
+            <dd><a href="{{EVM_EXPLORER}}/address/{{VERIFIER_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{VERIFIER_ADDRESS}}</code>&nbsp;↗</a></dd>
+          </div>
+          <div class="press-facts-ca">
+            <dt>Identity registry</dt>
+            <dd><a href="{{EVM_EXPLORER}}/address/{{REGISTRY_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{REGISTRY_ADDRESS}}</code>&nbsp;↗</a></dd>
+          </div>
+          <div class="press-facts-ca">
+            <dt>Vault</dt>
+            <dd><a href="{{EVM_EXPLORER}}/address/{{VAULT_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{VAULT_ADDRESS}}</code>&nbsp;↗</a></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="links">
+        <h2 id="links">Official links</h2>
+        <ul class="press-links">
+          <li><span>Website</span><a href="/">{{SITE_URL_TEXT}}</a></li>
+          <li><span>Docs</span><a href="/docs/">{{SITE_URL_TEXT}}/docs</a></li>
+          <li><span>X</span><a href="{{X_URL}}" target="_blank" rel="noopener noreferrer">{{X_URL}}&nbsp;↗</a></li>
+<!--if:repo-->          <li><span>Source code</span><a href="{{REPO_URL}}" target="_blank" rel="noopener noreferrer">{{REPO_URL}}&nbsp;↗</a></li>
+<!--endif:repo-->        </ul>
+        <p>Accounts, groups and sites that are not listed here do not speak for {{BRAND}}.</p>
+      </section>
+
+      <section aria-labelledby="accuracy">
+        <h2 id="accuracy">Getting it right</h2>
+        <ul>
+          <li>The contracts have had an internal, AI-assisted review, not an external audit. Please do not describe them as audited.</li>
+          <li>{{LEGAL_AFFILIATION}} {{SCAN_NET}} is the network {{BRAND}} runs on.</li>
+          <li>Nothing {{BRAND}} publishes is a price prediction, an offer or financial advice.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="images">
+        <h2 id="images">Images</h2>
+        <p>Link preview cards for the main pages, 1200 × 630 PNG.</p>
+        <ul class="press-images">
+          <li><a href="/brand/og.png" download="veriq-protocol.png"><img src="/brand/og.png" width="1200" height="630" loading="lazy" alt="{{BRAND}} link preview card" /><span>{{BRAND}}</span></a></li>
+          <li><a href="/brand/og/token.png" download="veriq-protocol-token.png"><img src="/brand/og/token.png" width="1200" height="630" loading="lazy" alt="Token page link preview card" /><span>Token</span></a></li>
+          <li><a href="/brand/og/scanner.png" download="veriq-protocol-scanner.png"><img src="/brand/og/scanner.png" width="1200" height="630" loading="lazy" alt="Scanner link preview card" /><span>Scanner</span></a></li>
+          <li><a href="/brand/og/identity.png" download="veriq-protocol-identity.png"><img src="/brand/og/identity.png" width="1200" height="630" loading="lazy" alt="Identity link preview card" /><span>Identity</span></a></li>
+          <li><a href="/brand/og/vault.png" download="veriq-protocol-vault.png"><img src="/brand/og/vault.png" width="1200" height="630" loading="lazy" alt="Vault link preview card" /><span>Vault</span></a></li>
+          <li><a href="/brand/og/verify.png" download="veriq-protocol-verify.png"><img src="/brand/og/verify.png" width="1200" height="630" loading="lazy" alt="Verify link preview card" /><span>Verify</span></a></li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Contact</h2>
+        <p>{{LEGAL_CONTACT}}</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="legal-footer">
+  <div class="legal-footer-inner">
+    {{FOOTER_CA}}
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press" aria-current="page">Press kit</a>{{CODE_LINKS}}</nav>
+    <p>© {{YEAR}} {{BRAND}}.</p>
+  </div>
+</footer>

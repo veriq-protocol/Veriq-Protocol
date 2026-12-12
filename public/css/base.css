@@ -42,6 +42,46 @@ html{scroll-behavior:smooth}
   margin: 0;
   max-width: 80ch;
 }
+/* The token contract address in the footers: in full, so it can be checked character by character. */
+.footer-ca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  margin: 0;
+  color: var(--muted);
+  font: 400 0.73rem/1.5 var(--technical-font);
+}
+.legal-footer .footer-ca {
+  flex-basis: 100%;
+  max-width: none;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.footer-ca code {
+  color: var(--ink);
+  font: 500 0.75rem/1.5 var(--technical-font);
+  overflow-wrap: anywhere;
+}
+.footer-ca button {
+  min-height: 28px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.7rem/1 var(--technical-font);
+  cursor: pointer;
+}
+.footer-ca button:hover {
+  border-color: var(--ink);
+}
+.footer-ca a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.footer-ca a:hover {
+  color: var(--ink);
+}
 .legal-links {
   display: flex;
   flex-wrap: wrap;
@@ -82,3 +122,9 @@ html{scroll-behavior:smooth}
 :root[data-motion=paused] *,:root[data-motion=paused] :before,:root[data-motion=paused] :after{animation-play-state:paused!important}:root[data-motion=paused] .wallet-spinner,:root[data-motion=paused] .scan-executing>span{animation-play-state:running!important}
 .pq-prefill{display:grid;gap:4px}.pq-prefill-address{overflow-wrap:anywhere;font-size:.8rem}
 @media (forced-colors:active){[role=tab][aria-selected=true],[aria-pressed=true],.motion-toggle[data-paused=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}[aria-current=page],[aria-current=true]{outline:2px solid Highlight;outline-offset:-2px}}
+@media (pointer: coarse) {
+  .footer-ca button {
+    min-height: 44px;
+    padding-inline: 0.9rem;
+  }
+}

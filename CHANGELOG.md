@@ -4,6 +4,14 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- Token page: **Add $VERIQ to wallet** (EIP-747). It moves the wallet to Robinhood Chain first (adding the network if the wallet does not know it), then adds the token with the symbol and decimals read from the contract, and waits for that read if it is still running. Declines, a missing wallet and errors are explained beside the button.
+- Token page: **Add $VERIQ by hand**, with the network, the contract address (with a copy button), the symbol and the decimals, and four steps for wallets without EIP-747.
+- Token page: a link to the token's holders and transfers on the explorer.
+- Every footer shows the `$VERIQ` contract address in full, with a copy button and a link to the Token page.
+- `/press`: a press kit with the logo (SVG and PNG), name and ticker, approved descriptions, the token and protocol contract addresses, the official links, the link-preview images and what not to claim. Linked from every footer.
+
 ## [1.0.0] - 2026-12-11
 
 The first release: the website at [veriqprotocol.com](https://veriqprotocol.com) and the three contracts that were deployed on Robinhood Chain (chain ID 4663) and Robinhood Chain Testnet (chain ID 46630) on December 10, 2026.

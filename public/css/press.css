@@ -1,0 +1,160 @@
+/* Press kit (/press): logo tiles, fact lists, official links and preview cards, on the legal pages' layout. */
+.press-logos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 12px;
+  margin-bottom: 1rem;
+}
+.press-logo {
+  margin: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.press-logo-tile {
+  display: grid;
+  place-items: center;
+  min-height: 11rem;
+  background: #0b1614;
+}
+.press-logo-tile.light {
+  background: #e7f2f0;
+}
+.press-logo-tile img {
+  width: 112px;
+  height: 112px;
+}
+.press-logo figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  padding: 0.7rem 0.85rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font: 500 0.74rem/1.4 var(--technical-font);
+}
+.press-logo figcaption a {
+  color: var(--ink);
+  text-underline-offset: 0.2em;
+}
+.press-quote {
+  margin: 0 0 1.2rem;
+  padding: 0.85rem 1rem;
+  border-inline-start: 2px solid var(--ink);
+  background: var(--legal-well);
+}
+.legal-body .press-quote + h3 {
+  margin-top: 0.5rem;
+}
+.press-facts {
+  margin: 0 0 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.press-facts > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(0, 2fr);
+  gap: 0.4rem 1rem;
+  padding: 0.65rem 0.85rem;
+}
+.press-facts > div + div {
+  border-top: 1px solid var(--border);
+}
+.press-facts dt {
+  color: var(--muted);
+  font: 500 0.72rem/1.6 var(--technical-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.press-facts dd {
+  margin: 0;
+  font: 500 0.85rem/1.6 var(--technical-font);
+  overflow-wrap: anywhere;
+}
+.press-facts-ca dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+.press-facts code {
+  font: 500 0.82rem/1.5 var(--technical-font);
+}
+.press-facts button {
+  min-height: 30px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.72rem/1 var(--technical-font);
+  cursor: pointer;
+}
+.press-facts button:hover {
+  border-color: var(--ink);
+}
+.press-facts a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.legal-body .press-links {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+}
+.legal-body .press-links li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(0, 2fr);
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 0.85rem;
+  font: 500 0.85rem/1.6 var(--technical-font);
+}
+.legal-body .press-links li + li {
+  border-top: 1px solid var(--border);
+}
+.press-links span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.legal-body .press-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 12px;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.press-images a {
+  display: grid;
+  border: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+.press-images img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.press-images span {
+  padding: 0.55rem 0.75rem;
+  border-top: 1px solid var(--border);
+  font: 500 0.74rem/1.4 var(--technical-font);
+}
+.press-images a:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 640px) {
+  .press-facts > div,
+  .press-links li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (pointer: coarse) {
+  .press-facts button {
+    min-height: 44px;
+    padding-inline: 0.9rem;
+  }
+}

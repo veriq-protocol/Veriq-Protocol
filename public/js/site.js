@@ -1066,6 +1066,21 @@
     if (mq.addEventListener) mq.addEventListener("change", apply);
     else if (mq.addListener) mq.addListener(apply);
   }
+  // Copy buttons that carry their text (the contract address in the footers): one handler for all of them.
+  const copyLabels = new WeakMap();
+  document.addEventListener("click", async (event) => {
+    const button = event.target instanceof Element ? event.target.closest("button[data-copy-text]") : null;
+    if (!button) return;
+    if (!copyLabels.has(button)) copyLabels.set(button, button.textContent);
+    try {
+      await navigator.clipboard.writeText(button.dataset.copyText);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Copy failed";
+    }
+    clearTimeout(Number(button.dataset.copyTimer) || 0);
+    button.dataset.copyTimer = String(setTimeout(() => (button.textContent = copyLabels.get(button)), 1800));
+  });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
