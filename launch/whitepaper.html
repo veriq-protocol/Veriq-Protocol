@@ -8,7 +8,7 @@
 <style>
   @page {
     @bottom-left {
-      content: "Veriq Protocol · Whitepaper v1.0 · December 2026";
+      content: "Veriq Protocol · Whitepaper v1.1 · December 2026";
     }
     @bottom-right {
       content: counter(page) " / " counter(pages);
@@ -143,14 +143,14 @@
 <!-- Cover -->
 <section class="cover">
   <div class="cover-art"></div>
-  <div class="cover-top"><b>Veriq Protocol</b><span>Whitepaper · v1.0</span></div>
+  <div class="cover-top"><b>Veriq Protocol</b><span>Whitepaper · v1.1</span></div>
   <div class="cover-copy">
     <p class="eyebrow">ML-DSA-44 · NIST FIPS 204 · Robinhood Chain</p>
     <h1>Veriq Protocol</h1>
     <p class="sub">Post-quantum evidence and custody for EVM wallets on Robinhood Chain</p>
   </div>
   <div class="cover-foot">
-    <div><b>Version</b>1.0 · December 10, 2026</div>
+    <div><b>Version</b>1.1 · December 12, 2026</div>
     <div><b>Website</b>veriqprotocol.com</div>
     <div><b>Code</b>github.com/veriq-protocol/veriq-protocol</div>
   </div>
@@ -160,12 +160,12 @@
 <section>
   <p class="eyebrow">Read this first</p>
   <h2>Status of this document</h2>
-  <p>This paper describes Veriq Protocol as it stands on December 10, 2026. Every figure in it comes from the published code, its tests or the sources listed in the references.</p>
+  <p>This paper describes Veriq Protocol as it stands on December 10, 2026. Every figure in it comes from the published code, its tests or the sources listed in the references. Version 1.1, of December 12, 2026, changes only what it says about the token: the $VERIQ contract address has been published.</p>
   <div class="status-grid">
     <div><b>Live</b><small>Website at veriqprotocol.com, with all key handling in the browser</small></div>
     <div><b>On mainnet</b><small>Live and source-verified on Robinhood Chain and its testnet</small></div>
     <div><b>Not audited</b><small>One internal, AI-assisted review; no third-party audit yet</small></div>
-    <div><b>No token</b><small>No token details have been published</small></div>
+    <div><b>Token live</b><small>$VERIQ on Robinhood Chain; its contract address is published at veriqprotocol.com/token</small></div>
   </div>
   <div class="note warn">
     <p><strong>Experimental software.</strong> Veriq Protocol has not been audited by a third party. Nothing in this paper is financial, investment or legal advice, or an offer of any asset. Robinhood marks belong to Robinhood Markets, Inc. Veriq Protocol is an independent project and is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
@@ -484,12 +484,13 @@
       <tr><td>Done</td><td>Contracts live and source-verified on Robinhood Chain Testnet, tested end to end on-chain</td></tr>
       <tr><td>Done</td><td>Contracts live and source-verified on Robinhood Chain mainnet, at the same addresses</td></tr>
       <tr><td>Done</td><td>Code released under the MIT license</td></tr>
+      <tr><td>Done</td><td>$VERIQ contract address published on the website's Token page</td></tr>
       <tr><td>Next</td><td>External security audit of the contracts</td></tr>
       <tr><td>Open</td><td>Legal entity and contact details for the legal pages</td></tr>
     </tbody>
   </table>
   <h3>Token</h3>
-  <p>Veriq Protocol has not issued a token. The planned ticker is $VERIQ; no supply, allocation or contract address has been published. This paper describes no token economics and makes no statement about a token's value. The website's Token page will show those details if and when they are published, with instructions for checking them on-chain.</p>
+  <p>The $VERIQ token is live on Robinhood Chain. Its contract address is published only on the website's Token page, veriqprotocol.com/token, which reads the supply and decimals from the contract itself and explains how to check the address before using it. No allocation has been published. This paper describes no token economics and makes no statement about the token's value.</p>
   <h3>Get involved</h3>
   <ul>
     <li>Website: veriqprotocol.com</li>
