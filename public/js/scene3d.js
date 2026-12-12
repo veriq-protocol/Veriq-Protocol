@@ -932,7 +932,7 @@
         } else {
           v.polyline(circleXZ(RING, -0.55, 120), { alpha: 0.6, back: 0.3, width: 1.2, dash: [4, 4] });
           const q = v.project([0, -0.55, RING + 0.3]);
-          v.label("ALLOCATION · TO BE ANNOUNCED", q.x, q.y + 4, { size: 9.5 });
+          v.label(window.SITE && window.SITE.ca ? "CONTRACT PUBLISHED · CHECK IT ON-CHAIN" : "ALLOCATION · TO BE ANNOUNCED", q.x, q.y + 4, { size: 9.5 });
         }
         v.dial(RING, -0.55, 96, { alpha: 0.35, inner: 1.03, outer: 1.05, majorOuter: 1.09, major: 8 });
         for (const d of dust) {
@@ -961,7 +961,7 @@
         v.polyline(hex.map((p) => place(p, facing >= 0 ? 0.09 : -0.09)), { alpha: markAlpha, back: markAlpha * 0.5, width: 1.5, dash: null });
         v.polyline(vee.map((p) => place(p, facing >= 0 ? 0.09 : -0.09)), { color: v.amber, alpha: markAlpha, back: markAlpha * 0.5, width: 1.8, dash: null });
       },
-      readout: (t) => `Spin ${String(Math.round(((0.65 * t * 180) / Math.PI) % 360)).padStart(3, "0")}° · ${allocation.length ? `${allocation.length} allocations` : "allocation TBA"}`,
+      readout: (t) => `Spin ${String(Math.round(((0.65 * t * 180) / Math.PI) % 360)).padStart(3, "0")}° · ${allocation.length ? `${allocation.length} allocations` : window.SITE && window.SITE.ca ? "contract published" : "allocation TBA"}`,
     };
   };
 

@@ -164,7 +164,7 @@ const cardHtml = (card) => `${head(`
   </figure>
   <div class="foot"><span>${esc(host || "No tracking · Keys stay on your device")}</span><span>Docs · Scanner · Token</span></div>
 </div>
-<script>window.SITE = ${JSON.stringify({ brand, short: config.short, route: "/og" })};</script>
+<script>window.SITE = ${JSON.stringify({ brand, short: config.short, ca: config.ca || "", route: "/og" })};</script>
 <script src="/js/site.js"></script>
 <script src="/js/scene3d.js"></script>
 </body></html>`;

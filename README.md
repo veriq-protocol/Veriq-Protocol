@@ -189,7 +189,7 @@ A read-only quantum-exposure check for any address on Robinhood Chain. No wallet
 |---|---|
 | [**/verify**](https://veriqprotocol.com/verify/) | Check a public proof file, a transaction hash or an address against the chain: commitment, signature, on-chain record and current registration |
 | [**/monitor**](https://veriqprotocol.com/monitor/) | Reference indicators on quantum computing and the post-quantum transition, with sources |
-| [**/token**](https://veriqprotocol.com/token/) | Token contract, network details and "Add Robinhood Chain to wallet". The ticker will be `$VERIQ`; no token has been issued. Supply, allocation and the contract show "To be announced" until they are published: the page never shows placeholder numbers |
+| [**/token**](https://veriqprotocol.com/token/) | The `$VERIQ` contract address on Robinhood Chain, the only place it is published, with "Copy address", a link to the explorer and a live check that the address holds a contract. Supply, decimals and the on-chain name are read from the contract when the page loads; no allocation has been published, and the page never shows placeholder numbers. Also network details and "Add Robinhood Chain to wallet" |
 | [**/docs**](https://veriqprotocol.com/docs/) | 32 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts, integration guide, security model, threat model, glossary and FAQ. Searchable |
 | [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the three contracts on the network you pick, with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
 | **/privacy**, **/terms**, **/disclaimer** | Legal pages, with a table of contents that follows your reading position |
@@ -681,8 +681,9 @@ LICENSE                   MIT license
 - [x] Contracts deployed on Robinhood Chain Testnet, with source verified on the explorer and Sourcify and every write path run end to end on-chain ([record](contracts/DEPLOYMENTS.md))
 - [x] Contracts deployed on Robinhood Chain mainnet, at the same addresses, with source verified on the explorer and Sourcify ([record](contracts/DEPLOYMENTS.md#robinhood-chain-4663))
 - [ ] External security audit of the contracts
-- [x] Token ticker decided: `$VERIQ` (no token has been issued)
-- [ ] Token details (supply, allocation, contract address)
+- [x] Token ticker decided: `$VERIQ`
+- [x] `$VERIQ` contract address published on the [Token page](https://veriqprotocol.com/token/), with supply read from the chain
+- [ ] Token allocation
 - [ ] Legal entity, contact email and jurisdiction for the legal pages
 
 ## FAQ

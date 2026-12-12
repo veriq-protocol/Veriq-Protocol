@@ -11,7 +11,7 @@
   "url": "https://veriqprotocol.com",
   "repo": "https://github.com/veriq-protocol/veriq-protocol",
   "x": "https://x.com/veriqprotocol",
-  "ca": "",
+  "ca": "0x66C090e327A147122B36A83F729c03E3418EFeaC",
   "evm": {
     "name": "Robinhood Chain",
     "chainId": 4663,

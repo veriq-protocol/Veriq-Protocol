@@ -136,7 +136,9 @@ function tokenTokens() {
         (a, i) =>
           `<li style="--share:${a.percent}%"><span class="token-allocation-index">${String(i + 1).padStart(2, "0")}</span><span class="token-allocation-label">${esc(a.label)}${a.note ? `<small>${esc(a.note)}</small>` : ""}</span><span class="token-allocation-value">${esc(String(a.percent))}%</span><i aria-hidden="true"></i></li>`,
       ).join("")}</ol>`
-    : `<div class="token-empty"><strong>Allocation to be announced</strong><p>Supply, allocation and vesting are published here together with the contract. This page does not show numbers before they are final.</p></div>`;
+    : ca
+      ? `<div class="token-empty"><strong>No allocation published</strong><p>Supply and decimals above are read from the contract on ${esc(SCAN_NET)}. This page shows an allocation only once one is published and can be checked.</p></div>`
+      : `<div class="token-empty"><strong>Allocation to be announced</strong><p>Supply, allocation and vesting are published here together with the contract. This page does not show numbers before they are final.</p></div>`;
   const network = EVM_NET
     ? [
         ["Network", esc(EVM_NET.name)],
@@ -153,9 +155,16 @@ function tokenTokens() {
   return {
     TOKEN_NAME: esc(name),
     TOKEN_TICKER: ticker ? esc(`$${ticker}`) : "To be announced",
-    // Text for pages that mention the ticker before launch: " ($VERIQ)" and a full sentence, or nothing.
+    // Text for pages that mention the ticker: " ($VERIQ)" and a full sentence, or nothing.
     TOKEN_TICKER_PAREN: ticker ? esc(` ($${ticker})`) : "",
-    TOKEN_TICKER_SENTENCE: ticker ? esc(` Its ticker will be $${ticker}.`) : "",
+    TOKEN_TICKER_SENTENCE: ticker ? esc(ca ? ` Its ticker is $${ticker}.` : ` Its ticker will be $${ticker}.`) : "",
+    // The Token page's title and description: pre-launch until config.ca holds the contract address.
+    TOKEN_TITLE_STATE: ca ? "" : " (pre-launch)",
+    TOKEN_META_DESC: esc(
+      ca
+        ? `The contract address of the ${config.short} token${ticker ? ` ($${ticker})` : ""} on ${SCAN_NET}, published only here, with its supply read from the chain and four checks before you buy.`
+        : `The ${config.short} token${ticker ? ` ($${ticker})` : ""} has not launched. No contract address or allocation has been published. This page is where they will appear, and how to check them.`,
+    ),
     TOKEN_SUPPLY: TOKEN.supply ? esc(String(TOKEN.supply)) : ca ? `<span data-token="supply">Reading…</span>` : tba,
     TOKEN_STATUS: ca ? "Contract published" : "Pre-launch",
     TOKEN_CONTRACT: contract,
@@ -326,7 +335,7 @@ const CODE_LINKS = REPO ? [ext(REPO, "GitHub"), ext(`${REPO}/blob/main/LICENSE`,
 const ADDR = Object.fromEntries(
   Object.entries(deployments(root, Number((config.evm && config.evm.chainId) || 4663)).contracts).map(([k, c]) => [k, getAddress(c.address)]),
 );
-const FLAGS = { privy: !!PRIVY_CLIENT, testnet: !!TESTNET, repo: !!REPO };
+const FLAGS = { privy: !!PRIVY_CLIENT, testnet: !!TESTNET, repo: !!REPO, token: !!(config.ca || "").trim() };
 function conditionals(html) {
   return html.replace(/<!--if:([a-z]+)-->([\s\S]*?)<!--endif:\1-->/g, (m, flag, inner) => {
     if (!(flag in FLAGS)) throw new Error(`Unknown condition "${flag}"`);
@@ -608,7 +617,9 @@ function docsIndex() {
     SHORT: config.short,
     HANDLE: config.handle,
     SLUG: slug,
-    TOKEN_TICKER_SENTENCE: TICKER ? ` Its ticker will be $${TICKER}.` : "",
+    TOKEN_TICKER_SENTENCE: TICKER ? (FLAGS.token ? ` Its ticker is $${TICKER}.` : ` Its ticker will be $${TICKER}.`) : "",
+    TOKEN_TICKER_PAREN: TICKER ? ` ($${TICKER})` : "",
+    SCAN_NET,
     ...Object.fromEntries(Object.entries(ADDR).map(([k, v]) => [`${k.toUpperCase()}_ADDRESS`, v])),
   };
   const fill = (s) => conditionals(s).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m));

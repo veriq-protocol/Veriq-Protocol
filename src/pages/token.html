@@ -1,12 +1,13 @@
-<!--{"route": "/token", "title": "{{SHORT}} Token (pre-launch) | {{BRAND}}", "description": "The {{SHORT}} token{{TOKEN_TICKER_PAREN}} has not launched. No contract address or allocation has been published. This page is where they will appear, and how to check them.", "css": ["scenes.css", "token.css"], "js": ["scene3d.js", "token.js"], "floating": true}-->
+<!--{"route": "/token", "title": "{{SHORT}} Token{{TOKEN_TITLE_STATE}} | {{BRAND}}", "description": "{{TOKEN_META_DESC}}", "css": ["scenes.css", "token.css"], "js": ["scene3d.js", "token.js"], "floating": true}-->
 <main class="token-page" id="main">
   <section class="token-hero" aria-labelledby="token-title">
     <div class="token-hero-copy">
       <p class="pq-eyebrow"><i></i>Token · {{TOKEN_STATUS}}</p>
       <h1 id="token-title">{{TOKEN_NAME}}</h1>
       <p class="token-lead">
-        This page is where the {{SHORT}} token’s contract address and allocation will be published, with how to check them before you buy. Until an address
-        appears here, there is no {{SHORT}} token.{{TOKEN_TICKER_SENTENCE}} Nothing here is a price prediction or an offer.
+        <!--if:token-->This is the only page where the {{SHORT}} token’s contract address is published. Before you buy, check any address you are given against
+        the one below, every character.{{TOKEN_TICKER_SENTENCE}} Nothing here is a price prediction or an offer.<!--else:token-->This page is where the {{SHORT}} token’s contract address and allocation will be published, with how to check them before you buy. Until an address
+        appears here, there is no {{SHORT}} token.{{TOKEN_TICKER_SENTENCE}} Nothing here is a price prediction or an offer.<!--endif:token-->
       </p>
       <div class="pq-actions">{{TOKEN_LINKS}}</div>
       <p class="token-wallet-status" data-token="wallet-status" role="status"></p>
@@ -19,7 +20,7 @@
     <figure class="scene token-figure" data-scene="token" aria-label="Animated 3D coin">
       <figcaption class="scene-bar"><span><i></i>Token</span><span data-readout>Spin 000°</span></figcaption>
       <div class="scene-stage"></div>
-      <div class="scene-caption"><span>Allocation to be announced</span><span>Allocation</span></div>
+      <div class="scene-caption"><!--if:token--><span>Contract published</span><span>{{SCAN_NET}}</span><!--else:token--><span>Allocation to be announced</span><span>Allocation</span><!--endif:token--></div>
     </figure>
   </section>
 
@@ -40,7 +41,7 @@
         <p class="pq-eyebrow"><i></i>Tokenomics</p>
         <h2 id="token-supply">Supply and allocation</h2>
       </div>
-      <p>Figures come from the published configuration and, once the contract is live, from the chain itself.</p>
+      <p><!--if:token-->Supply, decimals and the on-chain name are read from the contract on {{SCAN_NET}} each time this page loads.<!--else:token-->Figures come from the published configuration and, once the contract is live, from the chain itself.<!--endif:token--></p>
     </div>
     <div class="token-supply">
       <dl class="token-supply-facts">
