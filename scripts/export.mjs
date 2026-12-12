@@ -9,7 +9,7 @@
 //   export/<slug>.html        EVERY page in ONE self-contained file (CSS, JavaScript,
 //                             fonts and logo inlined), for phones and quick sharing
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, dirname, relative, posix } from "node:path";
+import { join, dirname, relative, posix, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
@@ -136,8 +136,9 @@ for (const p of Object.values(bundle.pages)) p.body = p.body.replace(/\s+data-sr
 // Only images a page body shows are embedded, plus the logo for the tab icon:
 // the preview image and app icons are only named in <head>, which this file does not use.
 const bodies = Object.values(bundle.pages).map((p) => p.body).join("\n");
-for (const f of readdirSync(join(dist, "brand")))
-  if (f === "logo-mark.svg" || bodies.includes(`/brand/${f}`)) bundle.assets[f] = dataUri(join(dist, "brand", f));
+// Files in subfolders (the per-page preview images in brand/og/, shown on /press) are keyed by their path.
+for (const f of readdirSync(join(dist, "brand"), { recursive: true }).map((name) => String(name).split(sep).join("/")))
+  if (statSync(join(dist, "brand", f)).isFile() && (f === "logo-mark.svg" || bodies.includes(`/brand/${f}`))) bundle.assets[f] = dataUri(join(dist, "brand", f));
 if (!bundle.pages["/"] || !bundle.pages["/404"]) throw new Error("The home page and the 404 page are both needed for the single file.");
 const home = bundle.pages["/"];
 const shellLight = (config.theme && config.theme.light && config.theme.light.page) || "#f2f2f0";
