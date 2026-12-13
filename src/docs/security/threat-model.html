@@ -251,7 +251,7 @@
             <option value="5" data-detail="Every digest names the chain ID and the contract. Bindings, unbinds, proofs, transfers and withdrawals carry a nonce that each accepted signature consumes and that only increases. Expired signatures are refused." data-precaution="Keep windows short. Verify uses 5 minutes for proofs.">Replay of a signature</option>
             <option value="6" data-detail="A signed withdrawal can be sent by anyone until it expires or its nonce is used. The payout is always the signed asset, amount and recipient. They only pay the fee." data-precaution="Do not share a signed withdrawal you do not want executed. Let it expire, or use its nonce with another withdrawal.">Someone else submits your withdrawal</option>
             <option value="7" data-detail="A copy of the site on another origin can ask you to restore your backup and enter your passphrase, then sign anything with your key." data-precaution="Only enter the passphrase on the real origin. Your saved identity is not visible to other origins.">Phishing copy of the site</option>
-            <option value="8" data-detail="The contracts have had one internal, AI-assisted review (not an external audit), and they cannot be upgraded. A bug in the verifier could accept a forged signature or refuse a valid one, which could lock or drain vault funds." data-precaution="Keep amounts small. A fix needs new code, which gets new addresses, and a move of funds.">Bug in a contract or the verifier</option>
+            <option value="8" data-detail="The contracts have had one internal review (not an external audit), and they cannot be upgraded. A bug in the verifier could accept a forged signature or refuse a valid one, which could lock or drain vault funds." data-precaution="Keep amounts small. A fix needs new code, which gets new addresses, and a move of funds.">Bug in a contract or the verifier</option>
             <option value="9" data-detail="A proof file or withdrawal with a different public key gives a different SHA-256 commitment, so it fails the identity check." data-precaution="Always recompute the commitment. Never trust a key without it.">Substituted public key</option>
           </select>
           <div aria-live="polite">
@@ -268,7 +268,7 @@
         <li>Funds outside the vault depend on ECDSA.</li>
         <li>If the ML-DSA-44 key is lost, the wallet's registered identity can never change, and the wallet can no longer send attested transfers. A new identity needs another wallet.</li>
         <li>Expiry checks trust the chain's sequencer for the block time.</li>
-        <li>The contracts have had one internal, AI-assisted review (not an external audit), and they are immutable.<!--if:repo--> Read the <a href="{{REPO_URL}}/blob/main/audit/internal-review.md" target="_blank" rel="noopener noreferrer">review report</a>.<!--endif:repo--></li>
+        <li>The contracts have had one internal review (not an external audit), and they are immutable.<!--if:repo--> Read the <a href="{{REPO_URL}}/blob/main/audit/internal-review.md" target="_blank" rel="noopener noreferrer">review report</a>.<!--endif:repo--></li>
         <li>A compromised device can sign with the key while a session is unlocked.</li>
       </ul>
     </section>

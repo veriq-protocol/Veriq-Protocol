@@ -67,7 +67,7 @@
       <li>
         <span>01</span>
         <h3>Match the address</h3>
-        <p>The only {{SHORT}} contract is the one published on this page. Compare every character, not only the first and last few.</p>
+        <p>The only {{SHORT}} contract is the one published on this page.<!--if:token--> Other tokens on {{SCAN_NET}} use the {{TOKEN_TICKER}} ticker, so a ticker proves nothing.<!--endif:token--> Compare every character, not only the first and last few.</p>
       </li>
       <li>
         <span>02</span>
@@ -89,4 +89,37 @@
       Nothing on this page is financial advice. Digital assets are volatile and you can lose the full amount you put in. Check the rules that apply where you live.
     </p>
   </section>
+<!--if:token-->
+  <section class="pq-explain" aria-labelledby="token-record">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Independent record</p>
+        <h2 id="token-record">Tracked on HEY Research Lab</h2>
+      </div>
+      <p>HEY Research Lab keeps a public, source-backed record of who is building on {{SCAN_NET}}. Its page on {{BRAND}} is read from our own public sources: this site, the docs, the code and X.</p>
+    </div>
+    <div class="token-grid token-record">
+      <article class="token-card">
+        <header class="token-card-head"><h3>Token check</h3><span>HEY Research Lab</span></header>
+        <div class="token-card-body">
+          <p class="token-record-lead">Project names this contract</p>
+          <p>HEY found the contract on this page named on our own site. Its page on {{BRAND}} covers this contract only.</p>
+        </div>
+      </article>
+      <article class="token-card">
+        <header class="token-card-head"><h3>Same ticker, other contracts</h3><span>Check the address</span></header>
+        <div class="token-card-body">
+          <p class="token-record-lead">A ticker proves nothing</p>
+          <p>HEY lists other {{SCAN_NET}} tokens that use the {{TOKEN_TICKER}} ticker. None of them is ours: the address on this page is the only {{SHORT}} contract.</p>
+        </div>
+      </article>
+    </div>
+    <div class="pq-actions token-record-actions">
+      <a class="pq-button" href="https://heyresearch.xyz/project/veriq-protocol" target="_blank" rel="noopener noreferrer">Open the HEY Research Lab page&nbsp;↗</a>
+    </div>
+    <p class="token-disclaimer">
+      HEY Research Lab is independent of {{BRAND}}. Its page says what HEY can read of our building from public sources. It is not an audit or a safety check, and it says nothing about what the token will do.
+    </p>
+  </section>
+<!--endif:token-->
 </main>

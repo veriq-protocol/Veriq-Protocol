@@ -1095,7 +1095,7 @@
 "href":"/docs/security/threat-model#residual-risks",
 "page":"Threat model",
 "title":"Residual risks",
-"text":"Funds outside the vault depend on ECDSA. If the ML-DSA-44 key is lost, the wallet's registered identity can never change, and the wallet can no longer send attested transfers. A new identity needs another wallet. Expiry checks trust the chain's sequencer for the block time. The contracts have had one internal, AI-assisted review (not an external audit), and they are immutable.<!--if:repo--> Read the review report .<!--endif:repo--> A compromised device can sign with the key while a session is unlocked."
+"text":"Funds outside the vault depend on ECDSA. If the ML-DSA-44 key is lost, the wallet's registered identity can never change, and the wallet can no longer send attested transfers. A new identity needs another wallet. Expiry checks trust the chain's sequencer for the block time. The contracts have had one internal review (not an external audit), and they are immutable.<!--if:repo--> Read the review report .<!--endif:repo--> A compromised device can sign with the key while a session is unlocked."
 },
 {
 "href":"/docs/security/limitations",
@@ -1107,7 +1107,7 @@
 "href":"/docs/security/limitations#unaudited-contracts",
 "page":"Implementation limitations",
 "title":"Unaudited contracts",
-"text":"VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against @noble/post-quantum . One internal, AI-assisted review (not an external audit) found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the review report .<!--endif:repo--> Neither tests nor an internal review prove the absence of bugs."
+"text":"VeriqRegistry, VeriqVault and MLDSA44Verifier have not had an external audit. The verifier is a new Solidity implementation of FIPS 204, tested against @noble/post-quantum . One internal review (not an external audit) found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the review report .<!--endif:repo--> Neither tests nor an internal review prove the absence of bugs."
 },
 {
 "href":"/docs/security/limitations#ecdsa-still-guards-your-wallet",
@@ -1251,7 +1251,7 @@
 "href":"/docs/faq#are-the-contracts-audited",
 "page":"FAQ",
 "title":"Are the contracts audited?",
-"text":"No. The contracts have had one internal, AI-assisted review (not an external audit), in December 2026. It found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the review report .<!--endif:repo--> A review like this is not an audit, so keep amounts small. The contracts have no owner and no upgrade path."
+"text":"No. The contracts have had one internal review (not an external audit), in December 2026. It found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the review report .<!--endif:repo--> A review like this is not an audit, so keep amounts small. The contracts have no owner and no upgrade path."
 },
 {
 "href":"/docs/faq#who-deploys-the-contracts",

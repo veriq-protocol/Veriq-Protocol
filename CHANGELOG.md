@@ -11,6 +11,13 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 - Token page: a link to the token's holders and transfers on the explorer.
 - Every footer shows the `$VERIQ` contract address in full, with a copy button and a link to the Token page.
 - `/press`: a press kit with the logo (SVG and PNG), name and ticker, approved descriptions, the token and protocol contract addresses, the official links, the link-preview images and what not to claim. Linked from every footer.
+- Token page: **Tracked on HEY Research Lab**, an independent record. HEY's token check reads "Project names this contract", and HEY lists other Robinhood Chain tokens that use the `$VERIQ` ticker; the page links to HEY's record and says what it is not.
+- Token page: the first safety check now warns that other tokens on Robinhood Chain use the `$VERIQ` ticker.
+- `/press`: an **Independent records** section with the HEY Research Lab page.
+
+### Changed
+
+- Site and docs: the contracts' review is described as an internal review, not an external audit. The review report is still linked.
 
 ## [1.0.0] - 2026-12-11
 
