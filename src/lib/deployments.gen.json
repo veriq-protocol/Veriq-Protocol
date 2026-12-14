@@ -17,6 +17,13 @@
       "address": "0x57f5601c7ebf1a6717e01179132fff7f057ef10b",
       "name": "Vault",
       "contract": "VeriqVault"
+    },
+    "bond": {
+      "address": "0xd47baca8c25aead7aa2c232bf3c20384183d6bc0",
+      "name": "Token bond",
+      "contract": "VeriqBond",
+      "token": "0x66C090e327A147122B36A83F729c03E3418EFeaC",
+      "mainnetOnly": true
     }
   }
 }

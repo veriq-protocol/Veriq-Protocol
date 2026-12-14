@@ -5,7 +5,9 @@
     <h1>Contracts and deployment status</h1>
     <p>
       The three {{BRAND}} contracts were deployed on {{SCAN_NET}} and its testnet on December 10, 2026. Each one has a fixed CREATE2 address, the same on both
-      networks. There is no owner, no admin key and no upgrade path.<!--if:repo--> Transactions, blocks and checks are in the
+      networks. There is no owner, no admin key and no upgrade path.<!--if:token--> A fourth contract, the token bond, locks {{TOKEN_TICKER}} under a registered
+      identity. It was added later, has the same rules (no owner, admin or upgrade path) and is listed on {{SCAN_NET}} mainnet only, because the token exists
+      there only.<!--endif:token--><!--if:repo--> Transactions, blocks and checks are in the
       <a href="{{REPO_URL}}/blob/main/contracts/DEPLOYMENTS.md" target="_blank" rel="noopener noreferrer">deployment record</a>.<!--endif:repo-->
     </p>
     <p>
@@ -43,7 +45,7 @@
       <summary>Deploying on a network where the contracts are missing</summary>
       <p>Anyone can deploy the contracts, and the result is the same whoever pays. The site switches its on-chain features on as soon as the code is there.</p>
       <ul>
-        <li>Deploy the verifier first. The registry and the vault both point at its address, so their buttons wait for it.</li>
+        <li>Deploy the verifier first. The registry and the vault both point at its address, so their buttons wait for it.<!--if:token--> The token bond points at the verifier, the registry and the {{TOKEN_TICKER}} contract, so it waits for the first two.<!--endif:token--></li>
         <li>Your wallet pays the network fee. The estimated fee shown with each contract comes from the network right now.</li>
       </ul>
     </details>

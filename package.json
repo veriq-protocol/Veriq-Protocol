@@ -21,12 +21,13 @@
     "contracts": "node contracts/compile.mjs",
     "test:contracts": "node contracts/test/protocol.test.mjs",
     "test:adversarial": "node contracts/test/adversarial.test.mjs",
+    "test:bond": "node contracts/test/bond.test.mjs",
     "chain": "node scripts/dev-chain.mjs",
     "test:mldsa": "node contracts/test/mldsa.test.mjs",
     "check": "node scripts/check-site.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "test:smoke": "node scripts/e2e/smoke.cjs",
-    "test": "npm run test:contracts && npm run test:adversarial"
+    "test": "npm run test:contracts && npm run test:adversarial && npm run test:bond"
   },
   "engines": {
     "node": ">=20.19"

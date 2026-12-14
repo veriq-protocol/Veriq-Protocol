@@ -45,6 +45,7 @@ where `TYPEHASH = keccak256(<type string>)`. The signed message passed to ML-DSA
 | Proof of possession | `Veriq.Proof(uint256 chainId,address registry,address wallet,bytes32 identity,uint256 nonce,uint64 issuedAt,uint64 expiresAt)` | `VeriqRegistry.publishProof` |
 | Attested transfer | `Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)` | `VeriqRegistry.transfer` / `transferToken` |
 | Vault withdrawal | `Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)` | `VeriqVault.withdraw` |
+| Bond release | `Veriq.Release(uint256 chainId,address bond,bytes32 identity,uint256 id,address to,uint64 expiresAt)` | `VeriqBond.release` |
 
 Notes:
 - `asset` is `address(0)` for ETH.
@@ -58,10 +59,12 @@ Notes:
   is per identity.
 - Every signed digest except a proof's carries the nonce the contract will consume, and every accepted
   signature consumes it. Nonces only increase, so no signature can be used twice.
+- A bond release has no nonce: it names one bond (`id`), and a bond is released once (`AlreadyReleased`).
+  It has the same `now ≤ expiresAt ≤ now + 1 day` check as a withdrawal.
 
 ## Contracts
 
-All three contracts are deployed through the deterministic deployment proxy
+All contracts are deployed through the deterministic deployment proxy
 `0x4e59b44847b379578588920ca78fbf26c0b4956c` (it exists on Robinhood Chain mainnet and testnet) with
 the salt `keccak256("veriq-protocol/v1")`. Their addresses therefore depend only on the bytecode
 and are known before deployment (`src/lib/deployments.gen.json`, written by the build). Anyone can
@@ -122,6 +125,28 @@ Events:
 - `Deposited(identity, asset, from, amount)`
 - `Withdrawn(identity, asset, to, amount, nonce, digest)`
 
+### VeriqBond(verifier, registry, token)
+
+Added after the first three contracts. It holds one token, fixed in the constructor: the project token
+(`site.config.json` `ca`), which exists on Robinhood Chain mainnet only, so the site lists the bond there
+only. Its address follows from the same proxy and salt.
+
+| Function | Notes |
+| --- | --- |
+| `bond(uint256 amount, uint64 unlockAt)` | Only a wallet registered in the registry, for the identity it is registered with (`NotRegistered` otherwise). `unlockAt` must lie between `MIN_LOCK` (1 day) and `MAX_LOCK` (730 days) after the block (`BadUnlock`). Pulls `amount` with `transferFrom` (approve the bond first) and records what actually arrived, which must be at least `MIN_AMOUNT` (1e18, one whole token at 18 decimals; `TooSmall`). Returns the bond number. |
+| `release(uint256 id, address to, uint64 expiresAt, bytes publicKey, bytes signature)` | Anyone may submit and pay the fee. Needs `block.timestamp ≥ unlockAt` (`StillLocked`), a recipient that is not zero, the bond contract or the token (`BadRecipient`), `sha256(PREFIX ‖ publicKey)` equal to the bond's identity (`WrongKey`) and a valid signature over the Release digest (`InvalidSignature`). Marks the bond released before the transfer, then checks that the transfer took no more than the bond's amount from the contract. |
+| `bondCount()`, `bondAt(id)` | All bonds, numbered from 0. `bondAt` reverts `UnknownBond` past the end. |
+| `bondCountOf(identity)`, `bondsOf(identity, start, count)` | One identity's bonds, oldest first: `(uint256[] ids, Bond[] bonds)` with `Bond = {identity, funder, unlockAt, released, amount}`. |
+| `bondedOf(identity)`, `totalBonded()` | Tokens of bonds not yet released, locked or unlocked. |
+| `releaseDigest(identity, id, to, expiresAt)` | Returns the digest to sign. |
+
+Events:
+- `Bonded(identity, id, funder, amount, unlockAt)`
+- `Released(identity, id, to, amount, digest)`
+
+The bond has no owner, admin, upgrade path, fee, yield or slashing, and no way to move a bond other than
+its own release.
+
 ## Public proof file (v1)
 
 ```json
@@ -165,6 +190,14 @@ same nonce in the meantime fails and must be signed again. Publish a proof befor
   leaves a surplus nobody can withdraw.
 - **No sweep.** Assets sent to the registry or vault directly, deposited for an identity nobody holds,
   or forced in (`SELFDESTRUCT`, block rewards) cannot be recovered.
+- **Bonds belong to identities.** A bond stays with the identity it was made under. After a rotation or a
+  revocation the old key still releases it, so keep that backup; if the old key leaked, its unlocked bonds
+  are exposed too. A lost key keeps its bonds locked for good. `bondedOf` counts unlocked bonds until they
+  are released. A release signed early (with an expiry just after the unlock time) stays usable until that
+  expiry and cannot be withdrawn.
+- **The bond trusts its token.** A release is a transfer of the fixed token. A token that pauses, blocks
+  addresses or changes balances (rebasing) can delay or short releases. Fee-on-transfer tokens are recorded
+  with what arrived.
 - **Build pin.** The sources pin `pragma solidity 0.8.39`, and `contracts/compile.mjs` pins the settings.
   The deterministic addresses depend on that exact bytecode.
 
@@ -176,10 +209,11 @@ same nonce in the meantime fails and must be signed again. Publish a proof befor
 | ML-DSA-44 | `pq.keygen` / `sign` / `verify` |
 | Identities | `PREFIX`, `IDENTITY_RE`, `commitment`, `identityAddress`, `identityId`, `identityFromId` |
 | ABI | `encode`, `decode`, `calldata`, `topic`, `topicAddress`, `EVENTS` |
-| Signing | `digests.binding`, `unbind`, `proof`, `transfer`, `withdraw` |
+| Signing | `digests.binding`, `unbind`, `proof`, `transfer`, `withdraw`, `release` |
 | Chain reads | `deployments`, `status()`, `isDeployed`, `read`, `logs`, `waitForReceipt` |
 | Registry | `registry.*` (reads and calldata builders) |
 | Vault | `vault.*` (reads and calldata builders) |
+| Token bond | `bond.*` (reads, `summary`, `identitiesFundedBy`, calldata builders) |
 | Tokens | `erc20.*`, `ETH`, `parseUnits`, `formatUnits` |
 
 `window.Site` (from `public/js/site.js`) provides:

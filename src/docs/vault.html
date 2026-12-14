@@ -153,6 +153,7 @@
         <li><a href="#why-this-is-quantum-safe-custody">Why this is quantum-safe custody</a></li>
         <li><a href="#risks">Risks</a></li>
         <li><a href="#public-vault-inspection">Public vault inspection</a></li>
+        <li><a href="#token-bond">Token bond</a></li>
       </ul>
     </nav>
     <details class="docs-toc-small">
@@ -166,6 +167,7 @@
             <li><a href="#why-this-is-quantum-safe-custody">Why this is quantum-safe custody</a></li>
             <li><a href="#risks">Risks</a></li>
             <li><a href="#public-vault-inspection">Public vault inspection</a></li>
+            <li><a href="#token-bond">Token bond</a></li>
         </ul>
       </nav>
     </details>
@@ -289,6 +291,18 @@
         </table>
       </div>
       <p>See the <a href="/docs/contracts/vault">vault contract reference</a>.</p>
+    </section>
+    <section aria-labelledby="token-bond" class="docs-section">
+      <div class="docs-heading"><h2 id="token-bond">Token bond</h2><a class="docs-heading-anchor" href="#token-bond" aria-label="Link to section: Token bond">#</a></div>
+      <p>The Bond tab of the Vault page locks the project token under the identity registered for your wallet, until a date you choose: 30 days, 90 days, 180 days, 1 year or 2 years. A separate contract, <code>VeriqBond</code>, holds the tokens. It uses the same verifier and has the same rules as the vault: no owner, no admin, no upgrade path.</p>
+      <ul>
+        <li>Only a wallet registered in the registry can bond, and only for its own identity. Each bond keeps its own amount and unlock time, and holds at least one whole token.</li>
+        <li>Before the unlock time nobody can move a bond, its owner included. It cannot be extended, shortened or cancelled.</li>
+        <li>After the unlock time, a release needs an ML-DSA-44 signature from the identity's key over the bond number, the recipient and an expiry of at most one day. Any wallet can submit it and pay the gas.</li>
+        <li>Anyone can read how much an identity has bonded and until when, with <code>bondedOf(identity)</code>, <code>bondsOf(identity, start, count)</code> and the <code>Bonded</code> and <code>Released</code> events. <code>bondedOf</code> counts every bond not yet released, including unlocked ones.</li>
+        <li>A bond pays no yield or rewards and nothing can be taken from it. The token exists on Robinhood Chain mainnet only, so the bond is listed there only.</li>
+      </ul>
+      <p>Risks: bonds stay with the identity they were made under. After a rotation or a revocation, the old key still releases them, so keep its backup, and if that key leaked, its unlocked bonds are exposed too. A lost key keeps its bonds locked for good. A release is a token transfer, so it works only while the token contract lets the bond contract transfer. The contract has had an internal review and no external audit yet.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/verify/public-proofs"><span>← Previous</span><strong>Public proofs</strong></a><a href="/docs/cryptography/ml-dsa-44"><span>Next →</span><strong>ML-DSA-44</strong></a>

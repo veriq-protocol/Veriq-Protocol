@@ -1,4 +1,4 @@
-/* Deploy page: deploys the verifier, registry and vault through the CREATE2 deployment proxy.
+/* Deploy page: deploys the verifier, registry, vault and (mainnet only) token bond through the CREATE2 deployment proxy.
    Data (init code, salt, addresses) comes from dist/js/deploy-data.js, written by the build. */
 (() => {
   "use strict";
@@ -8,12 +8,15 @@
   const main = document.querySelector("main.deploy-page");
   if (!main || !V) return;
   const $ = (k) => main.querySelector(`[data-deploy="${k}"]`);
-  const items = D?.items || [];
+  // The token bond is fixed to the project token, which exists on mainnet only: the testnet lists the other three.
+  const items = (D?.items || []).filter((i) => !(i.mainnetOnly && EVM.testnet));
   const state = { code: {}, gas: {}, gasPrice: null, busy: null, error: "", note: "", failed: false };
 
   const hashOf = (hex) => "0x" + V.toHex(V.keccak(V.fromHex(hex)));
   const kb = (hex) => ((hex.length - 2) / 2 / 1024).toFixed(1) + " KB";
-  const ready = (item) => item.key === "verifier" || !!state.code.verifier;
+  // Every contract needs the verifier first; the token bond also needs the registry, whose identities it uses.
+  const needs = (item) => (item.key === "verifier" ? null : !state.code.verifier ? "verifier" : item.key === "bond" && !state.code.registry ? "registry" : null);
+  const ready = (item) => !needs(item);
   // Per-contract settings from contracts/compile.mjs: the verifier uses the legacy pipeline, the others via-IR.
   const settingsText = (s) =>
     s ? `${s.viaIR ? "via-IR" : "legacy pipeline"} · optimizer ${Number(s.optimizer?.runs || 0).toLocaleString("en-US")} runs · EVM ${s.evmVersion}` : "See contracts/compile.mjs";
@@ -62,11 +65,11 @@
             : ""
           : done
           ? `<a class="deploy-button" href="${esc(explorerUrl("address", i.address))}" target="_blank" rel="noopener noreferrer">View on explorer ↗</a>`
-          : `<button class="deploy-button deploy-button--primary" type="button" data-key="${esc(i.key)}"${waiting || state.busy ? " disabled" : ""}>${state.busy === i.key ? "Deploying…" : waiting ? "Deploy the verifier first" : "Deploy"}</button>`;
+          : `<button class="deploy-button deploy-button--primary" type="button" data-key="${esc(i.key)}"${waiting || state.busy ? " disabled" : ""}>${state.busy === i.key ? "Deploying…" : waiting ? `Deploy the ${needs(i)} first` : "Deploy"}</button>`;
         return (
           `<li class="deploy-item" data-done="${!!done}"><div class="deploy-item-main"><span class="deploy-index">${n + 1}</span><div><h3>${esc(i.name)}</h3><code>${esc(i.address)}</code></div>` +
           `<span class="deploy-state">${unknown ? (state.failed ? "Unknown" : "Checking") : done ? "Deployed" : "Not deployed"}</span></div>` +
-          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
+          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${i.token ? `<div><dt>Token</dt><dd><a href="${esc(explorerUrl("address", i.token))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.token)}</code></a> · fixed in the constructor, ${esc(EVM.name)} only</dd></div>` : ""}${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
           `<div class="deploy-actions">${button}</div></li>`
         );
       })

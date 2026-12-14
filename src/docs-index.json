@@ -648,6 +648,12 @@
 "text":"Read Returns balanceOf(identity, asset) One vault's balance of one asset nonceOf(identity) The vault's next withdrawal nonce totalHeld(asset) The total held across all vaults, for solvency checks Deposited , Withdrawn Events with the identity, asset and amounts See the vault contract reference ."
 },
 {
+"href":"/docs/vault#token-bond",
+"page":"{{SHORT}} Vault",
+"title":"Token bond",
+"text":"The Bond tab of the Vault page locks the project token under the identity registered for your wallet, until a date you choose: 30 days, 90 days, 180 days, 1 year or 2 years. A separate contract, VeriqBond, holds the tokens. It uses the same verifier and has the same rules as the vault: no owner, no admin, no upgrade path. Only a wallet registered in the registry can bond, and only for its own identity. Each bond keeps its own amount and unlock time, and holds at least one whole token. Before the unlock time nobody can move a bond, its owner included. It cannot be extended, shortened or cancelled. After the unlock time, a release needs an ML-DSA-44 signature from the identity's key over the bond number, the recipient and an expiry of at most one day. Any wallet can submit it and pay the gas. Anyone can read how much an identity has bonded and until when, with bondedOf(identity), bondsOf(identity, start, count) and the Bonded and Released events. bondedOf counts every bond not yet released, including unlocked ones. A bond pays no yield or rewards and nothing can be taken from it. The token exists on Robinhood Chain mainnet only, so the bond is listed there only. Risks: bonds stay with the identity they were made under. After a rotation or a revocation, the old key still releases them, so keep its backup, and if that key leaked, its unlocked bonds are exposed too. A lost key keeps its bonds locked for good. A release is a token transfer, so it works only while the token contract lets the bond contract transfer. The contract has had an internal review and no external audit yet."
+},
+{
 "href":"/docs/cryptography/ml-dsa-44",
 "page":"ML-DSA-44",
 "title":"ML-DSA-44",

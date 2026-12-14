@@ -22,6 +22,9 @@ export const SETTINGS = { evmVersion: "shanghai", optimizer: { enabled: true, ru
 export const OVERRIDES = {
   "MLDSA44Verifier.sol": { evmVersion: "shanghai", optimizer: { enabled: true, runs: 1000000 }, viaIR: false },
 };
+// Contracts added after the first deployment are compiled in a group of their own, with the files they
+// import, so the standard JSON input of the deployed contracts (and their source verification) stays as it was.
+export const SEPARATE = { "VeriqBond.sol": ["IMLDSA44Verifier.sol"] };
 
 function solcRun(files, settings) {
   const sources = {};
@@ -45,14 +48,18 @@ function solcRun(files, settings) {
 
 export function compile() {
   const files = fs.readdirSync(srcDir).filter((f) => f.endsWith(".sol"));
-  const groups = [[files.filter((f) => !OVERRIDES[f]), SETTINGS], ...files.filter((f) => OVERRIDES[f]).map((f) => [[f], OVERRIDES[f]])];
+  const groups = [
+    [files.filter((f) => !OVERRIDES[f] && !SEPARATE[f]), SETTINGS],
+    ...files.filter((f) => OVERRIDES[f]).map((f) => [[f], OVERRIDES[f]]),
+    ...files.filter((f) => SEPARATE[f]).map((f) => [[f, ...SEPARATE[f]], SETTINGS, [f]]),
+  ];
   fs.mkdirSync(outDir, { recursive: true });
   const result = {};
-  for (const [groupFiles, settings] of groups) {
+  for (const [groupFiles, settings, emit = groupFiles] of groups) {
     if (!groupFiles.length) continue;
     const out = solcRun(groupFiles, settings);
     for (const [file, contracts] of Object.entries(out.contracts)) {
-      if (!groupFiles.includes(file)) continue; // imported from another group (e.g. interfaces)
+      if (!emit.includes(file)) continue; // imported from another group (e.g. interfaces)
       for (const [name, c] of Object.entries(contracts)) {
         if (!c.evm.bytecode.object) continue; // interfaces / abstract
         const art = {

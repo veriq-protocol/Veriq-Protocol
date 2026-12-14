@@ -25,10 +25,19 @@
   const CONTRACTS = V?.deployments?.contracts || {};
   const VAULT = CONTRACTS.vault?.address || null;
   const VERIFIER = CONTRACTS.verifier?.address || null;
+  // The project token exists on mainnet only. The token bond (VeriqBond) is fixed to it, so it is mainnet only too.
+  const TICKER = `$${SITE.token?.ticker || "VERIQ"}`;
+  const MAINNET_NAME = Site.NETWORKS?.mainnet?.name || "Robinhood Chain";
+  const VERIQ = !EVM.testnet ? validAddress(SITE.ca) : null;
+  const BOND = CONTRACTS.bond?.address || null;
+  const BOND_READY = !!(VERIQ && BOND && validAddress(CONTRACTS.bond?.token) === VERIQ);
+  const BOND_DAYS = [30, 90, 180, 365, 730];
+  const BOND_ROWS = 50;
+  const DAY = 86400;
   // Gas measured on scripts/dev-chain.mjs (execution only: on Robinhood Chain the live estimate also
   // covers the data fee). withdraw: gasUsed of withdraw() with the real MLDSA44Verifier; 0 shows
   // "Estimated when you sign" until it is set. Deposits: later / first deposit into a vault.
-  const MEASURED = { withdraw: 4334093, depositEth: [34375, 68575], depositToken: 105284 };
+  const MEASURED = { withdraw: 4334093, depositEth: [34375, 68575], depositToken: 105284, bond: 235647, release: 4344896 };
 
   /* ---------- Small helpers ---------- */
   const frame = () => new Promise((r) => setTimeout(r, 30));
@@ -109,12 +118,30 @@
     }
     return null;
   }
-  function revertError(err) {
+  // The token bond's errors (contracts/src/VeriqBond.sol), with its own wording for the shared ones.
+  const BOND_REVERTS = V
+    ? {
+        ...REVERTS,
+        [selectorOf("InvalidSignature()")]: "The bond contract rejected the ML-DSA-44 signature.",
+        [selectorOf("WrongKey()")]: "The unlocked key is not the identity that owns this bond.",
+        [selectorOf("Expired()")]: "The signed release expired. Try again.",
+        [selectorOf("BadWindow()")]: "The signed release expires more than one day ahead. The bond contract refuses it.",
+        [selectorOf("TransferFailed()")]: "The token refused the transfer.",
+        [selectorOf("NotRegistered()")]: "This wallet has no registered identity. Register one on the Identity page first.",
+        [selectorOf("BadUnlock()")]: "The unlock time must be between 1 day and 730 days from now.",
+        [selectorOf("UnknownBond()")]: "There is no bond with this number.",
+        [selectorOf("AlreadyReleased()")]: "This bond was already released.",
+        [selectorOf("StillLocked()")]: "This bond is still locked.",
+        [selectorOf("BadRecipient()")]: "Release to a wallet: not the zero address, the bond contract or the token contract.",
+        [selectorOf("TooSmall()")]: "A bond needs at least one whole token (after any transfer fee).",
+      }
+    : {};
+  function revertError(err, reverts = REVERTS, contract = "vault contract") {
     const data = findRevertData(err?.data);
-    if (data && REVERTS[data.slice(0, 10)]) return new Error(REVERTS[data.slice(0, 10)]);
+    if (data && reverts[data.slice(0, 10)]) return new Error(reverts[data.slice(0, 10)]);
     const text = String(err?.message || "");
     if (/insufficient funds/i.test(text)) return new Error(`The connected wallet does not hold enough ${CURRENCY} for gas.`);
-    if (/revert/i.test(text)) return new Error("The vault contract would reject this transaction.");
+    if (/revert/i.test(text)) return new Error(`The ${contract} would reject this transaction.`);
     return new Error(rpcMessage(err));
   }
 
@@ -136,10 +163,19 @@
     dep: { target: "mine", other: "", asset: "eth", token: "", amount: "", info: null, ...flow() },
     wd: { asset: "eth", token: "", to: "", amount: "", info: null, signed: "", ...flow() },
     relay: { text: "", check: null, ...flow() },
+    // Token bond: contract state, the connected wallet's registered identity, its bonds, the form and releases.
+    bond: { state: !EVM.testnet && BOND_READY ? "checking" : "off", error: "", total: null },
+    reg: { account: null, loading: false, error: "", identity: null },
+    bonds: { loading: false, error: "", lists: new Map(), balance: null, funded: [] },
+    bf: { amount: "", days: "90", ...flow() },
+    rel: { id: null, to: "", ...flow() },
     op: null,
     gas: { estimate: null, used: null },
   };
   const live = () => S.chain.state === "live";
+  // The token a deposit sends: $VERIQ (mainnet), a pasted ERC-20 address, or none for ETH.
+  const depositToken = () => (S.dep.asset === "veriq" ? VERIQ : S.dep.asset === "token" ? validAddress(S.dep.token) : null);
+  const bondLive = () => S.bond.state === "live";
   const depTarget = () => (S.key ? S.dep.target : "other");
 
   /* ---------- Token metadata ---------- */
@@ -373,6 +409,7 @@
       S.dep.target = "mine";
       touch();
       refreshMine();
+      refreshBonds();
     } catch (err) {
       S.unlock.error = err.message || "Unlocking failed.";
     } finally {
@@ -472,12 +509,12 @@
     update();
   }
   // Estimates gas (surfacing contract reverts) and checks that the sender can pay it.
-  async function preflight(tx, { remember = false } = {}) {
+  async function preflight(tx, { remember = false, reverts = REVERTS, contract = "vault contract" } = {}) {
     let gas;
     try {
       gas = BigInt(await rpcRaw("eth_estimateGas", [{ from: tx.from, to: tx.to, data: tx.data, ...(tx.value ? { value: "0x" + tx.value.toString(16) } : {}) }]));
     } catch (err) {
-      throw revertError(err);
+      throw revertError(err, reverts, contract);
     }
     if (remember) S.gas.estimate = gas;
     const [price, balance] = await Promise.all([
@@ -500,7 +537,8 @@
     if (!id) return fail(d, "Enter a vault identity address: veriq:v1:ml-dsa-44: followed by 64 hexadecimal characters.");
     // Nobody holds a key for the all-zero identity, so a deposit there could never be withdrawn.
     if (/^0x0{64}$/.test(id)) return fail(d, "That identity is all zeros. No key can ever withdraw from it.");
-    const token = d.asset === "token" ? validAddress(d.token) : null;
+    const token = depositToken();
+    if (d.asset === "veriq" && !token) return fail(d, `${TICKER} is on ${MAINNET_NAME} only.`);
     if (d.asset === "token" && !token) return fail(d, "Enter the token contract address (0x followed by 40 hexadecimal characters).");
     if (!wallet.address) return fail(d, "Connect a wallet first.");
     const from = wallet.address;
@@ -782,6 +820,179 @@
     }
   }
 
+  /* ---------- Token bond (VeriqBond): lock the project token under the wallet's registered identity ---------- */
+  // Chain time from the latest block: the bond contract compares unlock times with block.timestamp.
+  async function chainNow() {
+    const block = await Site.rpc("eth_getBlockByNumber", ["latest", false]);
+    return Number.parseInt(block.timestamp, 16) || nowSec();
+  }
+  let bondSeq = 0;
+  async function checkBond() {
+    if (S.bond.state === "off" || !V) return update();
+    const seq = ++bondSeq;
+    S.bond.state = "checking";
+    S.bond.error = "";
+    update();
+    try {
+      const yes = await V.isDeployed(BOND);
+      const total = yes ? await V.bond.totalBonded() : null;
+      if (seq !== bondSeq) return;
+      Object.assign(S.bond, { state: yes ? "live" : "missing", total });
+    } catch (err) {
+      if (seq !== bondSeq) return;
+      Object.assign(S.bond, { state: "error", error: rpcMessage(err) });
+    }
+    update();
+    refreshBonds();
+  }
+  let bondsSeq = 0;
+  // Reads the wallet's registered identity and token balance, then every bond of that identity and of the
+  // unlocked key (they differ after a rotation). Only while the Bond tab is open.
+  async function refreshBonds() {
+    if (!bondLive() || S.mode !== "bond" || !V) return update();
+    const seq = ++bondsSeq;
+    const account = S.account;
+    const keyId = S.key?.id || null;
+    const stale = () => seq !== bondsSeq || S.account !== account;
+    const b = S.bonds;
+    b.loading = true;
+    b.error = "";
+    if (account && S.reg.account !== account) S.reg = { account, loading: true, error: "", identity: null };
+    update();
+    try {
+      let identity = null;
+      if (account) {
+        const [reg, balance, funded] = await Promise.all([
+          V.registry.identityOf(account),
+          V.erc20.balanceOf(VERIQ, account),
+          // Identities this wallet bonded under before (a rotation leaves those bonds with the old key).
+          V.bond.identitiesFundedBy(account).catch(() => []),
+          tokenMeta(VERIQ),
+        ]);
+        if (stale()) return;
+        identity = reg.identity;
+        S.reg = { account, loading: false, error: "", identity };
+        b.balance = balance;
+        b.funded = funded;
+      } else await tokenMeta(VERIQ);
+      const ids = [...new Set([identity, keyId, ...(account ? b.funded || [] : [])].filter(Boolean))];
+      const now = await chainNow();
+      const [sums, total] = await Promise.all([Promise.all(ids.map((id) => V.bond.summary(id, undefined, now))), V.bond.totalBonded()]);
+      if (stale()) return;
+      b.lists = new Map(ids.map((id, i) => [id, sums[i]]));
+      b.now = now;
+      S.bond.total = total;
+    } catch (err) {
+      if (stale()) return;
+      b.error = rpcMessage(err);
+      if (S.reg.loading) S.reg = { ...S.reg, loading: false, error: b.error };
+    } finally {
+      if (seq === bondsSeq) b.loading = false;
+      update();
+    }
+  }
+  async function bondCreate() {
+    const f = S.bf;
+    if (!bondLive()) return fail(f, "The token bond contract is not deployed yet.");
+    if (!wallet.address) return fail(f, "Connect a wallet first.");
+    const days = Number(f.days);
+    if (!BOND_DAYS.includes(days)) return fail(f, "Choose how long to lock the bond.");
+    const from = wallet.address;
+    await runFlow(f, ["Check identity and balance", "Approve the bond contract", "Bond", "Confirmed"], async (step) => {
+      await wallet.ensureChain();
+      const meta = await tokenMeta(VERIQ);
+      const amount = parseAmount(f.amount, meta.decimals);
+      if (amount < V.bond.MIN_AMOUNT) throw new Error(`A bond needs at least ${fmtAsset(V.bond.MIN_AMOUNT, meta)}.`);
+      const reg = await V.registry.identityOf(from);
+      if (!reg.registered) throw new Error("This wallet has no registered identity. A bond belongs to the identity registered for the wallet that makes it: register one on the Identity page first.");
+      const balance = await V.erc20.balanceOf(VERIQ, from);
+      if (balance < amount) throw new Error(`Your wallet holds ${fmtAsset(balance, meta)}, less than ${fmtAsset(amount, meta)}.`);
+      const allowance = await V.erc20.allowance(VERIQ, from, BOND);
+      if (allowance < amount) {
+        step(1, "Approve the bond contract to take this amount. Confirm in your wallet.");
+        const approval = (f.hash = await wallet.sendTransaction({ to: VERIQ, data: V.erc20.approveData(BOND, amount) }));
+        step(1, "Waiting for the approval to be included…");
+        await V.waitForReceipt(approval);
+      }
+      // The longest lock sits 5 minutes inside the contract's 730-day limit, so a slightly later block still accepts it.
+      const unlockAt = (await chainNow()) + days * DAY - (days * DAY >= V.bond.MAX_LOCK ? 300 : 0);
+      const data = V.bond.bondData(amount, unlockAt);
+      step(2, "Estimating gas…");
+      await preflight({ from, to: BOND, data }, { reverts: BOND_REVERTS, contract: "bond contract" });
+      const count = await V.bond.bondCountOf(reg.identity);
+      step(2, "Confirm the bond in your wallet.");
+      const hash = (f.hash = await wallet.sendTransaction({ to: BOND, data }));
+      step(3, "Waiting for the transaction to be included…");
+      await V.waitForReceipt(hash);
+      const [made] = await V.bond.bondsOf(reg.identity, count, 1).catch(() => []);
+      f.result = {
+        title: `Bonded ${fmtAsset(made?.amount ?? amount, meta)}.`,
+        hash,
+        rows: [
+          ["Bond", made ? `#${made.id}` : "Created"],
+          ["Identity", `<code title="${esc(reg.address)}">${esc(short(reg.address, 24))}</code>`],
+          ["Unlocks", esc(fmtTime(made?.unlockAt ?? unlockAt))],
+          ["Release", "After that time, signed with this identity's key"],
+        ],
+      };
+      f.amount = "";
+    });
+    refreshWallet();
+    refreshBonds();
+  }
+  async function bondRelease(id) {
+    const f = S.rel;
+    if (!bondLive()) return fail(f, "The token bond contract is not deployed yet.");
+    if (!S.key) return fail(f, "Unlock your identity first. A release is signed with its key.");
+    if (!wallet.address) return fail(f, "Connect a wallet to submit the release. It only pays the gas.");
+    const to = validAddress(f.to || wallet.address);
+    if (!to) return fail(f, "Enter the recipient address (0x followed by 40 hexadecimal characters).");
+    if (/^0x0{40}$/.test(to)) return fail(f, "The zero address cannot receive tokens: anything sent there is lost.");
+    if (to === String(BOND).toLowerCase() || to === VERIQ) return fail(f, "Release to a wallet, not to the bond or token contract.");
+    f.id = id;
+    await runFlow(f, ["Check the bond", "Sign with ML-DSA-44", "Verify locally", "Submit (wallet pays gas)", "Confirmed"], async (step) => {
+      await wallet.ensureChain();
+      const meta = await tokenMeta(VERIQ);
+      const key = S.key;
+      if (!key) throw new Error("The session locked. Unlock and try again.");
+      const b = await V.bond.bondAt(id);
+      if (b.identity !== key.id) throw new Error("This bond belongs to another identity. Unlock the key it was made under.");
+      if (b.released) throw new Error("This bond was already released.");
+      if ((await chainNow()) < b.unlockAt) throw new Error(`This bond is locked until ${fmtTime(b.unlockAt)}.`);
+      const expiresAt = nowSec() + WINDOW_S;
+      const digest = V.digests.release({ chainId: EVM.chainId, bond: BOND, identity: b.identity, id, to, expiresAt });
+      const [onchain] = await V.read(BOND, "releaseDigest(bytes32,uint256,address,uint64)", ["bytes32", "uint256", "address", "uint64"], [b.identity, id, to, expiresAt], ["bytes32"]);
+      if (onchain !== "0x" + V.toHex(digest)) throw new Error("The contract computes a different digest. Nothing was signed.");
+      step(1, "Signing on this device…");
+      await frame();
+      if (!S.key || S.key.id !== key.id) throw new Error("The session locked. Unlock and try again.");
+      const signature = V.pq.sign(digest, key.secretKey);
+      touch();
+      step(2);
+      await frame();
+      if (!V.pq.verify(signature, digest, key.publicKey)) throw new Error("The signature did not verify locally. Nothing was sent.");
+      const data = V.bond.releaseData({ id, to, expiresAt, publicKey: key.publicKey, signature });
+      step(3, "Estimating gas…");
+      await preflight({ from: wallet.address, to: BOND, data }, { reverts: BOND_REVERTS, contract: "bond contract" });
+      const before = await V.erc20.balanceOf(VERIQ, to);
+      step(3, "Confirm in your wallet. It only pays the gas.");
+      const hash = (f.hash = await wallet.sendTransaction({ to: BOND, data }));
+      step(4, "Waiting for the transaction to be included…");
+      const receipt = await V.waitForReceipt(hash);
+      const after = await V.erc20.balanceOf(VERIQ, to);
+      f.result = {
+        title: `Released bond #${id}: ${fmtAsset(b.amount, meta)} to ${short(to)}.`,
+        hash,
+        rows: [
+          ["Recipient balance", `${esc(fmtAsset(before, meta))} → ${esc(fmtAsset(after, meta))}`],
+          ["Gas used", `${num(receipt.gasUsed)}, paid by ${esc(short(wallet.address || receipt.from))}`],
+        ],
+      };
+    });
+    refreshWallet();
+    refreshBonds();
+  }
+
   /* ---------- Vault structure map ---------- */
   const STRUCTURE = [
     {
@@ -867,6 +1078,14 @@
       ["Verifier", codeNote(VERIFIER)],
       ["Total ETH held", st === "live" && S.chain.total != null ? esc(fmtEth(S.chain.total)) : st === "live" || st === "checking" ? "Loading…" : st === "error" ? "Unavailable" : "None"],
       ["Control", "No owner, no admin, no upgrade"],
+      [
+        `Token bond (${TICKER})`,
+        S.bond.state === "off"
+          ? EVM.testnet
+            ? `${esc(MAINNET_NAME)} only`
+            : "Not available"
+          : addrLink(BOND, false) + (S.bond.state === "missing" ? `<span class="vault-muted vault-code-note">Not deployed yet</span>` : ""),
+      ],
     ];
     let lead = "";
     if (st === "checking") lead = `<p class="vault-muted">Reading the contracts on ${esc(EVM.name)}…</p>`;
@@ -943,6 +1162,8 @@
           ["Withdrawal nonce", m.nonce != null ? String(m.nonce) : "Loading…"],
           ["Tokens", m.loading && !m.tokens.length ? "Loading…" : tokens.length ? tokens.map((t) => `<span title="${esc(t.address)}">${esc(fmtAsset(t.balance, t))}</span>`).join("<br>") : "None"],
         );
+        const bonded = S.bonds.lists.get(S.key.id);
+        if (bonded && bonded.locked + bonded.unlocked > 0n) rows.push([`Bonded ${TICKER}`, esc(fmtAsset(bonded.locked + bonded.unlocked, knownMeta(VERIQ)))]);
         body =
           `<p class="vault-balance" data-balance>${m.eth != null ? esc(fmtEth(m.eth)) : m.error ? "Unavailable" : "Loading…"}</p>` +
           (m.error ? `<p class="vault-error" role="alert">${esc(m.error)}</p>` : "") +
@@ -953,10 +1174,11 @@
     return `<div class="vault-panel-head"><h2 id="vault-balance">Your vault</h2>${chipHtml}</div><div class="vault-panel-body">${body}</div>`;
   }
 
+  const MODES = { deposit: "Deposit", withdraw: "Withdraw", bond: "Bond" };
   function opsHeadHtml() {
     return (
       `<h2 id="vault-operations">Vault operations</h2><div class="vault-switch" role="group" aria-label="Vault operation">` +
-      ["deposit", "withdraw"].map((m) => `<button type="button" aria-pressed="${S.mode === m}" data-mode="${m}">${m === "deposit" ? "Deposit" : "Withdraw"}</button>`).join("") +
+      Object.entries(MODES).map(([m, label]) => `<button type="button" aria-pressed="${S.mode === m}" data-mode="${m}">${label}</button>`).join("") +
       `</div>`
     );
   }
@@ -967,7 +1189,8 @@
   function depositHtml() {
     const d = S.dep;
     const target = depTarget();
-    const token = d.asset === "token";
+    const token = d.asset !== "eth";
+    const custom = d.asset === "token";
     const info = d.info;
     let tokenLine = "";
     if (token && info?.error) tokenLine = `<span class="vault-error">${esc(info.error)}</span>`;
@@ -994,8 +1217,9 @@
       `<label${hidden(target !== "other")}>Vault identity address<input name="other" value="${esc(d.other)}" placeholder="veriq:v1:ml-dsa-44:…" autocomplete="off" spellcheck="false"></label>` +
       `<fieldset class="vault-choice"><legend>Asset</legend>` +
       `<label><input type="radio" name="asset" value="eth"${token ? "" : " checked"}> ${esc(CURRENCY)}</label>` +
-      `<label><input type="radio" name="asset" value="token"${token ? " checked" : ""}> ERC-20 token</label></fieldset>` +
-      `<label${hidden(!token)}>Token contract<input name="token" value="${esc(d.token)}" placeholder="0x…" autocomplete="off" spellcheck="false"></label>` +
+      (VERIQ ? `<label><input type="radio" name="asset" value="veriq"${d.asset === "veriq" ? " checked" : ""}> ${esc(TICKER)}</label>` : "") +
+      `<label><input type="radio" name="asset" value="token"${custom ? " checked" : ""}> Other ERC-20 token</label></fieldset>` +
+      `<label${hidden(!custom)}>Token contract<input name="token" value="${esc(d.token)}" placeholder="0x…" autocomplete="off" spellcheck="false"></label>` +
       `<p class="vault-muted vault-hint"${hidden(!tokenLine)}>${tokenLine}</p>` +
       `<label>Amount<input name="amount" value="${esc(d.amount)}" inputmode="decimal" placeholder="0.0" autocomplete="off"></label>` +
       `<p class="vault-muted vault-hint"${hidden(!walletBal)}>${esc(walletBal)}</p>` +
@@ -1046,6 +1270,101 @@
       `<div class="vault-actions"><button type="button" data-action="copy-signed">Copy again</button><span class="vault-muted" role="status">${esc(w.copied)}</span></div></div>` +
       `</form>`
     );
+  }
+
+  const fmtDate = (sec) => new Date(sec * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+  const lockLabel = (d) => (d % 365 === 0 ? `${d / 365} year${d === 365 ? "" : "s"}` : `${d} days`);
+  function bondListHtml() {
+    const b = S.bonds;
+    const r = S.rel;
+    const meta = knownMeta(VERIQ);
+    const now = b.now || nowSec();
+    const head = `<div class="vault-bond-head"><h3>Your bonds</h3><button type="button" data-action="bond-refresh"${disabled(b.loading)}>${b.loading ? "Reading…" : "Refresh"}</button></div>`;
+    if (b.error) return head + `<p class="vault-error" role="alert">${esc(b.error)}</p>`;
+    if (!b.lists.size) return head + `<p class="vault-muted">${b.loading ? "Reading bonds…" : S.account || S.key ? "No bonds yet." : "Connect a wallet to see its identity's bonds."}</p>`;
+    let releasable = false;
+    const groups = [...b.lists.entries()].map(([identity, sum]) => {
+      const mine = S.key?.id === identity;
+      const label = identity === S.reg.identity ? "Registered identity" : mine ? "Unlocked key (not the registered identity)" : "Earlier identity of this wallet";
+      // Releasable bonds first, then locked ones by unlock time, then released ones, newest first.
+      const rank = (x) => (x.released ? 2 : x.unlockAt <= now ? 0 : 1);
+      const sorted = [...sum.bonds].sort((x, y) => rank(x) - rank(y) || (rank(x) === 1 ? x.unlockAt - y.unlockAt : y.id - x.id));
+      const items = sorted.slice(0, BOND_ROWS);
+      const more = sorted.length > items.length ? `<p class="vault-muted">Showing ${items.length} of ${sorted.length} bonds: unlocked ones first.</p>` : "";
+      const rows = items.length
+        ? `<ol class="vault-bonds">${items
+            .map((x) => {
+              const open = !x.released && x.unlockAt <= now;
+              if (open && mine) releasable = true;
+              const status = x.released ? "Released" : open ? "Unlocked" : `Locked until ${fmtDate(x.unlockAt)}`;
+              const action = open
+                ? mine
+                  ? `<button type="button" data-action="release" data-id="${x.id}"${disabled(!!S.op)}>${r.busy && r.id === x.id ? "Releasing…" : "Sign and release"}</button>`
+                  : `<span class="vault-muted">Unlock its key to release</span>`
+                : "";
+              return `<li data-state="${x.released ? "released" : open ? "open" : "locked"}"><span class="vault-event-kind">Bond #${x.id}</span><strong>${esc(fmtAsset(x.amount, meta))}</strong><time datetime="${new Date(x.unlockAt * 1000).toISOString()}" title="${esc(fmtTime(x.unlockAt))}">${esc(status)}</time>${action}</li>`;
+            })
+            .join("")}</ol>${more}`
+        : `<p class="vault-muted">No bonds under this identity.</p>`;
+      return (
+        `<div class="vault-bond-group"><p class="vault-muted"><span>${esc(label)}</span> <code title="${esc(V.identityFromId(identity))}">${esc(short(V.identityFromId(identity), 24))}</code></p>` +
+        facts([
+          ["Locked", esc(fmtAsset(sum.locked, meta))],
+          ["Unlocked, not released", esc(fmtAsset(sum.unlocked, meta))],
+          ["Next unlock", sum.nextUnlock ? esc(fmtTime(sum.nextUnlock)) : "None"],
+        ]) +
+        rows +
+        `</div>`
+      );
+    });
+    const toField = releasable
+      ? `<label class="vault-field">Release to<input name="to" value="${esc(r.to)}" placeholder="${esc(wallet.address || "0x…")}" autocomplete="off" spellcheck="false"></label>` +
+        `<p class="vault-note">Your key signs the release on this device: bond number, recipient and a 15-minute expiry. The connected wallet only submits it and pays the gas.</p>`
+      : "";
+    return head + `<form class="vault-bond-list" data-form="release" novalidate>${groups.join("")}${toField}${flowHtml(r)}</form>`;
+  }
+  function bondHtml() {
+    if (EVM.testnet || !VERIQ)
+      return `<div class="vault-empty"><h3>Bonds are on ${esc(MAINNET_NAME)}</h3><p class="vault-muted">A bond locks ${esc(TICKER)}, the project token on ${esc(MAINNET_NAME)}. ${EVM.testnet ? `Switch the network back to ${esc(MAINNET_NAME)} in the menu to use it.` : "The token contract is not published yet."}</p></div>`;
+    const st = S.bond.state;
+    if (st === "off" || st === "missing")
+      return `<div class="vault-empty"><h3>Token bond not deployed yet</h3><p class="vault-muted">The bond contract has no code on ${esc(EVM.name)} yet. Anyone can deploy it at its fixed address from the Deploy page. Until then, ${esc(TICKER)} works in the vault as a deposit.</p><a class="vault-button-link" href="/deploy/">Deploy the contracts →</a></div>`;
+    if (st === "checking") return `<p class="vault-muted">Reading the token bond contract on ${esc(EVM.name)}…</p>`;
+    if (st === "error")
+      return `<div class="vault-empty"><h3>Bond contract unavailable</h3><p class="vault-error" role="alert">${esc(S.bond.error || "The bond contract could not be read.")}</p><div class="vault-actions"><button type="button" data-action="bond-recheck">Try again</button></div></div>`;
+    const f = S.bf;
+    const meta = knownMeta(VERIQ);
+    const intro =
+      `<p class="vault-muted">Lock ${esc(TICKER)} under your registered identity until a date you choose. Nobody can move it before then, you included. After it, only an ML-DSA-44 signature from that identity's key releases it. A bond pays no yield or rewards, and the bond contract has no owner or admin.</p>` +
+      facts([
+        ["Bond contract", addrLink(BOND, false)],
+        ["Bonded, not yet released", S.bond.total != null ? esc(fmtAsset(S.bond.total, meta)) : "Loading…"],
+      ]);
+    let form;
+    if (!wallet.address) form = `<div class="vault-actions"><button type="button" class="vault-primary" data-wallet-connect="">Connect Wallet <span aria-hidden="true">↗</span></button></div>`;
+    else if (S.reg.error) form = `<p class="vault-error" role="alert">${esc(S.reg.error)}</p><div class="vault-actions"><button type="button" data-action="bond-refresh">Try again</button></div>`;
+    else if (S.reg.loading || S.reg.account !== S.account) form = `<p class="vault-muted">Reading the identity registered for this wallet…</p>`;
+    else if (!S.reg.identity)
+      form = `<div class="vault-empty"><h3>Register an identity first</h3><p class="vault-muted">A bond belongs to the identity registered for the wallet that makes it. This wallet has none on ${esc(EVM.name)}.</p><a class="vault-button-link" href="/identity/">Open Identity →</a></div>`;
+    else {
+      const days = Number(f.days) || 90;
+      const address = V.identityFromId(S.reg.identity);
+      form =
+        `<form class="vault-operation-form" data-form="bond" novalidate>` +
+        facts([
+          ["Bonds go to", `<code title="${esc(address)}">${esc(short(address, 24))}</code>`],
+          ["Wallet holds", S.bonds.balance != null ? esc(fmtAsset(S.bonds.balance, meta)) : "Loading…"],
+        ]) +
+        `<label>Amount (${esc(TICKER)})<span class="vault-amount"><input name="amount" value="${esc(f.amount)}" inputmode="decimal" placeholder="0.0" autocomplete="off"><button type="button" data-action="bond-max"${disabled(!S.bonds.balance)}>Max</button></span></label>` +
+        `<fieldset class="vault-choice"><legend>Lock for</legend>${BOND_DAYS.map((d) => `<label><input type="radio" name="days" value="${d}"${d === days ? " checked" : ""}> ${lockLabel(d)}</label>`).join("")}</fieldset>` +
+        `<p class="vault-muted vault-hint">Unlocks around ${esc(fmtDate(nowSec() + days * DAY))}. At least 1 ${esc(TICKER)} per bond. A bond cannot be released early, extended or cancelled.</p>` +
+        `<p class="vault-warning" role="note"><strong>Only this identity's key can release it.</strong> Keep its encrypted backup: if the key is lost, the bond stays locked for good. Rotating or revoking the identity does not move a bond: it still needs the key it was made under.</p>` +
+        `<p class="vault-muted"${hidden(!f.amount)}>Bonding takes two transactions the first time: an approval, then the bond.</p>` +
+        `<div class="vault-actions"><button type="submit" class="vault-primary"${disabled(f.busy || !!S.op)}>${f.busy ? "Bonding…" : `Approve and bond ${esc(TICKER)}`}</button></div>` +
+        flowHtml(f) +
+        `</form>`;
+    }
+    return intro + form + bondListHtml();
   }
 
   function relayHtml() {
@@ -1151,6 +1470,7 @@
         ["Gas price", price != null ? esc(`${V ? V.formatUnits(price, 9, 4) : "?"} gwei`) : "Unavailable"],
         ["Withdrawal fee", gas != null && price != null ? esc(`≈ ${fmtEth(gas * price)}`) : "Unavailable"],
         ["Deposit gas", esc(`≈ ${num(MEASURED.depositEth[0])} to ${num(MEASURED.depositEth[1])} (${CURRENCY}), ≈ ${num(MEASURED.depositToken)} (token)`)],
+        ...(BOND_READY && !EVM.testnet ? [["Bond gas", esc(`≈ ${num(MEASURED.bond)} (bond), ≈ ${num(MEASURED.release)} (release)`)]] : []),
         ["Paid by", "The account that submits"],
       ]) + `<p>Any account can submit a signed withdrawal and pay the gas. It cannot change the asset, recipient or amount. Most of the gas goes to verifying the 2,420-byte signature.</p>`
     );
@@ -1176,7 +1496,7 @@
     if (el.opsHead) morph(el.opsHead, opsHeadHtml());
     const body = main.querySelector(".vault-ops .vault-operation");
     if (body) {
-      const html = S.mode === "deposit" ? depositHtml() : withdrawHtml();
+      const html = S.mode === "deposit" ? depositHtml() : S.mode === "withdraw" ? withdrawHtml() : bondHtml();
       if (renderedMode !== S.mode) {
         // A new element replays the entry animation.
         const next = document.createElement("div");
@@ -1197,6 +1517,8 @@
   const FIELDS = {
     deposit: { other: () => S.dep.other, token: () => S.dep.token, amount: () => S.dep.amount, target: depTarget, asset: () => S.dep.asset },
     withdraw: { token: () => S.wd.token, to: () => S.wd.to, amount: () => S.wd.amount, asset: () => S.wd.asset },
+    bond: { amount: () => S.bf.amount, days: () => S.bf.days },
+    release: { to: () => S.rel.to },
   };
   function syncFields() {
     for (const [form, fields] of Object.entries(FIELDS)) {
@@ -1219,8 +1541,8 @@
   function lookupDepositToken() {
     const seq = ++depTokenSeq;
     const d = S.dep;
-    const token = validAddress(d.token);
-    if (d.asset !== "token" || !token) {
+    const token = depositToken();
+    if (d.asset === "eth" || !token) {
       d.info = d.token.trim() && d.asset === "token" ? { error: "Enter 0x followed by 40 hexadecimal characters." } : null;
       return update();
     }
@@ -1287,8 +1609,9 @@
   main.addEventListener("click", async (e) => {
     if (S.key) touch();
     const mode = e.target.closest("[data-mode]")?.dataset.mode;
-    if (mode && mode !== S.mode) {
+    if (mode && mode !== S.mode && MODES[mode]) {
       S.mode = mode;
+      if (mode === "bond") refreshBonds();
       return update();
     }
     const button = e.target.closest("[data-action]");
@@ -1309,6 +1632,13 @@
       S.wd.copied = ok ? "Copied." : "Select the text and copy it.";
       update();
     } else if (action === "relay") relay();
+    else if (action === "bond-recheck") checkBond();
+    else if (action === "bond-refresh") refreshBonds();
+    else if (action === "release") bondRelease(Number(button.dataset.id));
+    else if (action === "bond-max") {
+      if (S.bonds.balance != null) S.bf.amount = plainUnits(S.bonds.balance, knownMeta(VERIQ).decimals);
+      update();
+    }
     else if (action === "relay-clear") {
       S.relay.text = "";
       S.relay.check = null;
@@ -1332,6 +1662,7 @@
       if (pass) unlock(pass);
     } else if (form.dataset.form === "deposit") deposit();
     else if (form.dataset.form === "withdraw") withdraw(true);
+    else if (form.dataset.form === "bond") bondCreate();
   });
   main.addEventListener("input", (e) => {
     const t = e.target;
@@ -1369,6 +1700,15 @@
       else if (t.name === "amount") S.wd.amount = t.value;
       if (!S.wd.busy) S.wd.error = "";
       update();
+    } else if (form === "bond") {
+      if (t.name === "amount") S.bf.amount = t.value;
+      else if (t.name === "days") S.bf.days = t.value;
+      if (!S.bf.busy) S.bf.error = "";
+      update();
+    } else if (form === "release") {
+      if (t.name === "to") S.rel.to = t.value;
+      if (!S.rel.busy) S.rel.error = "";
+      update();
     }
   });
   /* ---------- Wallet connection ---------- */
@@ -1390,13 +1730,27 @@
         loadBackup();
         refreshWallet();
       }
-      if (S.dep.asset === "token") lookupDepositToken();
+      if (S.dep.asset !== "eth") lookupDepositToken();
+      S.reg = { account: null, loading: false, error: "", identity: null };
+      S.bonds.balance = null;
+      S.bonds.funded = [];
+      S.bonds.lists = new Map();
+      for (const f of [S.bf, S.rel]) if (!f.busy) Object.assign(f, { steps: [], at: -1, failed: false, error: "", note: "", result: null });
+      if (!S.rel.to || S.rel.to === previous) S.rel.to = account || "";
+      refreshBonds();
     }
     update();
   }
   wallet.on(onWallet);
   window.addEventListener("pagehide", () => lock(""));
 
+  // Links can open a tab or preselect the token: ?mode=bond, ?mode=withdraw, ?asset=veriq.
+  const params = new URLSearchParams(location.search);
+  if (MODES[params.get("mode")]) S.mode = params.get("mode");
+  if (params.get("asset") === "veriq" && VERIQ) S.dep.asset = "veriq";
+
   onWallet();
   checkChain();
+  checkBond();
+  if (S.dep.asset === "veriq") lookupDepositToken();
 })();

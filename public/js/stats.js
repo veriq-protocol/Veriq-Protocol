@@ -13,6 +13,14 @@
   const net = $("net");
   const blockNote = $("block");
   const refresh = $("refresh");
+  const tokenGrid = $("token-grid");
+  const tokenNet = $("token-net");
+  const SITE = window.SITE || {};
+  const TICKER = `$${SITE.token?.ticker || "VERIQ"}`;
+  // The project token exists on mainnet only; the token bond is fixed to it.
+  const CA = !EVM.testnet ? window.Site.validAddress(SITE.ca) : null;
+  const BOND = V?.deployments?.contracts?.bond;
+  const BOND_ADDRESS = BOND && CA && window.Site.validAddress(BOND.token) === CA ? BOND.address : null;
 
   // First block worth reading on each network: the block of the first deployment transaction
   // (contracts/DEPLOYMENTS.md). Logs before it cannot exist.
@@ -42,7 +50,7 @@
   }
 
   function setValue(k, html) {
-    const el = grid.querySelector(`[data-k="${k}"]`);
+    const el = root.querySelector(`[data-k="${k}"]`);
     if (el) el.innerHTML = html;
   }
 
@@ -54,7 +62,11 @@
     TransferAttested: "Attested transfer",
     Deposited: "Vault deposit",
     Withdrawn: "Vault withdrawal",
+    Bonded: `${TICKER} bonded`,
+    Released: "Bond released",
   };
+  let tokenDecimals = 18;
+  const fmtToken = (v) => `${V.formatUnits(BigInt(v), tokenDecimals, 2)} ${TICKER}`;
   function describe(log) {
     const name = T[log.topics?.[0]];
     if (!name) return null;
@@ -70,6 +82,13 @@
       ev.who = addr(log.topics[1]);
       const asset = addr(log.topics[3]);
       ev.detail = asset === V.ETH ? `${formatEth(BigInt(word(log.data, 0)))} ${EVM.currency} to ${short(addr(log.topics[2]))}` : `token ${short(asset)} to ${short(addr(log.topics[2]))}`;
+    } else if (name === "Bonded") {
+      ev.who = addr(log.topics[3]);
+      const until = Number(BigInt(word(log.data, 1)));
+      ev.detail = `${fmtToken(word(log.data, 0))} · bond #${BigInt(log.topics[2])} · until ${new Date(until * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}`;
+    } else if (name === "Released") {
+      ev.who = addr(log.topics[3]);
+      ev.detail = `${fmtToken(word(log.data, 0))} · bond #${BigInt(log.topics[2])}`;
     } else {
       ev.who = addr(log.topics[3]);
       const asset = addr(log.topics[2]);
@@ -106,7 +125,8 @@
         getLogs(registry, from, latest, signal),
         getLogs(vault, from, latest, signal),
       ]);
-      const events = [...regLogs, ...vaultLogs].map(describe).filter(Boolean);
+      const bondLogs = await loadToken(vault, from, latest, signal);
+      const events = [...regLogs, ...vaultLogs, ...bondLogs].map(describe).filter(Boolean);
       const count = (n) => events.filter((e) => e.name === n).length;
       setValue("wallets", fmtInt(size));
       setValue("rotations", fmtInt(count("Rotation")));
@@ -135,6 +155,53 @@
       if (current === controller) {
         refresh.disabled = false;
         grid.setAttribute("aria-busy", "false");
+      }
+    }
+  }
+
+  // The token figures: $VERIQ held by the vault, bonded, and open bonds. Returns the bond contract's logs
+  // for the event list (none when it is not deployed).
+  async function loadToken(vault, from, latest, signal) {
+    if (!tokenGrid) return [];
+    const done = (v) => {
+      for (const k of ["veriqVault", "veriqBonded", "bondsOpen"]) setValue(k, v);
+      tokenGrid.setAttribute("aria-busy", "false");
+    };
+    if (!CA) {
+      done(`<small>Mainnet only</small>`);
+      if (tokenNet) tokenNet.textContent = `${EVM.name}: no ${TICKER}`;
+      return [];
+    }
+    tokenGrid.setAttribute("aria-busy", "true");
+    try {
+      const [decimals] = await V.read(CA, "decimals()", [], [], ["uint8"], signal);
+      tokenDecimals = Number(decimals) <= 36 ? Number(decimals) : 18;
+      const held = await V.vault.totalHeld(CA, signal);
+      setValue("veriqVault", esc(V.formatUnits(held, tokenDecimals, 2)) + ` <small>${esc(TICKER)}</small>`);
+      const live = BOND_ADDRESS ? await V.isDeployed(BOND_ADDRESS, signal) : false;
+      if (!live) {
+        setValue("veriqBonded", `<small>Bond contract not deployed yet</small>`);
+        setValue("bondsOpen", `<small>–</small>`);
+        return [];
+      }
+      const [total, logs] = await Promise.all([V.bond.totalBonded(signal), getLogs(BOND_ADDRESS, from, latest, signal)]);
+      const made = logs.filter((l) => T[l.topics?.[0]] === "Bonded").length;
+      const released = logs.filter((l) => T[l.topics?.[0]] === "Released").length;
+      setValue("veriqBonded", esc(V.formatUnits(total, tokenDecimals, 2)) + ` <small>${esc(TICKER)}</small>`);
+      setValue("bondsOpen", fmtInt(made - released));
+      setValue("bondsNote", esc(`Bonds made and not yet released. ${fmtInt(made)} made in total, ${fmtInt(released)} released.`));
+      return logs;
+    } catch (err) {
+      if (signal.aborted) throw err;
+      for (const k of ["veriqVault", "veriqBonded", "bondsOpen"]) {
+        const el = root.querySelector(`[data-k="${k}"]`);
+        if (el && el.textContent === "…") el.textContent = "–";
+      }
+      return [];
+    } finally {
+      if (!signal.aborted) {
+        tokenGrid.setAttribute("aria-busy", "false");
+        if (tokenNet) tokenNet.textContent = `${EVM.name} · ${TICKER} ${window.Site.validAddress(CA) ? CA.slice(0, 8) + "…" + CA.slice(-6) : ""}`;
       }
     }
   }

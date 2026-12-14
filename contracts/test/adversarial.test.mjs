@@ -929,7 +929,9 @@ await test("", "core.js digests equal the contracts' at type boundaries (uint64 
 });
 
 await test("", "core.js EVENTS and calldata builders match the compiled ABIs", async (check) => {
-  const events = new Set([...P.VeriqRegistry.abi, ...P.VeriqVault.abi].filter((e) => e.type === "event").map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`));
+  const events = new Set(
+    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || [])].filter((e) => e.type === "event").map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`),
+  );
   for (const [name, sig] of Object.entries(V.EVENTS)) check(events.has(sig), `core.js event ${name} = ${sig} is not in the ABI`);
   const builders = [
     ["registry", V.registry.registerData(new Uint8Array(1312), new Uint8Array(2420)), P.VeriqRegistry.methods],
@@ -941,6 +943,12 @@ await test("", "core.js EVENTS and calldata builders match the compiled ABIs", a
     ["vault", V.vault.depositData(ZERO32), P.VeriqVault.methods],
     ["vault", V.vault.depositTokenData(ZERO32, alice, 1n), P.VeriqVault.methods],
     ["vault", V.vault.withdrawData({ identity: ZERO32, asset: ZERO_ADDR, to: alice, amount: 1n, expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqVault.methods],
+    ...(V.bond && P.VeriqBond
+      ? [
+          ["bond", V.bond.bondData(1n, 1), P.VeriqBond.methods],
+          ["bond", V.bond.releaseData({ id: 0, to: alice, expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqBond.methods],
+        ]
+      : []),
   ];
   for (const [where, data, methods] of builders) {
     const s = data.slice(2, 10);

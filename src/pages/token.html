@@ -37,6 +37,42 @@
 
   {{TOKEN_WALLET_HTML}}
 
+<!--if:token-->
+  <section class="pq-explain token-use" id="use" aria-labelledby="token-use-title">
+    <div class="pq-explain-head">
+      <div>
+        <p class="pq-eyebrow"><i></i>Utility</p>
+        <h2 id="token-use-title">Use {{TOKEN_TICKER}} with {{SHORT}}</h2>
+      </div>
+      <p>Three things {{TOKEN_TICKER}} does inside the protocol today, each through the same open contracts and the ML-DSA-44 key you create on the Identity page. None of them pays a return.</p>
+    </div>
+    <ol class="pq-steps" style="--steps: 3">
+      <li>
+        <span>01</span>
+        <h3>Hold it in a post-quantum vault</h3>
+        <p>Deposit {{TOKEN_TICKER}} to your identity’s vault. Only a signature from your ML-DSA-44 key, checked on-chain by the vault contract, can move it out again. Any wallet can submit that withdrawal and pay the gas.</p>
+        <p><a href="/vault/?asset=veriq">Deposit {{TOKEN_TICKER}} →</a></p>
+      </li>
+      <li>
+        <span>02</span>
+        <h3>Send it with an attested transfer</h3>
+        <p>A registered wallet can send {{TOKEN_TICKER}} through the registry. The contract checks your ML-DSA-44 signature before the tokens move, and the transfer is logged on-chain with that check.</p>
+        <p><a href="/wallet/?asset=veriq">Send {{TOKEN_TICKER}} →</a></p>
+      </li>
+      <li>
+        <span>03</span>
+        <h3>Bond it to your identity</h3>
+        <p>Lock {{TOKEN_TICKER}} under your registered identity for 30 days to 2 years. Anyone can read how much an identity has bonded and until when. After that date, only your ML-DSA-44 key releases it. <span data-token="bond-status" data-address="{{BOND_ADDRESS}}"></span></p>
+        <p><a href="/vault/?mode=bond">Bond {{TOKEN_TICKER}} →</a></p>
+      </li>
+    </ol>
+    <p class="token-disclaimer">
+      These contracts have had an internal review and no external audit yet. Keep the encrypted backup of your identity: only its key can withdraw from your vault or
+      release your bonds, and a lost key cannot be recovered. A bond cannot be released early. Try the vault and transfers on the testnet with ETH first. Nothing
+      here is a promise of value or an offer.
+    </p>
+  </section>
+<!--endif:token-->
   <section class="pq-explain" aria-labelledby="token-supply">
     <div class="pq-explain-head">
       <div>

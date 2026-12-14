@@ -118,6 +118,17 @@
   // The add-token button waits for this read, so a quick click does not find the symbol missing.
   const contractRead = checkContract();
 
+  /* ---------- Token bond status (mainnet) ---------- */
+  (async () => {
+    const el = $("bond-status");
+    const address = el?.dataset.address;
+    if (!el || !EVM || !/^0x[0-9a-fA-F]{40}$/.test(address || "")) return;
+    try {
+      const code = await call("eth_getCode", [address, "latest"]);
+      el.textContent = code && code !== "0x" ? `The bond contract is live on ${EVM.name}.` : `The bond contract is not deployed on ${EVM.name} yet: anyone can deploy it from the contracts page.`;
+    } catch {}
+  })();
+
   /* ---------- Add the network to a browser wallet (EIP-3085) ---------- */
   const add = $("add-network");
   const sayIn = (el) => (text, tone = "") => {

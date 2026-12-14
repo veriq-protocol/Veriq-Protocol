@@ -102,6 +102,8 @@
     copied: "",
   });
   let S = fresh(null);
+  // ?asset=veriq preselects the project token (mainnet only) once the wallet's token list holds it.
+  let preferAsset = null;
   let gen = 0;
   let ctl = new AbortController();
   const live = (g) => g === gen;
@@ -968,6 +970,10 @@
   function renderSend() {
     // Asset options: ETH plus tokens with known decimals.
     const tokens = (S.tokens || []).filter((t) => t.decimals != null);
+    if (preferAsset && S.asset === "eth" && tokens.some((t) => t.address === preferAsset)) {
+      S.asset = preferAsset;
+      preferAsset = null;
+    }
     if (S.asset !== "eth" && !tokens.some((t) => t.address === S.asset)) S.asset = "eth";
     const option = (value, label) => `<option data-key="${value}" value="${value}"${S.asset === value ? ' selected=""' : ""}>${esc(label)}</option>`;
     morph(
@@ -1101,6 +1107,7 @@
     } else if (f === form) send();
   });
   select.addEventListener("change", () => {
+    preferAsset = null;
     S.asset = select.value;
     if (S.formError?.field !== "to") S.formError = null;
     render();
@@ -1117,6 +1124,10 @@
   // the values came from until the recipient is changed by hand.
   try {
     const q = new URLSearchParams(Site.search ? Site.search() : location.search);
+    if (q.get("asset") === "veriq" && !EVM.testnet) {
+      preferAsset = validAddress(SITE.ca);
+      render();
+    }
     const to = validAddress(q.get("to"));
     if (to) form.elements.to.value = to;
     const amount = q.get("amount");

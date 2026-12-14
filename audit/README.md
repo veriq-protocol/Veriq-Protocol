@@ -11,6 +11,7 @@ This folder is for anyone reviewing the Veriq Protocol contracts, including an e
 | [`internal-review.md`](internal-review.md) | The internal security review: scope, method, 14 findings (1 Medium, 2 Low, 11 Informational), Slither triage, what was checked, and section 9, the resolution |
 | [`../contracts/PROTOCOL.md`](../contracts/PROTOCOL.md) | The specification: keys, signed digests, contract interfaces, proof file format, and "Limits and trust assumptions" |
 | [`../SECURITY.md`](../SECURITY.md) | How to report a vulnerability |
+| [`bond-review.md`](bond-review.md) | The internal review of the token bond (`VeriqBond`), added on 2026-12-14: 4 Low and 7 Informational findings, each fixed or documented before deployment |
 
 ## Scope
 
@@ -37,6 +38,10 @@ Check the hashes with:
 ```bash
 sha256sum contracts/src/*.sol
 ```
+
+### Token bond (added 2026-12-14)
+
+`contracts/src/VeriqBond.sol` (180 lines) locks the project token under a registered identity until a chosen time; an ML-DSA-44 signature from the identity's key releases it after that time. It is compiled in its own group, so the input files of the three deployed contracts do not change. Its review, tests and predicted address are in [`bond-review.md`](bond-review.md). It is not deployed at the time of writing.
 
 ## The system in one paragraph
 

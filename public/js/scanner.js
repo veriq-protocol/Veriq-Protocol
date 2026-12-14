@@ -100,7 +100,12 @@
       // ETH this identity holds in the vault: only its ML-DSA-44 key can withdraw it.
       let vault = null;
       if (rec.registered && st.vault) vault = await V.vault.balanceOf(rec.identity, V.ETH, signal).catch(() => null);
-      return { availability: "complete", ...rec, nonce: Number(rec.nonce), transfers, vault };
+      // Project tokens bonded under this identity (the token bond is mainnet only, fixed to SITE.ca).
+      let bond = null;
+      const ca = !EVM.testnet ? Site.validAddress(SITE.ca) : null;
+      if (rec.registered && ca && V.bond?.address && Site.validAddress(V.bond.token) === ca && (await V.isDeployed(V.bond.address, signal).catch(() => false)))
+        bond = await V.bond.summary(rec.identity, signal).catch(() => null);
+      return { availability: "complete", ...rec, nonce: Number(rec.nonce), transfers, vault, bond };
     } catch (err) {
       if (signal.aborted) throw err;
       return { availability: "unavailable", reason: err.message };
@@ -366,6 +371,13 @@
           .join(" ")}</p>`,
     );
   }
+  // Locked and unlocked (not yet released) bond totals, and the next unlock date.
+  function bondText(b) {
+    const fmt = (v) => window.Veriq.formatUnits(v, 18, 2);
+    if (!b.locked && !b.unlocked) return b.bonds.length ? "None open" : "None";
+    const next = b.nextUnlock ? ` until ${new Date(b.nextUnlock * 1e3).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}` : "";
+    return [b.locked ? `${txt(fmt(b.locked))} locked${esc(next)}` : "", b.unlocked ? `${txt(fmt(b.unlocked))} unlocked` : ""].filter(Boolean).join(" · ") + " <small>ML-DSA-44 release</small>";
+  }
   function identityView(scan) {
     const c = scan.identity;
     let body;
@@ -378,6 +390,7 @@
           ["Proofs published", txt(c.proofCount)],
           ["Attested transfers", txt(c.transfers)],
           ...(c.vault != null ? [["In the vault", `${txt(Site.formatEth(c.vault))} ${esc(EVM.currency)} <small>ML-DSA-44 only</small>`]] : []),
+          ...(c.bond ? [[`Bonded $${SITE.token?.ticker || "VERIQ"}`, bondText(c.bond)]] : []),
         ]) +
         `<a href="${esc(Site.href(`/verify/?identity=${encodeURIComponent(c.address)}`))}">Inspect this identity →</a>`;
     else if (c.availability === "complete")

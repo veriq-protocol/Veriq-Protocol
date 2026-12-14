@@ -600,6 +600,13 @@
   }
   // Replaces the wallet's registered key with this one. The registered key signs an Unbind that names this
   // key, and this key signs the binding: the contract needs both, so the wallet key alone cannot swap keys.
+  // Token bonds stay with the identity they were made under. After a rotation or a revocation, say so when
+  // that identity still holds unreleased bonds: only its key can release them (mainnet only; 0 if not deployed).
+  async function bondedUnder(identity) {
+    if (window.Site.EVM.testnet || !V.bond?.address) return 0n;
+    return V.bond.bondedOf(identity).catch(() => 0n);
+  }
+  const BOND_KEEP = " The previous identity still holds unreleased token bonds: keep its backup, because only its key can release them.";
   async function rotateIdentity(signal, file, passphrase) {
     const identity = S.backup.identity;
     if (!(await chainReady(signal))) throw Error("The registry contract is not deployed yet.");
@@ -624,7 +631,7 @@
     await sendAndWait(V.registry.rotateData(V.fromHex(identity.publicKey), signature, expiresAt, approval), signal, "Replacing");
     S.lastProof = null;
     await lookupRegistry(identity, signal);
-    S.message = "Replaced. Your wallet is now linked to this key, and the previous key is free.";
+    S.message = (await bondedUnder(rec.identity)) > 0n ? "Replaced. Your wallet is now linked to this key." + BOND_KEEP : "Replaced. Your wallet is now linked to this key, and the previous key is free.";
   }
   // Removing a registration needs this key's signature (an Unbind naming no successor, valid five minutes).
   async function revokeIdentity(signal) {
@@ -649,7 +656,7 @@
     await sendAndWait(V.registry.revokeData(identity.wallet, expiresAt, signature), signal, "Revoking");
     S.lastProof = null;
     await lookupRegistry(identity, signal);
-    S.message = "Registration removed.";
+    S.message = (await bondedUnder(rec.identity)) > 0n ? "Registration removed. This identity still holds unreleased token bonds: keep this key's backup, because only it can release them." : "Registration removed.";
   }
   // Signs a fresh challenge (on-chain nonce, five-minute expiry) and publishes it; the contract verifies it.
   async function publishProof(signal) {
@@ -808,7 +815,7 @@
       body =
         `<p>Your wallet and this public key are linked in the registry contract on ${net}. The contract checked the ML-DSA-44 signature before it accepted the link.</p>` +
         `<dl class="identity-chain-facts"><div><dt>Registered</dt><dd>${record?.registeredAt ? esc(new Date(record.registeredAt * 1e3).toLocaleString("en-US")) : "—"}</dd></div><div><dt>Proofs published</dt><dd>${record?.proofCount ?? 0}</dd></div>${lastTx ? `<div><dt>Last transaction</dt><dd>${txLink(lastTx)}</dd></div>` : ""}</dl>` +
-        `<details class="identity-security"><summary>Remove this registration</summary><p>Revoking deletes the link from the registry. This key signs the request, so a wallet key alone cannot remove it. Proofs you already published stay valid as history. Your local key is not touched.</p><button class="identity-button" type="button"${disabled(busy)} data-action="revoke">Revoke registration</button></details>`;
+        `<details class="identity-security"><summary>Remove this registration</summary><p>Revoking deletes the link from the registry. This key signs the request, so a wallet key alone cannot remove it. Proofs you already published stay valid as history, and token bonds stay with this identity: this key still releases them. Your local key is not touched.</p><button class="identity-button" type="button"${disabled(busy)} data-action="revoke">Revoke registration</button></details>`;
     } else if (registry === "undeployed") {
       note = "Contracts not deployed";
       body = `<p>The registry contract is not on ${net} yet, so the key stays on this device for now. Anyone can deploy the contracts to their fixed addresses.</p><a class="identity-button" href="/deploy/">Deploy the contracts →</a>`;
@@ -817,7 +824,8 @@
       body =
         `<p>This wallet is registered with a different identity (<code>${esc(record?.address?.slice(0, 30) ?? "")}…</code>). Only that key can approve a change, so a wallet key alone can never swap it.</p>` +
         `<form class="identity-form" data-form="rotate"><label>Backup of the registered identity<input name="backup" type="file" accept=".json,application/json" required=""></label><label>Its passphrase<input name="passphrase" type="password" maxlength="1024" required="" autocomplete="off"></label><button class="identity-button identity-button--primary" type="submit"${disabled(busy)}>Replace with this key <span aria-hidden="true">→</span></button></form>` +
-        `<p class="identity-support">The registered key is decrypted in this tab only to sign the approval, then wiped. If that key is lost, this wallet's registration cannot change: register this key with another wallet. To use the registered key on this device instead, lock this tab and restore its backup.</p>`;
+        `<p class="identity-support">The registered key is decrypted in this tab only to sign the approval, then wiped. If that key is lost, this wallet's registration cannot change: register this key with another wallet. To use the registered key on this device instead, lock this tab and restore its backup.</p>` +
+        `<p class="identity-support">Token bonds made under the registered identity stay with it after a replacement. Keep its backup until they are released: only its key can release them.</p>`;
     } else if (registry === "unregistered") {
       note = "Not registered";
       body =

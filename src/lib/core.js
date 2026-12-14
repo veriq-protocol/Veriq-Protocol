@@ -57,15 +57,21 @@ const pad = (bytes, left = true) => {
   out.set(bytes, left ? out.length - bytes.length : 0);
   return out;
 };
+const UINT_LIMIT = 1n << 256n;
 function uintWord(v) {
   let n = BigInt(v);
   if (n < 0n) throw new Error("Negative integer.");
+  if (n >= UINT_LIMIT) throw new Error("Integer does not fit in 256 bits.");
   const out = new Uint8Array(WORD);
   for (let i = WORD - 1; i >= 0 && n; i--, n >>= 8n) out[i] = Number(n & 0xffn);
   return out;
 }
 function staticWord(type, v) {
-  if (type === "address") return pad(fromHex(String(v).toLowerCase()));
+  if (type === "address") {
+    // Exactly 20 bytes: a short or long value would otherwise be padded into a different address.
+    if (!/^0x[0-9a-f]{40}$/i.test(String(v))) throw new Error("An address needs 0x and 40 hexadecimal characters.");
+    return pad(fromHex(String(v).toLowerCase()));
+  }
   if (type === "bytes32") {
     const b = typeof v === "string" ? fromHex(v) : v;
     if (b.length !== 32) throw new Error("bytes32 needs 32 bytes.");
@@ -142,6 +148,7 @@ const T = {
     "Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)",
   withdraw:
     "Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)",
+  release: "Veriq.Release(uint256 chainId,address bond,bytes32 identity,uint256 id,address to,uint64 expiresAt)",
 };
 const typed = (kind, types, values) => keccak(encode(["bytes32", ...types], [typehash(T[kind]), ...values]));
 // The 32-byte digests the ML-DSA-44 key signs. They mirror the contracts' *Digest() functions exactly.
@@ -163,6 +170,8 @@ export const digests = {
     ),
   withdraw: ({ chainId, vault, identity, asset, to, amount, nonce, expiresAt }) =>
     typed("withdraw", ["uint256", "address", "bytes32", "address", "address", "uint256", "uint256", "uint64"], [chainId, vault, identity, asset, to, amount, nonce, expiresAt]),
+  release: ({ chainId, bond, identity, id, to, expiresAt }) =>
+    typed("release", ["uint256", "address", "bytes32", "uint256", "address", "uint64"], [chainId, bond, identity, id, to, expiresAt]),
 };
 
 export const EVENTS = {
@@ -172,6 +181,8 @@ export const EVENTS = {
   TransferAttested: "TransferAttested(address,address,address,uint256,uint256,bytes32,bytes)",
   Deposited: "Deposited(bytes32,address,address,uint256)",
   Withdrawn: "Withdrawn(bytes32,address,address,uint256,uint256,bytes32)",
+  Bonded: "Bonded(bytes32,uint256,address,uint256,uint64)",
+  Released: "Released(bytes32,uint256,address,uint256,bytes32)",
 };
 
 // Reads go through window.Site.rpc (the chain's public RPC); writes go through the connected wallet.
@@ -318,6 +329,73 @@ export const vault = {
       ["bytes32", "address", "address", "uint256", "uint64", "bytes", "bytes"],
       [identity, asset, to, amount, expiresAt, publicKey, signature],
     ),
+};
+
+/* ---------- Token bond ----------
+   VeriqBond locks the project token under the identity of the registered wallet that makes the bond,
+   until a time chosen then; an unlocked bond is released with an ML-DSA-44 signature. Mainnet only. */
+const B = () => DEPLOYMENTS.contracts.bond?.address ?? null;
+const BOND_FIELDS = "bytes32,address,uint64,bool,uint256"; // identity, funder, unlockAt, released, amount
+const bondRecord = (id, [identity, funder, unlockAt, released, amount]) => ({ id: Number(id), identity, funder, unlockAt: Number(unlockAt), released, amount });
+export const bond = {
+  get address() {
+    return B();
+  },
+  get token() {
+    return DEPLOYMENTS.contracts.bond?.token ?? null;
+  },
+  MIN_LOCK: 86400,
+  MAX_LOCK: 730 * 86400,
+  MIN_AMOUNT: 10n ** 18n, // one whole token (18 decimals)
+  async bondedOf(identity, signal) {
+    const [v] = await read(B(), "bondedOf(bytes32)", ["bytes32"], [identity], ["uint256"], signal);
+    return v;
+  },
+  async totalBonded(signal) {
+    const [v] = await read(B(), "totalBonded()", [], [], ["uint256"], signal);
+    return v;
+  },
+  async bondCount(signal) {
+    const [v] = await read(B(), "bondCount()", [], [], ["uint256"], signal);
+    return Number(v);
+  },
+  async bondAt(id, signal) {
+    return bondRecord(id, await read(B(), "bondAt(uint256)", ["uint256"], [id], BOND_FIELDS.split(","), signal));
+  },
+  async bondCountOf(identity, signal) {
+    const [v] = await read(B(), "bondCountOf(bytes32)", ["bytes32"], [identity], ["uint256"], signal);
+    return Number(v);
+  },
+  // Up to `count` of the identity's bonds, oldest first.
+  async bondsOf(identity, start, count, signal) {
+    const [ids, list] = await read(B(), "bondsOf(bytes32,uint256,uint256)", ["bytes32", "uint256", "uint256"], [identity, start, count], ["uint256[]", `tuple(${BOND_FIELDS})[]`], signal);
+    return list.map((b, i) => bondRecord(ids[i], b));
+  },
+  // Every bond of the identity (pages of 100), with the totals a reader needs: locked now, unlocked but
+  // not released, and the next unlock time.
+  async summary(identity, signal, now = Math.floor(Date.now() / 1000)) {
+    const n = await bond.bondCountOf(identity, signal);
+    const all = [];
+    for (let start = 0; start < n; start += 100) all.push(...(await bond.bondsOf(identity, start, 100, signal)));
+    const open = all.filter((b) => !b.released);
+    const locked = open.filter((b) => b.unlockAt > now);
+    return {
+      bonds: all,
+      locked: locked.reduce((s, b) => s + b.amount, 0n),
+      unlocked: open.filter((b) => b.unlockAt <= now).reduce((s, b) => s + b.amount, 0n),
+      nextUnlock: locked.reduce((m, b) => (m === null || b.unlockAt < m ? b.unlockAt : m), null),
+      lastUnlock: locked.reduce((m, b) => (m === null || b.unlockAt > m ? b.unlockAt : m), null),
+    };
+  },
+  // Identities that bonds made by `funder` belong to (from Bonded events), so bonds under an identity the
+  // wallet was registered with before a rotation still show up.
+  async identitiesFundedBy(funder, signal) {
+    const list = await logs(B(), EVENTS.Bonded, [null, null, topicAddress(funder)], { signal });
+    return [...new Set(list.map((l) => String(l.topics[1]).toLowerCase()))];
+  },
+  bondData: (amount, unlockAt) => calldata("bond(uint256,uint64)", ["uint256", "uint64"], [amount, unlockAt]),
+  releaseData: ({ id, to, expiresAt, publicKey, signature }) =>
+    calldata("release(uint256,address,uint64,bytes,bytes)", ["uint256", "address", "uint64", "bytes", "bytes"], [id, to, expiresAt, publicKey, signature]),
 };
 
 /* ---------- ERC-20 ---------- */

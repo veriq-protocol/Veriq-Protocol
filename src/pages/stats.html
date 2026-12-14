@@ -35,6 +35,19 @@
     <p class="deploy-message" data-stats="message" role="status"></p>
   </section>
 
+  <!--if:token--><section class="deploy-list" aria-labelledby="stats-token-title">
+    <div class="deploy-list-head">
+      <h2 id="stats-token-title">{{TOKEN_TICKER}} in the protocol</h2>
+      <span class="deploy-net" data-stats="token-net">{{SCAN_NET}} mainnet only</span>
+    </div>
+    <dl class="tool-stats tool-stats-3" data-stats="token-grid" aria-busy="true">
+      <div><dt>{{TOKEN_TICKER}} in the vault</dt><dd data-k="veriqVault">…</dd><p>{{TOKEN_TICKER}} deposited to identities’ vaults and not yet withdrawn.</p></div>
+      <div><dt>{{TOKEN_TICKER}} bonded</dt><dd data-k="veriqBonded">…</dd><p>{{TOKEN_TICKER}} locked in token bonds, released only by each identity’s ML-DSA-44 key after its unlock time.</p></div>
+      <div><dt>Open bonds</dt><dd data-k="bondsOpen">…</dd><p data-k="bondsNote">Bonds made and not yet released.</p></div>
+    </dl>
+    <p class="tool-stats-links"><a href="/vault/?asset=veriq">Deposit {{TOKEN_TICKER}} to a vault →</a><a href="/vault/?mode=bond">Bond {{TOKEN_TICKER}} →</a><a href="/token/#use">How {{TOKEN_TICKER}} is used →</a></p>
+  </section><!--endif:token-->
+
   <section class="deploy-list" aria-labelledby="stats-recent-title">
     <div class="deploy-list-head">
       <h2 id="stats-recent-title">Latest events</h2>
@@ -52,6 +65,10 @@
         identity counts as a rotation, then <code>IdentityRevoked</code>, <code>ProofPublished</code>, <code>TransferAttested</code>, <code>Deposited</code> and
         <code>Withdrawn</code>.
       </li>
+      <!--if:token--><li>
+        The {{TOKEN_TICKER}} figures are the vault’s <code>totalHeld</code> for the token contract, the token bond’s <code>totalBonded</code>, and its <code>Bonded</code> and
+        <code>Released</code> events. {{TOKEN_TICKER}} exists on {{SCAN_NET}} mainnet only, so the testnet shows none.
+      </li><!--endif:token-->
       <li>The RPC operator sees these requests, as it sees every page’s reads. Nothing here needs a wallet or a signature.</li>
       <li>
         The contracts and their addresses are on the <a href="/deploy">contracts page</a>. They have had one internal review and no external audit yet: deposit only

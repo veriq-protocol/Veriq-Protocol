@@ -9,6 +9,10 @@ The three contracts have the same addresses on every network that has the standa
 
 On both networks the runtime code at each address is byte-for-byte the same. The contracts have not had an external audit. Testnet ETH has no value.
 
+### Token bond (`VeriqBond`)
+
+A fourth contract, added on December 14, 2026, after an [internal review](../audit/bond-review.md). It holds the project token (`0x66C090e327A147122B36A83F729c03E3418EFeaC`), which exists on Robinhood Chain mainnet only, so it is meant for mainnet only. Its predicted address, from the same proxy and salt, is `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`. It is not deployed yet: anyone can deploy it from the site's `/deploy` page, and this record and `contracts/deployments.json` get its address once it is.
+
 ## Source
 
 The deployed source is `contracts/src` as of commit `d8517fa` ("Fix the internal security review's findings before deployment"), the last commit that changed `contracts/src`. It is unchanged at `HEAD`. The verification inputs are the solc standard JSON files `contracts/out/<Contract>.input.json` (added in `8dbe789`, unchanged since); the sources they contain are identical to the files in `contracts/src`.

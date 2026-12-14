@@ -20,6 +20,8 @@ function create2(initcode) {
   return "0x" + hex(keccak_256(data)).slice(24);
 }
 
+const readJson = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null);
+
 export function deployments(root, chainId) {
   const art = (name) => {
     const p = join(root, "contracts", "out", `${name}.json`);
@@ -40,8 +42,20 @@ export function deployments(root, chainId) {
       const initcode = a.bytecode + word(v.address); // constructor(IMLDSA44Verifier verifier)
       list.push({ key, name, contract, initcode, address: create2(initcode), settings: a.settings });
     }
+    // The bond holds one token, the project token (site.config.json "ca"), which exists only on mainnet:
+    // its init code carries that address, so it is the same contract at the same address on every network,
+    // and it is offered for deployment on mainnet only.
+    const bond = art("VeriqBond");
+    const registry = list.find((c) => c.key === "registry");
+    const ca = String(readJson(join(root, "site.config.json"))?.ca || "").trim();
+    if (bond && registry && /^0x[0-9a-fA-F]{40}$/.test(ca)) {
+      const initcode = bond.bytecode + word(v.address) + word(registry.address) + word(ca); // constructor(verifier, registry, token)
+      list.push({ key: "bond", name: "Token bond", contract: "VeriqBond", initcode, address: create2(initcode), settings: bond.settings, token: ca, mainnetOnly: true });
+    }
   }
-  const contracts = Object.fromEntries(list.map((c) => [c.key, { address: c.address, name: c.name, contract: c.contract }]));
+  const contracts = Object.fromEntries(
+    list.map((c) => [c.key, { address: c.address, name: c.name, contract: c.contract, ...(c.token ? { token: c.token, mainnetOnly: true } : {}) }]),
+  );
   return { chainId, factory: FACTORY, salt: SALT, contracts, list };
 }
 
@@ -52,7 +66,7 @@ function checkPinned(root, d) {
   if (!existsSync(file)) return;
   const pinned = JSON.parse(readFileSync(file, "utf8")).networks || {};
   for (const [chain, net] of Object.entries(pinned)) {
-    for (const key of ["verifier", "registry", "vault"]) {
+    for (const key of ["verifier", "registry", "vault", "bond"]) {
       const want = String(net[key] || "").toLowerCase();
       const got = String(d.contracts[key]?.address || "").toLowerCase();
       if (want && got !== want)
@@ -82,7 +96,7 @@ export async function buildCore(root, dist, chainId) {
     logLevel: "warning",
   });
   // Init code for the /deploy page (only that page loads it).
-  const data = { ...pub, items: d.list.map(({ key, name, contract, initcode, address, settings }) => ({ key, name, contract, initcode, address, settings })) };
+  const data = { ...pub, items: d.list.map(({ key, name, contract, initcode, address, settings, token, mainnetOnly }) => ({ key, name, contract, initcode, address, settings, ...(token ? { token } : {}), ...(mainnetOnly ? { mainnetOnly } : {}) })) };
   writeFileSync(join(dist, "js", "deploy-data.js"), `window.VERIQ_DEPLOY=${JSON.stringify(data)};\n`);
   return pub;
 }
