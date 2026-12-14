@@ -462,10 +462,16 @@
 "text":"Transactions on other chains from the same address. Off-chain signatures, such as signed messages, EIP-712 permits and login signatures. Other addresses that share the same key. Who controls a contract, and how their keys are held. \"Public key not revealed\" is therefore the best case for this chain only."
 },
 {
+"href":"/docs/scanner/methodology#batch-scan-and-watchlist",
+"page":"Scanner methodology",
+"title":"Batch scan and watchlist",
+"text":"Batch scan reads up to 20 addresses at once, three at a time, with the same calls as a single scan except the token balances: account type, public key exposure, transactions, ETH balance, the registered identity and attested transfers. The results can be downloaded as CSV or JSON. The watchlist keeps up to 50 addresses per network in this browser's local storage. Check all reads each of them again and lists what changed since its previous check: a first signed transaction, new transactions, an identity registered, rotated or revoked, new attested transfers, a new protection level or a different balance."
+},
+{
 "href":"/docs/scanner/methodology#privacy",
 "page":"Scanner methodology",
 "title":"Privacy",
-"text":"Scans go from your browser straight to the public RPC and the block explorer. Their operators see the address you scan. This site has no server and keeps recent scans only in your browser's local storage."
+"text":"Scans go from your browser straight to the public RPC and the block explorer. Their operators see the address you scan. This site has no server and keeps recent scans and the watchlist only in your browser's local storage. Nothing is uploaded; clearing the site's data in the browser removes them."
 },
 {
 "href":"/docs/scanner/classification",
@@ -1060,6 +1066,12 @@
 "page":"Security model",
 "title":"Local keys",
 "text":"The seed is encrypted with PBKDF2-SHA-256 (600,000 iterations) and AES-256-GCM. That slows guessing but does not stop it: a weak passphrase can be found by anyone who gets the file. While a session is unlocked, the secret key is in page memory. A local key is only as safe as the passphrase and the device."
+},
+{
+"href":"/docs/security#site-code",
+"page":"Security model",
+"title":"Site code",
+"text":"Your key is decrypted and used by the JavaScript this site serves, so that code matters as much as the contracts. Every script and stylesheet tag carries a Subresource Integrity hash: the browser refuses a file that does not match the page that loads it. Verify this site lists the commit the site was built from and the SHA-256 of every file it serves, and can download each file again and compare. The build writes the same bytes for the same commit, so anyone can rebuild the site from the source and compare the list. None of this protects a copy of the site at another address: check the address bar before you enter your passphrase."
 },
 {
 "href":"/docs/security#when-it-matters",

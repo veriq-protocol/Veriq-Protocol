@@ -9,7 +9,7 @@
       which outside services your browser contacts while you use it.<!--else:privy-->{{BRAND}} has no accounts, sets no cookies and runs no analytics or tracking scripts. This page lists what the site keeps in your browser and which outside
       services your browser contacts while you use it.<!--endif:privy-->
     </p>
-    <p class="legal-updated">Last updated <time datetime="2026-12-10">10 December 2026</time></p>
+    <p class="legal-updated">Last updated <time datetime="2026-12-14">14 December 2026</time></p>
   </header>
 
   <div class="legal-layout">
@@ -78,7 +78,12 @@
             the network you use (<code>veriq-network</code>). A network you choose in the menu is kept in local storage. A network picked through a link with
             <code>?network=</code> in it is kept in session storage, for that browser tab only;
           </li><!--endif:testnet-->
-          <li>the Scanner’s recent scans: the addresses you scanned, with network, time and result. “Clear history” in the Scanner removes them.</li>
+          <li>the Scanner’s recent scans: the addresses you scanned, with network, time and result. “Clear history” in the Scanner removes them;</li>
+          <li>
+            the Scanner’s watchlist (<code>veriq-watchlist-v1</code>): the addresses you chose to watch, up to 50 per network, with what their last check
+            found. “Clear watchlist” or the × next to an address removes them.
+          </li>
+          <li>the time a page last reloaded itself because a file had changed after an update, in session storage, so it does so at most once a minute.</li>
         </ul>
         <!--if:privy--><p>
           If Privy’s code has loaded, it keeps its own items in your browser: your Privy session data (and, depending on Privy’s settings, cookies), so you stay
@@ -89,7 +94,8 @@
         <p>
           When you create an identity in {{SHORT}} Identity, it is saved in your browser’s IndexedDB database, encrypted with a passphrase you choose. The
           encryption key is derived from your passphrase with PBKDF2, and the data is encrypted with AES-256-GCM, using the Web Crypto built into your browser.
-          {{SHORT}} Wallet, Vault and Verify use that saved key once you enter the passphrase; they do not create keys of their own.
+          {{SHORT}} Wallet, Vault and Verify use that saved key once you enter the passphrase; they do not create keys of their own. The First steps page
+          reads only the public part of a saved identity (the wallet and identity address) to tick off its checklist, and never unlocks the key.
         </p>
         <p>
           The keys and the passphrase stay on your device. We never see them and cannot recover them: if you forget the passphrase, we cannot unlock the keys for

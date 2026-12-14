@@ -42,6 +42,9 @@ const pages = walk(dist)
     return { src: p, route: clean, file: clean === "/" ? "index.html" : clean.slice(1) + ".html" };
   });
 const routes = new Set(pages.map((p) => p.route));
+// Subresource Integrity needs a CORS response, which file:// cannot give, and ?v= names a file on a server:
+// the offline copies load each file by its plain name.
+const offline = (html) => html.replace(/\s+integrity="sha384-[^"]+"/g, "").replace(/(["'(]\/(?:css|js)\/[^"'?)]+)\?v=[0-9a-f]+/g, "$1");
 
 const ASSET = /^\/(css|js|fonts|brand)\/|\.(json|svg|png|jpg|mp4|webm|ico|woff2?|js|css)$/;
 // Map an absolute site path ("/docs/api#x", "/css/base.css") to a path relative to `fromFile`.
@@ -87,7 +90,7 @@ writeFileSync(join(site, "docs-index.js"), `window.DOCS_INDEX=${index};\n`);
 for (const page of pages) {
   const depth = page.file.split("/").length - 1;
   const rootPrefix = "../".repeat(depth);
-  let html = readFileSync(page.src, "utf8");
+  let html = offline(readFileSync(page.src, "utf8"));
   html = html.replace(/\b(href|src|poster|data-src-[a-z0-9-]+)="(\/[^"]*)"/g, (m, attr, url) => `${attr}="${relativeUrl(url, page.file)}"`);
   html = html.replace(/\s*<link rel="preload"[^>]*as="font"[^>]*>/g, "");
   // The page's Content-Security-Policy allows its inline script by hash, and the script changes below.
@@ -118,7 +121,7 @@ for (const f of readdirSync(join(dist, "css")))
   bundle.css[f] = readFileSync(join(dist, "css", f), "utf8").replace(/url\(\/fonts\/([^)]+)\)/g, (u, font) => `url(${dataUri(join(dist, "fonts", font))})`);
 for (const f of readdirSync(join(dist, "js"))) bundle.js[f] = readFileSync(join(dist, "js", f), "utf8").replace(/<\/script/gi, "<\\/script");
 for (const page of pages) {
-  const html = readFileSync(page.src, "utf8");
+  const html = offline(readFileSync(page.src, "utf8"));
   const site = JSON.parse(html.match(/window\.SITE=(\{.*?\});<\/script>/)[1]);
   const body = html.slice(html.indexOf("<body>") + 6, html.lastIndexOf("</body>")).trim();
   bundle.pages[site.route] = {

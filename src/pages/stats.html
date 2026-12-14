@@ -1,0 +1,62 @@
+<!--{"route": "/stats", "title": "Protocol stats on {{SCAN_NET}} | {{BRAND}}", "description": "Registered wallets, proofs, attested transfers and vault activity of the {{SHORT}} contracts, counted in your browser from on-chain events.", "css": ["deploy.css", "tools.css"], "js": ["veriq-core.js", "stats.js"], "floating": true}-->
+<main class="deploy-page tool-page" id="main">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Live from <span data-network-name>{{SCAN_NET}}</span></p>
+    <h1>Protocol stats</h1>
+    <p>
+      What happened on the {{BRAND}} registry and vault contracts since they were deployed. Every number is counted in your browser from the contracts’ own
+      events and state, read through the public RPC of the network you are on. There is no {{SHORT}} server and no cached copy.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="stats-title">
+    <div class="deploy-list-head">
+      <h2 id="stats-title">On-chain activity</h2>
+      <span class="deploy-net" data-stats="net">Reading {{SCAN_NET}}…</span>
+    </div>
+    <!--if:testnet--><div class="deploy-network">
+      {{NETWORK_SWITCH}}
+      <p>The testnet has its own records. The contract addresses are the same on both networks.</p>
+    </div><!--endif:testnet-->
+    <dl class="tool-stats" data-stats="grid" aria-busy="true">
+      <div><dt>Registered wallets</dt><dd data-k="wallets">…</dd><p>Wallets with an ML-DSA-44 identity registered right now.</p></div>
+      <div><dt>Key rotations</dt><dd data-k="rotations">…</dd><p>Identities replaced by a new key, signed by the old one.</p></div>
+      <div><dt>Revocations</dt><dd data-k="revocations">…</dd><p>Identities removed with a signature from their own key.</p></div>
+      <div><dt>Proofs published</dt><dd data-k="proofs">…</dd><p>Proofs of possession stored on-chain.</p></div>
+      <div><dt>Attested transfers</dt><dd data-k="transfers">…</dd><p>Transfers that executed only after the contract verified an ML-DSA-44 signature.</p></div>
+      <div><dt>Vault deposits</dt><dd data-k="deposits">…</dd><p>Deposits into the vault, ETH and tokens.</p></div>
+      <div><dt>Vault withdrawals</dt><dd data-k="withdrawals">…</dd><p>Withdrawals, each signed by the identity’s ML-DSA-44 key.</p></div>
+      <div><dt>ETH held by the vault</dt><dd data-k="vaultEth">…</dd><p>The vault contract’s ETH balance right now.</p></div>
+    </dl>
+    <div class="tool-bar">
+      <button type="button" class="deploy-button" data-stats="refresh">Read again</button>
+      <span class="deploy-net" data-stats="block"></span>
+    </div>
+    <p class="deploy-message" data-stats="message" role="status"></p>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="stats-recent-title">
+    <div class="deploy-list-head">
+      <h2 id="stats-recent-title">Latest events</h2>
+      <span class="deploy-net">Newest first</span>
+    </div>
+    <ol class="deploy-items tool-events" data-stats="events"><li class="deploy-empty">Loading…</li></ol>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="stats-notes-title">
+    <h2 id="stats-notes-title">How the numbers are counted</h2>
+    <ul>
+      <li>Registered wallets is the length of the registry’s directory (<code>directorySize()</code>): a registration adds the wallet, a revocation removes it.</li>
+      <li>
+        The other counts are the contracts’ events since deployment, read with <code>eth_getLogs</code>: <code>IdentityRegistered</code> with a previous
+        identity counts as a rotation, then <code>IdentityRevoked</code>, <code>ProofPublished</code>, <code>TransferAttested</code>, <code>Deposited</code> and
+        <code>Withdrawn</code>.
+      </li>
+      <li>The RPC operator sees these requests, as it sees every page’s reads. Nothing here needs a wallet or a signature.</li>
+      <li>
+        The contracts and their addresses are on the <a href="/deploy">contracts page</a>. They have had one internal review and no external audit yet: deposit only
+        what you can afford to lose.
+      </li>
+    </ul>
+  </section>
+</main>

@@ -167,6 +167,46 @@
       </div>
     </div>
   </div>
+  <div class="scan-tools">
+    <section class="scan-panel" id="batch" aria-labelledby="batch-title">
+      <header class="scan-strip"><h2 id="batch-title">Batch scan</h2><span>Up to 20 addresses</span></header>
+      <div class="scan-panel-body">
+        <p class="scan-muted">
+          Paste up to 20 {{SCAN_NET}} addresses, one per line (spaces and commas work too). Each one gets the same checks as a single scan except the ERC-20 token
+          list. Download the results as CSV or JSON, or add them all to your watchlist.
+        </p>
+        <label for="batch-input" class="sr-only">Addresses to scan, one per line</label>
+        <textarea id="batch-input" class="scan-batch-input" data-batch="input" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="0x…&#10;0x…&#10;0x…"></textarea>
+        <div class="scan-tool-actions">
+          <button type="button" class="scan-button scan-button--solid" data-batch="run">Scan list</button>
+          <span class="scan-muted scan-count" data-batch="count">0 of 20</span>
+        </div>
+        <p class="scan-tool-status" data-batch="status" role="status" aria-live="polite"></p>
+        <div class="scan-tool-results" data-batch="results" aria-busy="false"></div>
+      </div>
+    </section>
+    <section class="scan-panel" id="watchlist" aria-labelledby="watchlist-title">
+      <header class="scan-strip"><h2 id="watchlist-title">Watchlist</h2><span data-watch="count">This browser</span></header>
+      <div class="scan-panel-body">
+        <p class="scan-muted">
+          Keep up to 50 addresses per network in this browser and check them all at once: each check shows what changed since the last one. The list is never
+          uploaded, and clearing this site’s data in the browser removes it.
+        </p>
+        <form class="scan-watch-add" data-watch="form" novalidate="">
+          <label for="watch-input" class="sr-only">{{SCAN_NET}} address to watch</label>
+          <input id="watch-input" type="text" placeholder="Add an address (0x…)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" />
+          <button type="submit" class="scan-button">Add</button>
+        </form>
+        <div class="scan-tool-actions">
+          <button type="button" class="scan-button scan-button--solid" data-watch="check" disabled="">Check all</button>
+          <button type="button" class="scan-text-button" data-watch="clear" hidden="">Clear watchlist</button>
+          <span class="scan-muted" data-watch="checked"></span>
+        </div>
+        <p class="scan-tool-status" data-watch="status" role="status" aria-live="polite"></p>
+        <div class="scan-tool-results" data-watch="list"></div>
+      </div>
+    </section>
+  </div>
   <footer class="scan-method">
     <p>
       {{SHORT}} Scanner evaluates observable cryptographic exposure and verifiable protection mechanisms. Results reflect available evidence at the time of
@@ -190,6 +230,11 @@
           means ECDSA only. Contracts are Undetermined, because their rules decide who can move funds; the one exception is the {{SHORT}} vault contract, which is PQ Enforced. Wallet scans never assign PQ Enforced.
         </li>
         <li>Token balances come from the Blockscout explorer. When the explorer does not answer, token balances are not shown. RPC outages can limit coverage.</li>
+        <li>
+          Batch scan and the watchlist make the same reads for each address (account type, transactions, balance, registry identity and attested transfers), three
+          addresses at a time, without the ERC-20 token list. The watchlist is kept in this browser’s local storage, up to 50 addresses per network, and is never
+          uploaded. A check compares each address with its previous check.
+        </li>
       </ul>
       <p>
         <a href="https://ethereum.org/en/developers/docs/accounts/">Ethereum accounts</a> ·

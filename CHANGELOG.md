@@ -14,6 +14,12 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 - Token page: **Tracked on HEY Research Lab**, an independent record. HEY's token check reads "Project names this contract", and HEY lists other Robinhood Chain tokens that use the `$VERIQ` ticker; the page links to HEY's record and says what it is not.
 - Token page: the first safety check now warns that other tokens on Robinhood Chain use the `$VERIQ` ticker.
 - `/press`: an **Independent records** section with the HEY Research Lab page.
+- `/stats`: live protocol stats for the network you pick (registered wallets, key rotations, revocations, proofs, attested transfers, vault deposits and withdrawals, ETH in the vault) and the latest events, counted in the browser from the contracts' events and state.
+- `/integrity` (**Verify this site**) and `/integrity.json`: the commit the site was built from and the SHA-256 of every file in it. The page downloads every file again without the cache and compares, and shows how to rebuild the site and diff the list.
+- Every script and stylesheet tag carries a Subresource Integrity hash (`sha384`) and a content version (`?v=`), so a cached old file is never paired with a new page. `npm run check` checks both and the file list. The offline export leaves them out, as `file://` pages cannot use SRI.
+- Scanner: **Batch scan** of up to 20 addresses, with CSV and JSON downloads, and a **Watchlist** of up to 50 addresses per network in local storage, with **Check all** and what changed since the last check. A **Watch** button on each scan result.
+- `/start`: **First steps on the testnet**, a five-step checklist that ticks itself off from this browser and the testnet.
+- Docs: "Batch scan and watchlist" in the Scanner methodology and "Site code" in the security model.
 
 ### Changed
 

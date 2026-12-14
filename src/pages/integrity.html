@@ -1,0 +1,63 @@
+<!--{"route": "/integrity", "title": "Verify this site | {{BRAND}}", "description": "The commit this site was built from and the SHA-256 of every file it serves. Check the files in your browser, or rebuild the site from source and compare.", "css": ["deploy.css", "tools.css"], "js": ["integrity.js"], "floating": true}-->
+<main class="deploy-page tool-page" id="main" data-repo="{{REPO_URL}}">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Site integrity</p>
+    <h1>Verify this site</h1>
+    <p>
+      {{BRAND}} keeps your keys in your browser, so the code your browser runs matters. This page lists the commit the site was built from and the SHA-256 of
+      every file it serves. Check the files here, in your browser, or rebuild the site from the source code and compare the list.
+    </p>
+    <p>
+      Every script and stylesheet tag on every page also carries a Subresource Integrity hash (<code>integrity="sha384-…"</code>): the browser refuses to run a
+      file that does not match the page that loads it.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="integrity-build-title">
+    <div class="deploy-list-head">
+      <h2 id="integrity-build-title">This build</h2>
+      <span class="deploy-net" data-integrity="summary">Reading integrity.json…</span>
+    </div>
+    <dl class="deploy-facts tool-facts" data-integrity="facts"></dl>
+    <div class="tool-bar">
+      <button type="button" class="deploy-button deploy-button--primary" data-integrity="check" disabled="">Check the files in this browser</button>
+      <label class="tool-check"><input type="checkbox" data-integrity="media" /> <span>Include images, fonts and video <small data-integrity="media-size"></small></span></label>
+    </div>
+    <div class="tool-progress" data-integrity="progress" hidden=""><span></span></div>
+    <p class="deploy-message" data-integrity="message" role="status"></p>
+    <ul class="tool-mismatch" data-integrity="mismatch" hidden=""></ul>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="integrity-files-title">
+    <div class="deploy-list-head">
+      <h2 id="integrity-files-title">Files and hashes</h2>
+      <a class="deploy-net" href="/integrity.json" target="_blank" rel="noopener">integrity.json ↗</a>
+    </div>
+    <div class="tool-files" data-integrity="files"><p class="deploy-empty">Loading…</p></div>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="integrity-rebuild-title">
+    <h2 id="integrity-rebuild-title">Rebuild it yourself</h2>
+    <p class="tool-lead">
+      The build writes the same bytes for the same commit, so a build on your own computer gives the same list. You need git and Node.js 22, the version the
+      site’s own build uses. Make a full clone, not a <code>--depth 1</code> one: the sitemap’s dates come from the git history.
+    </p>
+    <pre class="tool-code" data-integrity="commands"><code><!--if:repo-->git clone {{REPO_URL}}.git
+cd {{REPO_DIR}}
+<!--endif:repo-->git checkout <span data-integrity="commit">COMMIT</span>
+npm ci
+npm run build
+curl -s {{SITE_URL}}/integrity.json | diff - dist/integrity.json && echo "Same files"</code></pre>
+    <ul>
+      <li><code>diff</code> prints nothing when every hash matches. Any line it prints names a file that differs.</li>
+      <li>
+        The check in your browser downloads each file again from this site, without the browser’s cache, and compares its SHA-256 with the list. It shows that
+        the files served now are the ones the list names.
+      </li>
+      <li>
+        None of this helps on a copy of the site at another address. Check that the address bar shows <strong>{{SITE_URL_TEXT}}</strong> before you unlock a key or
+        sign anything.
+      </li>
+    </ul>
+  </section>
+</main>

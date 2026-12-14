@@ -176,6 +176,20 @@
     return key ? { key, name: list[key].contract || list[key].name || key } : null;
   }
 
+  // What the account is and which protection level the evidence supports (shared by full and batch scans).
+  function classify(address, nonce, code, identity) {
+    const bytecode = String(code || "0x").toLowerCase();
+    const delegation = bytecode.match(DELEGATION);
+    const contract = bytecode !== "0x" && !delegation;
+    const sent = Number(hexInt(nonce));
+    const exposure = contract ? "contract" : delegation || sent > 0 ? "exposed" : "hidden";
+    const type = contract ? "Contract" : delegation ? "Delegated account (EIP-7702)" : "Externally owned account";
+    const registered = identity.availability === "complete" && identity.registered;
+    const veriq = contract ? veriqContract(address) : null;
+    const protection = contract ? (veriq?.key === "vault" ? "PQ_ENFORCED" : "UNDETERMINED") : identity.availability === "complete" && identity.transfers > 0 ? "PQ_ATTESTED" : registered ? "IDENTITY_LINKED" : "CLASSICAL";
+    return { bytecode, delegation, contract, sent, exposure, type, veriq, protection };
+  }
+
   async function scanEvm(address, outer) {
     const hit = cache.get(address);
     if (hit && hit.expires > Date.now()) return { scan: hit.scan, cached: true };
@@ -200,12 +214,7 @@
     const [chainId, block, nonce, balance, code, identity, tokens] = answers;
     const chain = Number(hexInt(chainId));
     if (chain !== Number(EVM.chainId)) throw new Error(`The RPC endpoint answered for chain ${chain}, not ${EVM.name} (${EVM.chainId}).`);
-    const bytecode = String(code || "0x").toLowerCase();
-    const delegation = bytecode.match(DELEGATION);
-    const contract = bytecode !== "0x" && !delegation;
-    const sent = Number(hexInt(nonce));
-    const exposure = contract ? "contract" : delegation || sent > 0 ? "exposed" : "hidden";
-    const type = contract ? "Contract" : delegation ? "Delegated account (EIP-7702)" : "Externally owned account";
+    const { bytecode, delegation, sent, exposure, type, veriq, protection } = classify(address, nonce, code, identity);
     const evm = {
       chainId: chain,
       block: Number(hexInt(block)),
@@ -215,9 +224,6 @@
       delegate: delegation ? `0x${delegation[1]}` : null,
       type,
     };
-    const registered = identity.availability === "complete" && identity.registered;
-    const veriq = contract ? veriqContract(address) : null;
-    const protection = contract ? (veriq?.key === "vault" ? "PQ_ENFORCED" : "UNDETERMINED") : identity.availability === "complete" && identity.transfers > 0 ? "PQ_ATTESTED" : registered ? "IDENTITY_LINKED" : "CLASSICAL";
     const partial = identity.availability === "unavailable" || tokens.availability !== "complete";
     const scan = { kind: "evm", address, network: EVM.name, scannedAt, protection, exposure, evm, identity, tokens, partial, veriq };
     cache.set(address, { scan, expires: Date.now() + (partial ? CACHE_MS.partial : CACHE_MS.complete) });
@@ -435,7 +441,7 @@
     return (
       `<section class="scan-summary"><div class="scan-summary-top"><div><h2>${mark(scan.protection)}${esc(levelLabel(scan.protection))}</h2><p>${esc(e.type)} · ${esc(
         EVM.name,
-      )}</p></div><div class="scan-actions"><button type="button" class="scan-button" data-action="rescan">Scan again</button><button type="button" class="scan-button" data-action="share">Share card</button><a class="scan-button" href="${esc(
+      )}</p></div><div class="scan-actions"><button type="button" class="scan-button" data-action="rescan">Scan again</button><button type="button" class="scan-button" data-action="share">Share card</button>${watchButton(scan.address)}<a class="scan-button" href="${esc(
         addressUrl(scan.address),
       )}" target="_blank" rel="noreferrer">Explorer ↗</a></div></div>` +
       `<div class="scan-address-row"><code class="scan-full-address">${esc(scan.address)}</code><button class="scan-text-button" type="button">Copy address</button><span class="sr-only" role="status"></span></div>` +
@@ -673,6 +679,7 @@
       start(scan.address);
     });
     output.querySelector('.scan-summary [data-action="share"]')?.addEventListener("click", () => window.ShareCard?.open(shareData(scan)));
+    output.querySelector('.scan-summary [data-action="watch"]')?.addEventListener("click", (e) => toggleWatch(scan, e.currentTarget));
     const row = output.querySelector(".scan-address-row");
     const status = row?.querySelector('[role="status"]');
     row?.querySelector(".scan-text-button")?.addEventListener("click", async () => {
@@ -756,6 +763,492 @@
         if (current?.controller === controller) current = null;
       });
     return true;
+  }
+
+  /* ---------- Batch scan and watchlist ----------
+     Both use a lighter scan than the page's main one: account type, public key exposure, transactions,
+     balance, registry identity and attested transfers, without the ERC-20 token list. The watchlist lives
+     in this browser's localStorage, per network, and is never uploaded. */
+  const BATCH_MAX = 20;
+  const WATCH_KEY = "veriq-watchlist-v1";
+  const WATCH_MAX = 50;
+  const LITE_MS = 15000;
+  const POOL = 3;
+  const tools = main.querySelector(".scan-tools");
+  const NET_KEY = String(EVM.chainId);
+  const ACCOUNT_SHORT = { Contract: "Contract", "Delegated account (EIP-7702)": "EIP-7702", "Externally owned account": "Key (EOA)" };
+  const EXPOSURE_SHORT = { exposed: "Exposed", hidden: "Not revealed", contract: "No key pair" };
+  const count = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+  const errorText = (err) =>
+    err?.name === "TimeoutError" || err?.name === "AbortError"
+      ? `${EVM.name} RPC did not answer in time.`
+      : err instanceof Error && !(err instanceof TypeError)
+        ? err.message
+        : `Could not reach ${EVM.name}.`;
+
+  async function liteScan(address, signal) {
+    const [nonce, balance, code, identity] = await Promise.all([
+      evmCall("eth_getTransactionCount", [address, "latest"], signal),
+      evmCall("eth_getBalance", [address, "latest"], signal),
+      evmCall("eth_getCode", [address, "latest"], signal),
+      readIdentity(address, signal),
+    ]);
+    const c = classify(address, nonce, code, identity);
+    const known = identity.availability !== "unavailable";
+    return {
+      address,
+      type: c.type,
+      exposure: c.exposure,
+      transactions: c.sent,
+      wei: hexInt(balance).toString(),
+      identity: known ? (identity.registered ? String(identity.identity).toLowerCase() : null) : undefined,
+      transfers: identity.availability === "complete" ? identity.transfers : known ? 0 : undefined,
+      protection: c.protection,
+      partial: !known,
+    };
+  }
+
+  // Scans addresses POOL at a time; onEach(result, index) after each one. Results carry ok: false and an
+  // error instead of throwing, so one bad answer does not stop the list.
+  async function scanMany(addresses, signal, onEach) {
+    const [chainId, block] = await Promise.all([evmCall("eth_chainId", [], signal), evmCall("eth_blockNumber", [], signal)]);
+    const chain = Number(hexInt(chainId));
+    if (chain !== Number(EVM.chainId)) throw new Error(`The RPC endpoint answered for chain ${chain}, not ${EVM.name} (${EVM.chainId}).`);
+    const results = new Array(addresses.length);
+    let next = 0;
+    async function worker() {
+      while (next < addresses.length) {
+        const i = next++;
+        const address = addresses[i];
+        try {
+          results[i] = { ok: true, ...(await liteScan(address, anySignal([signal, timeoutSignal(LITE_MS)]))) };
+        } catch (err) {
+          signal.throwIfAborted();
+          results[i] = { ok: false, address, error: errorText(err) };
+        }
+        onEach?.(results[i], i);
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(POOL, addresses.length) }, worker));
+    return { block: Number(hexInt(block)), at: new Date().toISOString(), results };
+  }
+
+  function parseList(text) {
+    const parts = String(text || "").split(/[\s,;]+/).filter(Boolean);
+    const valid = [];
+    const invalid = [];
+    for (const p of parts) {
+      const a = scanAddress(p);
+      if (!a) invalid.push(p);
+      else if (!valid.includes(a)) valid.push(a);
+    }
+    return { valid, invalid, repeated: parts.length - invalid.length - valid.length };
+  }
+
+  const levelCell = (level) => `${mark(level)}${esc(levelLabel(level))}`;
+  const addrButton = (a) => `<button type="button" class="scan-text-button" data-scan="${esc(a)}" title="Full scan of ${esc(a)}"><code>${esc(short(a))}</code></button>`;
+  const td = (label, html, cls = "") => `<td data-label="${esc(label)}"${cls ? ` class="${cls}"` : ""}>${html}</td>`;
+
+  function resultRow(r) {
+    if (!r) return "";
+    if (!r.ok) return `<tr data-error="true">${td("Address", addrButton(r.address))}<td colspan="6" class="scan-cell-error" data-label="Error">${esc(r.error)}</td></tr>`;
+    return (
+      `<tr>${td("Address", addrButton(r.address))}${td("Account", esc(ACCOUNT_SHORT[r.type] || r.type))}${td("Public key", esc(EXPOSURE_SHORT[r.exposure]))}` +
+      `${td("Transactions", txt(r.transactions.toLocaleString("en-US")), "num")}${td(EVM.currency, txt(formatNative(r.wei)), "num")}` +
+      `${td("Identity", r.identity === undefined ? "Unknown" : r.identity ? `Registered${r.transfers ? ` · ${esc(count(r.transfers, "transfer"))}` : ""}` : "None")}${td("Level", levelCell(r.protection), "lvl")}</tr>`
+    );
+  }
+  const TABLE_HEAD = (cols) => `<div class="scan-table-wrap"><table class="scan-table"><thead><tr>${cols.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>`;
+
+  /* ----- Batch ----- */
+  const batch = { running: null, last: null };
+  const bEl = (k) => tools?.querySelector(`[data-batch="${k}"]`);
+
+  function batchCount() {
+    const { valid, invalid } = parseList(bEl("input").value);
+    const el = bEl("count");
+    el.textContent = `${valid.length} of ${BATCH_MAX}${invalid.length ? ` · ${count(invalid.length, "entry", "entries")} not valid` : ""}`;
+    el.dataset.over = String(valid.length > BATCH_MAX || invalid.length > 0);
+  }
+
+  function batchSummary(run) {
+    const ok = run.results.filter((r) => r?.ok);
+    const by = (k) => ok.filter((r) => r.exposure === k).length;
+    const parts = [`${count(ok.length, "address", "addresses")} scanned at block ${run.block.toLocaleString("en-US")}`];
+    parts.push(`${by("exposed")} exposed, ${by("hidden")} not revealed, ${count(by("contract"), "contract")}`);
+    const ids = ok.filter((r) => r.identity).length;
+    parts.push(`${count(ids, "registered identity", "registered identities")}`);
+    const failed = run.results.length - ok.length;
+    if (failed) parts.push(`${failed} could not be read`);
+    return parts.join(" · ");
+  }
+
+  function renderBatch(run, done) {
+    const rows = run.results.map(resultRow).join("");
+    const actions = done
+      ? `<div class="scan-tool-actions"><button type="button" class="scan-button" data-batch="csv">Download CSV</button><button type="button" class="scan-button" data-batch="json">Download JSON</button><button type="button" class="scan-button" data-batch="watch-all">Add all to watchlist</button></div>`
+      : "";
+    bEl("results").innerHTML =
+      TABLE_HEAD(["Address", "Account", "Public key", "Transactions", esc(EVM.currency), "Identity", "Level"]) + rows + `</tbody></table></div>` + actions;
+  }
+
+  async function runBatch() {
+    if (batch.running) return;
+    const { valid, invalid, repeated } = parseList(bEl("input").value);
+    const status = bEl("status");
+    status.dataset.error = "false";
+    if (invalid.length) {
+      status.dataset.error = "true";
+      status.textContent = `Not a valid ${EVM.name} address: ${invalid.slice(0, 3).map((x) => (x.length > 24 ? `${x.slice(0, 24)}…` : x)).join(", ")}${invalid.length > 3 ? ` and ${invalid.length - 3} more` : ""}. Remove ${invalid.length === 1 ? "it" : "them"} and scan again.`;
+      return;
+    }
+    if (!valid.length) {
+      status.dataset.error = "true";
+      status.textContent = `Paste at least one ${EVM.name} address.`;
+      return;
+    }
+    if (valid.length > BATCH_MAX) {
+      status.dataset.error = "true";
+      status.textContent = `A batch takes up to ${BATCH_MAX} addresses; this list has ${valid.length}. Split it in two.`;
+      return;
+    }
+    const controller = new AbortController();
+    batch.running = controller;
+    const run = { block: 0, at: "", results: new Array(valid.length).fill(null) };
+    bEl("run").disabled = true;
+    bEl("run").textContent = "Scanning…";
+    tools.querySelector('[data-batch="results"]').setAttribute("aria-busy", "true");
+    status.textContent = `Scanning ${count(valid.length, "address", "addresses")}${repeated ? ` (${count(repeated, "repeat")} skipped)` : ""}…`;
+    renderBatch(run, false);
+    let done = 0;
+    try {
+      const out = await scanMany(valid, controller.signal, (r, i) => {
+        run.results[i] = r;
+        done += 1;
+        status.textContent = `Scanned ${done} of ${valid.length}…`;
+        renderBatch(run, false);
+      });
+      Object.assign(run, out);
+      batch.last = run;
+      renderBatch(run, true);
+      status.textContent = batchSummary(run) + ".";
+    } catch (err) {
+      status.dataset.error = "true";
+      status.textContent = errorText(err);
+    } finally {
+      batch.running = null;
+      bEl("run").disabled = false;
+      bEl("run").textContent = "Scan list";
+      tools.querySelector('[data-batch="results"]').setAttribute("aria-busy", "false");
+    }
+  }
+
+  /* ----- Export ----- */
+  const CSV_COLS = ["address", "network", "chain_id", "block", "account_type", "public_key", "transactions", "balance_wei", `balance_${EVM.currency.toLowerCase()}`, "identity", "attested_transfers", "protection_level", "scanned_at", "error"];
+  function exportRows(run) {
+    return run.results.map((r) => ({
+      address: r.address,
+      network: EVM.name,
+      chain_id: Number(EVM.chainId),
+      block: run.block,
+      account_type: r.ok ? r.type : "",
+      public_key: r.ok ? EXPOSURE_LABEL[r.exposure] : "",
+      transactions: r.ok ? r.transactions : "",
+      balance_wei: r.ok ? r.wei : "",
+      [`balance_${EVM.currency.toLowerCase()}`]: r.ok ? formatAmount(r.wei, 18) : "",
+      identity: r.ok && r.identity ? window.Veriq?.identityFromId(r.identity) || r.identity : "",
+      attested_transfers: r.ok && r.transfers !== undefined ? r.transfers : "",
+      protection_level: r.ok ? levelLabel(r.protection) : "",
+      scanned_at: run.at,
+      error: r.ok ? (r.partial ? "Registry not readable; identity unknown" : "") : r.error,
+    }));
+  }
+  function csvCell(v) {
+    let s = String(v ?? "");
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  function download(name, type, text) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.hidden = true;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function exportName(ext) {
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+    return `${String(SITE.short || "scan").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-batch-scan-${EVM.chainId}-${stamp}.${ext}`;
+  }
+  function exportBatch(kind) {
+    const run = batch.last;
+    if (!run) return;
+    const rows = exportRows(run);
+    if (kind === "csv") download(exportName("csv"), "text/csv;charset=utf-8", [CSV_COLS.join(","), ...rows.map((r) => CSV_COLS.map((c) => csvCell(r[c])).join(","))].join("\r\n") + "\r\n");
+    else download(exportName("json"), "application/json", JSON.stringify({ network: EVM.name, chainId: Number(EVM.chainId), block: run.block, scannedAt: run.at, results: rows }, null, 2) + "\n");
+  }
+
+  /* ----- Watchlist ----- */
+  function loadAll() {
+    try {
+      const all = JSON.parse(localStorage.getItem(WATCH_KEY) ?? "{}");
+      return all && typeof all === "object" && !Array.isArray(all) ? all : {};
+    } catch {
+      return {};
+    }
+  }
+  function watchList() {
+    const list = loadAll()[NET_KEY];
+    return Array.isArray(list) ? list.filter((e) => e && typeof e.address === "string" && scanAddress(e.address) === e.address).slice(0, WATCH_MAX) : [];
+  }
+  function saveWatch(list) {
+    const all = loadAll();
+    if (list.length) all[NET_KEY] = list.slice(0, WATCH_MAX);
+    else delete all[NET_KEY];
+    try {
+      if (Object.keys(all).length) localStorage.setItem(WATCH_KEY, JSON.stringify(all));
+      else localStorage.removeItem(WATCH_KEY);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  const isWatched = (address) => watchList().some((e) => e.address === address);
+  const snapshotOf = (r) => ({ type: r.type, exposure: r.exposure, transactions: r.transactions, wei: r.wei, identity: r.identity, transfers: r.transfers, protection: r.protection });
+  // Adds addresses (with a first snapshot when there is one). Returns how many were added, already there, or left out.
+  function addWatch(items) {
+    const list = watchList();
+    let added = 0;
+    let already = 0;
+    let full = 0;
+    const at = new Date().toISOString();
+    for (const it of items) {
+      if (list.some((e) => e.address === it.address)) already += 1;
+      else if (list.length >= WATCH_MAX) full += 1;
+      else {
+        list.push({ address: it.address, addedAt: at, ...(it.snap ? { checkedAt: at, last: it.snap, changes: null } : {}) });
+        added += 1;
+      }
+    }
+    const saved = saveWatch(list);
+    return { added: saved ? added : 0, already, full, saved };
+  }
+
+  function changesOf(prev, now) {
+    if (!prev) return null;
+    const out = [];
+    if (prev.type !== now.type) out.push(`Account type: ${prev.type} → ${now.type}`);
+    if (prev.exposure === "hidden" && now.exposure === "exposed") out.push("Public key exposed: first signed transaction");
+    else if (prev.exposure !== now.exposure) out.push(`Public key: ${EXPOSURE_LABEL[prev.exposure] || prev.exposure} → ${EXPOSURE_LABEL[now.exposure]}`);
+    if (now.transactions > prev.transactions) out.push(`+${count(now.transactions - prev.transactions, "transaction")} signed`);
+    if (prev.identity !== undefined && now.identity !== undefined) {
+      if (!prev.identity && now.identity) out.push("Identity registered");
+      else if (prev.identity && !now.identity) out.push("Identity revoked");
+      else if (prev.identity && now.identity && prev.identity !== now.identity) out.push("Identity replaced: key rotated");
+    }
+    if (prev.transfers !== undefined && now.transfers !== undefined && now.transfers > prev.transfers) out.push(`+${count(now.transfers - prev.transfers, "attested transfer")}`);
+    if (prev.protection !== now.protection) out.push(`Level: ${levelLabel(prev.protection)} → ${levelLabel(now.protection)}`);
+    if (String(prev.wei) !== String(now.wei)) out.push(`${EVM.currency}: ${formatNative(prev.wei)} → ${formatNative(now.wei)}`);
+    return out;
+  }
+
+  const wEl = (k) => tools?.querySelector(`[data-watch="${k}"]`);
+  let watchRunning = null;
+
+  function renderWatch() {
+    if (!tools) return;
+    const list = watchList();
+    wEl("count").textContent = `${list.length} of ${WATCH_MAX} · ${EVM.name}`;
+    wEl("check").disabled = !list.length || !!watchRunning;
+    wEl("clear").hidden = !list.length;
+    const lastAt = list.map((e) => e.checkedAt).filter(Boolean).sort().pop();
+    wEl("checked").textContent = lastAt ? `Last check ${new Date(lastAt).toLocaleString("en-US")}` : "";
+    if (!list.length) {
+      wEl("list").innerHTML = `<div class="scan-empty"><strong>No addresses yet</strong><p>Add one here, press Watch on a scan result, or add a whole batch.</p></div>`;
+      return;
+    }
+    const rows = list
+      .map((e) => {
+        const s = e.last;
+        const changes = e.error
+          ? `<span class="scan-cell-error">${esc(e.error)}</span>`
+          : !e.checkedAt
+            ? `<span class="scan-muted">Not checked yet</span>`
+            : e.changes == null
+              ? `<span class="scan-muted">First reading saved</span>`
+              : e.changes.length
+                ? `<ul class="scan-changes">${e.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`
+                : `<span class="scan-muted">No change</span>`;
+        return (
+          `<tr data-changed="${!!(e.changes && e.changes.length)}">${td("Address", addrButton(e.address))}` +
+          `${td("Level", s ? levelCell(s.protection) : "–", "lvl")}${td("Public key", s ? esc(EXPOSURE_SHORT[s.exposure] || "") : "–")}` +
+          `${td("Transactions", s ? txt(Number(s.transactions).toLocaleString("en-US")) : "–", "num")}${td(EVM.currency, s ? txt(formatNative(s.wei)) : "–", "num")}` +
+          `${td("Since the last check", changes)}<td class="scan-cell-remove"><button type="button" class="scan-remove" data-unwatch="${esc(e.address)}" aria-label="Remove ${esc(e.address)} from the watchlist">×</button></td></tr>`
+        );
+      })
+      .join("");
+    wEl("list").innerHTML = TABLE_HEAD(["Address", "Level", "Public key", "Transactions", esc(EVM.currency), "Since the last check", `<span class="sr-only">Remove</span>`]) + rows + `</tbody></table></div>`;
+  }
+
+  function watchSay(text, error = false) {
+    const el = wEl("status");
+    if (!el) return;
+    el.dataset.error = String(error);
+    el.textContent = text;
+  }
+  function addedText({ added, already, full, saved }) {
+    if (!saved) return ["This browser did not let the site save the watchlist (storage is full or blocked).", true];
+    const parts = [];
+    if (added) parts.push(`Added ${count(added, "address", "addresses")}`);
+    if (already) parts.push(`${count(already, "address", "addresses")} already on the list`);
+    if (full) parts.push(`${full} left out: the watchlist holds ${WATCH_MAX} per network`);
+    return [parts.join(" · ") + ".", !added && !already];
+  }
+
+  async function checkAll() {
+    if (watchRunning) return;
+    const list = watchList();
+    if (!list.length) return;
+    const controller = new AbortController();
+    watchRunning = controller;
+    const btn = wEl("check");
+    btn.disabled = true;
+    btn.textContent = "Checking…";
+    watchSay(`Checking ${count(list.length, "address", "addresses")}…`);
+    let done = 0;
+    try {
+      const run = await scanMany(
+        list.map((e) => e.address),
+        controller.signal,
+        () => {
+          done += 1;
+          watchSay(`Checked ${done} of ${list.length}…`);
+        },
+      );
+      // Merge into the stored list as it is now (an address may have been removed meanwhile).
+      const byAddress = new Map(run.results.map((r) => [r.address, r]));
+      let changed = 0;
+      let failed = 0;
+      const next = watchList().map((e) => {
+        const r = byAddress.get(e.address);
+        if (!r) return e;
+        if (!r.ok) {
+          failed += 1;
+          return { ...e, error: r.error };
+        }
+        const snap = snapshotOf(r);
+        const changes = changesOf(e.last, snap);
+        if (changes?.length) changed += 1;
+        const { error, ...rest } = e;
+        return { ...rest, last: snap, changes, checkedAt: run.at };
+      });
+      saveWatch(next);
+      watchSay(
+        `Checked ${count(list.length, "address", "addresses")} at block ${run.block.toLocaleString("en-US")}: ${changed ? `${count(changed, "address", "addresses")} changed` : "no changes"}${failed ? ` · ${failed} could not be read` : ""}.`,
+        failed === list.length,
+      );
+    } catch (err) {
+      watchSay(errorText(err), true);
+    } finally {
+      watchRunning = null;
+      btn.textContent = "Check all";
+      renderWatch();
+    }
+  }
+
+  function watchButton(address) {
+    const on = isWatched(address);
+    return `<button type="button" class="scan-button" data-action="watch" aria-pressed="${on}">${on ? "Watching ✓" : "Watch"}</button>`;
+  }
+  function toggleWatch(scan, btn) {
+    if (isWatched(scan.address)) {
+      saveWatch(watchList().filter((e) => e.address !== scan.address));
+      watchSay(`Removed ${short(scan.address)} from the watchlist.`);
+    } else {
+      const snap = { type: scan.evm.type, exposure: scan.exposure, transactions: scan.evm.nonce, wei: scan.evm.wei, protection: scan.protection };
+      if (scan.identity?.availability !== "unavailable") {
+        snap.identity = scan.identity.registered ? String(scan.identity.identity).toLowerCase() : null;
+        snap.transfers = scan.identity.availability === "complete" ? scan.identity.transfers : 0;
+      }
+      const [text, error] = addedText(addWatch([{ address: scan.address, snap }]));
+      watchSay(text, error);
+    }
+    const on = isWatched(scan.address);
+    btn.setAttribute("aria-pressed", String(on));
+    btn.textContent = on ? "Watching ✓" : "Watch";
+    renderWatch();
+  }
+
+  function scanFromTools(address) {
+    if (!start(address)) return;
+    form.scrollIntoView({ behavior: Site.reducedMotion?.matches ? "auto" : "smooth", block: "start" });
+  }
+
+  if (tools) {
+    bEl("input").addEventListener("input", batchCount);
+    bEl("run").addEventListener("click", runBatch);
+    tools.addEventListener("click", (e) => {
+      const t = e.target.closest("button");
+      if (!t || !tools.contains(t)) return;
+      if (t.dataset.scan) scanFromTools(t.dataset.scan);
+      else if (t.dataset.unwatch) {
+        saveWatch(watchList().filter((x) => x.address !== t.dataset.unwatch));
+        watchSay(`Removed ${short(t.dataset.unwatch)} from the watchlist.`);
+        renderWatch();
+        syncWatchButton();
+      } else if (t.dataset.batch === "csv" || t.dataset.batch === "json") exportBatch(t.dataset.batch);
+      else if (t.dataset.batch === "watch-all" && batch.last) {
+        const items = batch.last.results.filter(Boolean).map((r) => ({ address: r.address, snap: r.ok && !r.partial ? snapshotOf(r) : null }));
+        const [text, error] = addedText(addWatch(items));
+        watchSay(text, error);
+        renderWatch();
+        syncWatchButton();
+        wEl("list").closest(".scan-panel")?.scrollIntoView({ behavior: Site.reducedMotion?.matches ? "auto" : "smooth", block: "start" });
+      }
+    });
+    wEl("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const field = wEl("form").querySelector("input");
+      const { valid, invalid } = parseList(field.value);
+      if (invalid.length || !valid.length) {
+        watchSay(field.value.trim() ? `Enter a valid ${addressHint}.` : `Enter a ${EVM.name} address to watch.`, true);
+        field.focus();
+        return;
+      }
+      const [text, error] = addedText(addWatch(valid.map((address) => ({ address, snap: null }))));
+      watchSay(text + (error ? "" : " Press Check all to read it."), error);
+      if (!error) field.value = "";
+      renderWatch();
+      syncWatchButton();
+    });
+    wEl("check").addEventListener("click", checkAll);
+    wEl("clear").addEventListener("click", () => {
+      const n = watchList().length;
+      if (!n || !window.confirm(`Remove all ${count(n, "address", "addresses")} from the ${EVM.name} watchlist in this browser?`)) return;
+      saveWatch([]);
+      watchSay("The watchlist is empty.");
+      renderWatch();
+      syncWatchButton();
+    });
+    // Another tab changed the list.
+    window.addEventListener("storage", (e) => {
+      if (e.key === WATCH_KEY || e.key === null) {
+        renderWatch();
+        syncWatchButton();
+      }
+    });
+    batchCount();
+    renderWatch();
+  }
+  function syncWatchButton() {
+    const btn = output.querySelector('.scan-summary [data-action="watch"]');
+    if (!btn || state.phase.phase !== "result") return;
+    const on = isWatched(state.phase.response.scan.address);
+    btn.setAttribute("aria-pressed", String(on));
+    btn.textContent = on ? "Watching ✓" : "Watch";
   }
 
   /* ---------- Wiring ---------- */

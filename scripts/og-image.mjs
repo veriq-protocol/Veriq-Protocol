@@ -87,6 +87,9 @@ const PAGES = [
   { slug: "token", title: "Token", line: "Token details, and how to check them on-chain before you buy.", scene: "token", fig: "Token", formula: `${network}`, right: "Verify first" },
   { slug: "deploy", title: "Deploy", line: "Deploy the verifier, registry and vault to their fixed addresses. No owner, no admin key.", scene: "exposure", data: { state: "contract" }, fig: "Contract account", formula: "CREATE2 · fixed salt", right: "No owner key" },
   { slug: "docs", title: "Docs", line: "How the keys, signed digests, contracts, proofs and Scanner work.", scene: "field", fig: "Interference field", formula: "FIPS 204 · EIP-155", right: "32 pages" },
+  { slug: "stats", title: "Stats", line: "Registered wallets, proofs, attested transfers and vault activity, counted live from on-chain events.", scene: "lattice", fig: "Module lattice", formula: "eth_getLogs · directorySize()", right: "Live" },
+  { slug: "integrity", title: "Verify this site", line: "The commit and the SHA-256 of every file this site serves. Check them in your browser, or rebuild and compare.", scene: "commitment", fig: "Hash commitment", formula: "sha256(file) · sha384 SRI", right: "Reproducible" },
+  { slug: "start", title: "First steps", line: "Five steps on the testnet, from a new ML-DSA-44 identity to a vault deposit.", scene: "shells", fig: "Custody layers", formula: "Chain 46630", right: "Testnet ETH, no value" },
 ];
 
 const cardHtml = (card) => `${head(`

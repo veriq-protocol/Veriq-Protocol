@@ -133,6 +133,41 @@ for (const file of pages) {
   }
 }
 
+// Subresource Integrity: every script and stylesheet tag names the sha384 of the file it loads, and its ?v= the same content.
+for (const file of pages) {
+  const html = readFileSync(file, "utf8");
+  for (const [tag] of html.matchAll(/<(?:script\s[^>]*\bsrc|link\s[^>]*\brel="stylesheet")[^>]*>/g)) {
+    const ref = tag.match(/\s(?:src|href)="([^"]+)"/)?.[1] || "";
+    if (/^(https?:)?\/\//.test(ref)) continue;
+    const sri = tag.match(/\sintegrity="sha384-([^"]+)"/)?.[1];
+    const url = new URL(ref, "http://site.invalid/");
+    const target = resolve(url.pathname);
+    if (!sri) problem(file, `${ref} has no integrity attribute`);
+    else if (target && createHash("sha384").update(readFileSync(target)).digest("base64") !== sri) problem(file, `${ref}: integrity does not match the file`);
+    const v = url.searchParams.get("v");
+    if (target && v !== createHash("sha256").update(readFileSync(target)).digest("hex").slice(0, 12)) problem(file, `${ref}: ?v= does not match the file`);
+  }
+}
+
+// integrity.json lists every other file in dist/ with its SHA-256.
+{
+  const listFile = join(dist, "integrity.json");
+  if (!existsSync(listFile)) problem(listFile, "missing");
+  else {
+    const list = JSON.parse(readFileSync(listFile, "utf8"));
+    const listed = new Map(list.files.map((f) => [f.path, f]));
+    for (const f of files) {
+      const rel = relative(dist, f).split("\\").join("/");
+      if (rel === "integrity.json") continue;
+      const entry = listed.get(rel);
+      if (!entry) problem(listFile, `does not list ${rel}`);
+      else if (entry.sha256 !== createHash("sha256").update(readFileSync(f)).digest("hex")) problem(listFile, `wrong SHA-256 for ${rel}`);
+      listed.delete(rel);
+    }
+    for (const rel of listed.keys()) problem(listFile, `lists a file that does not exist: ${rel}`);
+  }
+}
+
 // Scripts and the docs index are text the visitor sees too.
 for (const file of files.filter((f) => [".js", ".json", ".css", ".webmanifest", ".txt", ".xml"].includes(extname(f)))) {
   if (file.includes(`${join("js", "privy")}`)) continue; // third-party bundle

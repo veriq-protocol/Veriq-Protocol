@@ -151,6 +151,7 @@
         <li><a href="#eip-7702-delegation">EIP-7702 delegation</a></li>
         <li><a href="#contracts">Contracts</a></li>
         <li><a href="#what-scanner-cannot-see">What Scanner cannot see</a></li>
+        <li><a href="#batch-scan-and-watchlist">Batch scan and watchlist</a></li>
         <li><a href="#privacy">Privacy</a></li>
       </ul>
     </nav>
@@ -163,6 +164,7 @@
             <li><a href="#eip-7702-delegation">EIP-7702 delegation</a></li>
             <li><a href="#contracts">Contracts</a></li>
             <li><a href="#what-scanner-cannot-see">What Scanner cannot see</a></li>
+            <li><a href="#batch-scan-and-watchlist">Batch scan and watchlist</a></li>
             <li><a href="#privacy">Privacy</a></li>
         </ul>
       </nav>
@@ -219,9 +221,13 @@
       </ul>
       <p>"Public key not revealed" is therefore the best case for this chain only.</p>
     </section>
+    <section aria-labelledby="batch-scan-and-watchlist" class="docs-section">
+      <div class="docs-heading"><h2 id="batch-scan-and-watchlist">Batch scan and watchlist</h2><a class="docs-heading-anchor" href="#batch-scan-and-watchlist" aria-label="Link to section: Batch scan and watchlist">#</a></div>
+      <p>Batch scan reads up to 20 addresses at once, three at a time, with the same calls as a single scan except the token balances: account type, public key exposure, transactions, ETH balance, the registered identity and attested transfers. The results can be downloaded as CSV or JSON. The watchlist keeps up to 50 addresses per network in this browser's local storage. <strong>Check all</strong> reads each of them again and lists what changed since its previous check: a first signed transaction, new transactions, an identity registered, rotated or revoked, new attested transfers, a new protection level or a different balance.</p>
+    </section>
     <section aria-labelledby="privacy" class="docs-section">
       <div class="docs-heading"><h2 id="privacy">Privacy</h2><a class="docs-heading-anchor" href="#privacy" aria-label="Link to section: Privacy">#</a></div>
-      <p>Scans go from your browser straight to the public RPC and the block explorer. Their operators see the address you scan. This site has no server and keeps recent scans only in your browser's local storage.</p>
+      <p>Scans go from your browser straight to the public RPC and the block explorer. Their operators see the address you scan. This site has no server and keeps recent scans and the watchlist only in your browser's local storage. Nothing is uploaded; clearing the site's data in the browser removes them.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/scanner"><span>← Previous</span><strong>Scanner</strong></a><a href="/docs/scanner/classification"><span>Next →</span><strong>Exposure classifications</strong></a>

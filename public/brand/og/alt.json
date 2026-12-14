@@ -7,5 +7,8 @@
   "monitor": "Veriq Protocol Quantum Monitor: Published estimates, standards and deadlines for the quantum threat to elliptic-curve signatures. Beside it, a line drawing titled Bloch sphere.",
   "token": "Veriq Protocol Token: Token details, and how to check them on-chain before you buy. Beside it, a line drawing titled Token.",
   "deploy": "Veriq Protocol Deploy: Deploy the verifier, registry and vault to their fixed addresses. No owner, no admin key. Beside it, a line drawing titled Contract account.",
-  "docs": "Veriq Protocol Docs: How the keys, signed digests, contracts, proofs and Scanner work. Beside it, a line drawing titled Interference field."
+  "docs": "Veriq Protocol Docs: How the keys, signed digests, contracts, proofs and Scanner work. Beside it, a line drawing titled Interference field.",
+  "stats": "Veriq Protocol Stats: Registered wallets, proofs, attested transfers and vault activity, counted live from on-chain events. Beside it, a line drawing titled Module lattice.",
+  "integrity": "Veriq Protocol Verify this site: The commit and the SHA-256 of every file this site serves. Check them in your browser, or rebuild and compare. Beside it, a line drawing titled Hash commitment.",
+  "start": "Veriq Protocol First steps: Five steps on the testnet, from a new ML-DSA-44 identity to a vault deposit. Beside it, a line drawing titled Custody layers."
 }

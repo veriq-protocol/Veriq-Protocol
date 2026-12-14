@@ -226,7 +226,7 @@ const SITE_FOOTER = `
 <footer class="legal-footer">
   <div class="legal-footer-inner">
     {{FOOTER_CA}}
-    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press">Press kit</a>{{CODE_LINKS}}</nav>
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press">Press kit</a><a href="/stats">Stats</a><a href="/integrity">Verify this site</a>{{CODE_LINKS}}</nav>
     <p>© {{YEAR}} {{BRAND}}.</p>
   </div>
 </footer>`;
@@ -452,6 +452,8 @@ function tokens(html, extra = {}) {
     CA_ADDRESS: esc((config.ca || "").trim()),
     X_URL: esc((config.x || "").trim()),
     SITE_URL_TEXT: esc(SITE_URL.replace(/^https?:\/\//, "")),
+    SITE_URL: esc(SITE_URL),
+    REPO_DIR: esc(REPO.split("/").pop() || slug),
     // Contract addresses (CREATE2: the same on every network), checksummed for code samples.
     ...Object.fromEntries(Object.entries(ADDR).map(([k, v]) => [`${k.toUpperCase()}_ADDRESS`, v])),
     ...tokenTokens(),
@@ -544,6 +546,24 @@ function structuredData(route) {
   return data ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>` : "";
 }
 
+/* ---------- Subresource Integrity ----------
+   Every stylesheet and script tag carries the sha384 of the file it loads, so the browser refuses a file that does not
+   match the page. ?v= names the same content: a page fetched after a deploy never meets an older cached copy of a file. */
+const ASSET_TAGS = new Map();
+function assetTag(kind, name) {
+  const key = `${kind}/${name}`;
+  if (!ASSET_TAGS.has(key)) {
+    const bytes = readFileSync(join(dist, kind, name));
+    const sri = "sha384-" + createHash("sha384").update(bytes).digest("base64");
+    const v = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+    ASSET_TAGS.set(
+      key,
+      kind === "css" ? `<link rel="stylesheet" href="/css/${name}?v=${v}" integrity="${sri}" />` : `<script src="/js/${name}?v=${v}" integrity="${sri}" defer></script>`,
+    );
+  }
+  return ASSET_TAGS.get(key);
+}
+
 function page(file) {
   const raw = readFileSync(file, "utf8");
   const match = raw.match(/^<!--(\{.*?\})-->\n?/);
@@ -583,9 +603,13 @@ function page(file) {
   };
   // The inline bootstrap: hide the page when another site frames it (clickjacking), apply the saved theme
   // (and the matching browser toolbar colour) before the first paint, and hand the page its settings.
+  // When a script or stylesheet with a ?v= version fails to load (a page kept in the browser's cache for a
+  // few minutes after an update asks for files the server has since replaced, and SRI refuses them), reload
+  // the page once, which fetches the current page; at most once a minute, so it can never loop.
   const bootstrap =
     'try{if(window.top!==window.self)document.documentElement.style.display="none"}catch(e){document.documentElement.style.display="none"}' +
     'try{if(localStorage.getItem("site-theme")==="dark"){document.documentElement.dataset.theme="dark";var t=document.querySelector(\'meta[name="theme-color"]\');if(t)t.content=t.dataset.dark}}catch{}' +
+    'addEventListener("error",function(e){var t=e.target,u=t&&(t.src||t.href)||"";if(!/[?]v=[0-9a-f]{12}$/.test(u))return;try{var k="site-asset-reload",n=Date.now();if(n-(+sessionStorage.getItem(k)||0)<6e4)return;sessionStorage.setItem(k,n)}catch(x){return}location.reload()},!0);' +
     `window.SITE=${JSON.stringify(client)};`;
   const ld = structuredData(route);
   if (GIT_DATES) LASTMOD.set(route, GIT_DATES(file));
@@ -621,9 +645,9 @@ function page(file) {
     '<link rel="preload" href="/fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />',
     '<link rel="preload" href="/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />',
     '<link rel="preload" href="/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />',
-    ...css.map((c) => `<link rel="stylesheet" href="/css/${c}" />`),
+    ...css.map((c) => assetTag("css", c)),
     `<script>${bootstrap}</script>`,
-    ...js.map((s) => `<script src="/js/${s}" defer></script>`),
+    ...js.map((s) => assetTag("js", s)),
     ...(ld ? [ld] : []),
   ].join("\n    ");
   // "headerOver": "dark" in a page's front matter: the page opens on a dark hero, so the
@@ -674,6 +698,33 @@ function walk(dir) {
   });
 }
 
+/* ---------- integrity.json ----------
+   The commit this build came from and the SHA-256 of every file in dist/ (written last, so it lists every other file).
+   The Verify this site page (/integrity) reads it, and anyone can rebuild from the same commit and compare:
+   the build writes the same bytes, so the same hashes. */
+function buildCommit() {
+  const env = String(process.env.GITHUB_SHA || "").trim();
+  if (/^[0-9a-f]{40}$/.test(env)) return env;
+  try {
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return /^[0-9a-f]{40}$/.test(head) ? head : "";
+  } catch {
+    return "";
+  }
+}
+function integrityList() {
+  const all = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? all(join(dir, name)) : [join(dir, name)]));
+  const files = all(dist)
+    .map((f) => relative(dist, f).split("\\").join("/"))
+    .filter((f) => f !== "integrity.json")
+    .sort()
+    .map((path) => {
+      const bytes = readFileSync(join(dist, path));
+      return { path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+    });
+  return JSON.stringify({ site: SITE_URL || null, commit: buildCommit() || null, algorithm: "sha256", files }, null, 1) + "\n";
+}
+
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(join(root, "public"), dist, { recursive: true });
@@ -689,4 +740,5 @@ if (SITE_URL) writeFileSync(join(dist, "sitemap.xml"), sitemap(routes));
 // GitHub Pages: the custom domain (CNAME) and no Jekyll processing. Other static hosts ignore both files.
 if (SITE_URL) writeFileSync(join(dist, "CNAME"), new URL(SITE_URL).host + "\n");
 writeFileSync(join(dist, ".nojekyll"), "");
+writeFileSync(join(dist, "integrity.json"), integrityList());
 console.log(`Built ${routes.length} pages into ${relative(root, dist)}/ as "${config.brand}"${PRIVY_CLIENT ? ", with Privy sign-in" : ""}`);

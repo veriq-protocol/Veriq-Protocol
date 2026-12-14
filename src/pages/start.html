@@ -1,0 +1,55 @@
+<!--{"route": "/start", "title": "First steps on the testnet | {{BRAND}}", "description": "Five steps on Robinhood Chain Testnet, where ETH has no value: create an identity, back it up, register, send an attested transfer, deposit in the vault.", "css": ["deploy.css", "tools.css"], "js": ["veriq-core.js", "start.js"], "floating": true}-->
+<main class="deploy-page tool-page start-page" id="main">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Testnet walkthrough</p>
+    <h1>First steps on the testnet</h1>
+    <p>
+      Try every part of {{BRAND}} on Robinhood Chain Testnet first: its ETH has no value, and the contracts there are the same code at the same addresses as on
+      mainnet. Five steps take you from a new ML-DSA-44 identity to a vault deposit. Each one ticks itself off: this page reads this browser and the testnet,
+      and needs no signature.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="start-title">
+    <div class="deploy-list-head">
+      <h2 id="start-title">Your checklist</h2>
+      <span class="deploy-net" data-start="progress">Reading…</span>
+    </div>
+    <div class="start-switch" data-start="switch" hidden="">
+      <p>You are on Robinhood Chain mainnet. Switch to the testnet to follow these steps with ETH that has no value.</p>
+      <button type="button" class="deploy-button deploy-button--primary" data-start="to-testnet">Switch to the testnet</button>
+    </div>
+    <div class="start-wallet">
+      <label for="start-wallet-input">Wallet to check</label>
+      <div class="start-wallet-row">
+        <select id="start-wallet-select" data-start="select" aria-label="Identity saved in this browser" hidden=""></select>
+        <input id="start-wallet-input" data-start="wallet" type="text" placeholder="Wallet address (0x…)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button type="button" class="deploy-button" data-start="refresh">Check again</button>
+      </div>
+      <p data-start="balance">Testnet ETH comes free from the <a href="{{TESTNET_FAUCET}}" target="_blank" rel="noopener noreferrer">Robinhood Chain faucet</a>.</p>
+    </div>
+    <ol class="deploy-items start-steps" data-start="steps"><li class="deploy-empty">Loading…</li></ol>
+    <p class="deploy-message" data-start="message" role="status"></p>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="start-notes-title">
+    <h2 id="start-notes-title">Before you start</h2>
+    <ul>
+      <li>
+        You need a browser wallet and a little testnet ETH for network fees. Get it from the
+        <a href="{{TESTNET_FAUCET}}" target="_blank" rel="noopener noreferrer">Robinhood Chain faucet</a>. Testnet ETH has no value and cannot be sold.
+      </li>
+      <li>
+        Your ML-DSA-44 key is made and kept in this browser, encrypted with your passphrase. Steps 1 and 2 are read from this browser’s storage; steps 3 to 5
+        are read from the testnet contracts.
+      </li>
+      <li>
+        The encrypted backup file is the only way to recover the key if this browser’s data is cleared. Keep it somewhere safe, away from this device.
+      </li>
+      <li>
+        The contracts have had one internal review and no external audit yet. When you move to mainnet, use only what you can afford to lose. The
+        <a href="/docs/quickstart">quickstart</a> explains each step in more detail.
+      </li>
+    </ul>
+  </section>
+</main>
