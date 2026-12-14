@@ -20,6 +20,12 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 - Scanner: **Batch scan** of up to 20 addresses, with CSV and JSON downloads, and a **Watchlist** of up to 50 addresses per network in local storage, with **Check all** and what changed since the last check. A **Watch** button on each scan result.
 - `/start`: **First steps on the testnet**, a five-step checklist that ticks itself off from this browser and the testnet.
 - Docs: "Batch scan and watchlist" in the Scanner methodology and "Site code" in the security model.
+- `VeriqBond`, a fourth contract with no owner, admin or upgrade path: it locks $VERIQ under a registered identity until a chosen date (1 to 730 days ahead, at least one token per bond), and only an ML-DSA-44 signature from that identity's key releases it afterwards. No yield, rewards or slashing. Deployed on Robinhood Chain on December 14, 2026 at `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`, verified on Sourcify ([record](contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663)). Internal review in [`audit/bond-review.md`](audit/bond-review.md); `npm run test:bond` runs its 88 checks.
+- Vault: a **Bond** tab to bond $VERIQ for 30 days, 90 days, 180 days, 1 year or 2 years, list your bonds and release them; **$VERIQ** as a ready deposit asset with the official contract filled in (`?asset=veriq`, `?mode=bond`).
+- Wallet: `?asset=veriq` preselects $VERIQ for an attested transfer.
+- Token page: **Use $VERIQ with Veriq** (`/token/#use`). `/stats`: the $VERIQ held in the vault, the $VERIQ bonded and the open bonds.
+- Scanner: the $VERIQ bonded under a registered identity. Identity page: a warning that bonds stay with the identity they were made under after a rotation or a revocation.
+- Deploy page: the token bond as a fourth item, on mainnet only, after the verifier and the registry.
 
 ### Changed
 

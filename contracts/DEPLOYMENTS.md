@@ -11,7 +11,7 @@ On both networks the runtime code at each address is byte-for-byte the same. The
 
 ### Token bond (`VeriqBond`)
 
-A fourth contract, added on December 14, 2026, after an [internal review](../audit/bond-review.md). It holds the project token (`0x66C090e327A147122B36A83F729c03E3418EFeaC`), which exists on Robinhood Chain mainnet only, so it is meant for mainnet only. Its predicted address, from the same proxy and salt, is `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`. It is not deployed yet: anyone can deploy it from the site's `/deploy` page, and this record and `contracts/deployments.json` get its address once it is.
+A fourth contract, added on December 14, 2026, after an [internal review](../audit/bond-review.md). It holds the project token (`0x66C090e327A147122B36A83F729c03E3418EFeaC`), which exists on Robinhood Chain mainnet only, so it is deployed there only. It was deployed on December 14, 2026 at `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`, the address predicted from the same proxy and salt; see [Token bond on Robinhood Chain](#token-bond-on-robinhood-chain-4663) below.
 
 ## Source
 
@@ -89,3 +89,36 @@ No transaction was sent on mainnet after deployment. With `eth_call` and `eth_es
 | `deposit` of 0.00001 ETH to an identity | Succeeds |
 
 The full write path (register, publish a proof, deposit and withdraw) ran with real transactions on the testnet, against the same code; see above.
+
+## Token bond on Robinhood Chain (4663)
+
+Deployed on December 14, 2026 at 11:01:49 UTC, through the same proxy and salt, by a wallet that paid the gas and holds no rights over the contract. `VeriqBond` has no owner, admin key or upgrade path. Anyone sending the same init code through the proxy gets the same contract at the same address. It is not deployed on the testnet, because the token it holds exists on mainnet only.
+
+| Contract | Address | Block | Gas used | Runtime size | Code hash (keccak256) | Deployment transaction |
+|---|---|---|---|---|---|---|
+| `VeriqBond` | [`0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`](https://robinhoodchain.blockscout.com/address/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0?tab=contract) | 137799909 | 1,129,041 | 4,844 bytes | `0x7da915aba2b689fc6743e6f4cb1020a3bed98cf2dde92e464819c8adb8a2e83c` | [`0xbac7a320…1fcc46`](https://robinhoodchain.blockscout.com/tx/0xbac7a320781e01be89d7b8332497b246a3fe57ce3908369acfecce0ae71fcc46) |
+
+The transaction cost 0.0000226 ETH, at a gas price of about 0.0200 gwei.
+
+### Checks after deployment
+
+- **Init code.** The transaction's input is the salt `keccak256("veriq-protocol/v1")` followed by `bytecode` from `contracts/out/VeriqBond.json` and the constructor arguments: the verifier `0xa11dc29f…a832`, the registry `0x0c66a331…0e5a` and the token `0x66C090e3…EFeaC`. It is byte-for-byte the init code in `src/lib/deployments.gen.json`.
+- **Bytecode.** The runtime code on-chain has the same length as `deployedBytecode` in `contracts/out/VeriqBond.json` and differs from it only in eight 20-byte immutable slots, which the compiler leaves as zeros. The constructor filled them with the verifier, the registry and the token above, and `verifier()`, `registry()` and `token()` return the same three addresses.
+- **Source verification.** Verified on [Sourcify](https://repo.sourcify.dev/4663/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0) from `contracts/out/VeriqBond.input.json` (solc 0.8.39, via-IR, 200 runs, Shanghai), with the deployment transaction: the creation code and the runtime code both match.
+- **Pinned.** `contracts/deployments.json` holds the address, so a build whose compiled bond would land elsewhere stops.
+
+### Checks of behaviour, without transactions
+
+No transaction was sent to the bond after deployment. With `eth_call`, which changes nothing and costs nothing:
+
+| Check | Result |
+|---|---|
+| `MIN_AMOUNT()`, `MIN_LOCK()`, `MAX_LOCK()` | 1 token (10^18), 1 day, 730 days |
+| `bondCount()`, `totalBonded()` | 0, 0 |
+| `bond` of 1 token for 30 days from a wallet with no registered identity | Reverted with `NotRegistered()` |
+| `release` of bond #0 before any bond exists | Reverted with `UnknownBond()` |
+| `bondAt(0)` | Reverted with `UnknownBond()` |
+| `bondedOf`, `bondCountOf` for an identity with no bonds | 0, 0 |
+| `bondsOf(identity, 0, 2^256 - 1)` | An empty list, without overflowing |
+
+The full bond and release path ran in the browser against a local fork of Robinhood Chain mainnet with this init code before deployment, and on a local chain in `npm run test:bond` (88 checks, `-- --real` with real ML-DSA-44 signatures).

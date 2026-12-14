@@ -41,7 +41,7 @@ sha256sum contracts/src/*.sol
 
 ### Token bond (added 2026-12-14)
 
-`contracts/src/VeriqBond.sol` (180 lines) locks the project token under a registered identity until a chosen time; an ML-DSA-44 signature from the identity's key releases it after that time. It is compiled in its own group, so the input files of the three deployed contracts do not change. Its review, tests and predicted address are in [`bond-review.md`](bond-review.md). It is not deployed at the time of writing.
+`contracts/src/VeriqBond.sol` (180 lines) locks the project token under a registered identity until a chosen time; an ML-DSA-44 signature from the identity's key releases it after that time. It is compiled in its own group, so the input files of the three deployed contracts do not change. Its review, tests and predicted address are in [`bond-review.md`](bond-review.md). It was deployed on Robinhood Chain on December 14, 2026, after this review, at `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0` with the reviewed init code; see [the deployment record](../contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663).
 
 ## The system in one paragraph
 
