@@ -164,7 +164,7 @@
   <div class="status-grid">
     <div><b>Live</b><small>Website at veriqprotocol.com, with all key handling in the browser</small></div>
     <div><b>On mainnet</b><small>Live and source-verified on Robinhood Chain and its testnet</small></div>
-    <div><b>Not audited</b><small>One internal, AI-assisted review; no third-party audit yet</small></div>
+    <div><b>Not audited</b><small>One internal review; no third-party audit yet</small></div>
     <div><b>Token live</b><small>$VERIQ on Robinhood Chain; its contract address is published at veriqprotocol.com/token</small></div>
   </div>
   <div class="note warn">
@@ -443,7 +443,7 @@
       <tr><td>Reproducible build: generator and pinned compiler reproduce the committed source and bytecode</td><td>Checked in CI on every push</td></tr>
     </tbody>
   </table>
-  <p>On December 10, 2026 the contracts had an internal, AI-assisted security review. It found no critical or high-severity issue: 1 medium, 2 low and 11 informational findings. The medium finding was that the wallet's ECDSA key alone could replace or revoke its ML-DSA-44 identity; the fix is the rotate-and-revoke design described above. Every finding was fixed or documented before deployment, and the report is published in the repository (<code>audit/internal-review.md</code>).</p>
+  <p>On December 10, 2026 the contracts had an internal security review. It found no critical or high-severity issue: 1 medium, 2 low and 11 informational findings. The medium finding was that the wallet's ECDSA key alone could replace or revoke its ML-DSA-44 identity; the fix is the rotate-and-revoke design described above. Every finding was fixed or documented before deployment, and the report is published in the repository (<code>audit/internal-review.md</code>).</p>
   <div class="note warn"><p><strong>The internal review is not an audit.</strong> An external audit by an independent firm is planned before the contracts hold meaningful value. Until then, keep vault amounts small. Security reports go to the repository's private vulnerability reporting, as described in <code>SECURITY.md</code>.</p></div>
 </section>
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | Date | 2026-12-10 |
 | Commit | `1525a9fec70d85bdd9e6641454af3f73a93aa94d` ("Mark the site as live on veriqprotocol.com"). The reviewed files are identical at `33b2dc483ba771a3c8e3f1671447a333b8c6ee99` (see the scope notes) |
-| Reviewer | Claude (AI-assisted internal review). This is **not** an external audit. |
+| Reviewer | Internal review. This is **not** an external audit. |
 | Target chain | Robinhood Chain (Arbitrum Orbit L2, chain ID 4663), contracts compiled for EVM Shanghai |
 | Deployment status | Not deployed at the time of this review, so every finding could still be fixed before the CREATE2 addresses were fixed. The contracts were deployed afterwards, on 2026-12-10, on Robinhood Chain and its testnet ([deployment record](../contracts/DEPLOYMENTS.md)). |
 | Resolution | All findings were fixed or documented on 2026-12-10, before deployment. See [section 9](#9-resolution). |
