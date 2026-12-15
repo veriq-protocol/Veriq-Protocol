@@ -1,0 +1,30 @@
+<!--{"route": "/changelog", "title": "Changelog | {{BRAND}}", "description": "Every notable change to {{BRAND}}: the contracts, the website and the tools, newest first.", "css": ["legal.css", "record.css"], "js": [], "floating": true}-->
+<main class="legal-page record-page changelog-page" id="main">
+  <header class="legal-head">
+    <p class="legal-eyebrow"><i></i>Project · Changes</p>
+    <h1>Changelog</h1>
+    <p class="legal-lead">
+      Every notable change to {{BRAND}}, newest first: the contracts, the website and the tools. This page is built from the project’s
+      <!--if:repo--><a href="{{REPO_URL}}/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer"><code>CHANGELOG.md</code></a><!--else:repo--><code>CHANGELOG.md</code><!--endif:repo-->
+      each time the site is published. What is planned and what is still open is on the <a href="/roadmap">roadmap</a>.
+    </p>
+  </header>
+
+  <div class="legal-layout">
+    <nav class="legal-toc" aria-labelledby="legal-toc-title">
+      <h2 id="legal-toc-title">Versions</h2>
+      <ol>{{CHANGELOG_TOC}}</ol>
+    </nav>
+
+    <div class="legal-body record-changelog">
+{{CHANGELOG_HTML}}
+    </div>
+  </div>
+</main>
+<footer class="legal-footer">
+  <div class="legal-footer-inner">
+    {{FOOTER_CA}}
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press">Press kit</a><a href="/roadmap">Roadmap</a><a href="/changelog" aria-current="page">Changelog</a><a href="/security">Security</a><a href="/check">Is it official?</a>{{CODE_LINKS}}</nav>
+    <p>© {{YEAR}} {{BRAND}}.</p>
+  </div>
+</footer>

@@ -84,8 +84,8 @@
       <section aria-labelledby="contracts">
         <h2 id="contracts">Protocol contracts</h2>
         <p>
-          The protocol’s three contracts are live on {{SCAN_NET}}, at the same addresses on every network. Their source is
-          <a href="/docs/contracts#deployments">verified on the explorer</a>.
+          The protocol’s four contracts are live on {{SCAN_NET}}. The verifier, the registry and the vault have the same addresses on every network; the token
+          bond, which holds {{TOKEN_TICKER}}, exists on {{SCAN_NET}} only. Their source is <a href="/docs/contracts#deployments">verified on the explorer</a>.
         </p>
         <dl class="press-facts">
           <div class="press-facts-ca">
@@ -99,6 +99,10 @@
           <div class="press-facts-ca">
             <dt>Vault</dt>
             <dd><a href="{{EVM_EXPLORER}}/address/{{VAULT_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{VAULT_ADDRESS}}</code>&nbsp;↗</a></dd>
+          </div>
+          <div class="press-facts-ca">
+            <dt>Token bond</dt>
+            <dd><a href="{{EVM_EXPLORER}}/address/{{BOND_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{BOND_ADDRESS}}</code>&nbsp;↗</a></dd>
           </div>
         </dl>
       </section>
@@ -155,7 +159,7 @@
 <footer class="legal-footer">
   <div class="legal-footer-inner">
     {{FOOTER_CA}}
-    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press" aria-current="page">Press kit</a>{{CODE_LINKS}}</nav>
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press" aria-current="page">Press kit</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/check">Is it official?</a>{{CODE_LINKS}}</nav>
     <p>© {{YEAR}} {{BRAND}}.</p>
   </div>
 </footer>

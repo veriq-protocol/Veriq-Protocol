@@ -1,0 +1,94 @@
+<!--{"route": "/check", "title": "Is it official? | {{BRAND}}", "description": "Paste an address, a link or an @handle and see whether it is one of {{BRAND}}'s official contracts, sites or accounts, before you trust it.", "css": ["deploy.css", "tools.css", "check.css"], "js": ["check.js"], "floating": true}-->
+<main
+  class="deploy-page tool-page check-page"
+  id="main"
+  data-site="{{SITE_URL}}"
+  data-x="{{X_URL}}"
+  data-tg="{{TG_URL}}"
+  data-repo="{{REPO_URL}}"
+  data-ca="{{CA_ADDRESS}}"
+  data-ticker="{{TOKEN_TICKER}}"
+  data-verifier="{{VERIFIER_ADDRESS}}"
+  data-registry="{{REGISTRY_ADDRESS}}"
+  data-vault="{{VAULT_ADDRESS}}"
+  data-bond="{{BOND_ADDRESS}}"
+  data-explorer="{{EVM_EXPLORER}}"
+  data-testnet-explorer="{{TESTNET_EXPLORER}}"
+>
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Anti-impersonation</p>
+    <h1>Is it official?</h1>
+    <p>
+      Copies of {{BRAND}}’s name, logo and ticker exist. Paste a contract address, a link or an @handle to see whether it is one of {{BRAND}}’s own, before you
+      connect a wallet, buy, sign or send anything. The check runs in your browser against the official list below<!--if:token-->, and reads {{SCAN_NET}} to name
+      the token at an address you paste<!--endif:token-->.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="check-title">
+    <div class="deploy-list-head">
+      <h2 id="check-title">Check something</h2>
+      <span class="deploy-net">Nothing is signed or sent</span>
+    </div>
+    <form class="check-form" data-check="form" novalidate>
+      <label for="check-input">Address, link or @handle</label>
+      <div class="check-row">
+        <input
+          id="check-input"
+          name="q"
+          type="text"
+          inputmode="url"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          maxlength="400"
+          placeholder="0x…, https://… or @handle"
+          data-check="input"
+        />
+        <button type="submit" class="deploy-button deploy-button--primary">Check</button>
+      </div>
+      <p class="check-examples">
+        Try: <button type="button" data-check-example="{{SITE_URL_TEXT}}">{{SITE_URL_TEXT}}</button><button type="button" data-check-example="@veriqprotocol">@veriqprotocol</button><!--if:token--><button type="button" data-check-example="{{CA_ADDRESS}}">the {{TOKEN_TICKER}} contract</button><!--endif:token-->
+      </p>
+    </form>
+    <div class="check-result" data-check="result" role="status" aria-live="polite" hidden></div>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="check-list-title">
+    <div class="deploy-list-head">
+      <h2 id="check-list-title">The official list</h2>
+      <span class="deploy-net">Also on the <a href="/press#links">press kit</a></span>
+    </div>
+    <dl class="deploy-facts tool-facts check-official">
+      <div><dt>Website</dt><dd><a href="/">{{SITE_URL_TEXT}}</a> and <span translate="no">www.{{SITE_URL_TEXT}}</span>, nothing else</dd></div>
+      <div><dt>X</dt><dd><a href="{{X_URL}}" target="_blank" rel="noopener noreferrer">@veriqprotocol&nbsp;↗</a></dd></div>
+<!--if:telegram-->      <div><dt>Telegram</dt><dd><a href="{{TG_URL}}" target="_blank" rel="noopener noreferrer">{{TG_URL}}&nbsp;↗</a></dd></div>
+<!--endif:telegram--><!--if:repo-->      <div><dt>Source code</dt><dd><a href="{{REPO_URL}}" target="_blank" rel="noopener noreferrer">{{REPO_URL}}&nbsp;↗</a></dd></div>
+<!--endif:repo--><!--if:token-->      <div><dt>{{TOKEN_TICKER}} token</dt><dd><a href="{{EVM_EXPLORER}}/token/{{CA_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{CA_ADDRESS}}</code>&nbsp;↗</a></dd></div>
+<!--endif:token-->      <div><dt>ML-DSA-44 verifier</dt><dd><a href="{{EVM_EXPLORER}}/address/{{VERIFIER_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{VERIFIER_ADDRESS}}</code>&nbsp;↗</a></dd></div>
+      <div><dt>Identity registry</dt><dd><a href="{{EVM_EXPLORER}}/address/{{REGISTRY_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{REGISTRY_ADDRESS}}</code>&nbsp;↗</a></dd></div>
+      <div><dt>Vault</dt><dd><a href="{{EVM_EXPLORER}}/address/{{VAULT_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{VAULT_ADDRESS}}</code>&nbsp;↗</a></dd></div>
+      <div><dt>Token bond</dt><dd><a href="{{EVM_EXPLORER}}/address/{{BOND_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{BOND_ADDRESS}}</code>&nbsp;↗</a> <small>{{SCAN_NET}} only</small></dd></div>
+    </dl>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="check-notes-title">
+    <h2 id="check-notes-title">What the answer means</h2>
+    <ul>
+      <li><strong>Official</strong>: the address, site or account is on the list above.</li>
+      <li>
+        <strong>Look-alike</strong>: it imitates an official item, with a contract address that starts and ends like ours, a domain one or two letters away,
+        or letters from another alphabet. Do not use it.
+      </li>
+      <li><strong>Not official</strong>: it is not on the list. It does not speak for {{BRAND}}, whatever its name or logo says.</li>
+      <li>
+        <strong>Independent</strong>: a record kept by someone else, such as HEY Research Lab’s page about the project. It can be useful, but it is not an official
+        channel.
+      </li>
+      <li>
+        Nobody from {{BRAND}} will ask for your seed phrase, a private key or a key backup, or ask you to send funds to “verify” a wallet. More on the
+        <a href="/security#stay-safe">security page</a>.
+      </li>
+    </ul>
+  </section>
+</main>

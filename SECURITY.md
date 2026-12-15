@@ -19,7 +19,7 @@ We will acknowledge the report, keep you informed while we work on it, and credi
 
 In scope:
 
-- The contracts in `contracts/src/`: `MLDSA44Verifier`, the `Veriq` library, `VeriqRegistry` and `VeriqVault`.
+- The contracts in `contracts/src/`: `MLDSA44Verifier`, the `Veriq` library, `VeriqRegistry`, `VeriqVault` and `VeriqBond`.
 - The browser library `src/lib/core.js`, which builds every digest and transaction the site signs or sends.
 - Key handling on the site: key generation, encryption and backup files, and signing in `public/js/`.
 - The specification, `contracts/PROTOCOL.md`, where it disagrees with the code.
@@ -33,7 +33,7 @@ Out of scope:
 
 ## Status
 
-The contracts are **live on Robinhood Chain mainnet (chain ID 4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](contracts/DEPLOYMENTS.md)). They **have not been audited by a third party**. One internal, AI-assisted review has been done; its report and the fixes are in [`audit/`](audit/). There is no bug bounty programme at this time.
+The contracts are **live on Robinhood Chain mainnet (chain ID 4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](contracts/DEPLOYMENTS.md)). They **have not been audited by a third party**. The verifier, the registry and the vault have had one internal review before deployment, and `VeriqBond` its own; the reports and the fixes are in [`audit/`](audit/). There is no bug bounty programme at this time.
 
 ## Supported versions
 
@@ -44,3 +44,5 @@ Only the latest commit on `main` is supported. The deployed contracts cannot be 
 | `MLDSA44Verifier` | `0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832` |
 | `VeriqRegistry` | `0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a` |
 | `VeriqVault` | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` |
+
+`VeriqBond`, the token bond, exists on Robinhood Chain mainnet only, because the token it holds exists there only: `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`.

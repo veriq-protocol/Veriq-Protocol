@@ -194,12 +194,17 @@ A read-only quantum-exposure check for any address on Robinhood Chain. No wallet
 | [**/verify**](https://veriqprotocol.com/verify/) | Check a public proof file, a transaction hash or an address against the chain: commitment, signature, on-chain record and current registration |
 | [**/monitor**](https://veriqprotocol.com/monitor/) | Reference indicators on quantum computing and the post-quantum transition, with sources |
 | [**/token**](https://veriqprotocol.com/token/) | The `$VERIQ` contract address on Robinhood Chain, the only place it is published, with "Copy address", a link to the explorer and a live check that the address holds a contract. Supply, decimals and the on-chain name are read from the contract when the page loads; no allocation has been published, and the page never shows placeholder numbers. "Add $VERIQ to wallet" (EIP-747) switches the wallet to Robinhood Chain first, adding it if needed, then adds the token with the symbol and decimals read from the contract; a section below lists the four details for adding it by hand. Also network details, "Add Robinhood Chain to wallet" and a link to holders and transfers on the explorer |
-| [**/docs**](https://veriqprotocol.com/docs/) | 32 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts, integration guide, security model, threat model, glossary and FAQ. Searchable |
+| [**/docs**](https://veriqprotocol.com/docs/) | 33 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts (with the token bond), integration guide, security model, threat model, glossary and FAQ. Searchable |
 | [**/stats**](https://veriqprotocol.com/stats/) | Live counts for the registry and vault on the network you pick: registered wallets, key rotations, revocations, proofs, attested transfers, vault deposits and withdrawals, and the ETH the vault holds, with the latest events. Counted in the browser from the contracts' events (`eth_getLogs`) and state; there is no indexer |
 | [**/integrity**](https://veriqprotocol.com/integrity/) | Verify this site: the commit the site was built from and the SHA-256 of every file it serves (`/integrity.json`). It can download every file again without the cache and compare, and shows the commands to rebuild the site and diff the list. Every script and stylesheet tag also carries a Subresource Integrity hash (`sha384`) |
 | [**/start**](https://veriqprotocol.com/start/?network=testnet) | First steps on the testnet: a five-step checklist (create an identity, save the encrypted backup, register, send an attested transfer, make a small vault deposit) that ticks itself off from this browser and the testnet |
-| [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the three contracts on the network you pick, with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
+| [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the contracts on the network you pick (the token bond on mainnet only), with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
 | [**/press**](https://veriqprotocol.com/press/) | Press kit: the logo as SVG and PNG, name and ticker, approved descriptions, the token and protocol contract addresses, the official links, what not to claim (no external audit, no affiliation) and the link-preview images |
+| [**/roadmap**](https://veriqprotocol.com/roadmap/) | What has shipped, by date, each step with a public link that shows it (explorer, Sourcify, review report, deployment record), and what is still open, with no dates: an external audit, the token allocation and the operator details. No price targets, listings or partnerships |
+| [**/changelog**](https://veriqprotocol.com/changelog/) | This `CHANGELOG.md`, rendered as a page by the build, with a table of contents per version |
+| [**/security**](https://veriqprotocol.com/security/) | Where security stands: no external audit yet, the internal reviews and their findings, the test counts, no admin keys, how to report a vulnerability privately, the scope, and how visitors can keep themselves safe |
+| [**/check**](https://veriqprotocol.com/check/) | Is it official? Paste a contract address, a link or an @handle: it says whether it is one of the official contracts, sites or accounts, flags look-alikes (an address that starts and ends like an official one, a domain one or two letters away, letters from another alphabet) and, for another token, reads its symbol and name from Robinhood Chain so a copy of the `$VERIQ` ticker is named as such. `?q=` fills it in |
+| [**/badge**](https://veriqprotocol.com/badge/) | The **Verified with Veriq** badge (SVG, light and dark) for a wallet with a registered identity, linked to its scan. The page reads the registry and offers the HTML and Markdown code only for a registered wallet |
 | **/privacy**, **/terms**, **/disclaimer** | Legal pages, with a table of contents that follows your reading position |
 
 Every footer shows the `$VERIQ` contract address in full, with a copy button and a link to the Token page.
@@ -374,7 +379,7 @@ Anyone can do this, and the result is the same whoever pays. The site checks `et
 - Funds held directly in your ECDSA wallet. Only funds in the vault are held by the post-quantum key alone.
 - Losing both your passphrase and your backup file. Nobody can recover the key for you, and the wallet's registered identity can then never be changed or removed. Your vault is not affected by the registry, but its funds need that key too.
 - Malware or a malicious browser extension on your device while the key is unlocked.
-- Bugs in the contracts or the site. **The contracts have not had an external audit.** They have had one internal, AI-assisted review (not an external audit), which found no critical or high-severity issues; its fixes are in the current contracts ([report](audit/internal-review.md)). Keep vault amounts small.
+- Bugs in the contracts or the site. **The contracts have not had an external audit.** They have had one internal review (not an external audit), which found no critical or high-severity issues; its fixes are in the current contracts ([report](audit/internal-review.md)). Keep vault amounts small.
 
 **Signing in with Privy.** Connecting goes through [Privy](https://www.privy.io/), with a wallet you already have; sign-in is by wallet only. The wallet keeps its own key and Privy only checks a sign-in message. The ML-DSA-44 key is generated and kept on your device as before, and the vault still needs it.
 
@@ -460,7 +465,7 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 | `npm run contracts` | Compile `contracts/src` into `contracts/out/` |
 | `npm test` | `test:contracts`, then `test:adversarial` |
 | `npm run test:contracts` | Protocol tests on a local anvil chain |
-| `npm run test:adversarial` | Attack and edge-case tests from the internal, AI-assisted review |
+| `npm run test:adversarial` | Attack and edge-case tests from the internal review |
 | `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
 | `npm run chain` | Local chain with the three contracts deployed |
 
@@ -504,6 +509,7 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 | `public/brand/app-icon.svg` | Edge-to-edge mark for home-screen icons |
 | `public/brand/og.png` | Link-preview image (1200×630) for the home page, the legal pages and the 404 page |
 | `public/brand/og/<page>.png`, `og/alt.json` | A preview for each app page (Identity, Wallet, Vault, Scanner, Verify, Monitor, Token, Deploy) and one for all documentation pages, with their alt text. The build picks the file that matches the first part of a page's address |
+| `public/brand/badge/verified-dark.svg`, `verified-light.svg` | The **Verified with Veriq** badge (196 × 36), made on `/badge` and embedded by others with a link to the wallet's scan |
 | `public/brand/apple-touch-icon.png`, `icon-512.png` | App icons |
 | `public/brand/hero-loop.webm`, `hero-loop.mp4` | 1920×1080 hero video for desktop |
 | `public/brand/hero-loop-720.mp4` | 1280×720 hero video for screens up to 900 px wide |
@@ -520,7 +526,7 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 | Command | Checks |
 |---|---|
 | `npm run test:contracts` | **78 checks** on a local anvil chain that the test starts and stops: registration, replacement with the previous key's approval, revocation signed by the key, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
-| `npm run test:adversarial` | **46 checks** from the [internal, AI-assisted review](audit/internal-review.md) (not an external audit): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (under a minute) |
+| `npm run test:adversarial` | **46 checks** from the [internal review](audit/internal-review.md) (not an external audit): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (under a minute) |
 | `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **147 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes under a minute. Set `MLDSA_SEED` to repeat a run |
 | `npm run check` | After a build: every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, every page has a title, description, canonical link and preview image, and `sitemap.xml` matches the pages |
 | `npm run test:smoke` | After a build: opens all pages in Chromium on a desktop (light theme) and a phone (dark theme), with requests to other sites blocked, and opens and closes the navigation menu on both. Fails on an uncaught error, a file that does not load, a page wider than the screen or a menu that does not open. Needs Playwright (`npm i --no-save playwright && npx playwright install chromium`) |
@@ -594,7 +600,7 @@ In the [Privy dashboard](https://dashboard.privy.io/), open the app, then **Conf
 
 ### 4. Uptime and certificate check
 
-The [Uptime](.github/workflows/uptime.yml) workflow runs `scripts/uptime.mjs` about every hour (GitHub may delay or skip scheduled runs). It checks that every page in the sitemap returns 200 with the site's HTML, that `robots.txt`, `favicon.ico`, the web manifest, the preview image and `site.js` load, that an unknown address returns 404, that `http://` and `www` redirect to `https://veriqprotocol.com`, and that the TLS certificate is trusted, covers the domain and has at least 14 days left. Each request is tried three times before it counts as failed.
+The [Uptime](.github/workflows/uptime.yml) workflow runs `scripts/uptime.mjs` about every hour (GitHub may delay or skip scheduled runs). It checks that every page in the sitemap returns 200 with the site's HTML, that `robots.txt`, `favicon.ico`, the web manifest, the preview image and `site.js` load, that an unknown address returns 404, that `http://` and `www` redirect to `https://veriqprotocol.com`, and that the TLS certificate is trusted, covers the domain and has at least 14 days left. Each request is tried up to three times, five and then ten seconds apart, before it counts as failed; an answer with a 5xx status is tried again the same way, as GitHub Pages sometimes answers one request with a passing 503.
 
 When a check fails, the run fails and an issue labelled `uptime` is opened with the report, which notifies everyone who watches the repository. (For a scheduled run, GitHub emails the failed run only to the account that last changed its schedule.) While it stays open, a comment is added only when the set of failing checks changes. The workflow closes the issue once every check passes again. Run the same check from a terminal with `node scripts/uptime.mjs`.
 
@@ -625,7 +631,7 @@ After a deploy that changed pages, run `npm run indexnow` to submit every URL in
   assets/                 images used in this README
 audit/
   README.md               audit-preparation package: scope, build, tests, known issues
-  internal-review.md      internal, AI-assisted review (not an external audit) and each finding's status
+  internal-review.md      internal review (not an external audit) and each finding's status
 launch/
   whitepaper.html, .pdf   whitepaper: HTML source and the rendered PDF
   one-pager.html, .pdf    one-page summary
@@ -685,10 +691,10 @@ LICENSE                   MIT license
 
 ## Status and roadmap
 
-- [x] Website: 14 pages, 32 documentation pages, light and dark themes, responsive from 320 px to 2560 px
+- [x] Website: 21 pages and a 404 page, 33 documentation pages, light and dark themes, responsive from 320 px to 2560 px
 - [x] ML-DSA-44 key generation, encryption, backup and signing in the browser
 - [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (78 protocol checks, 46 adversarial checks, 147 verifier cases)
-- [x] One internal, AI-assisted review of the contracts (not an external audit), with every finding fixed or documented ([report](audit/internal-review.md))
+- [x] One internal review of the contracts (not an external audit), with every finding fixed or documented ([report](audit/internal-review.md))
 - [x] One-click contract deployment page with fixed CREATE2 addresses
 - [x] Read-only Scanner with share cards, and proof verification
 - [x] Offline single-file and folder export
@@ -700,6 +706,8 @@ LICENSE                   MIT license
 - [x] Telegram group: [t.me/veriqprotocolRH](https://t.me/veriqprotocolRH)
 - [x] Contracts deployed on Robinhood Chain Testnet, with source verified on the explorer and Sourcify and every write path run end to end on-chain ([record](contracts/DEPLOYMENTS.md))
 - [x] Contracts deployed on Robinhood Chain mainnet, at the same addresses, with source verified on the explorer and Sourcify ([record](contracts/DEPLOYMENTS.md#robinhood-chain-4663))
+- [x] `VeriqBond`, the token bond, deployed on Robinhood Chain mainnet with source verified on Sourcify, after its own internal review ([report](audit/bond-review.md), [record](contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663))
+- [x] [Roadmap](https://veriqprotocol.com/roadmap/), [changelog](https://veriqprotocol.com/changelog/), [security](https://veriqprotocol.com/security/), [Is it official?](https://veriqprotocol.com/check/) and the [Verified with Veriq badge](https://veriqprotocol.com/badge/)
 - [ ] External security audit of the contracts
 - [x] Token ticker decided: `$VERIQ`
 - [x] `$VERIQ` contract address published on the [Token page](https://veriqprotocol.com/token/), with supply read from the chain

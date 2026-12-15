@@ -1,0 +1,129 @@
+<!--{"route": "/security", "title": "Security | {{BRAND}}", "description": "{{BRAND}} security: no external audit yet, the internal reviews and tests, how to report a vulnerability privately, and how to stay safe.", "css": ["legal.css", "record.css"], "js": [], "floating": true}-->
+<main class="legal-page record-page" id="main">
+  <header class="legal-head">
+    <p class="legal-eyebrow"><i></i>Project · Security</p>
+    <h1>Security</h1>
+    <p class="legal-lead">
+      Where {{BRAND}}’s security stands today, how to report a problem privately, and how to keep yourself safe. The contracts have
+      <strong>not had an external audit</strong>: treat them as unaudited and use only amounts you can afford to lose.
+    </p>
+  </header>
+
+  <div class="legal-layout">
+    <nav class="legal-toc" aria-labelledby="legal-toc-title">
+      <h2 id="legal-toc-title">On this page</h2>
+      <ol>
+        <li><a href="#status">Status</a></li>
+        <li><a href="#report">Report a vulnerability</a></li>
+        <li><a href="#scope">Scope</a></li>
+        <li><a href="#fixes">How a fix would ship</a></li>
+        <li><a href="#stay-safe">Keep yourself safe</a></li>
+        <li><a href="#read-more">Read more</a></li>
+      </ol>
+    </nav>
+
+    <div class="legal-body">
+      <section aria-labelledby="status">
+        <h2 id="status">Status</h2>
+        <dl class="record-facts">
+          <div><dt>External audit</dt><dd>None yet. No outside firm has reviewed the contracts.</dd></div>
+          <div>
+            <dt>Internal reviews</dt>
+            <dd>
+              The verifier, the registry and the vault, before their deployment on December 10, 2026: 1 medium, 2 low and 11 informational findings, all fixed or
+              documented before deployment<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/internal-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
+              The token bond, before its deployment on December 14, 2026: 4 low and 7 informational findings, all fixed or
+              documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/bond-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
+              An internal review is not an external audit.
+            </dd>
+          </div>
+          <div>
+            <dt>Tests</dt>
+            <dd>
+              78 protocol checks, 46 adversarial tests from the review, 147 cases of the Solidity ML-DSA-44 verifier against an independent implementation, and 88
+              checks of the token bond. They run on every change before the site is published.
+            </dd>
+          </div>
+          <div><dt>Admin keys</dt><dd>None. The four protocol contracts have no owner, no admin key, no upgrade path and no fee.</dd></div>
+          <div><dt>Source</dt><dd>Verified on the explorer and on Sourcify. The addresses and records are in <a href="/docs/contracts#deployments">Deployments</a>.</dd></div>
+          <div><dt>Bug bounty</dt><dd>There is no bug bounty programme at this time.</dd></div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="report">
+        <h2 id="report">Report a vulnerability</h2>
+        <p>
+          Report security problems <strong>privately</strong><!--if:repo-->, through the repository’s
+          <a href="{{REPO_URL}}/security/advisories/new" target="_blank" rel="noopener noreferrer">private advisory form</a>. Only the maintainers can see the
+          report<!--endif:repo-->. The same contact is published in <a href="/.well-known/security.txt">security.txt</a>. Do not post a vulnerability in a public issue,
+          on X or in a group chat.
+        </p>
+        <p>A useful report says:</p>
+        <ul>
+          <li>what is affected: a contract, a function, a page of the site or a file;</li>
+          <li>what an attacker can do, and what they need first;</li>
+          <li>how to reproduce it, ideally as a test;</li>
+          <li>the commit you looked at.</li>
+        </ul>
+        <p>
+          You will get an acknowledgement and updates while the problem is worked on, and credit in the fix unless you ask not to be named. Please allow
+          reasonable time for a fix before you disclose it.
+        </p>
+      </section>
+
+      <section aria-labelledby="scope">
+        <h2 id="scope">Scope</h2>
+        <h3>In scope</h3>
+        <ul>
+          <li>The contracts: the ML-DSA-44 verifier, the registry, the vault and the token bond, and the library they share.</li>
+          <li>The browser library that builds every digest and transaction the site signs or sends.</li>
+          <li>Key handling on the site: key generation, encryption, backup files and signing.</li>
+          <li>The protocol specification, where it disagrees with the code.</li>
+        </ul>
+        <h3>Out of scope</h3>
+        <ul>
+          <li>The limits the documentation already describes, in <a href="/docs/security/limitations">Limitations</a>, unless you find a way around them.</li>
+          <li>Services the project does not run: the hosting, the sign-in provider, wallets, {{SCAN_NET}} and its RPC endpoints.</li>
+          <li>Denial of service against the website, spam and social engineering.</li>
+          <li>Findings from automated scanners without a working attack.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="fixes">
+        <h2 id="fixes">How a fix would ship</h2>
+        <p>
+          The deployed contracts cannot be changed: nobody holds an admin key. A fix to a contract would mean a new contract at a new address. This site, the
+          documentation and the security policy would then say which addresses are current, and the old ones would stay on the chain.
+        </p>
+        <p>The website can be fixed at any time. Every published build lists the hash of every file on <a href="/integrity">Verify this site</a>.</p>
+      </section>
+
+      <section aria-labelledby="stay-safe">
+        <h2 id="stay-safe">Keep yourself safe</h2>
+        <ul>
+          <li>Never share a seed phrase, a private key, a key backup or its passphrase, with anyone, on any channel. Nobody from {{BRAND}} needs them.</li>
+          <li>Check that the address bar shows <strong>{{SITE_URL_TEXT}}</strong> before you unlock a key or sign anything.</li>
+          <li>Check an address, a link or an account with <a href="/check">Is it official?</a> before you trust it.</li>
+          <li>Your ML-DSA-44 key stays in your browser. Keep its backup file offline and its passphrase somewhere else.</li>
+          <li>Read what your wallet shows before you sign, and use only amounts you can afford to lose.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="read-more">
+        <h2 id="read-more">Read more</h2>
+        <ul>
+          <li><a href="/docs/security">Security model</a>, <a href="/docs/security/threat-model">threat model</a> and <a href="/docs/security/limitations">limitations</a> in the documentation.</li>
+          <li>The <a href="/disclaimer">disclaimer</a> and the <a href="/terms">terms of use</a>.</li>
+<!--if:repo-->          <li>The full <a href="{{REPO_URL}}/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">security policy</a> and the <a href="{{REPO_URL}}/tree/main/audit" target="_blank" rel="noopener noreferrer">review reports</a>.</li>
+<!--endif:repo-->        </ul>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="legal-footer">
+  <div class="legal-footer-inner">
+    {{FOOTER_CA}}
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press">Press kit</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a><a href="/security" aria-current="page">Security</a><a href="/check">Is it official?</a>{{CODE_LINKS}}</nav>
+    <p>© {{YEAR}} {{BRAND}}.</p>
+  </div>
+</footer>

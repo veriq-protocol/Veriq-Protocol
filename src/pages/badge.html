@@ -1,0 +1,69 @@
+<!--{"route": "/badge", "title": "Verified with {{SHORT}} badge | {{BRAND}}", "description": "A small badge for a wallet with an ML-DSA-44 key registered on {{SCAN_NET}}, linked to the Scanner, which checks the registry live.", "css": ["deploy.css", "tools.css", "check.css"], "js": ["veriq-core.js", "badge.js"], "floating": true}-->
+<main class="deploy-page tool-page badge-page" id="main">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Badge</p>
+    <h1>Verified with {{SHORT}}</h1>
+    <p>
+      A small badge for a wallet that has an ML-DSA-44 key registered in the {{SHORT}} registry: for a website, a README or a profile. It links to the Scanner,
+      which reads the registry live. The badge itself is only a picture that anyone can copy; <strong>the link is the proof</strong>.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="badge-title">
+    <div class="deploy-list-head">
+      <h2 id="badge-title">Make a badge</h2>
+      <span class="deploy-net" data-badge="network">Reads the registry</span>
+    </div>
+    <form class="check-form" data-badge="form" novalidate>
+      <label for="badge-input">Wallet with a registered identity</label>
+      <div class="check-row">
+        <input id="badge-input" name="address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="Wallet address (0x…)" data-badge="input" />
+        <button type="submit" class="deploy-button deploy-button--primary">Check and make</button>
+      </div>
+      <fieldset class="badge-theme">
+        <legend>Badge colours</legend>
+        <label class="tool-check"><input type="radio" name="theme" value="dark" checked /> <span>Dark</span></label>
+        <label class="tool-check"><input type="radio" name="theme" value="light" /> <span>Light</span></label>
+      </fieldset>
+    </form>
+    <p class="deploy-message" data-badge="message" role="status"></p>
+    <div class="badge-output" data-badge="output" hidden>
+      <div class="badge-preview" data-badge="preview"></div>
+      <div class="badge-code">
+        <div class="badge-code-head"><h3>HTML</h3><button type="button" class="deploy-button" data-badge="copy-html">Copy</button></div>
+        <pre class="tool-code"><code data-badge="html"></code></pre>
+      </div>
+      <div class="badge-code">
+        <div class="badge-code-head"><h3>Markdown</h3><button type="button" class="deploy-button" data-badge="copy-md">Copy</button></div>
+        <pre class="tool-code"><code data-badge="md"></code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="badge-look-title">
+    <div class="deploy-list-head">
+      <h2 id="badge-look-title">The badge</h2>
+      <span class="deploy-net">196 × 36, SVG</span>
+    </div>
+    <div class="badge-samples">
+      <figure><div class="badge-sample badge-sample--dark"><img src="/brand/badge/verified-dark.svg" width="196" height="36" alt="Verified with {{SHORT}} badge, dark" /></div><figcaption>Dark</figcaption></figure>
+      <figure><div class="badge-sample badge-sample--light"><img src="/brand/badge/verified-light.svg" width="196" height="36" alt="Verified with {{SHORT}} badge, light" /></div><figcaption>Light</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="badge-notes-title">
+    <h2 id="badge-notes-title">What it means, and how to check one</h2>
+    <ul>
+      <li>
+        It means one thing: the wallet linked an ML-DSA-44 key in the registry contract, and the link shows it. It is not an endorsement of the wallet’s owner,
+        a project or a token, and {{BRAND}} does not vouch for anyone who shows it.
+      </li>
+      <li>
+        To check a badge you see, open its link. It must go to <strong>{{SITE_URL_TEXT}}/scanner</strong> with the wallet’s address, and the Scanner must show a
+        registered identity. A badge without a link, or with a link elsewhere, proves nothing.
+      </li>
+      <li>The code is offered only for a wallet that is registered when you make it. If the identity is revoked later, the Scanner will say so.</li>
+      <li>The badge files are served from this site and change only with the site, so a badge looks the same everywhere it is used.</li>
+    </ul>
+  </section>
+</main>

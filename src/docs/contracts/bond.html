@@ -1,0 +1,381 @@
+<!--{"route":"/docs/contracts/bond","title":"Bond contract · Docs | {{BRAND}}","description":"VeriqBond: locks {{TOKEN_TICKER}} under an identity until a chosen date; only that identity's ML-DSA-44 key releases it afterwards.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar" aria-label="Documentation">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/bond">Bond contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="drawer-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/bond">Bond contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc" aria-label="Page contents">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#constants" aria-current="location">Constants</a></li>
+        <li><a href="#write-functions">Write functions</a></li>
+        <li><a href="#read-functions">Read functions</a></li>
+        <li><a href="#events">Events</a></li>
+        <li><a href="#errors">Errors</a></li>
+        <li><a href="#trust">What it trusts</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#constants" aria-current="location">Constants</a></li>
+            <li><a href="#write-functions">Write functions</a></li>
+            <li><a href="#read-functions">Read functions</a></li>
+            <li><a href="#events">Events</a></li>
+            <li><a href="#errors">Errors</a></li>
+            <li><a href="#trust">What it trusts</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/contracts">Contracts overview</a><span aria-hidden="true">/</span><span aria-current="page">Bond contract</span>
+      </nav>
+      <h1>Bond contract</h1>
+      <p>VeriqBond: locks {{TOKEN_TICKER}} under an identity until a chosen date; only that identity's ML-DSA-44 key releases it afterwards.</p>
+    </header>
+    <section aria-labelledby="constants" class="docs-section">
+      <div class="docs-heading"><h2 id="constants">Constants</h2><a class="docs-heading-anchor" href="#constants" aria-label="Link to section: Constants">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>RELEASE_TYPEHASH</code></th><td><code>0x9194900b3a1eb67cbb807eeea837046c3fbd47a650152d9d5fa21c13b5bd27a5</code></td></tr>
+            <tr><th scope="row"><code>MIN_LOCK</code></th><td>1 day (86,400 seconds) after the block the bond is made in</td></tr>
+            <tr><th scope="row"><code>MAX_LOCK</code></th><td>730 days (63,072,000 seconds) after that block</td></tr>
+            <tr><th scope="row"><code>MIN_AMOUNT</code></th><td><code>1e18</code>: one whole token at 18 decimals</td></tr>
+            <tr><th scope="row"><code>MAX_WINDOW</code></th><td>1 day: how far after the including block a release's <code>expiresAt</code> may be</td></tr>
+            <tr><th scope="row"><code>verifier</code></th><td>The MLDSA44Verifier address, immutable</td></tr>
+            <tr><th scope="row"><code>registry</code></th><td>The VeriqRegistry address, immutable</td></tr>
+            <tr><th scope="row"><code>token</code></th><td>The {{TOKEN_TICKER}} contract, immutable: the only token a bond can hold</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The bond is deployed on {{SCAN_NET}} only, at <code translate="no">{{BOND_ADDRESS}}</code>, because the token it holds exists there only. It has no owner, no
+        admin key, no upgrade path, no fee, no yield and no slashing. A bond can leave the contract only through its own release.
+      </p>
+    </section>
+    <section aria-labelledby="write-functions" class="docs-section">
+      <div class="docs-heading"><h2 id="write-functions">Write functions</h2><a class="docs-heading-anchor" href="#write-functions" aria-label="Link to section: Write functions">#</a></div>
+      <details id="bond" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>bond(uint256 amount, uint64 unlockAt)</code></summary>
+        <div class="docs-widget-body">
+          <p>Locks <code>amount</code> of {{TOKEN_TICKER}} from the caller until <code>unlockAt</code>, under the identity the registry has for the caller. Approve the bond contract for the amount first. The bond holds what actually arrived and returns its number.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x20e9f994</code></td></tr>
+                <tr><th scope="row">Caller</th><td>A wallet with a registered identity</td></tr>
+                <tr><th scope="row">Checks</th><td><code>amount ≥ MIN_AMOUNT</code>; <code>unlockAt</code> between <code>MIN_LOCK</code> and <code>MAX_LOCK</code> from now; a registered identity; what arrived is at least <code>MIN_AMOUNT</code></td></tr>
+                <tr><th scope="row">Effects</th><td>Stores the bond, adds it to the identity's list and to <code>bondedOf</code> and <code>totalBonded</code></td></tr>
+                <tr><th scope="row">Event</th><td><code>Bonded(identity, id, funder, amount, unlockAt)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>TooSmall</code>, <code>BadUnlock</code>, <code>NotRegistered</code>, <code>TransferFailed</code>, <code>Reentrancy</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="docs-panel docs-code">
+            <div class="docs-panel-head docs-code-nav">
+              <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+              <button type="button" aria-live="polite">Copy</button>
+            </div>
+            <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, parseUnits } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+
+<span class="docs-token-keyword">const</span> bondAbi = parseAbi([
+  <span class="docs-token-string">&quot;function bond(uint256 amount, uint64 unlockAt) returns (uint256 id)&quot;</span>,
+  <span class="docs-token-string">&quot;function bondCountOf(bytes32 identity) view returns (uint256)&quot;</span>,
+])
+<span class="docs-token-keyword">const</span> erc20 = parseAbi([<span class="docs-token-string">&quot;function approve(address spender, uint256 amount) returns (bool)&quot;</span>])
+<span class="docs-token-keyword">const</span> amount = parseUnits(<span class="docs-token-string">&quot;100&quot;</span>, <span class="docs-token-number">18</span>)
+<span class="docs-token-keyword">const</span> unlockAt = BigInt(Math.floor(Date.now() / <span class="docs-token-number">1000</span>) + <span class="docs-token-number">90</span> * <span class="docs-token-number">86400</span>) <span class="docs-token-comment">// 90 days ahead</span>
+
+<span class="docs-token-comment">// The sending wallet must be registered: the bond takes the identity the registry has for it.</span>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ address: TOKEN, abi: erc20, functionName: <span class="docs-token-string">&quot;approve&quot;</span>, args: [BOND, amount] })
+<span class="docs-token-keyword">await</span> wallet.writeContract({ address: BOND, abi: bondAbi, functionName: <span class="docs-token-string">&quot;bond&quot;</span>, args: [amount, unlockAt] })</code></pre>
+          </div>
+        </div>
+      </details>
+      <details id="release" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>release(uint256 id, address to, uint64 expiresAt, bytes publicKey, bytes signature)</code></summary>
+        <div class="docs-widget-body">
+          <p>Sends an unlocked bond's tokens to <code>to</code>. Anyone may submit it and pay the fee; only the ML-DSA-44 key whose commitment is the bond's identity can sign it.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x629b8ef6</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone</td></tr>
+                <tr><th scope="row">Checks</th><td>The bond exists and is not released; its unlock time has passed; <code>to</code> is not the zero address, the bond contract or the token; <code>expiresAt</code> has not passed and is at most <code>MAX_WINDOW</code> ahead</td></tr>
+                <tr><th scope="row">Key check</th><td><code>sha256(PREFIX ‖ publicKey) == identity</code></td></tr>
+                <tr><th scope="row">Signed digest</th><td><code>releaseDigest(identity, id, to, expiresAt)</code></td></tr>
+                <tr><th scope="row">Effects</th><td>Marks the bond released, lowers <code>bondedOf</code> and <code>totalBonded</code>, then transfers. A token that takes more than the amount from the contract makes it revert.</td></tr>
+                <tr><th scope="row">Event</th><td><code>Released(identity, id, to, amount, digest)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>UnknownBond</code>, <code>AlreadyReleased</code>, <code>StillLocked</code>, <code>BadRecipient</code>, <code>Expired</code>, <code>BadWindow</code>, <code>WrongKey</code>, <code>InvalidSignature</code>, <code>TransferFailed</code>, <code>Reentrancy</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="docs-panel docs-code">
+            <div class="docs-panel-head docs-code-nav">
+              <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+              <button type="button" aria-live="polite">Copy</button>
+            </div>
+            <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, bytesToHex, hexToBytes } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+
+<span class="docs-token-keyword">const</span> bondAbi = parseAbi([
+  <span class="docs-token-string">&quot;function releaseDigest(bytes32 identity, uint256 id, address to, uint64 expiresAt) view returns (bytes32)&quot;</span>,
+  <span class="docs-token-string">&quot;function release(uint256 id, address to, uint64 expiresAt, bytes publicKey, bytes signature)&quot;</span>,
+])
+<span class="docs-token-keyword">const</span> bond = { address: BOND, abi: bondAbi }
+<span class="docs-token-keyword">const</span> expiresAt = BigInt(Math.floor(Date.now() / <span class="docs-token-number">1000</span>) + <span class="docs-token-number">900</span>) <span class="docs-token-comment">// 15 minutes</span>
+<span class="docs-token-keyword">const</span> digest = <span class="docs-token-keyword">await</span> client.readContract({ ...bond, functionName: <span class="docs-token-string">&quot;releaseDigest&quot;</span>, args: [identity, id, to, expiresAt] })
+<span class="docs-token-comment">// Check it against your own computation before you sign, as the site does.</span>
+<span class="docs-token-keyword">const</span> signature = ml_dsa44.sign(hexToBytes(digest), secretKey)
+
+<span class="docs-token-comment">// Any account can submit the release and pay the fee. It cannot change a signed field.</span>
+<span class="docs-token-keyword">await</span> feePayer.writeContract({ ...bond, functionName: <span class="docs-token-string">&quot;release&quot;</span>, args: [id, to, expiresAt, bytesToHex(publicKey), bytesToHex(signature)] })</code></pre>
+          </div>
+          <ul>
+            <li><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+            <li><a href="/docs/vault">{{SHORT}} Vault</a>, where the Bond tab makes and releases bonds</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+    <section aria-labelledby="read-functions" class="docs-section">
+      <div class="docs-heading"><h2 id="read-functions">Read functions</h2><a class="docs-heading-anchor" href="#read-functions" aria-label="Link to section: Read functions">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Function</th><th scope="col">Returns</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>bondCount()</code></th><td>How many bonds exist, released or not. Numbers run from 0 to <code>bondCount() - 1</code>.</td></tr>
+            <tr><th scope="row"><code>bondAt(uint256 id)</code></th><td>One bond: <code>(identity, funder, unlockAt, released, amount)</code>. Reverts <code>UnknownBond</code> past the end.</td></tr>
+            <tr><th scope="row"><code>bondCountOf(bytes32 identity)</code></th><td>How many bonds the identity has, released or not</td></tr>
+            <tr><th scope="row"><code>bondsOf(bytes32 identity, uint256 start, uint256 count)</code></th><td>Up to <code>count</code> of the identity's bonds, oldest first, as <code>(ids, bonds)</code></td></tr>
+            <tr><th scope="row"><code>bondedOf(bytes32 identity)</code></th><td>Tokens in the identity's bonds that are not released yet, locked or unlocked</td></tr>
+            <tr><th scope="row"><code>totalBonded()</code></th><td>Tokens in all bonds not released yet</td></tr>
+            <tr><th scope="row"><code>releaseDigest(bytes32 identity, uint256 id, address to, uint64 expiresAt)</code></th><td>The Release digest: <code>keccak256(abi.encode(RELEASE_TYPEHASH, chainId, bond, identity, id, to, expiresAt))</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <code>bondedOf</code> and <code>totalBonded</code> include bonds that have unlocked but are not released, so they are not “locked” amounts. Compute what is locked
+        now from <code>bondsOf</code> and the block time. <code>totalBonded</code> should never exceed the contract's own balance of the token; anyone can compare them.
+      </p>
+    </section>
+    <section aria-labelledby="events" class="docs-section">
+      <div class="docs-heading"><h2 id="events">Events</h2><a class="docs-heading-anchor" href="#events" aria-label="Link to section: Events">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Event</th><th scope="col">Topic 0</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>Bonded(bytes32 indexed identity, uint256 indexed id, address indexed funder, uint256 amount, uint64 unlockAt)</code></th><td><code>0x03a859b9d5e2462128fcbef05d297773dbf333fe189cf732c7c6a9282a214bf0</code></td></tr>
+            <tr><th scope="row"><code>Released(bytes32 indexed identity, uint256 indexed id, address indexed to, uint256 amount, bytes32 digest)</code></th><td><code>0xe40b8e5855f6332242742491bc8b547cddcf3801852677c8fe069d64b2cce7d7</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="errors" class="docs-section">
+      <div class="docs-heading"><h2 id="errors">Errors</h2><a class="docs-heading-anchor" href="#errors" aria-label="Link to section: Errors">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Error</th><th scope="col">Selector</th><th scope="col">When</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>NotRegistered()</code></th><td><code>0xaba47339</code></td><td>The caller has no identity in the registry</td></tr>
+            <tr><th scope="row"><code>TooSmall()</code></th><td><code>0xd313d3a2</code></td><td>Less than one whole token asked for, or arrived</td></tr>
+            <tr><th scope="row"><code>BadUnlock()</code></th><td><code>0x78345138</code></td><td>The unlock time is less than 1 day or more than 730 days ahead</td></tr>
+            <tr><th scope="row"><code>UnknownBond()</code></th><td><code>0x83018423</code></td><td>No bond has this number</td></tr>
+            <tr><th scope="row"><code>AlreadyReleased()</code></th><td><code>0x63b4904e</code></td><td>The bond was released before</td></tr>
+            <tr><th scope="row"><code>StillLocked()</code></th><td><code>0xc201b252</code></td><td>The unlock time has not come yet</td></tr>
+            <tr><th scope="row"><code>BadRecipient()</code></th><td><code>0x67a2cc26</code></td><td><code>to</code> is the zero address, the bond contract or the token</td></tr>
+            <tr><th scope="row"><code>Expired()</code></th><td><code>0x203d82d8</code></td><td>The block time is after <code>expiresAt</code></td></tr>
+            <tr><th scope="row"><code>BadWindow()</code></th><td><code>0x5419376a</code></td><td><code>expiresAt</code> is more than one day ahead</td></tr>
+            <tr><th scope="row"><code>WrongKey()</code></th><td><code>0x431e1648</code></td><td>The public key does not hash to the bond's identity</td></tr>
+            <tr><th scope="row"><code>InvalidSignature()</code></th><td><code>0x8baa579f</code></td><td>The signature does not verify</td></tr>
+            <tr><th scope="row"><code>TransferFailed()</code></th><td><code>0x90b8ec18</code></td><td>The token transfer failed, or took more than the amount</td></tr>
+            <tr><th scope="row"><code>Reentrancy()</code></th><td><code>0xab143c06</code></td><td>A call came back into the contract during a bond or a release</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="trust" class="docs-section">
+      <div class="docs-heading"><h2 id="trust">What it trusts</h2><a class="docs-heading-anchor" href="#trust" aria-label="Link to section: What it trusts">#</a></div>
+      <ul>
+        <li>
+          <strong>The identity, not the wallet.</strong> A bond belongs to the identity the funding wallet was registered with when it was made. Rotating or
+          revoking that identity later does not move its bonds: keep the key backup until every bond is released.
+        </li>
+        <li>
+          <strong>A signed release cannot be taken back.</strong> Once shared, a release can be submitted by anyone until its expiry. The site signs a release only for an
+          unlocked bond, with a 15-minute expiry, right before it submits it.
+        </li>
+        <li>
+          <strong>The token.</strong> The bond assumes the token behaves as a standard ERC-20. A token that pauses, blocks or rebases could delay or shorten a release.
+        </li>
+        <li>
+          <strong>Time.</strong> Unlock and expiry checks use the block time, which the sequencer sets within its allowed range.
+        </li>
+      </ul>
+      <p>The contract had its own internal review before deployment; it has not had an external audit. See <a href="/security">Security</a>.</p>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/contracts/vault"><span>← Previous</span><strong>Vault contract</strong></a><a href="/docs/contracts/verifier"><span>Next →</span><strong>Verifier</strong></a>
+    </nav>
+  </main>
+</div>

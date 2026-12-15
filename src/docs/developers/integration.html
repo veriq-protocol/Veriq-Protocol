@@ -46,6 +46,7 @@
           <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
           <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
           <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
           <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
           <li data-nested="true"><a aria-current="page" href="/docs/developers/integration">Integration guide</a></li>
@@ -114,6 +115,7 @@
           <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
           <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
           <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
           <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
           <li data-nested="true"><a aria-current="page" href="/docs/developers/integration">Integration guide</a></li>
@@ -154,8 +156,10 @@
         <li><a href="#register-from-a-script">Register from a script</a></li>
         <li><a href="#attested-transfers">Attested transfers</a></li>
         <li><a href="#vault-deposits-and-withdrawals">Vault deposits and withdrawals</a></li>
+        <li><a href="#token-bonds">Token bonds</a></li>
         <li><a href="#events">Events</a></li>
         <li><a href="#link-to-a-utility">Link to a utility</a></li>
+        <li><a href="#badge">Show the badge</a></li>
       </ul>
     </nav>
     <details class="docs-toc-small">
@@ -170,8 +174,10 @@
             <li><a href="#register-from-a-script">Register from a script</a></li>
             <li><a href="#attested-transfers">Attested transfers</a></li>
             <li><a href="#vault-deposits-and-withdrawals">Vault deposits and withdrawals</a></li>
+        <li><a href="#token-bonds">Token bonds</a></li>
             <li><a href="#events">Events</a></li>
             <li><a href="#link-to-a-utility">Link to a utility</a></li>
+        <li><a href="#badge">Show the badge</a></li>
         </ul>
       </nav>
     </details>
@@ -492,6 +498,39 @@ await feePayer.writeContract({
 })</template>
       </div>
     </section>
+    <section aria-labelledby="token-bonds" class="docs-section">
+      <div class="docs-heading"><h2 id="token-bonds">Token bonds</h2><a class="docs-heading-anchor" href="#token-bonds" aria-label="Link to section: Token bonds">#</a></div>
+      <p>
+        The bond contract locks {{TOKEN_TICKER}} under the identity of the registered wallet that makes the bond, until a date chosen then (1 to 730 days ahead).
+        After that date, only an ML-DSA-44 signature over <code>releaseDigest(identity, id, to, expiresAt)</code> releases it, and anyone may submit the release. It is on
+        {{SCAN_NET}} only, at <code translate="no">{{BOND_ADDRESS}}</code>; <code>TOKEN</code> below is the {{TOKEN_TICKER}} contract,
+        <code translate="no">{{CA_ADDRESS}}</code>. Every function, event and error is in <a href="/docs/contracts/bond">Bond contract</a>.
+      </p>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, parseUnits } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+
+<span class="docs-token-keyword">const</span> bond = { address: BOND, abi: parseAbi([
+  <span class="docs-token-string">&quot;function bond(uint256 amount, uint64 unlockAt) returns (uint256 id)&quot;</span>,
+  <span class="docs-token-string">&quot;function bondedOf(bytes32 identity) view returns (uint256)&quot;</span>,
+  <span class="docs-token-string">&quot;function bondsOf(bytes32 identity, uint256 start, uint256 count) view returns (uint256[] ids, (bytes32 identity, address funder, uint64 unlockAt, bool released, uint256 amount)[] bonds)&quot;</span>,
+]) }
+<span class="docs-token-keyword">const</span> amount = parseUnits(<span class="docs-token-string">&quot;100&quot;</span>, <span class="docs-token-number">18</span>)                                   <span class="docs-token-comment">// at least one whole token</span>
+<span class="docs-token-keyword">const</span> unlockAt = BigInt(Math.floor(Date.now() / <span class="docs-token-number">1000</span>) + <span class="docs-token-number">30</span> * <span class="docs-token-number">86400</span>)  <span class="docs-token-comment">// 1 to 730 days ahead</span>
+
+<span class="docs-token-comment">// The wallet must have a registered identity. Approve the bond contract, then bond.</span>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ address: TOKEN, abi: parseAbi([<span class="docs-token-string">&quot;function approve(address, uint256) returns (bool)&quot;</span>]), functionName: <span class="docs-token-string">&quot;approve&quot;</span>, args: [BOND, amount] })
+<span class="docs-token-keyword">await</span> wallet.writeContract({ ...bond, functionName: <span class="docs-token-string">&quot;bond&quot;</span>, args: [amount, unlockAt] })
+
+<span class="docs-token-comment">// Bonds under an identity, oldest first, and what is not released yet</span>
+<span class="docs-token-keyword">const</span> [ids, bonds] = <span class="docs-token-keyword">await</span> client.readContract({ ...bond, functionName: <span class="docs-token-string">&quot;bondsOf&quot;</span>, args: [identity, <span class="docs-token-number">0</span>n, <span class="docs-token-number">100</span>n] })
+<span class="docs-token-keyword">const</span> open = <span class="docs-token-keyword">await</span> client.readContract({ ...bond, functionName: <span class="docs-token-string">&quot;bondedOf&quot;</span>, args: [identity] })</code></pre>
+      </div>
+      <p>A release works like a vault withdrawal: read the digest from the contract, compare it with your own, sign it with the identity's key and submit. Sign only for a bond that has unlocked, with a short expiry: a signed release cannot be taken back.</p>
+    </section>
     <section aria-labelledby="events" class="docs-section">
       <div class="docs-heading"><h2 id="events">Events</h2><a class="docs-heading-anchor" href="#events" aria-label="Link to section: Events">#</a></div>
       <p>Event queries start at the registry's deployment block: 134805443 on {{SCAN_NET}}<!--if:testnet-->, 163407921 on the testnet<!--endif:testnet--> (see <a href="/docs/contracts#deployments">Deployments</a>). The public RPC answers at most 10,000,000 blocks per <code>eth_getLogs</code> query and no block past the latest one, so the examples read in windows up to the latest block.</p>
@@ -553,6 +592,25 @@ curl -s {{EVM_RPC}} \
     <section aria-labelledby="link-to-a-utility" class="docs-section">
       <div class="docs-heading"><h2 id="link-to-a-utility">Link to a utility</h2><a class="docs-heading-anchor" href="#link-to-a-utility" aria-label="Link to section: Link to a utility">#</a></div>
       <p>Use <code>/scanner?address=0x…</code> to open a scan, and <code>/verify?wallet=0x…&amp;nonce=N</code> to open a published proof. Both links carry only public data.</p>
+    </section>
+    <section aria-labelledby="badge" class="docs-section">
+      <div class="docs-heading"><h2 id="badge">Show the badge</h2><a class="docs-heading-anchor" href="#badge" aria-label="Link to section: Show the badge">#</a></div>
+      <p>
+        A wallet with a registered identity can show the <strong>Verified with {{SHORT}}</strong> badge, linked to its scan. Make the code on
+        <a href="/badge">the badge page</a>, which offers it only for a registered wallet, or write it yourself:
+      </p>
+      <div class="docs-panel docs-code">
+        <div class="docs-panel-head docs-code-nav">
+          <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">HTML</button><button type="button" aria-pressed="false">Markdown</button></div>
+          <button type="button" aria-live="polite">Copy</button>
+        </div>
+        <pre class="docs-pre" tabindex="0"><code>&lt;a href=<span class="docs-token-string">&quot;{{SITE_URL}}/scanner/?address=0x…&quot;</span>&gt;
+  &lt;img src=<span class="docs-token-string">&quot;{{SITE_URL}}/brand/badge/verified-dark.svg&quot;</span> width=<span class="docs-token-string">&quot;196&quot;</span> height=<span class="docs-token-string">&quot;36&quot;</span>
+       alt=<span class="docs-token-string">&quot;Verified with Veriq: registered ML-DSA-44 key&quot;</span>&gt;
+&lt;/a&gt;</code></pre>
+        <template data-tab="Markdown">[![Verified with Veriq: registered ML-DSA-44 key]({{SITE_URL}}/brand/badge/verified-dark.svg)]({{SITE_URL}}/scanner/?address=0x…)</template>
+      </div>
+      <p>Use <code>verified-light.svg</code> on a dark page. The picture proves nothing by itself: the link does, because the Scanner reads the registry when it opens. Keep the link, and add <code>&amp;network=testnet</code> for a testnet wallet.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/developers/proof-format"><span>← Previous</span><strong>Public proof format</strong></a><a href="/docs/security"><span>Next →</span><strong>Security model</strong></a>

@@ -1,4 +1,4 @@
-<!--{"route":"/docs/contracts","title":"Contracts overview · Docs | {{BRAND}}","description":"There is no HTTP API. Everything goes through three contracts on {{SCAN_NET}}.","css":["docs.css"],"js":["veriq-core.js","docs.js"],"floating":true}-->
+<!--{"route":"/docs/contracts","title":"Contracts overview · Docs | {{BRAND}}","description":"There is no HTTP API. Everything goes through four contracts on {{SCAN_NET}}.","css":["docs.css"],"js":["veriq-core.js","docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -46,6 +46,7 @@
           <li data-nested="false"><a aria-current="page" href="/docs/contracts">Contracts overview</a></li>
           <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
           <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
           <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
           <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
@@ -114,6 +115,7 @@
           <li data-nested="false"><a aria-current="page" href="/docs/contracts">Contracts overview</a></li>
           <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
           <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
           <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
           <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
@@ -146,7 +148,7 @@
     <nav aria-label="On this page" class="docs-toc-wide">
       <h2>On this page</h2>
       <ul>
-        <li><a href="#the-three-contracts" aria-current="location">The three contracts</a></li>
+        <li><a href="#the-contracts" aria-current="location">The contracts</a></li>
         <li><a href="#deterministic-deployment">Deterministic deployment</a></li>
         <li><a href="#addresses">Addresses</a></li>
         <li><a href="#deployments">Deployments</a></li>
@@ -160,7 +162,7 @@
       <summary>On this page</summary>
       <nav aria-label="On this page">
         <ul>
-            <li><a href="#the-three-contracts" aria-current="location">The three contracts</a></li>
+            <li><a href="#the-contracts" aria-current="location">The contracts</a></li>
             <li><a href="#deterministic-deployment">Deterministic deployment</a></li>
             <li><a href="#addresses">Addresses</a></li>
             <li><a href="#deployments">Deployments</a></li>
@@ -178,10 +180,10 @@
         <a href="/docs">Docs</a><span aria-hidden="true">/</span><span aria-current="page">Contracts overview</span>
       </nav>
       <h1>Contracts overview</h1>
-      <p>There is no HTTP API. Everything goes through three contracts on {{SCAN_NET}}.</p>
+      <p>There is no HTTP API. Everything goes through four contracts on {{SCAN_NET}}.</p>
     </header>
-    <section aria-labelledby="the-three-contracts" class="docs-section">
-      <div class="docs-heading"><h2 id="the-three-contracts">The three contracts</h2><a class="docs-heading-anchor" href="#the-three-contracts" aria-label="Link to section: The three contracts">#</a></div>
+    <section aria-labelledby="the-contracts" class="docs-section">
+      <div class="docs-heading"><h2 id="the-contracts">The contracts</h2><a class="docs-heading-anchor" href="#the-contracts" aria-label="Link to section: The contracts">#</a></div>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -191,15 +193,16 @@
             <tr><th scope="row">MLDSA44Verifier</th><td>FIPS 204 ML-DSA-44 verification. Stateless.</td><td><a href="/docs/contracts/verifier">Verifier</a></td></tr>
             <tr><th scope="row">VeriqRegistry</th><td>Identities, proofs of possession and attested transfers</td><td><a href="/docs/contracts/registry">Registry</a></td></tr>
             <tr><th scope="row">VeriqVault</th><td>Custody keyed by identity</td><td><a href="/docs/contracts/vault">Vault contract</a></td></tr>
+            <tr><th scope="row">VeriqBond</th><td>{{TOKEN_TICKER}} locked under an identity until a chosen date. On {{SCAN_NET}} only.</td><td><a href="/docs/contracts/bond">Bond contract</a></td></tr>
           </tbody>
         </table>
       </div>
-      <p>No contract has an owner, an admin, an upgrade path or a fee. The registry and the vault take the verifier address in their constructor and keep it as an immutable.</p>
+      <p>No contract has an owner, an admin, an upgrade path or a fee. The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the {{TOKEN_TICKER}} contract the same way, so it exists only where that token does: on {{SCAN_NET}}, not on the testnet.</p>
       <p class="docs-note"><strong>Unaudited.</strong> The contracts have not had an external audit.</p>
     </section>
     <section aria-labelledby="deterministic-deployment" class="docs-section">
       <div class="docs-heading"><h2 id="deterministic-deployment">Deterministic deployment</h2><a class="docs-heading-anchor" href="#deterministic-deployment" aria-label="Link to section: Deterministic deployment">#</a></div>
-      <p>All three contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on {{SCAN_NET}}, with one fixed salt:</p>
+      <p>All four contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on {{SCAN_NET}}, with one fixed salt:</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -209,7 +212,7 @@
             <tr><th scope="row">Factory</th><td><code>0x4e59b44847b379578588920ca78fbf26c0b4956c</code></td></tr>
             <tr><th scope="row">Salt</th><td><code>keccak256("veriq-protocol/v1")</code> = <code>0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404</code></td></tr>
             <tr><th scope="row">Address</th><td>The last 20 bytes of <code>keccak256(0xff ‖ factory ‖ salt ‖ keccak256(initCode))</code></td></tr>
-            <tr><th scope="row">Init code</th><td>The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument.</td></tr>
+            <tr><th scope="row">Init code</th><td>The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument; for the bond, by the verifier, the registry and the token addresses.</td></tr>
           </tbody>
         </table>
       </div>
@@ -234,7 +237,7 @@
     </section>
     <section aria-labelledby="deployments" class="docs-section">
       <div class="docs-heading"><h2 id="deployments">Deployments</h2><a class="docs-heading-anchor" href="#deployments" aria-label="Link to section: Deployments">#</a></div>
-      <p>The contracts were deployed on December 10, 2026, through the deployment proxy. The account that paid the gas holds no rights over them. Their source is verified on the explorer and on Sourcify. Both report a partial match, which is expected: the build turns off the metadata hash. The creation code and the runtime code both match.</p>
+      <p>The verifier, the registry and the vault were deployed on December 10, 2026, and the bond on December 14, 2026 (on {{SCAN_NET}} only), all through the deployment proxy. The account that paid the gas holds no rights over them. Their source is verified on the explorer and on Sourcify. Both report a partial match, which is expected: the build turns off the metadata hash. The creation code and the runtime code both match.</p>
       <div class="docs-panel">
         <div class="docs-panel-head"><span>{{SCAN_NET}}</span><span class="docs-muted">chain {{EVM_CHAIN_ID}}</span></div>
         <div class="docs-table-wrap" tabindex="0">
@@ -244,6 +247,7 @@
             <tr><th scope="row">MLDSA44Verifier</th><td><a href="{{EVM_EXPLORER}}/address/0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832" target="_blank" rel="noopener noreferrer"><code>0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832</code></a></td><td>134805431</td><td><a href="{{EVM_EXPLORER}}/tx/0xf8dbd52ad94d018550891592fda526bc8abf52154bfa7f3bbd0d2b6ab469dae9" target="_blank" rel="noopener noreferrer"><code>0xf8dbd52a…69dae9</code></a></td><td><a href="https://repo.sourcify.dev/4663/0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
             <tr><th scope="row">VeriqRegistry</th><td><a href="{{EVM_EXPLORER}}/address/0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a" target="_blank" rel="noopener noreferrer"><code>0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a</code></a></td><td>134805443</td><td><a href="{{EVM_EXPLORER}}/tx/0xedabbd7f6ce10910da5e1efd51243f186729aa709e9aa2a4a5963128c5ab85f8" target="_blank" rel="noopener noreferrer"><code>0xedabbd7f…ab85f8</code></a></td><td><a href="https://repo.sourcify.dev/4663/0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
             <tr><th scope="row">VeriqVault</th><td><a href="{{EVM_EXPLORER}}/address/0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b" target="_blank" rel="noopener noreferrer"><code>0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b</code></a></td><td>134805455</td><td><a href="{{EVM_EXPLORER}}/tx/0xd4626aed64e876a7fce77ea13870558fed424962a5010beb98a4ef5a94b083a8" target="_blank" rel="noopener noreferrer"><code>0xd4626aed…b083a8</code></a></td><td><a href="https://repo.sourcify.dev/4663/0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
+            <tr><th scope="row">VeriqBond</th><td><a href="{{EVM_EXPLORER}}/address/0xD47baCA8C25AEaD7aA2c232bf3c20384183d6BC0" target="_blank" rel="noopener noreferrer"><code>0xD47baCA8C25AEaD7aA2c232bf3c20384183d6BC0</code></a></td><td>137799909</td><td><!--if:repo--><a href="{{REPO_URL}}/blob/main/contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663" target="_blank" rel="noopener noreferrer">Deployment record</a><!--else:repo-->December 14, 2026<!--endif:repo--></td><td><a href="https://repo.sourcify.dev/4663/0xD47baCA8C25AEaD7aA2c232bf3c20384183d6BC0" target="_blank" rel="noopener noreferrer">Sourcify</a></td></tr>
             </tbody>
           </table>
         </div>

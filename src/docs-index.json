@@ -75,7 +75,7 @@
 "href":"/docs/architecture#components",
 "page":"Architecture",
 "title":"Components",
-"text":"{{BRAND}} has no backend of its own. The site, your wallet and three contracts do all the work.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see Privacy ).<!--endif:privy--> Component Runs on Role Static site Any static host HTML, CSS and JavaScript. No server code, database or HTTP API. veriq-core.js Your browser ML-DSA-44 through @noble/post-quantum , SHA-256, keccak256, ABI encoding and contract calls. Your wallet <!--if:privy-->Browser extension or phone app<!--else:privy-->Browser extension<!--endif:privy--> Sends every transaction and pays the fee. Signs with secp256k1. <!--if:privy-->Privy privy.io, a third-party service, and your browser Sign-in for Connect Wallet, by wallet only. Keeps a sign-in account that holds your wallet address. See Privacy . <!--endif:privy-->IndexedDB Your browser The encrypted seed, one identity per wallet. Public RPC https://rpc.mainnet.chain.robinhood.com Reads: eth_call , eth_getLogs , eth_getCode and receipts. VeriqRegistry Robinhood Chain Identities, proofs of possession and attested transfers. VeriqVault Robinhood Chain Custody keyed by identity. MLDSA44Verifier Robinhood Chain ML-DSA-44 signature verification."
+"text":"{{BRAND}} has no backend of its own. The site, your wallet and four contracts do all the work.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see Privacy ).<!--endif:privy--> Component Runs on Role Static site Any static host HTML, CSS and JavaScript. No server code, database or HTTP API. veriq-core.js Your browser ML-DSA-44 through @noble/post-quantum , SHA-256, keccak256, ABI encoding and contract calls. Your wallet <!--if:privy-->Browser extension or phone app<!--else:privy-->Browser extension<!--endif:privy--> Sends every transaction and pays the fee. Signs with secp256k1. <!--if:privy-->Privy privy.io, a third-party service, and your browser Sign-in for Connect Wallet, by wallet only. Keeps a sign-in account that holds your wallet address. See Privacy . <!--endif:privy-->IndexedDB Your browser The encrypted seed, one identity per wallet. Public RPC https://rpc.mainnet.chain.robinhood.com Reads: eth_call , eth_getLogs , eth_getCode and receipts. VeriqRegistry Robinhood Chain Identities, proofs of possession and attested transfers. VeriqVault Robinhood Chain Custody keyed by identity. MLDSA44Verifier Robinhood Chain ML-DSA-44 signature verification."
 },
 {
 "href":"/docs/architecture#trust-boundaries",
@@ -777,19 +777,19 @@
 "href":"/docs/contracts",
 "page":"Contracts overview",
 "title":"Contracts overview",
-"text":"There is no HTTP API. Everything goes through three contracts on Robinhood Chain."
+"text":"There is no HTTP API. Everything goes through four contracts on Robinhood Chain."
 },
 {
-"href":"/docs/contracts#the-three-contracts",
+"href":"/docs/contracts#the-contracts",
 "page":"Contracts overview",
-"title":"The three contracts",
-"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract No contract has an owner, an admin, an upgrade path or a fee. The registry and the vault take the verifier address in their constructor and keep it as an immutable. Unaudited. The contracts have not had an external audit."
+"title":"The contracts",
+"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract VeriqBond $VERIQ locked under an identity until a chosen date. On Robinhood Chain only. Bond contract No contract has an owner, an admin, an upgrade path or a fee. The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the $VERIQ contract the same way, so it exists only where that token does: on Robinhood Chain, not on the testnet. Unaudited. The contracts have not had an external audit."
 },
 {
 "href":"/docs/contracts#deterministic-deployment",
 "page":"Contracts overview",
 "title":"Deterministic deployment",
-"text":"All three contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on Robinhood Chain, with one fixed salt: Item Value Factory 0x4e59b44847b379578588920ca78fbf26c0b4956c Salt keccak256(\"veriq-protocol/v1\") = 0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404 Address The last 20 bytes of keccak256(0xff ‖ factory ‖ salt ‖ keccak256(initCode)) Init code The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument. So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. The contracts have been deployed on Robinhood Chain<!--if:testnet--> and on its testnet<!--endif:testnet--> since December 10, 2026 (see Deployments ). The deploy page shows their status, and lets anyone deploy them on a network where they are missing: the verifier first, then the registry and the vault. The site checks eth_getCode and turns the on-chain features on once the code exists."
+"text":"All four contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on Robinhood Chain, with one fixed salt: Item Value Factory 0x4e59b44847b379578588920ca78fbf26c0b4956c Salt keccak256(\"veriq-protocol/v1\") = 0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404 Address The last 20 bytes of keccak256(0xff ‖ factory ‖ salt ‖ keccak256(initCode)) Init code The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument. So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. The contracts have been deployed on Robinhood Chain<!--if:testnet--> and on its testnet<!--endif:testnet--> since December 10, 2026 (see Deployments ). The deploy page shows their status, and lets anyone deploy them on a network where they are missing: the verifier first, then the registry and the vault. The site checks eth_getCode and turns the on-chain features on once the code exists."
 },
 {
 "href":"/docs/contracts#addresses",
@@ -904,6 +904,48 @@
 "page":"Vault contract",
 "title":"Errors",
 "text":"Error Selector When ZeroAmount() 0x1f2a2005 Zero amount, or nothing arrived from the token Expired() 0x203d82d8 The block time is after expiresAt BadWindow() 0x5419376a expiresAt is more than one day ahead WrongKey() 0x431e1648 The public key does not hash to the identity InsufficientBalance() 0xf4d678b8 The vault holds less than the amount InvalidSignature() 0x8baa579f The signature does not verify TransferFailed() 0x90b8ec18 The payout or token pull failed Reentrancy() 0xab143c06 A call came back into the vault during a deposit or withdrawal"
+},
+{
+"href":"/docs/contracts/bond",
+"page":"Bond contract",
+"title":"Bond contract",
+"text":"VeriqBond: locks $VERIQ under an identity until a chosen date; only that identity's ML-DSA-44 key releases it afterwards."
+},
+{
+"href":"/docs/contracts/bond#constants",
+"page":"Bond contract",
+"title":"Constants",
+"text":"RELEASE_TYPEHASH MIN_LOCK 1 day MAX_LOCK 730 days MIN_AMOUNT one whole token MAX_WINDOW verifier registry token. Mainnet only, no owner, admin, upgrade path, fee, yield or slashing."
+},
+{
+"href":"/docs/contracts/bond#write-functions",
+"page":"Bond contract",
+"title":"Write functions",
+"text":"bond(uint256 amount, uint64 unlockAt) 0x20e9f994 release(uint256 id, address to, uint64 expiresAt, bytes publicKey, bytes signature) 0x629b8ef6 Bonded Released NotRegistered TooSmall BadUnlock StillLocked BadRecipient"
+},
+{
+"href":"/docs/contracts/bond#read-functions",
+"page":"Bond contract",
+"title":"Read functions",
+"text":"bondCount bondAt bondCountOf bondsOf bondedOf totalBonded releaseDigest. bondedOf and totalBonded include unlocked bonds that are not released."
+},
+{
+"href":"/docs/contracts/bond#events",
+"page":"Bond contract",
+"title":"Events",
+"text":"Bonded(bytes32 identity, uint256 id, address funder, uint256 amount, uint64 unlockAt) Released(bytes32 identity, uint256 id, address to, uint256 amount, bytes32 digest)"
+},
+{
+"href":"/docs/contracts/bond#errors",
+"page":"Bond contract",
+"title":"Errors",
+"text":"NotRegistered TooSmall BadUnlock UnknownBond AlreadyReleased StillLocked BadRecipient Expired BadWindow WrongKey InvalidSignature TransferFailed Reentrancy"
+},
+{
+"href":"/docs/contracts/bond#trust",
+"page":"Bond contract",
+"title":"What it trusts",
+"text":"Bonds stay with the identity after a rotation or revocation. A signed release cannot be taken back. The token must behave as a standard ERC-20. Block time."
 },
 {
 "href":"/docs/contracts/verifier",
@@ -1032,6 +1074,12 @@
 "text":"Deposit Withdraw Copy import { parseAbi, parseEther } from \"viem\" import { vaultAbi } from \"./abi.js\" const vault = { address: VAULT, abi: parseAbi(vaultAbi) } // identity: the bytes32 form, \"0x\" + the 64 hex digits of the identity address await wallet.writeContract({ ...vault, functionName: \"deposit\" , args: [identity], value: parseEther( \"0.1\" ) }) const balance = await client.readContract({ ...vault, functionName: \"balanceOf\" , args: [identity, \"0x0000000000000000000000000000000000000000\" ] })"
 },
 {
+"href":"/docs/developers/integration#token-bonds",
+"page":"Integration guide",
+"title":"Token bonds",
+"text":"Lock $VERIQ under a registered identity with bond(amount, unlockAt), 1 to 730 days ahead, at least one whole token. Read bondsOf and bondedOf. Release an unlocked bond with an ML-DSA-44 signature over releaseDigest; anyone may submit it."
+},
+{
 "href":"/docs/developers/integration#events",
 "page":"Integration guide",
 "title":"Events",
@@ -1042,6 +1090,12 @@
 "page":"Integration guide",
 "title":"Link to a utility",
 "text":"Use /scanner?address=0x… to open a scan, and /verify?wallet=0x…&nonce=N to open a published proof. Both links carry only public data."
+},
+{
+"href":"/docs/developers/integration#badge",
+"page":"Integration guide",
+"title":"Show the badge",
+"text":"Verified with {{SHORT}} badge for a wallet with a registered identity, linked to its scan on the Scanner. HTML and Markdown embed code, verified-dark.svg and verified-light.svg."
 },
 {
 "href":"/docs/security",

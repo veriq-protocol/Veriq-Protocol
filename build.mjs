@@ -240,7 +240,7 @@ const SITE_FOOTER = `
 <footer class="legal-footer">
   <div class="legal-footer-inner">
     {{FOOTER_CA}}
-    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press">Press kit</a><a href="/stats">Stats</a><a href="/integrity">Verify this site</a>{{CODE_LINKS}}</nav>
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press">Press kit</a><a href="/stats">Stats</a><a href="/integrity">Verify this site</a><a href="/roadmap">Roadmap</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/check">Is it official?</a>{{CODE_LINKS}}</nav>
     <p>© {{YEAR}} {{BRAND}}.</p>
   </div>
 </footer>`;
@@ -394,6 +394,100 @@ function conditionals(html) {
   });
 }
 
+/* ---------- Changelog page ----------
+   /changelog shows CHANGELOG.md, rendered at build time. Only the Markdown the file uses is supported:
+   ## and ### and #### headings, paragraphs, "- " lists, tables, `code`, **bold** and [links](…). A version
+   heading "## [1.0.0] - 2026-12-11" becomes a dated section; the link definitions at the end are left out,
+   as the tags they point to are not published. Links to files in the repository open them on GitHub. */
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const longDate = (iso) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${d}, ${y}`;
+};
+function mdInline(text) {
+  const codes = [];
+  let s = esc(text).replace(/`([^`]+)`/g, (m, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+    const raw = href.replace(/&amp;/g, "&");
+    let url = raw;
+    let ext = /^https?:\/\//.test(raw);
+    if (SITE_URL && (raw === SITE_URL || raw.startsWith(SITE_URL + "/"))) {
+      url = raw.slice(SITE_URL.length) || "/";
+      ext = false;
+    } else if (!ext && !raw.startsWith("/") && !raw.startsWith("#")) {
+      if (!REPO) return label;
+      url = `${REPO}/blob/main/${raw}`;
+      ext = true;
+    }
+    return ext ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : `<a href="${esc(url)}">${label}</a>`;
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  return s.replace(/\u0000(\d+)\u0000/g, (m, i) => `<code>${codes[Number(i)]}</code>`);
+}
+function changelog() {
+  const lines = readFileSync(join(root, "CHANGELOG.md"), "utf8").split("\n");
+  const out = [];
+  const toc = [];
+  let para = [];
+  let list = null;
+  let table = null;
+  let open = false;
+  const flush = () => {
+    if (para.length) out.push(`<p>${mdInline(para.join(" "))}</p>`);
+    para = [];
+    if (list) out.push(`<ul>${list.map((li) => `<li>${mdInline(li)}</li>`).join("")}</ul>`);
+    list = null;
+    if (table) {
+      const cells = (row) => row.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const [head, , ...body] = table;
+      out.push(
+        `<div class="changelog-table" tabindex="0"><table><thead><tr>${cells(head).map((c) => `<th scope="col">${mdInline(c)}</th>`).join("")}</tr></thead><tbody>${body
+          .map((r) => `<tr>${cells(r).map((c) => `<td>${mdInline(c)}</td>`).join("")}</tr>`)
+          .join("")}</tbody></table></div>`,
+      );
+    }
+    table = null;
+  };
+  for (const line of lines.slice(1)) {
+    if (/^\[[^\]]+\]:\s+\S/.test(line)) continue;
+    const h2 = line.match(/^## \[([^\]]+)\](?:\s+-\s+(\d{4}-\d{2}-\d{2}))?\s*$/);
+    const h = line.match(/^(###|####) (.+)$/);
+    if (h2) {
+      flush();
+      if (open) out.push("</section>");
+      const version = h2[1];
+      const id = version.toLowerCase() === "unreleased" ? "unreleased" : `v${version.replace(/[^0-9a-z]+/gi, "-")}`;
+      const title = version.toLowerCase() === "unreleased" ? "Since the last release" : `Version ${version}`;
+      const when = h2[2] ? `<time datetime="${h2[2]}">${longDate(h2[2])}</time>` : "Live on this site, not yet in a numbered release";
+      toc.push(`<li><a href="#${id}">${esc(title)}</a></li>`);
+      out.push(`<section class="changelog-version" aria-labelledby="${id}"><h2 id="${id}">${esc(title)}</h2><p class="changelog-when">${when}</p>`);
+      open = true;
+    } else if (!open) {
+      continue;
+    } else if (h) {
+      flush();
+      out.push(h[1] === "###" ? `<h3>${mdInline(h[2])}</h3>` : `<h4>${mdInline(h[2])}</h4>`);
+    } else if (/^\|/.test(line)) {
+      if (para.length || list) flush();
+      (table ||= []).push(line.trim());
+    } else if (/^- /.test(line)) {
+      if (para.length || table) flush();
+      (list ||= []).push(line.slice(2).trim());
+    } else if (!line.trim()) {
+      flush();
+    } else if (list) {
+      list[list.length - 1] += " " + line.trim();
+    } else {
+      if (table) flush();
+      para.push(line.trim());
+    }
+  }
+  flush();
+  if (open) out.push("</section>");
+  return { html: out.join("\n"), toc: toc.join("") };
+}
+const CHANGELOG = changelog();
+
 const LEGAL = config.legal || {};
 function legalTokens() {
   const entity = String(LEGAL.entity || "").trim();
@@ -470,6 +564,8 @@ function tokens(html, extra = {}) {
     REPO_URL: esc(REPO),
     CODE_LINKS,
     FOOTER_CA,
+    CHANGELOG_HTML: CHANGELOG.html,
+    CHANGELOG_TOC: CHANGELOG.toc,
     CA_ADDRESS: esc((config.ca || "").trim()),
     X_URL: esc((config.x || "").trim()),
     SITE_URL_TEXT: esc(SITE_URL.replace(/^https?:\/\//, "")),

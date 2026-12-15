@@ -6,6 +6,13 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ### Added
 
+- `/roadmap`: what has shipped, by date, each step with a public link that shows it, and what is still open with no dates (an external audit, the token allocation, the operator details). It says what it will not contain: price targets, listings, partnerships or dates for work not done.
+- `/changelog`: this file as a page, rendered by the build (`build.mjs`), with a table of contents per version.
+- `/security`: the security status (no external audit; the internal reviews of the protocol contracts and of the bond, with their findings; the test counts; no admin keys; no bug bounty), how to report a vulnerability privately, the scope, how a fix would ship and how to stay safe.
+- `/check` (**Is it official?**): paste a contract address, a link or an @handle to see whether it is one of the official contracts, sites or accounts. It flags look-alike addresses (same start and end as an official one), domains one or two letters away or written with letters from another alphabet, links that hide their destination, and other tokens that copy the `$VERIQ` ticker, whose symbol and name it reads from Robinhood Chain. `?q=` fills it in.
+- `/badge`: the **Verified with Veriq** badge (`public/brand/badge/verified-dark.svg` and `verified-light.svg`) for a wallet with a registered identity, linked to its scan on the Scanner. The page reads the registry and offers the HTML and Markdown code only for a registered wallet.
+- Docs: **Bond contract** (`/docs/contracts/bond`): constants, functions with selectors, events with topics, errors and what the bond trusts. The contracts overview lists four contracts with the bond's deployment, and the integration guide has **Token bonds** and **Show the badge**.
+- The home footer and every legal footer link the new pages.
 - Telegram: the Veriq Protocol group ([t.me/veriqprotocolRH](https://t.me/veriqprotocolRH)) is linked from the header, the menu, the home footer, the official links on `/press` and the contact section of the legal pages, and is listed in the structured data (`sameAs`). Set by `telegram` in `site.config.json`.
 - Token page: **Add $VERIQ to wallet** (EIP-747). It moves the wallet to Robinhood Chain first (adding the network if the wallet does not know it), then adds the token with the symbol and decimals read from the contract, and waits for that read if it is still running. Declines, a missing wallet and errors are explained beside the button.
 - Token page: **Add $VERIQ by hand**, with the network, the contract address (with a copy button), the symbol and the decimals, and four steps for wallets without EIP-747.
@@ -31,12 +38,14 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 ### Changed
 
 - Site and docs: the contracts' review is described as an internal review, not an external audit. The review report is still linked.
+- `/press` and the docs list four protocol contracts, with the token bond on Robinhood Chain only. `SECURITY.md` includes `VeriqBond` in its scope and status.
+- The uptime check also retries an answer with a 5xx status, up to three tries, before it counts a page as down.
 
 ## [1.0.0] - 2026-12-11
 
 The first release: the website at [veriqprotocol.com](https://veriqprotocol.com) and the three contracts that were deployed on Robinhood Chain (chain ID 4663) and Robinhood Chain Testnet (chain ID 46630) on December 10, 2026.
 
-**The contracts have not had an external audit.** They have had one internal, AI-assisted review (not an external audit), which found no critical or high-severity issues; its fixes are in the deployed contracts ([report](audit/internal-review.md)). Veriq Protocol is experimental software: use it only with amounts you can afford to lose.
+**The contracts have not had an external audit.** They have had one internal review (not an external audit), which found no critical or high-severity issues; its fixes are in the deployed contracts ([report](audit/internal-review.md)). Veriq Protocol is experimental software: use it only with amounts you can afford to lose.
 
 ### Added
 
@@ -80,7 +89,7 @@ The first release: the website at [veriqprotocol.com](https://veriqprotocol.com)
 
 ### Security
 
-- One internal, AI-assisted review (not an external audit) of the contracts before deployment found 1 medium, 2 low and 11 informational issues, and no critical or high ones. All were fixed or documented on December 10, 2026, before the contracts were deployed ([report](audit/internal-review.md)). The medium finding (M-01): the wallet's ECDSA key alone could replace or revoke its ML-DSA-44 identity; `rotate` and the signed `revoke` now need the current ML-DSA-44 key.
+- One internal review (not an external audit) of the contracts before deployment found 1 medium, 2 low and 11 informational issues, and no critical or high ones. All were fixed or documented on December 10, 2026, before the contracts were deployed ([report](audit/internal-review.md)). The medium finding (M-01): the wallet's ECDSA key alone could replace or revoke its ML-DSA-44 identity; `rotate` and the signed `revoke` now need the current ML-DSA-44 key.
 
 [Unreleased]: https://github.com/veriq-protocol/veriq-protocol/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/veriq-protocol/veriq-protocol/releases/tag/v1.0.0

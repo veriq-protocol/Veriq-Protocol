@@ -1,0 +1,168 @@
+<!--{"route": "/roadmap", "title": "Roadmap | {{BRAND}}", "description": "What {{BRAND}} has shipped, each step with its date and a public link to check it, and what is still open. No price targets or listings.", "css": ["legal.css", "record.css"], "js": [], "floating": true}-->
+<main class="legal-page record-page" id="main">
+  <header class="legal-head">
+    <p class="legal-eyebrow"><i></i>Project · Progress</p>
+    <h1>Roadmap</h1>
+    <p class="legal-lead">
+      What {{BRAND}} has shipped, with the date and a public link that shows it, and what is still open. Every date below comes from the public history of
+      the code<!--if:repo--> (<a href="{{REPO_URL}}/commits/main" target="_blank" rel="noopener noreferrer">commits</a>)<!--endif:repo-->
+      and from {{SCAN_NET}} itself.
+    </p>
+  </header>
+
+  <div class="legal-layout">
+    <nav class="legal-toc" aria-labelledby="legal-toc-title">
+      <h2 id="legal-toc-title">On this page</h2>
+      <ol>
+        <li><a href="#how">How to read it</a></li>
+        <li><a href="#shipped">Shipped</a></li>
+        <li><a href="#open">Open, with no date</a></li>
+        <li><a href="#not-here">What it will not contain</a></li>
+        <li><a href="#suggest">Suggest something</a></li>
+      </ol>
+    </nav>
+
+    <div class="legal-body">
+      <section aria-labelledby="how">
+        <h2 id="how">How to read it</h2>
+        <p>
+          This roadmap lists only work that has shipped, each item with a link you can open to check it, and the work that is still open. Open items carry no
+          dates: a date is added when the work is done, not before. Every change, small or large, is also in the <a href="/changelog">changelog</a>.
+        </p>
+      </section>
+
+      <section aria-labelledby="shipped">
+        <h2 id="shipped">Shipped</h2>
+        <ol class="record-timeline">
+          <li>
+            <time datetime="2026-12-10">December 10, 2026</time>
+            <h3>The website and the first three contracts</h3>
+            <ul>
+              <li>{{SITE_URL_TEXT}} goes live with Identity, Wallet, Vault, Scanner, Verify, Monitor, Token, Deploy and the documentation.</li>
+              <li>
+                The ML-DSA-44 verifier, the identity registry and the vault are deployed on {{SCAN_NET}} and on its testnet at the same addresses, with their
+                source verified. None of them has an owner, an admin key or an upgrade path.
+              </li>
+              <li>One internal review of the contracts before deployment: 1 medium, 2 low and 11 informational issues, all fixed or documented first.</li>
+              <li>The code is released under the MIT License, with tests and checks that run on every change.</li>
+            </ul>
+            <p class="record-proof">
+              <a href="{{EVM_EXPLORER}}/address/{{VERIFIER_ADDRESS}}" target="_blank" rel="noopener noreferrer">Verifier&nbsp;↗</a>
+              <a href="{{EVM_EXPLORER}}/address/{{REGISTRY_ADDRESS}}" target="_blank" rel="noopener noreferrer">Registry&nbsp;↗</a>
+              <a href="{{EVM_EXPLORER}}/address/{{VAULT_ADDRESS}}" target="_blank" rel="noopener noreferrer">Vault&nbsp;↗</a>
+<!--if:repo-->              <a href="{{REPO_URL}}/blob/main/audit/internal-review.md" target="_blank" rel="noopener noreferrer">Review report&nbsp;↗</a>
+              <a href="{{REPO_URL}}/blob/main/contracts/DEPLOYMENTS.md" target="_blank" rel="noopener noreferrer">Deployment record&nbsp;↗</a>
+<!--endif:repo-->            </p>
+          </li>
+          <li>
+            <time datetime="2026-12-11">December 11, 2026</time>
+            <h3>Version 1.0.0</h3>
+            <ul>
+              <li>The first numbered version in the changelog, describing the site and the three contracts as deployed.</li>
+              <li>The contract tests and the local chain move to anvil; the tests and their checks are unchanged.</li>
+            </ul>
+            <p class="record-proof"><a href="/changelog#v1-0-0">Changelog 1.0.0</a></p>
+          </li>
+<!--if:token-->          <li>
+            <time datetime="2026-12-12">December 12, 2026</time>
+            <h3>The {{TOKEN_TICKER}} contract address and the press kit</h3>
+            <ul>
+              <li>The {{TOKEN_TICKER}} contract address is published on the Token page and shown in full in every footer, with a copy button.</li>
+              <li><strong>Add {{TOKEN_TICKER}} to wallet</strong>, and the steps to add it by hand.</li>
+              <li>A press kit with the logo, the descriptions, the addresses and the official links.</li>
+            </ul>
+            <p class="record-proof"><a href="/token">Token page</a><a href="/press">Press kit</a></p>
+          </li>
+          <li>
+            <time datetime="2026-12-13">December 13, 2026</time>
+            <h3>An independent record and a same-ticker warning</h3>
+            <ul>
+              <li>The Token page links to HEY Research Lab’s independent record of the project and says what that record is not.</li>
+              <li>The first safety check warns that other tokens on {{SCAN_NET}} use the {{TOKEN_TICKER}} ticker.</li>
+            </ul>
+            <p class="record-proof"><a href="/token#token-safety">Token safety checks</a></p>
+          </li>
+<!--endif:token-->          <li>
+            <time datetime="2026-12-14">December 14, 2026</time>
+            <h3>Tools<!--if:token--> and the token bond<!--endif:token--></h3>
+            <ul>
+              <li><strong>Stats</strong>: the protocol’s counts, read live from the contracts in your browser.</li>
+              <li><strong>Verify this site</strong>: the SHA-256 of every file the site is built from, checked again in your browser.</li>
+              <li>Scanner <strong>batch scan</strong> and <strong>watchlist</strong>, and <strong>first steps</strong> on the testnet.</li>
+<!--if:token-->              <li>{{TOKEN_TICKER}} as a vault deposit and in attested transfers.</li>
+              <li>
+                The token bond, a fourth contract with no owner, admin or upgrade path: it locks {{TOKEN_TICKER}} under an identity until a chosen date, and
+                only that identity’s ML-DSA-44 key releases it afterwards. Deployed on {{SCAN_NET}} at block 137,799,909, with its source verified.
+              </li>
+<!--endif:token-->            </ul>
+            <p class="record-proof">
+              <a href="/stats">Stats</a><a href="/integrity">Verify this site</a><a href="/scanner">Scanner</a><a href="/start">First steps</a>
+<!--if:token-->              <a href="{{EVM_EXPLORER}}/address/{{BOND_ADDRESS}}" target="_blank" rel="noopener noreferrer">Token bond&nbsp;↗</a>
+              <a href="https://repo.sourcify.dev/{{EVM_CHAIN_ID}}/{{BOND_ADDRESS}}" target="_blank" rel="noopener noreferrer">Sourcify&nbsp;↗</a>
+<!--endif:token--><!--if:repo-->              <a href="{{REPO_URL}}/blob/main/audit/bond-review.md" target="_blank" rel="noopener noreferrer">Bond review&nbsp;↗</a>
+<!--endif:repo-->            </p>
+          </li>
+          <li>
+            <time datetime="2026-12-15">December 15, 2026</time>
+            <h3>Community and transparency pages</h3>
+            <ul>
+<!--if:telegram-->              <li>The {{BRAND}} group on Telegram is linked from the header, the menu and the footers.</li>
+<!--endif:telegram-->              <li>This roadmap, the <a href="/changelog">changelog</a> as a page and a <a href="/security">security</a> page.</li>
+              <li><strong>Is it official?</strong>: paste an address, a link or a handle and see whether it is one of {{BRAND}}’s.</li>
+              <li>A <strong>Verified with {{SHORT}}</strong> badge for wallets with a registered identity, and <a href="/docs/contracts/bond">documentation for the bond contract</a>.</li>
+            </ul>
+            <p class="record-proof"><a href="/check">Is it official?</a><a href="/badge">Badge</a><a href="/security">Security</a></p>
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="open">
+        <h2 id="open">Open, with no date</h2>
+        <dl class="record-open">
+          <div>
+            <dt>External security audit</dt>
+            <dd>
+              The contracts have had internal reviews only. No external audit has been done, so treat them as unaudited and use only amounts you can afford to
+              lose. What has been reviewed, and how to report a problem, is on the <a href="/security">security page</a>.
+            </dd>
+          </div>
+<!--if:token-->          <div>
+            <dt>{{TOKEN_TICKER}} allocation</dt>
+            <dd>No allocation has been published. Supply and decimals are read from the contract on the <a href="/token">Token page</a>.</dd>
+          </div>
+<!--endif:token-->          <div>
+            <dt>Operator details</dt>
+            <dd>A legal entity, a contact email and a governing jurisdiction have not been published. Until they are, contact goes through the channels below.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="not-here">
+        <h2 id="not-here">What it will not contain</h2>
+        <ul>
+          <li>Price targets, market figures or predictions of any kind.</li>
+          <li>Exchange listings or partnerships.</li>
+          <li>Dates for work that has not been done.</li>
+        </ul>
+        <p>A roadmap for {{BRAND}} that shows any of these did not come from this site. Check where anything else came from with <a href="/check">Is it official?</a></p>
+      </section>
+
+      <section aria-labelledby="suggest">
+        <h2 id="suggest">Suggest something</h2>
+        <p>
+          Ideas and requests are welcome<!--if:repo--> as an <a href="{{REPO_URL}}/issues" target="_blank" rel="noopener noreferrer">issue on the repository</a><!--endif:repo-->,
+          <!--if:telegram-->in the <a href="{{TG_URL}}" target="_blank" rel="noopener noreferrer">Telegram group</a>, <!--endif:telegram-->or on
+          <a href="{{X_URL}}" target="_blank" rel="noopener noreferrer">X</a>. Report a security problem privately, as the <a href="/security#report">security page</a> explains,
+          never in public.
+        </p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="legal-footer">
+  <div class="legal-footer-inner">
+    {{FOOTER_CA}}
+    <nav class="legal-links" aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/disclaimer">Disclaimer</a><a href="/press">Press kit</a><a href="/roadmap" aria-current="page">Roadmap</a><a href="/changelog">Changelog</a><a href="/security">Security</a><a href="/check">Is it official?</a>{{CODE_LINKS}}</nav>
+    <p>© {{YEAR}} {{BRAND}}.</p>
+  </div>
+</footer>

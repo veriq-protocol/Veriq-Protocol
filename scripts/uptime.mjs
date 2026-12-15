@@ -12,7 +12,8 @@
 //     contracts/deployments.json have code there;
 //   - the Privy app the sign-in uses answers and allows this site's address (a bot-protection answer
 //     from Privy is noted, not counted as a failure).
-// A request that fails is tried again up to twice, so one dropped connection does not raise an alarm.
+// A request that fails, or gets a 5xx answer, is tried again up to twice, so one dropped connection or one
+// passing server error (GitHub Pages answers 503 now and then) does not raise an alarm.
 //
 // It prints a Markdown report (also written to --report, and to the job summary on GitHub Actions),
 // writes the names of the failing checks to --failures (empty when all pass), and exits 1 on any failure.
@@ -48,6 +49,11 @@ async function request(url, { redirect = "follow" } = {}) {
     try {
       const res = await fetch(url, { redirect, signal: AbortSignal.timeout(TIMEOUT), headers: { "user-agent": "uptime-check" } });
       const body = redirect === "follow" ? await res.text() : "";
+      if (res.status >= 500 && attempt < 3) {
+        last = new Error(`status ${res.status}`);
+        await sleep(5000 * attempt);
+        continue;
+      }
       return { res, body, ms: Date.now() - started, attempt };
     } catch (e) {
       last = e;
