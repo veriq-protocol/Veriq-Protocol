@@ -6,6 +6,7 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ### Added
 
+- Telegram: the Veriq Protocol group ([t.me/veriqprotocolRH](https://t.me/veriqprotocolRH)) is linked from the header, the menu, the home footer, the official links on `/press` and the contact section of the legal pages, and is listed in the structured data (`sameAs`). Set by `telegram` in `site.config.json`.
 - Token page: **Add $VERIQ to wallet** (EIP-747). It moves the wallet to Robinhood Chain first (adding the network if the wallet does not know it), then adds the token with the symbol and decimals read from the contract, and waits for that read if it is still running. Declines, a missing wallet and errors are explained beside the button.
 - Token page: **Add $VERIQ by hand**, with the network, the contract address (with a copy button), the symbol and the decimals, and four steps for wallets without EIP-747.
 - Token page: a link to the token's holders and transfers on the explorer.

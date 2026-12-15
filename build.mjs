@@ -43,6 +43,20 @@ function xLink() {
     : `<span class="x-social-link" role="link" aria-disabled="true" aria-label="X profile coming soon" title="X profile coming soon">${X_ICON}</span>`;
 }
 
+// Telegram's mark (Simple Icons "telegram", CC0). Shown only when config.telegram is set.
+const TG_ICON =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"></path></svg>';
+
+// The Telegram group (config.telegram): a t.me link, checked by the build.
+const TG = String(config.telegram || "").trim();
+if (TG && !/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\/?$/.test(TG)) throw new Error(`telegram must be a https://t.me/<name> link, not "${TG}"`);
+
+function tgLink() {
+  return TG
+    ? `<a class="x-social-link tg-social-link" href="${esc(TG)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(config.brand)} on Telegram (opens in a new tab)" title="${esc(config.brand)} on Telegram">${TG_ICON}</a>`
+    : "";
+}
+
 // GitHub's mark (Octicons "mark-github", MIT). Shown only when config.repo is set.
 const GH_ICON =
   '<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg>';
@@ -333,7 +347,7 @@ function sitemap(routes) {
    config.legal = { entity, email, jurisdiction } names who runs the site. Each
    field may stay empty. Without an entity the pages say "the maintainers of the
    open-source <brand> project" when config.repo is set, else "the operators of
-   <brand>". The contacts are the email, the X account (config.x) and, with
+   <brand>". The contacts are the email, the X account (config.x), the Telegram group (config.telegram) and, with
    config.repo, the GitHub issue tracker and the private vulnerability form; with
    none of these they say contact details will be published. Without a
    jurisdiction the governing-law clause is left out. */
@@ -371,7 +385,7 @@ const CODE_LINKS = REPO ? [ext(REPO, "GitHub"), ext(`${REPO}/blob/main/LICENSE`,
 const ADDR = Object.fromEntries(
   Object.entries(deployments(root, Number((config.evm && config.evm.chainId) || 4663)).contracts).map(([k, c]) => [k, getAddress(c.address)]),
 );
-const FLAGS = { privy: !!PRIVY_CLIENT, testnet: !!TESTNET, repo: !!REPO, token: !!(config.ca || "").trim() };
+const FLAGS = { privy: !!PRIVY_CLIENT, testnet: !!TESTNET, repo: !!REPO, token: !!(config.ca || "").trim(), telegram: !!TG };
 function conditionals(html) {
   return html.replace(/<!--if:([a-z]+)-->([\s\S]*?)<!--endif:\1-->/g, (m, flag, inner) => {
     if (!(flag in FLAGS)) throw new Error(`Unknown condition "${flag}"`);
@@ -388,7 +402,12 @@ function legalTokens() {
   const x = (config.x || "").trim();
   const contact = [
     email ? `Email <a href="mailto:${esc(email)}">${esc(email)}</a>.` : "",
-    x ? `${email ? "You can also reach" : "Reach"} us through <a href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(config.brand)} on X</a>.` : "",
+    x || TG
+      ? `${email ? "You can also reach" : "Reach"} us through ${[
+          x ? `<a href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(config.brand)} on X</a>` : "",
+          TG ? `the <a href="${esc(TG)}" target="_blank" rel="noopener noreferrer">${esc(config.brand)} group on Telegram</a>` : "",
+        ].filter(Boolean).join(" or ")}. Never send a private key or seed phrase to anyone, on any channel.`
+      : "",
     // The public repository is a real way to reach the maintainers: its issue tracker (public) and
     // GitHub's private vulnerability reporting form.
     REPO
@@ -439,6 +458,8 @@ function tokens(html, extra = {}) {
     YEAR: String(config.year ?? new Date().getFullYear()),
     X_LINK: xLink(),
     GH_LINK: ghLink(),
+    TG_LINK: tgLink(),
+    TG_URL: esc(TG),
     X_CAPTION: (config.x || "").trim() ? `Follow ${esc(config.brand)} on X` : "X profile coming soon",
     CA_BLOCK: caBlock(),
     CHAIN: esc(CHAIN),
@@ -532,7 +553,7 @@ function structuredData(route) {
   if (!SITE_URL) return "";
   let data = null;
   if (route === "/") {
-    const org = { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: config.brand, url: `${SITE_URL}/`, logo: `${SITE_URL}/brand/icon-512.png`, ...(REPO || config.x ? { sameAs: [REPO, (config.x || "").trim()].filter(Boolean) } : {}) };
+    const org = { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: config.brand, url: `${SITE_URL}/`, logo: `${SITE_URL}/brand/icon-512.png`, ...(REPO || config.x || TG ? { sameAs: [REPO, (config.x || "").trim(), TG].filter(Boolean) } : {}) };
     const site = { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: config.brand, ...(config.short && config.short !== config.brand ? { alternateName: config.short } : {}), url: `${SITE_URL}/`, publisher: { "@id": `${SITE_URL}/#organization` } };
     data = { "@context": "https://schema.org", "@graph": [site, org] };
   } else if (route.startsWith("/docs")) {

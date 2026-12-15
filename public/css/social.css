@@ -10,4 +10,7 @@
 /* The GitHub link adds a fourth 44px control to the header actions, so the
    absolutely placed desktop nav sits one control further from the right edge. */
 .site-header:has(.site-actions .gh-social-link) .desktop-nav{right:calc(var(--nav-pad) + var(--nav-wallet-width) + 132px + var(--nav-gap) * 4)}
+/* The Telegram link is one more 44px control in the same row. */
+.site-header:has(.site-actions .tg-social-link) .desktop-nav{right:calc(var(--nav-pad) + var(--nav-wallet-width) + 132px + var(--nav-gap) * 4)}
+.site-header:has(.site-actions .gh-social-link):has(.site-actions .tg-social-link) .desktop-nav{right:calc(var(--nav-pad) + var(--nav-wallet-width) + 176px + var(--nav-gap) * 5)}
 .mobile-menu-social+.mobile-menu-social{margin-top:.6rem}

@@ -13,7 +13,8 @@
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://veriqprotocol.com/scanner/">Scan a wallet</a> ·
   <a href="https://veriqprotocol.com/deploy/">Contract status</a> ·
-  <a href="https://x.com/veriqprotocol">X (@veriqprotocol)</a>
+  <a href="https://x.com/veriqprotocol">X (@veriqprotocol)</a> ·
+  <a href="https://t.me/veriqprotocolRH">Telegram</a>
 </p>
 
 <p align="center">
@@ -488,9 +489,10 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 | `url` | The public address (`https://veriqprotocol.com`). Makes share links and preview images absolute and adds `og:url`, canonical links, `sitemap.xml` and the GitHub Pages `CNAME` file |
 | `privy` | Sign-in: `appId` from the [Privy dashboard](https://dashboard.privy.io/) (25 characters, checked by the build), an optional `clientId`, and `loginMethods`. This site sets `["wallet"]`, so sign-in is by wallet only; an empty list uses the dashboard's settings. With an empty `appId`, Connect Wallet shows the plain browser-wallet list |
 | `x` | X profile URL, set to `https://x.com/veriqprotocol`. It adds the X button in the header and menu, an X contact on the legal pages, `twitter:site` and the `sameAs` link in the structured data. When empty, the X button shows "coming soon" |
+| `telegram` | Telegram group link, set to `https://t.me/veriqprotocolRH` (the build only accepts `https://t.me/<name>`). It adds the Telegram button in the header and menu, beside X in the home footer, a Telegram row in the official links on `/press`, a Telegram contact on the legal pages and the `sameAs` link in the structured data. When empty, none of these appear |
 | `ca` | Token contract address for the hero and the Token page. When empty, both say it is not published yet |
 | `token` | Token page data: `name`, `ticker`, `supply`, `decimals`, `buyUrl`, `chartUrl` and `allocation` entries `{ "label": "Community", "percent": 40, "note": "optional" }`. The build warns when allocations do not add up to 100. Empty fields show "To be announced" |
-| `legal` | `entity`, `email` and `jurisdiction` for the Privacy, Terms and Disclaimer pages. Empty fields are fine: with `repo` set, the pages then say the site is run by "the maintainers of the open-source Veriq Protocol project" and give the X profile (when `x` is set), the GitHub issue tracker and the private vulnerability form as contacts (without `repo`, "the operators of Veriq Protocol" and the X profile, if any), and leave out the governing-law clause |
+| `legal` | `entity`, `email` and `jurisdiction` for the Privacy, Terms and Disclaimer pages. Empty fields are fine: with `repo` set, the pages then say the site is run by "the maintainers of the open-source Veriq Protocol project" and give the X profile (when `x` is set), the Telegram group (when `telegram` is set), the GitHub issue tracker and the private vulnerability form as contacts (without `repo`, "the operators of Veriq Protocol" and the X profile and Telegram group, if any), and leave out the governing-law clause |
 | `theme` | Light and dark colours: `page`, `surface`, `ink`, `muted`, `border` and `signal`. Written to `css/theme.css` |
 | `year` | Copyright year in the footer |
 
@@ -695,6 +697,7 @@ LICENSE                   MIT license
 - [x] [Whitepaper](launch/whitepaper.pdf), [one-pager](launch/one-pager.pdf) and [promo video](launch/promo.mp4)
 - [x] Open-source under the [MIT license](LICENSE)
 - [x] X profile: [@veriqprotocol](https://x.com/veriqprotocol)
+- [x] Telegram group: [t.me/veriqprotocolRH](https://t.me/veriqprotocolRH)
 - [x] Contracts deployed on Robinhood Chain Testnet, with source verified on the explorer and Sourcify and every write path run end to end on-chain ([record](contracts/DEPLOYMENTS.md))
 - [x] Contracts deployed on Robinhood Chain mainnet, at the same addresses, with source verified on the explorer and Sourcify ([record](contracts/DEPLOYMENTS.md#robinhood-chain-4663))
 - [ ] External security audit of the contracts
