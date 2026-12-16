@@ -37,6 +37,7 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ### Changed
 
+- Token page: the HEY Research Lab record adds HEY's builder status, **Verified Builder · Shipping** (two counted ships in two weeks, the latest on December 16, 2026), and says the date it was read.
 - Site and docs: the contracts' review is described as an internal review, not an external audit. The review report is still linked.
 - `/press` and the docs list four protocol contracts, with the token bond on Robinhood Chain only. `SECURITY.md` includes `VeriqBond` in its scope and status.
 - The uptime check also retries an answer with a 5xx status, up to three tries, before it counts a page as down.
