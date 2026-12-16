@@ -128,7 +128,9 @@
   }
 
   /* ---------- Render ---------- */
+  let shown = null; // the states last drawn
   function render(states) {
+    shown = states;
     let firstOpen = true;
     const done = states.filter((s) => s.done).length;
     progress.textContent = `${done} of ${STEPS.length} done`;
@@ -167,6 +169,8 @@
     const controller = new AbortController();
     current = controller;
     const { signal } = controller;
+    // A check this one replaces never resets the button itself, so every check starts with it enabled.
+    refresh.disabled = false;
     message.textContent = "";
     message.dataset.error = "false";
     const typed = input.value.trim();
@@ -174,6 +178,8 @@
     if (typed && !wallet) {
       message.dataset.error = "true";
       message.textContent = "Enter a valid wallet address (0x followed by 40 hex characters).";
+      // Steps left "Checking" by the check this one replaced.
+      if (shown?.some((st) => st.pending)) render(shown.map((st) => (st.pending ? { done: false, state: "To do", note: "Enter a valid wallet address above to check this step." } : st)));
       return;
     }
     const local = wallet ? identities.find((x) => x.wallet === wallet) : identities[0];

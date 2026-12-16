@@ -87,8 +87,9 @@
   // EIP-7702: an EOA that delegates to code carries 0xef0100 followed by the target address.
   const DELEGATION = /^0xef0100([0-9a-f]{40})$/;
 
-  // Registry record of the address, when the Veriq contracts are deployed.
-  async function readIdentity(address, signal) {
+  // Registry record of the address, when the Veriq contracts are deployed. The batch and watchlist
+  // checks pass { balances: false }: they show neither the vault balance nor the bonds, so those reads are skipped.
+  async function readIdentity(address, signal, { balances = true } = {}) {
     const V = window.Veriq;
     if (!V) return { availability: "unavailable", reason: "The post-quantum library did not load." };
     try {
@@ -99,11 +100,11 @@
       const transfers = rec.nonce ? await V.registry.transferCount(address, signal) : 0;
       // ETH this identity holds in the vault: only its ML-DSA-44 key can withdraw it.
       let vault = null;
-      if (rec.registered && st.vault) vault = await V.vault.balanceOf(rec.identity, V.ETH, signal).catch(() => null);
+      if (balances && rec.registered && st.vault) vault = await V.vault.balanceOf(rec.identity, V.ETH, signal).catch(() => null);
       // Project tokens bonded under this identity (the token bond is mainnet only, fixed to SITE.ca).
       let bond = null;
       const ca = !EVM.testnet ? Site.validAddress(SITE.ca) : null;
-      if (rec.registered && ca && V.bond?.address && Site.validAddress(V.bond.token) === ca && (await V.isDeployed(V.bond.address, signal).catch(() => false)))
+      if (balances && rec.registered && ca && V.bond?.address && Site.validAddress(V.bond.token) === ca && (await V.isDeployed(V.bond.address, signal).catch(() => false)))
         bond = await V.bond.summary(rec.identity, signal).catch(() => null);
       return { availability: "complete", ...rec, nonce: Number(rec.nonce), transfers, vault, bond };
     } catch (err) {
@@ -174,7 +175,13 @@
       summary: `${SITE.short} vault. Funds here are held per identity and leave only with a valid ML-DSA-44 signature, checked on-chain by the verifier. The contract has no owner, admin key or upgrade path.`,
       enforcement: "Withdrawals need an ML-DSA-44 signature checked on-chain",
     },
+    bond: {
+      summary: `${SITE.short} token bond. It locks $${SITE.token?.ticker || "VERIQ"} under a registered identity until the unlock time chosen when the bond was made. A bond leaves only through its own release, with an ML-DSA-44 signature checked on-chain by the verifier. The contract has no owner, admin key or upgrade path.`,
+      enforcement: "Releases need an ML-DSA-44 signature checked on-chain",
+    },
   };
+  // Contracts whose assets leave only with a post-quantum signature.
+  const ENFORCING = new Set(["vault", "bond"]);
   function veriqContract(address) {
     const list = window.Veriq?.deployments?.contracts || {};
     const key = Object.keys(list).find((k) => String(list[k].address).toLowerCase() === address && VERIQ[k]);
@@ -191,7 +198,7 @@
     const type = contract ? "Contract" : delegation ? "Delegated account (EIP-7702)" : "Externally owned account";
     const registered = identity.availability === "complete" && identity.registered;
     const veriq = contract ? veriqContract(address) : null;
-    const protection = contract ? (veriq?.key === "vault" ? "PQ_ENFORCED" : "UNDETERMINED") : identity.availability === "complete" && identity.transfers > 0 ? "PQ_ATTESTED" : registered ? "IDENTITY_LINKED" : "CLASSICAL";
+    const protection = contract ? (ENFORCING.has(veriq?.key) ? "PQ_ENFORCED" : "UNDETERMINED") : identity.availability === "complete" && identity.transfers > 0 ? "PQ_ATTESTED" : registered ? "IDENTITY_LINKED" : "CLASSICAL";
     return { bytecode, delegation, contract, sent, exposure, type, veriq, protection };
   }
 
@@ -804,7 +811,7 @@
       evmCall("eth_getTransactionCount", [address, "latest"], signal),
       evmCall("eth_getBalance", [address, "latest"], signal),
       evmCall("eth_getCode", [address, "latest"], signal),
-      readIdentity(address, signal),
+      readIdentity(address, signal, { balances: false }),
     ]);
     const c = classify(address, nonce, code, identity);
     const known = identity.availability !== "unavailable";
@@ -1015,7 +1022,20 @@
   }
   function watchList() {
     const list = loadAll()[NET_KEY];
-    return Array.isArray(list) ? list.filter((e) => e && typeof e.address === "string" && scanAddress(e.address) === e.address).slice(0, WATCH_MAX) : [];
+    if (!Array.isArray(list)) return [];
+    const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+    return list
+      .filter((e) => obj(e) && typeof e.address === "string" && scanAddress(e.address) === e.address)
+      .map((e) => {
+        // Entries written by an older version or edited by hand: drop the parts that are not in the expected shape.
+        const clean = { ...e };
+        if (clean.last !== undefined && !obj(clean.last)) delete clean.last;
+        if (clean.changes != null && !(Array.isArray(clean.changes) && clean.changes.every((c) => typeof c === "string"))) clean.changes = null;
+        if (clean.error !== undefined && typeof clean.error !== "string") delete clean.error;
+        if (clean.checkedAt !== undefined && typeof clean.checkedAt !== "string") delete clean.checkedAt;
+        return clean;
+      })
+      .slice(0, WATCH_MAX);
   }
   function saveWatch(list) {
     const all = loadAll();
@@ -1083,24 +1103,32 @@
       wEl("list").innerHTML = `<div class="scan-empty"><strong>No addresses yet</strong><p>Add one here, press Watch on a scan result, or add a whole batch.</p></div>`;
       return;
     }
+    const row = (e) => {
+      const s = e.last;
+      const changes = e.error
+        ? `<span class="scan-cell-error">${esc(e.error)}</span>`
+        : !e.checkedAt
+          ? `<span class="scan-muted">Not checked yet</span>`
+          : e.changes == null
+            ? `<span class="scan-muted">First reading saved</span>`
+            : e.changes.length
+              ? `<ul class="scan-changes">${e.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`
+              : `<span class="scan-muted">No change</span>`;
+      return (
+        `<tr data-changed="${!!(e.changes && e.changes.length)}">${td("Address", addrButton(e.address))}` +
+        `${td("Level", s ? levelCell(s.protection) : "–", "lvl")}${td("Public key", s ? esc(EXPOSURE_SHORT[s.exposure] || "") : "–")}` +
+        `${td("Transactions", s ? txt(Number(s.transactions).toLocaleString("en-US")) : "–", "num")}${td(EVM.currency, s ? txt(formatNative(s.wei)) : "–", "num")}` +
+        `${td("Since the last check", changes)}<td class="scan-cell-remove"><button type="button" class="scan-remove" data-unwatch="${esc(e.address)}" aria-label="Remove ${esc(e.address)} from the watchlist">×</button></td></tr>`
+      );
+    };
+    // A saved entry in an unexpected shape shows as unreadable instead of stopping the whole page.
     const rows = list
       .map((e) => {
-        const s = e.last;
-        const changes = e.error
-          ? `<span class="scan-cell-error">${esc(e.error)}</span>`
-          : !e.checkedAt
-            ? `<span class="scan-muted">Not checked yet</span>`
-            : e.changes == null
-              ? `<span class="scan-muted">First reading saved</span>`
-              : e.changes.length
-                ? `<ul class="scan-changes">${e.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`
-                : `<span class="scan-muted">No change</span>`;
-        return (
-          `<tr data-changed="${!!(e.changes && e.changes.length)}">${td("Address", addrButton(e.address))}` +
-          `${td("Level", s ? levelCell(s.protection) : "–", "lvl")}${td("Public key", s ? esc(EXPOSURE_SHORT[s.exposure] || "") : "–")}` +
-          `${td("Transactions", s ? txt(Number(s.transactions).toLocaleString("en-US")) : "–", "num")}${td(EVM.currency, s ? txt(formatNative(s.wei)) : "–", "num")}` +
-          `${td("Since the last check", changes)}<td class="scan-cell-remove"><button type="button" class="scan-remove" data-unwatch="${esc(e.address)}" aria-label="Remove ${esc(e.address)} from the watchlist">×</button></td></tr>`
-        );
+        try {
+          return row(e);
+        } catch {
+          return row({ address: e.address, error: "This saved entry could not be read. Remove it and add the address again." });
+        }
       })
       .join("");
     wEl("list").innerHTML = TABLE_HEAD(["Address", "Level", "Public key", "Transactions", esc(EVM.currency), "Since the last check", `<span class="sr-only">Remove</span>`]) + rows + `</tbody></table></div>`;
@@ -1151,6 +1179,12 @@
         if (!r.ok) {
           failed += 1;
           return { ...e, error: r.error };
+        }
+        // Without the registry the level and the identity are unknown: keep the last full reading
+        // rather than compare against a partial one (a false "→ Classical", a missed revocation).
+        if (r.partial) {
+          failed += 1;
+          return { ...e, error: "Registry not readable: identity unknown. The last reading was kept." };
         }
         const snap = snapshotOf(r);
         const changes = changesOf(e.last, snap);

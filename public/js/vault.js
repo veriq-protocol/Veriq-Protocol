@@ -180,7 +180,10 @@
 
   /* ---------- Token metadata ---------- */
   const metaCache = new Map();
-  const metaKnown = new Map([[ETH, ETH_META]]);
+  // $VERIQ has 18 decimals (read from the contract, and the bond contract's one-token minimum is 1e18), so a
+  // failed decimals() read can never turn an amount typed in tokens into base units.
+  const VERIQ_META = VERIQ ? { address: VERIQ, symbol: TICKER.replace(/^\$/, ""), name: null, decimals: 18, raw: false } : null;
+  const metaKnown = new Map([[ETH, ETH_META], ...(VERIQ ? [[VERIQ, VERIQ_META]] : [])]);
   function tokenMeta(address) {
     if (address === ETH) return Promise.resolve(ETH_META);
     if (!metaCache.has(address)) {
@@ -188,12 +191,21 @@
         const code = await Site.rpc("eth_getCode", [address, "latest"]);
         if (!code || code === "0x") throw new Error("There is no contract at this token address.");
         const m = await V.erc20.meta(address);
+        if (address === VERIQ) {
+          const meta = { ...VERIQ_META, symbol: m.symbol ? m.symbol.slice(0, 16) : VERIQ_META.symbol, name: m.name ?? null };
+          metaKnown.set(address, meta);
+          return meta;
+        }
         const raw = m.decimals == null || m.decimals > 36;
         const meta = { address, symbol: m.symbol ? m.symbol.slice(0, 16) : short(address, 4), name: m.name, decimals: raw ? 0 : m.decimals, raw };
         metaKnown.set(address, meta);
         return meta;
       })();
-      p.catch(() => metaCache.delete(address));
+      // A token read without decimals() is read again next time: the failure may have been a passing RPC error.
+      p.then(
+        (meta) => meta.raw && metaCache.delete(address),
+        () => metaCache.delete(address),
+      );
       metaCache.set(address, p);
     }
     return metaCache.get(address);
@@ -556,7 +568,7 @@
         if (balance < amount) throw new Error(`Your wallet holds ${fmtEth(balance)}, less than ${fmtEth(amount)}.`);
         await preflight({ from, to: VAULT, data, value: amount });
         step(1, "Confirm the deposit in your wallet.");
-        hash = d.hash = await wallet.sendTransaction({ to: VAULT, data, value: amount });
+        hash = d.hash = await wallet.sendTransaction({ from, to: VAULT, data, value: amount });
         step(2, "Waiting for the transaction to be included…");
         await V.waitForReceipt(hash);
       } else {
@@ -565,14 +577,14 @@
         const allowance = await V.erc20.allowance(token, from, VAULT);
         if (allowance < amount) {
           step(1, "Approve the vault to take this amount. Confirm in your wallet.");
-          const approval = (d.hash = await wallet.sendTransaction({ to: token, data: V.erc20.approveData(VAULT, amount) }));
+          const approval = (d.hash = await wallet.sendTransaction({ from, to: token, data: V.erc20.approveData(VAULT, amount) }));
           step(1, "Waiting for the approval to be included…");
           await V.waitForReceipt(approval);
         }
         step(2, "Confirm the deposit in your wallet.");
         const data = V.vault.depositTokenData(id, token, amount);
         await preflight({ from, to: VAULT, data });
-        hash = d.hash = await wallet.sendTransaction({ to: VAULT, data });
+        hash = d.hash = await wallet.sendTransaction({ from, to: VAULT, data });
         step(3, "Waiting for the transaction to be included…");
         await V.waitForReceipt(hash);
       }
@@ -910,7 +922,7 @@
       const allowance = await V.erc20.allowance(VERIQ, from, BOND);
       if (allowance < amount) {
         step(1, "Approve the bond contract to take this amount. Confirm in your wallet.");
-        const approval = (f.hash = await wallet.sendTransaction({ to: VERIQ, data: V.erc20.approveData(BOND, amount) }));
+        const approval = (f.hash = await wallet.sendTransaction({ from, to: VERIQ, data: V.erc20.approveData(BOND, amount) }));
         step(1, "Waiting for the approval to be included…");
         await V.waitForReceipt(approval);
       }
@@ -921,7 +933,7 @@
       await preflight({ from, to: BOND, data }, { reverts: BOND_REVERTS, contract: "bond contract" });
       const count = await V.bond.bondCountOf(reg.identity);
       step(2, "Confirm the bond in your wallet.");
-      const hash = (f.hash = await wallet.sendTransaction({ to: BOND, data }));
+      const hash = (f.hash = await wallet.sendTransaction({ from, to: BOND, data }));
       step(3, "Waiting for the transaction to be included…");
       await V.waitForReceipt(hash);
       const [made] = await V.bond.bondsOf(reg.identity, count, 1).catch(() => []);
@@ -958,8 +970,10 @@
       const b = await V.bond.bondAt(id);
       if (b.identity !== key.id) throw new Error("This bond belongs to another identity. Unlock the key it was made under.");
       if (b.released) throw new Error("This bond was already released.");
-      if ((await chainNow()) < b.unlockAt) throw new Error(`This bond is locked until ${fmtTime(b.unlockAt)}.`);
-      const expiresAt = nowSec() + WINDOW_S;
+      // The expiry is counted from chain time, which the contract compares it with, not from this device's clock.
+      const now = await chainNow();
+      if (now < b.unlockAt) throw new Error(`This bond is locked until ${fmtTime(b.unlockAt)}.`);
+      const expiresAt = now + WINDOW_S;
       const digest = V.digests.release({ chainId: EVM.chainId, bond: BOND, identity: b.identity, id, to, expiresAt });
       const [onchain] = await V.read(BOND, "releaseDigest(bytes32,uint256,address,uint64)", ["bytes32", "uint256", "address", "uint64"], [b.identity, id, to, expiresAt], ["bytes32"]);
       if (onchain !== "0x" + V.toHex(digest)) throw new Error("The contract computes a different digest. Nothing was signed.");
@@ -1745,8 +1759,9 @@
   window.addEventListener("pagehide", () => lock(""));
 
   // Links can open a tab or preselect the token: ?mode=bond, ?mode=withdraw, ?asset=veriq.
-  const params = new URLSearchParams(location.search);
-  if (MODES[params.get("mode")]) S.mode = params.get("mode");
+  const params = new URLSearchParams(Site.search());
+  const askedMode = params.get("mode");
+  if (askedMode && Object.prototype.hasOwnProperty.call(MODES, askedMode)) S.mode = askedMode;
   if (params.get("asset") === "veriq" && VERIQ) S.dep.asset = "veriq";
 
   onWallet();

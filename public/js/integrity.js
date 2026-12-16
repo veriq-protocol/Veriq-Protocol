@@ -108,8 +108,14 @@
       return { file, ok: false, reason: "could not be downloaded" };
     }
     if (!res.ok) return { file, ok: false, reason: `the site answered HTTP ${res.status}` };
-    const bytes = await res.arrayBuffer();
-    const got = hex(await crypto.subtle.digest("SHA-256", bytes));
+    // The connection can drop while the body arrives: that file fails, the check goes on.
+    let bytes, got;
+    try {
+      bytes = await res.arrayBuffer();
+      got = hex(await crypto.subtle.digest("SHA-256", bytes));
+    } catch {
+      return { file, ok: false, reason: "could not be downloaded in full" };
+    }
     if (got === file.sha256) return { file, ok: true, bytes: bytes.byteLength };
     return { file, ok: false, reason: `SHA-256 is ${got.slice(0, 16)}…, the list says ${file.sha256.slice(0, 16)}…`, bytes: bytes.byteLength };
   }
@@ -139,6 +145,7 @@
     let done = 0;
     let read = 0;
     let next = 0;
+    let stopped = null;
     async function worker() {
       while (next < files.length) {
         const file = files[next++];
@@ -154,11 +161,20 @@
         if (done % 10 === 0 || done === files.length) say(`Checked ${done.toLocaleString("en-US")} of ${plural(files.length, "file")}…`);
       }
     }
-    await Promise.all(Array.from({ length: 6 }, worker));
-
-    button.disabled = false;
-    if (mediaBox) mediaBox.disabled = false;
-    progress.hidden = true;
+    // Whatever happens, the controls come back, so the page never needs a reload to check again.
+    try {
+      await Promise.all(Array.from({ length: 6 }, worker));
+    } catch (err) {
+      stopped = err;
+    } finally {
+      button.disabled = false;
+      if (mediaBox) mediaBox.disabled = false;
+      progress.hidden = true;
+    }
+    if (stopped) {
+      say(`The check stopped after ${plural(done, "file")}: ${stopped?.message || "an error in this browser"}. Press the button to check again.`, true);
+      return;
+    }
     const skipped = list.files.length - files.length;
     const tail = skipped ? ` Images, fonts and video (${plural(skipped, "file")}) were not checked: tick the box to include them.` : "";
     if (!bad.length) {

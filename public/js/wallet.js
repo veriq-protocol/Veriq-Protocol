@@ -644,7 +644,7 @@
         if (allowance >= amount) step("approve", "skip", `The registry may already move ${esc(display)}.`);
         else {
           step("approve", "active", `Confirm the approval of ${esc(display)} in your wallet. This lets the registry move that amount for you.`);
-          const approval = await wallet.sendTransaction({ to: asset.address, data: V.erc20.approveData(REGISTRY, amount) });
+          const approval = await wallet.sendTransaction({ from: account, to: asset.address, data: V.erc20.approveData(REGISTRY, amount) });
           step("approve", "active", `Approval sent ${txLink(approval)}. Waiting for the block…`);
           await V.waitForReceipt(approval, { signal });
           step("approve", "done", `Approved ${esc(display)} ${txLink(approval)}`);
@@ -662,7 +662,7 @@
         "active",
         `Confirm the transfer of ${esc(display)} to <code>${esc(to)}</code> in your wallet. Your wallet names the ${esc(SITE.short || "")} registry as the recipient: the registry checks the signature, then forwards the funds to this address.`,
       );
-      const hash = await wallet.sendTransaction(tx);
+      const hash = await wallet.sendTransaction({ from: account, ...tx });
       step("send", "done", `Sent ${txLink(hash)}`);
 
       // 5. Receipt and the TransferAttested event.

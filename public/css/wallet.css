@@ -704,3 +704,9 @@
   color: var(--pq-amber);
   font-family: var(--pq-mono);
 }
+/* Touch screens: the address and documentation links get a taller hit area (see base.css). */
+@media (pointer: coarse) {
+  .pq-wallet a.pq-link {
+    padding-block: 0.3rem;
+  }
+}

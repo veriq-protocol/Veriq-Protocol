@@ -426,7 +426,12 @@
       });
     },
     // Sends a transaction from the connected account on the configured chain; resolves with its hash.
+    // A flow that checked one account passes it as tx.from: if the wallet has switched to another
+    // account since, nothing is sent, so a bond or an approval cannot go out from an account the page did not check.
     async sendTransaction(tx) {
+      if (tx.from !== undefined && validAddress(tx.from) !== validAddress(this.address)) {
+        throw new Error("Your wallet switched to another account during this step. Nothing was sent: start again with the account you want to use.");
+      }
       await this.ensureChain();
       // The cached chain ID only changes through chainChanged events, so read it again right before
       // sending: the contracts have the same addresses on every network.

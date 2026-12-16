@@ -101,7 +101,7 @@
       if (sym && d !== null && d <= 36) facts = { symbol: sym, decimals: d };
       const label = [decodeString(name), sym].filter(Boolean).join(" · ");
       if (onchainName && label) onchainName.textContent = label;
-      for (const el of $$("decimals")) if (el.textContent === "Reading…") el.textContent = d === null ? "Unavailable" : String(d);
+      for (const el of $$("decimals")) if (el.textContent === "Reading…" || (d !== null && el.textContent === "Unavailable")) el.textContent = d === null ? "Unavailable" : String(d);
       for (const el of $$("symbol")) if (sym) el.textContent = sym;
       const supplyEl = $("supply");
       if (supplyEl && supply && supply !== "0x" && d !== null && d <= 36) {
@@ -116,7 +116,8 @@
     }
   }
   // The add-token button waits for this read, so a quick click does not find the symbol missing.
-  const contractRead = checkContract();
+  // The read at page load; a click on "Add to wallet" reads again if it failed (a passing RPC error).
+  let contractRead = checkContract().finally(() => (contractRead = null));
 
   /* ---------- Token bond status (mainnet) ---------- */
   (async () => {
@@ -188,7 +189,7 @@
     try {
       if (!facts) {
         sayToken(`Reading the token from ${EVM.name}…`);
-        await contractRead;
+        await (contractRead ||= checkContract().finally(() => (contractRead = null)));
       }
       if (!facts) {
         sayToken(`Could not read the token from ${EVM.name}. Try again later, or add it by hand with the details below.`, "warn");
@@ -203,6 +204,12 @@
           // 4902: the wallet does not know the network yet
           if (!err || (err.code !== 4902 && !(err.data && err.data.originalError && err.data.originalError.code === 4902))) throw err;
           await addChain(provider);
+        }
+        // A wallet can add the network and still stay on another one: the token would then be added to the wrong network.
+        const after = await provider.request({ method: "eth_chainId" }).catch(() => null);
+        if (String(after || "").toLowerCase() !== chainId) {
+          sayToken(`Your wallet is not on ${EVM.name}. Switch to ${EVM.name} in your wallet, then press the button again.`, "warn");
+          return;
         }
       }
       sayToken("Waiting for your wallet…");

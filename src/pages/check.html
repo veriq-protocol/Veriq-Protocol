@@ -48,10 +48,11 @@
         <button type="submit" class="deploy-button deploy-button--primary">Check</button>
       </div>
       <p class="check-examples">
-        Try: <button type="button" data-check-example="{{SITE_URL_TEXT}}">{{SITE_URL_TEXT}}</button><button type="button" data-check-example="@veriqprotocol">@veriqprotocol</button><!--if:token--><button type="button" data-check-example="{{CA_ADDRESS}}">the {{TOKEN_TICKER}} contract</button><!--endif:token-->
+        Try: <button type="button" data-check-example="{{SITE_URL_TEXT}}">{{SITE_URL_TEXT}}</button><button type="button" data-check-example="x.com/veriqprotocol">x.com/veriqprotocol</button><!--if:token--><button type="button" data-check-example="{{CA_ADDRESS}}">the {{TOKEN_TICKER}} contract</button><!--endif:token-->
       </p>
     </form>
-    <div class="check-result" data-check="result" role="status" aria-live="polite" hidden></div>
+    <p class="sr-only" data-check="live" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div class="check-result" data-check="result" hidden></div>
   </section>
 
   <section class="deploy-list" aria-labelledby="check-list-title">

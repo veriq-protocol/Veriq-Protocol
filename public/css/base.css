@@ -128,3 +128,30 @@ html{scroll-behavior:smooth}
     padding-inline: 0.9rem;
   }
 }
+/* Touch screens: links that stand in lists, fact tables and cards get a taller hit area (at least 24 px,
+   WCAG 2.5.8) without moving the text around them, and the "#" link beside a docs heading gets a 24 px box. */
+@media (pointer: coarse) {
+  .docs-breadcrumbs a,
+  .docs-main td > a,
+  .docs-main li > a,
+  .docs-node a,
+  .docs-stage > a,
+  .deploy-facts dd a,
+  .scene-facts dd a,
+  .vault-facts dd a,
+  .deploy-list-head a,
+  .token-use li p > a,
+  .token-ca-more a,
+  .vault-panel-body > a,
+  .pq-link,
+  .monitor-cards article > a {
+    padding-block: 0.3rem;
+  }
+  .docs-heading-anchor {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    min-height: 24px;
+  }
+}

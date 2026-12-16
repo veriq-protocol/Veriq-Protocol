@@ -41,6 +41,17 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 - `/press` and the docs list four protocol contracts, with the token bond on Robinhood Chain only. `SECURITY.md` includes `VeriqBond` in its scope and status.
 - The uptime check also retries an answer with a 5xx status, up to three tries, before it counts a page as down.
 
+### Fixed
+
+- `/check`: a name is official on its own platform only. An X link with the Telegram group's name (`x.com/veriqprotocolRH`) is now a look-alike, not "Official"; a bare @handle says on which platform it is official and asks for the profile link; an X post link reminds you that X opens any post at such a link, whatever name it carries.
+- `/check`: a transaction link on the explorer is no longer read as an address; a testnet explorer link says it is on the testnet, and the token and the bond are official on Robinhood Chain only; `0X…` addresses are accepted; `$VERIQ` on its own explains that a ticker can be copied; an `http://` link to the official domain is a caution, not a look-alike.
+- `/check`: a token that copies the ticker with letters from another alphabet, digits for letters, invisible or right-to-left characters, or a padded name is still named as a copy; invisible characters are not shown. A rate-limited or failed read says the chain could not be read, instead of "not a token". Screen readers announce every answer, the first one included.
+- Scanner: **Check all** keeps the last full reading when the registry cannot be read, instead of reporting a false level change or missing a revocation later. A saved watchlist entry in an unexpected shape no longer stops the page. The token bond is listed as one of the project's contracts (PQ Enforced), and batch checks skip the vault and bond reads they do not show.
+- Vault: `$VERIQ` amounts always use its 18 decimals, even when the decimals read fails; a bond, a deposit or an approval is not sent if the wallet switched accounts during the flow (also on the Wallet page); a bond release counts its expiry from chain time, so a wrong device clock cannot make it fail; `?mode=` works in the single-file export and ignores unknown values.
+- Token page: **Add $VERIQ to wallet** stops if the wallet added Robinhood Chain but stayed on another network, and reads the token again if the first read failed.
+- `/integrity`: a download that breaks off marks that file and lets the check finish, instead of leaving the page stuck. `/start`: **Check again** is never left disabled.
+- Touch screens: taller hit areas for links in breadcrumbs, fact lists, cards and docs tables, and a 24 px box for the `#` link beside docs headings. `security.txt` also points to `/security`.
+
 ## [1.0.0] - 2026-12-11
 
 The first release: the website at [veriqprotocol.com](https://veriqprotocol.com) and the three contracts that were deployed on Robinhood Chain (chain ID 4663) and Robinhood Chain Testnet (chain ID 46630) on December 10, 2026.
