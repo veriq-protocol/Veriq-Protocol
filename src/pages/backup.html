@@ -1,0 +1,93 @@
+<!--{"route": "/backup", "title": "Test your backup | {{BRAND}}", "description": "Check that your encrypted identity backup still opens and holds the key registered to your wallet, before you need it. Nothing is imported or saved.", "css": ["deploy.css", "tools.css", "pqtools.css"], "js": ["veriq-core.js", "backup.js"], "floating": true}-->
+<main class="deploy-page tool-page pqt-page backup-page" id="main">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Post-quantum · Recovery check</p>
+    <h1>Test your backup</h1>
+    <p>
+      The encrypted backup file is the only way back to your ML-DSA-44 key if this browser’s data is cleared. Test it now, while nothing is at stake: this page
+      opens the file with your passphrase, rebuilds the key, checks it against the identity in the file and the one registered to your wallet, and shows what
+      that key controls.
+    </p>
+    <p>
+      Everything happens in this browser’s memory. The backup is not imported, nothing is saved, and the decrypted key is overwritten with zeros as soon as
+      the test ends. Your wallet is never asked for anything.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="backup-file-title">
+    <div class="deploy-list-head">
+      <h2 id="backup-file-title">1 · Choose the backup file</h2>
+      <span class="deploy-net" data-backup="file-state">No file yet</span>
+    </div>
+    <div class="pqt-body">
+      <p class="pqt-text">
+        The file the Identity page saved when you chose <strong>Export encrypted backup</strong>: a small JSON file whose name starts with
+        <code>{{HANDLE}}-identity</code>.
+      </p>
+      <div class="pqt-actions">
+        <label class="deploy-button deploy-button--primary pqt-file">Choose the backup file<input type="file" accept="application/json,.json" data-backup="file" /></label>
+      </div>
+      <dl class="pqt-facts" data-backup="file-facts" hidden="">
+        <div><dt>Wallet</dt><dd data-backup="f-wallet"></dd></div>
+        <div><dt>Identity</dt><dd data-backup="f-identity"></dd></div>
+        <div><dt>Created</dt><dd data-backup="f-created"></dd></div>
+        <div><dt>Protection</dt><dd>AES-256-GCM, key from your passphrase by PBKDF2-SHA-256 (600,000 rounds)</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="backup-pass-title">
+    <div class="deploy-list-head">
+      <h2 id="backup-pass-title">2 · Enter its passphrase</h2>
+      <span class="deploy-net" data-backup="pass-state">Choose a file first</span>
+    </div>
+    <form class="pqt-body" data-backup="form" autocomplete="off">
+      <label class="pqt-label" for="backup-passphrase">Passphrase of this backup</label>
+      <div class="pqt-row">
+        <input id="backup-passphrase" class="pqt-input is-mono" data-backup="passphrase" type="password" autocomplete="off" spellcheck="false" maxlength="1024" disabled="" />
+        <button type="submit" class="deploy-button deploy-button--primary" data-backup="test" disabled="">Test the backup</button>
+      </div>
+      <p class="pqt-hint">The passphrase you chose when you created the identity. It is cleared from this field when the test ends.</p>
+    </form>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="backup-result-title">
+    <div class="deploy-list-head">
+      <h2 id="backup-result-title">3 · Result</h2>
+      <span class="deploy-net" data-backup="progress">Not tested yet</span>
+    </div>
+    <ol class="deploy-items start-steps" data-backup="steps"><li class="deploy-empty">Choose a backup file and enter its passphrase.</li></ol>
+    <p class="pqt-summary" data-backup="summary" role="status" hidden=""></p>
+    <div class="pqt-bar">
+      <button type="button" class="deploy-button" data-backup="clear">Clear everything</button>
+      <span class="pqt-hint">Removes the file, the passphrase and the result from this page.</span>
+    </div>
+    <p class="deploy-message" data-backup="message" role="status"></p>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="backup-notes-title">
+    <h2 id="backup-notes-title">What this test does and does not do</h2>
+    <ul>
+      <li>
+        It decrypts the file exactly as the Identity page does when you restore a backup: PBKDF2-SHA-256 turns the passphrase into an AES-256-GCM key, which
+        opens the 32-byte seed. The seed becomes the ML-DSA-44 key pair, and the public key must match the one in the file byte for byte.
+      </li>
+      <li>
+        The rebuilt key then signs a test message, and the signature is checked against the public key in the file. Then the seed and the secret key are
+        overwritten with zeros. JavaScript cannot wipe the passphrase text itself; it is cleared from the field and left to the browser.
+      </li>
+      <li>
+        The registry and, on mainnet, the vault and the bond are read through the public RPC, which sees the wallet address and the identity being looked up,
+        never the key or the passphrase.
+      </li>
+      <li>
+        Nothing is imported: the identity saved in this browser, if any, is not touched. To restore a backup into this browser, use
+        <a href="/identity">Identity</a>.
+      </li>
+      <li>
+        Keep at least two copies of the backup in different places, away from this device, and keep the passphrase somewhere else. Anyone with both can
+        use the key. Nobody from {{BRAND}} will ever ask you for either.
+      </li>
+    </ul>
+  </section>
+</main>

@@ -90,6 +90,9 @@ const PAGES = [
   { slug: "stats", title: "Stats", line: "Registered wallets, proofs, attested transfers and vault activity, counted live from on-chain events.", scene: "lattice", fig: "Module lattice", formula: "eth_getLogs · directorySize()", right: "Live" },
   { slug: "integrity", title: "Verify this site", line: "The commit and the SHA-256 of every file this site serves. Check them in your browser, or rebuild and compare.", scene: "commitment", fig: "Hash commitment", formula: "sha256(file) · sha384 SRI", right: "Reproducible" },
   { slug: "start", title: "First steps", line: "Five steps on the testnet, from a new ML-DSA-44 identity to a vault deposit.", scene: "shells", fig: "Custody layers", formula: "Chain 46630", right: "Testnet ETH, no value" },
+  { slug: "lab", title: "Signature Lab", line: "Make a throwaway ML-DSA-44 key, sign any text, and check it in your browser and on-chain.", scene: "commitment", fig: "Identity commitment", formula: "Verify(pk, M, σ) = true", right: "Free eth_call" },
+  { slug: "backup", title: "Test your backup", line: "Check that your encrypted backup opens and holds the registered key, before you need it.", scene: "shells", fig: "Custody layers", formula: "PBKDF2 · AES-256-GCM", right: "Nothing saved" },
+  { slug: "protection", title: "Protection report", line: "Which assets an ML-DSA-44 key guards for a wallet, and which only its ECDSA key does.", scene: "radar", fig: "Exposure radar", formula: "ECDSA | ML-DSA-44", right: "Read-only" },
 ];
 
 const cardHtml = (card) => `${head(`

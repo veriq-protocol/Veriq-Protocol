@@ -873,7 +873,7 @@
       S.persisted === true
         ? "This browser has agreed to keep the saved key unless you clear site data."
         : "This browser may clear the saved key, for example when space runs low or site data is cleared.";
-    return `<section class="identity-recovery identity-card" aria-labelledby="identity-recovery-title"><div class="identity-pane-head"><h2 id="identity-recovery-title">Backup &amp; Recovery</h2><span>${status}</span></div><div class="identity-card-body"><p>Export an encrypted copy of your key (AES-256-GCM). To restore on another device, connect the same wallet and enter the backup passphrase. ${storage}</p><button class="identity-button${S.exported ? "" : " identity-button--primary"}" type="button" data-action="export">Export encrypted backup</button></div></section>`;
+    return `<section class="identity-recovery identity-card" aria-labelledby="identity-recovery-title"><div class="identity-pane-head"><h2 id="identity-recovery-title">Backup &amp; Recovery</h2><span>${status}</span></div><div class="identity-card-body"><p>Export an encrypted copy of your key (AES-256-GCM). To restore on another device, connect the same wallet and enter the backup passphrase. ${storage}</p><div class="identity-actions"><button class="identity-button${S.exported ? "" : " identity-button--primary"}" type="button" data-action="export">Export encrypted backup</button><a class="identity-button" href="/backup/">Test a backup file →</a></div></div></section>`;
   }
 
   function utilitiesHtml() {

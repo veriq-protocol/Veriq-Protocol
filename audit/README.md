@@ -12,6 +12,7 @@ This folder is for anyone reviewing the Veriq Protocol contracts, including an e
 | [`../contracts/PROTOCOL.md`](../contracts/PROTOCOL.md) | The specification: keys, signed digests, contract interfaces, proof file format, and "Limits and trust assumptions" |
 | [`../SECURITY.md`](../SECURITY.md) | How to report a vulnerability |
 | [`bond-review.md`](bond-review.md) | The internal review of the token bond (`VeriqBond`), added on 2026-12-14: 4 Low and 7 Informational findings, each fixed or documented before deployment |
+| [`tools-review.md`](tools-review.md) | The internal review of the post-quantum browser tools (Signature Lab, backup test, protection report, Quantum Monitor), added on 2026-12-17: 6 Low and 9 Informational findings, each fixed before publication, and the documented limitations. No contract was added or changed |
 
 ## Scope
 

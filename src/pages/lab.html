@@ -1,0 +1,197 @@
+<!--{"route": "/lab", "title": "Signature Lab | {{BRAND}}", "description": "Make a throwaway ML-DSA-44 key, sign any text, and check the signature in your browser and with the verifier contract on {{SCAN_NET}}. Free, nothing saved.", "css": ["deploy.css", "tools.css", "pqtools.css"], "js": ["veriq-core.js", "lab.js"], "floating": true}-->
+<main class="deploy-page tool-page pqt-page lab-page" id="main">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Post-quantum · Hands-on</p>
+    <h1>Signature Lab</h1>
+    <p>
+      Make a throwaway ML-DSA-44 key, sign any text with it, and check the signature twice: here in your browser, and on <span data-network-name>{{SCAN_NET}}</span> with the same verifier
+      contract that the registry, the vault and the bond call. Then change one letter, or one bit, and watch both checks fail.
+    </p>
+    <p>
+      The key exists only in this tab’s memory and is wiped when you make another one or leave the page. Nothing is saved, your wallet is never asked for
+      anything, and the on-chain check is a read (<code>eth_call</code>) that costs nothing.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="lab-key-title">
+    <div class="deploy-list-head">
+      <h2 id="lab-key-title">1 · Make a throwaway key</h2>
+      <span class="deploy-net" data-lab="key-state">No key yet</span>
+    </div>
+    <div class="pqt-body">
+      <p class="pqt-text">
+        32 random bytes from your browser become an ML-DSA-44 key pair (FIPS 204). It is not your identity, it is never registered, and nothing it signs means
+        anything outside this page.
+      </p>
+      <div class="pqt-actions">
+        <button type="button" class="deploy-button deploy-button--primary" data-lab="keygen">Make a throwaway key</button>
+      </div>
+      <dl class="pqt-facts" data-lab="key-facts" hidden="">
+        <div><dt>Scheme</dt><dd>ML-DSA-44 · FIPS 204 · NIST security category 2</dd></div>
+        <div><dt>Public key</dt><dd data-lab="pk-size"></dd></div>
+        <div><dt>Secret key</dt><dd data-lab="sk-size"></dd></div>
+        <div><dt>Identity it would have</dt><dd data-lab="pk-id"></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="lab-sign-title">
+    <div class="deploy-list-head">
+      <h2 id="lab-sign-title">2 · Sign a message</h2>
+      <span class="deploy-net" data-lab="sign-state">Make a key first</span>
+    </div>
+    <div class="pqt-body">
+      <label class="pqt-label" for="lab-message">Message</label>
+      <textarea id="lab-message" class="pqt-input pqt-textarea" data-lab="message" rows="3" maxlength="1000" spellcheck="false">Hello from the post-quantum side.</textarea>
+      <p class="pqt-hint" data-lab="message-size"></p>
+      <div class="pqt-actions">
+        <button type="button" class="deploy-button deploy-button--primary" data-lab="sign" disabled="">Sign</button>
+        <button type="button" class="deploy-button" data-lab="download" disabled="">Download as JSON</button>
+      </div>
+      <dl class="pqt-facts" data-lab="sig-facts" hidden="">
+        <div><dt>Signature</dt><dd data-lab="sig-size"></dd></div>
+        <div><dt>First and last bytes</dt><dd><code data-lab="sig-hex"></code></dd></div>
+        <div><dt>Signed in</dt><dd data-lab="sig-time"></dd></div>
+      </dl>
+      <p class="pqt-hint">
+        Sign the same text twice and the two signatures differ: ML-DSA mixes fresh randomness into each one (the hedged mode of FIPS 204). Both still check
+        out.
+      </p>
+    </div>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="lab-check-title">
+    <div class="deploy-list-head">
+      <h2 id="lab-check-title">3 · Check it, twice</h2>
+      <span class="deploy-net" data-lab="check-state">Nothing signed yet</span>
+    </div>
+    <ul class="pqt-checks" data-lab="checks" aria-live="polite">
+      <li data-check="local" data-state="idle">
+        <div>
+          <h3>In this browser</h3>
+          <p>FIPS 204 verification with the same library the Identity page signs with.</p>
+        </div>
+        <span class="pqt-verdict" data-lab="local">Not checked</span>
+      </li>
+      <li data-check="chain" data-state="idle">
+        <div>
+          <h3>On <span data-network-name>{{SCAN_NET}}</span></h3>
+          <p>
+            <code>verify(publicKey, message, signature)</code> on the
+            <a href="{{EVM_EXPLORER}}/address/{{VERIFIER_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-lab="verifier-link">ML-DSA-44 verifier&nbsp;↗</a>,
+            read with <code>eth_call</code>: no wallet, no fee, no transaction.
+          </p>
+        </div>
+        <span class="pqt-verdict" data-lab="chain">Not checked</span>
+      </li>
+    </ul>
+    <div class="pqt-bar">
+      <button type="button" class="deploy-button" data-lab="recheck" disabled="">Check on-chain again</button>
+      <span class="pqt-hint" data-lab="checked-what"></span>
+    </div>
+    <p class="deploy-message" data-lab="message-out" role="status"></p>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="lab-tamper-title">
+    <div class="deploy-list-head">
+      <h2 id="lab-tamper-title">4 · Try to fool it</h2>
+      <span class="deploy-net" data-lab="tamper-state">Sign something first</span>
+    </div>
+    <div class="pqt-body">
+      <p class="pqt-text">
+        Each button changes one thing and checks again. A signature is valid only for this exact message under this exact key, so every change fails, in the
+        browser and on-chain alike.
+      </p>
+      <div class="pqt-actions">
+        <button type="button" class="deploy-button" data-lab="t-letter" disabled="">Change one letter of the message</button>
+        <button type="button" class="deploy-button" data-lab="t-bit" disabled="">Flip one bit of the signature</button>
+        <button type="button" class="deploy-button" data-lab="t-key" disabled="">Check against another key</button>
+        <button type="button" class="deploy-button" data-lab="t-reset" disabled="">Put it all back</button>
+      </div>
+      <p class="pqt-change" data-lab="change" hidden=""></p>
+    </div>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="lab-size-title">
+    <div class="deploy-list-head">
+      <h2 id="lab-size-title">What changes, in bytes</h2>
+      <span class="deploy-net">ECDSA vs ML-DSA-44</span>
+    </div>
+    <div class="pqt-sizes">
+      <div class="pqt-size">
+        <p class="pqt-size-label">Signature</p>
+        <div class="pqt-size-row"><span>ECDSA · secp256k1</span><i style="--w: 2.7%"></i><b>65 B</b></div>
+        <div class="pqt-size-row is-pq"><span>ML-DSA-44</span><i style="--w: 100%"></i><b>2,420 B</b></div>
+      </div>
+      <div class="pqt-size">
+        <p class="pqt-size-label">Public key</p>
+        <div class="pqt-size-row"><span>ECDSA · secp256k1</span><i style="--w: 2.6%"></i><b>33 B</b></div>
+        <div class="pqt-size-row is-pq"><span>ML-DSA-44</span><i style="--w: 54.2%"></i><b>1,312 B</b></div>
+      </div>
+    </div>
+    <div class="tool-table-wrap pqt-compare">
+      <table class="tool-table">
+        <thead>
+          <tr><th scope="col"></th><th scope="col">ECDSA (secp256k1)</th><th scope="col">ML-DSA-44</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Rests on</th><td>The elliptic-curve discrete logarithm</td><td>Module lattices (MLWE and MSIS)</td></tr>
+          <tr><th scope="row">Against a quantum computer</th><td>Broken by Shor’s algorithm: a visible public key gives away the private key</td><td>No efficient quantum attack is known</td></tr>
+          <tr><th scope="row">Public key</th><td>33 bytes compressed, 64 uncompressed</td><td>1,312 bytes</td></tr>
+          <tr><th scope="row">Signature</th><td>65 bytes (r, s and v)</td><td>2,420 bytes</td></tr>
+          <tr><th scope="row">Standard</th><td>SEC 2 · signs every wallet transaction today</td><td>NIST FIPS 204 · August 2024</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="lab-any-title">
+    <div class="deploy-list-head">
+      <h2 id="lab-any-title">Check any ML-DSA-44 signature</h2>
+      <span class="deploy-net">JSON from this page</span>
+    </div>
+    <div class="pqt-body">
+      <p class="pqt-text">
+        Paste a file made with <strong>Download as JSON</strong>, or choose it, to check it in this browser and on-chain. It needs <code>publicKey</code> and
+        <code>signature</code> in hex and the signed <code>message</code> as text (or <code>messageHex</code>).
+      </p>
+      <label class="pqt-label" for="lab-any">Signed message</label>
+      <textarea id="lab-any" class="pqt-input pqt-textarea pqt-mono" data-lab="any" rows="4" spellcheck="false" placeholder='{"publicKey": "0x…", "message": "…", "signature": "0x…"}'></textarea>
+      <div class="pqt-actions">
+        <button type="button" class="deploy-button deploy-button--primary" data-lab="any-check">Check</button>
+        <label class="deploy-button pqt-file">Choose a file<input type="file" accept="application/json,.json" data-lab="any-file" /></label>
+      </div>
+      <ul class="pqt-checks pqt-checks--inline" data-lab="any-out" aria-live="polite" hidden="">
+        <li data-check="local" data-state="idle"><div><h3>In this browser</h3></div><span class="pqt-verdict" data-lab="any-local">Not checked</span></li>
+        <li data-check="chain" data-state="idle"><div><h3>On <span data-network-name>{{SCAN_NET}}</span></h3></div><span class="pqt-verdict" data-lab="any-chain">Not checked</span></li>
+      </ul>
+      <p class="deploy-message" data-lab="any-message" role="status"></p>
+    </div>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="lab-notes-title">
+    <h2 id="lab-notes-title">How it works</h2>
+    <ul>
+      <li>
+        The key pair comes from 32 bytes of <code>crypto.getRandomValues</code>, run through ML-DSA-44 key generation. The seed is overwritten with zeros at
+        once; the secret key is overwritten when you make another key or leave the page. Neither is ever written to storage or sent anywhere.
+      </li>
+      <li>
+        Signing and the browser check use <code>@noble/post-quantum</code>, the library the Identity page uses, in pure ML-DSA with an empty context string.
+      </li>
+      <li>
+        The on-chain check sends the public key, the message and the signature to the verifier contract at <code>{{VERIFIER_ADDRESS}}</code> in a read-only
+        call. It is the contract the registry, the vault and the bond call before they accept a signature; there, the signed message is a 32-byte digest of
+        the action, while here it is your text. Its source is verified on <a href="https://repo.sourcify.dev/{{EVM_CHAIN_ID}}/{{VERIFIER_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-lab="sourcify">Sourcify</a>
+        and described in the <a href="/docs/contracts">contract docs</a>.
+      </li>
+      <li>
+        The public RPC sees what you check on-chain: the public key, the message and the signature. Do not type anything private into the message.
+      </li>
+      <li>
+        A signature from this page proves nothing about you or any wallet. To tie an ML-DSA-44 key to your wallet, create an identity on the
+        <a href="/identity">Identity page</a>; to see what is protected by it today, open the <a href="/protection">Protection report</a>.
+      </li>
+    </ul>
+  </section>
+</main>

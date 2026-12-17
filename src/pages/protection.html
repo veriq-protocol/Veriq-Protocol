@@ -1,0 +1,86 @@
+<!--{"route": "/protection", "title": "Protection report | {{BRAND}}", "description": "For any wallet: what is guarded by its ECDSA key alone, and what sits in the vault or a bond under an ML-DSA-44 key. Read-only, nothing saved.", "css": ["deploy.css", "tools.css", "pqtools.css"], "js": ["veriq-core.js", "protection.js"], "floating": true}-->
+<main class="deploy-page tool-page pqt-page protection-page" id="main">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Post-quantum · Your position</p>
+    <h1>Protection report</h1>
+    <p>
+      Enter a wallet address to see, from <span data-network-name>{{SCAN_NET}}</span> itself, which of its assets only its elliptic-curve (ECDSA) key guards, and which sit in the
+      {{BRAND}} vault or a bond, where they move only with a signature from the ML-DSA-44 key of the identity registered to that wallet.
+    </p>
+    <p>
+      The report is a set of reads from the public RPC. It needs no signature, it is not saved, and nothing is published. The next steps below tick themselves
+      off as the wallet completes them.
+    </p>
+  </header>
+
+  <section class="deploy-list" aria-labelledby="protection-title">
+    <div class="deploy-list-head">
+      <h2 id="protection-title">Wallet</h2>
+      <span class="deploy-net" data-protect="net"></span>
+    </div>
+    <form class="pqt-body" data-protect="form" autocomplete="off">
+      <label class="pqt-label" for="protection-wallet">Wallet address</label>
+      <div class="pqt-row">
+        <input id="protection-wallet" class="pqt-input is-mono" data-protect="wallet" type="text" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button type="submit" class="deploy-button deploy-button--primary" data-protect="go">Make the report</button>
+      </div>
+      <p class="pqt-hint" data-protect="hint">A connected wallet is filled in for you. Any address works: every figure here is public on-chain.</p>
+    </form>
+    <p class="deploy-message" data-protect="message" role="status"></p>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="protection-split-title" data-protect="report" hidden="">
+    <div class="deploy-list-head">
+      <h2 id="protection-split-title">What guards what</h2>
+      <span class="deploy-net" data-protect="read-at"></span>
+    </div>
+    <div class="pqt-split">
+      <div class="pqt-side is-exposed">
+        <h3>ECDSA key alone</h3>
+        <p>Held by the wallet address itself. Whoever has, or can derive, its elliptic-curve private key can move these.</p>
+        <ul class="pqt-amounts" data-protect="exposed"></ul>
+      </div>
+      <div class="pqt-side is-guarded">
+        <h3>ML-DSA-44 key</h3>
+        <p data-protect="guarded-lead">Held by the {{BRAND}} contracts under the wallet’s registered identity. They move only with a signature from that identity’s ML-DSA-44 key.</p>
+        <ul class="pqt-amounts" data-protect="guarded"></ul>
+      </div>
+    </div>
+    <div class="pqt-sizes" data-protect="shares"></div>
+    <p class="pqt-summary" data-protect="summary" role="status" hidden=""></p>
+  </section>
+
+  <section class="deploy-list" aria-labelledby="protection-next-title" data-protect="next-box" hidden="">
+    <div class="deploy-list-head">
+      <h2 id="protection-next-title">Next steps</h2>
+      <span class="deploy-net" data-protect="next-progress"></span>
+    </div>
+    <ol class="deploy-items start-steps" data-protect="steps"></ol>
+  </section>
+
+  <section class="deploy-notes" aria-labelledby="protection-notes-title">
+    <h2 id="protection-notes-title">How to read it</h2>
+    <ul>
+      <li>
+        <strong>ECDSA key alone</strong> is the ETH and the {{TOKEN_TICKER}} held at the wallet address. A wallet’s public key becomes visible with its first
+        transaction; Shor’s algorithm on a large enough quantum computer could turn a visible public key into the private key. No such computer exists today,
+        and nobody knows when one will; the <a href="/monitor">Quantum Monitor</a> follows the published estimates.
+      </li>
+      <li>
+        <strong>ML-DSA-44 key</strong> is what the vault and the bond hold under the wallet’s registered identity. Moving it out needs an ML-DSA-44 signature,
+        which the contracts check with the on-chain verifier. Try that check yourself in the <a href="/lab">Signature Lab</a>.
+      </li>
+      <li>
+        The report reads the identity registered to the wallet now. Deposits or bonds made under an earlier identity, before a rotation, stay with that
+        identity and are not counted here; the <a href="/vault">Vault</a> lists them for a connected wallet.
+      </li>
+      <li>
+        Guarded is not the same as risk-free. The contracts have had internal reviews and no external audit yet: use only amounts you can afford to lose, and
+        keep the encrypted backup of the key safe. <a href="/backup">Test your backup</a> before you need it.
+      </li>
+      <li>
+        Amounts are not converted into a currency, and no total value is shown. Each asset is compared only with itself.
+      </li>
+    </ul>
+  </section>
+</main>
