@@ -57,7 +57,7 @@ function notices(root, inputs) {
   const head = [
     "Third-party software in /js/privy/",
     "",
-    "The sign-in bundle in this folder is built from the open-source packages below. Each is listed with its",
+    "The sign-in bundle in this folder is built from the third-party packages below. Each is listed with its",
     "version and license, followed by the license and notice files it ships with, as its license requires.",
     "",
     ...list.map((p) => `  ${p.name} ${p.version} (${p.license})`),

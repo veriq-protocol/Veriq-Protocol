@@ -4,6 +4,14 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Security
+
+- `audit/full-review.md`: a full internal review (not an external audit) of the four contracts, the website code, the build and CI, the documentation, the live site and the deployed bytecode. Nothing above informational in the contracts, and the deployed bytecode of all four matches the published source. 1 medium finding (documented and open), 13 low and 9 informational, all fixed or documented. `/security` lists it.
+- Identity page: restoring a backup no longer offers to replace the saved key by default, and refuses to replace it until a backup of it has been downloaded, so a key that holds vault funds or bonds cannot be deleted by mistake.
+- Wallet page: the unlocked key locks after 15 minutes without use, as on the Identity, Vault and Verify pages. The Wallet and Verify pages reload when brought back from the browser's back/forward cache, instead of showing a key as unlocked.
+- `SECURITY.md`, `/integrity` and `/roadmap`: the wallet sign-in code shares the page with an unlocked key; the known dependency advisories; key isolation listed as open.
+- CI: publishing waits for the ML-DSA-44 differential test too, and a scheduled run no longer cancels a publish. The manual deploy workflow, which skipped the tests, is removed.
+
 ### Added
 
 - `/lab` (**Signature Lab**): makes a throwaway ML-DSA-44 key in the tab's memory, signs any text (up to 1,000 characters) and checks the signature twice: with `@noble/post-quantum` in the browser and with `verify(publicKey, message, signature)` on the verifier contract, read with `eth_call` (no wallet, no fee). Buttons change one letter of the message, flip one bit of the signature or swap in another public key, and both checks fail. It compares key and signature sizes with ECDSA, downloads the signed message as JSON and checks any such file. The seed is zeroed at once and the secret key when another key is made or the page is left.
@@ -49,6 +57,9 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 - The uptime check also retries an answer with a 5xx status, up to three tries, before it counts a page as down.
 
 ### Fixed
+
+- `/integrity` no longer runs off the screen on phones; the home page's product links point straight at each page.
+- Documentation: four contracts everywhere (audit scope, README, docs index), `VeriqBond` in the audit package, the bond test suite in every test table, the Node.js requirement, the deployment record's source note, the page count, and a corrected nonce note in `PROTOCOL.md`.
 
 - `/check`: a name is official on its own platform only. An X link with the Telegram group's name (`x.com/veriqprotocolRH`) is now a look-alike, not "Official"; a bare @handle says on which platform it is official and asks for the profile link; an X post link reminds you that X opens any post at such a link, whatever name it carries.
 - `/check`: a transaction link on the explorer is no longer read as an address; a testnet explorer link says it is on the testnet, and the token and the bond are official on Robinhood Chain only; `0X…` addresses are accepted; `$VERIQ` on its own explains that a ticker can be copied; an `http://` link to the official domain is a caution, not a look-alike.

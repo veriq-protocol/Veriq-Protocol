@@ -1,13 +1,13 @@
 // Rewrites the contributor list between the markers in README.md from the commit authors on the
 // default branch (the commits API, which is always current; the contributors API can lag by hours):
-// AI first, then bots, then people. Runs in GitHub Actions (.github/workflows/contributors.yml),
+// Co-authors first, then bots, then people. Runs in GitHub Actions (.github/workflows/contributors.yml),
 // which commits the change as github-actions[bot]. Needs GITHUB_REPOSITORY and GITHUB_TOKEN.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const README = new URL("../README.md", import.meta.url);
 const START = "<!-- contributors:start -->";
 const END = "<!-- contributors:end -->";
-const AI = new Set(["claude"]);
+const COAUTHORS = new Set(["claude"]);
 const PER_ROW = 6;
 
 const repo = process.env.GITHUB_REPOSITORY;
@@ -39,8 +39,8 @@ if (list.length === 0) {
   process.exit(0);
 }
 
-const role = (c) => (AI.has(c.login) ? "AI" : c.type === "Bot" ? "Bot" : "Maintainer");
-const rank = { AI: 0, Bot: 1, Maintainer: 2 };
+const role = (c) => (COAUTHORS.has(c.login) ? "Co-author" : c.type === "Bot" ? "Bot" : "Maintainer");
+const rank = { "Co-author": 0, Bot: 1, Maintainer: 2 };
 const sorted = [...list].sort((a, b) => rank[role(a)] - rank[role(b)] || b.contributions - a.contributions);
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

@@ -3,7 +3,7 @@
 #   smoke      every page loads in Chromium on a desktop and a phone, with no errors and no sideways scroll
 #   contracts  the verifier generator and the compiler reproduce the committed files, and the contract tests pass (bond included)
 #   mldsa      the Solidity ML-DSA-44 verifier agrees with the reference implementation on random cases
-#   pages      on a push to main (or a manual run on main), once site, smoke and contracts have passed:
+#   pages      on a push to main (or a manual run on main), once site, smoke, contracts and mldsa have passed:
 #              builds the site and publishes it on GitHub Pages (custom domain: veriqprotocol.com)
 # The contract tests and the ML-DSA-44 test run on anvil, Foundry's local chain, at the Foundry version
 # pinned below. The smoke job installs it too, for browser tests on scripts/dev-chain.mjs (the smoke
@@ -23,9 +23,10 @@ on:
 permissions:
   contents: read
 
+# A new push cancels an older pull-request run, but never a run on main that may be publishing the site.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   site:
@@ -129,7 +130,7 @@ jobs:
 
   pages-build:
     name: Build for GitHub Pages
-    needs: [site, smoke, contracts]
+    needs: [site, smoke, contracts, mldsa]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15

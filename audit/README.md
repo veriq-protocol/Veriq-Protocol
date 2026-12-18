@@ -2,7 +2,7 @@
 
 This folder is for anyone reviewing the Veriq Protocol contracts, including an external auditor. It says what is in scope, how to rebuild the exact bytecode, how to run every test suite, and what is already known.
 
-**Status:** the contracts are **live on Robinhood Chain mainnet (4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](../contracts/DEPLOYMENTS.md)). They **have not been audited by a third party**. They have had one internal review ([internal-review.md](internal-review.md)). Its findings are fixed or documented (section 9 of the report). That review is not an audit.
+**Status:** the contracts are **live on Robinhood Chain mainnet (4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](../contracts/DEPLOYMENTS.md)). They **have not been audited by a third party**. The verifier, the registry and the vault had one internal review before deployment ([internal-review.md](internal-review.md)); its findings are fixed or documented (section 9 of the report). `VeriqBond` had its own ([bond-review.md](bond-review.md)). A full internal review of the contracts, the website code, the build and the live site followed on 2026-12-18 ([full-review.md](full-review.md)). None of these is an external audit.
 
 ## Contents
 
@@ -12,11 +12,12 @@ This folder is for anyone reviewing the Veriq Protocol contracts, including an e
 | [`../contracts/PROTOCOL.md`](../contracts/PROTOCOL.md) | The specification: keys, signed digests, contract interfaces, proof file format, and "Limits and trust assumptions" |
 | [`../SECURITY.md`](../SECURITY.md) | How to report a vulnerability |
 | [`bond-review.md`](bond-review.md) | The internal review of the token bond (`VeriqBond`), added on 2026-12-14: 4 Low and 7 Informational findings, each fixed or documented before deployment |
+| [`full-review.md`](full-review.md) | The full internal review of 2026-12-18: the four contracts, the website code, the build and CI, the documentation, the live site and the deployed bytecode. No finding above Informational in the contracts; 1 Medium (documented, open), 13 Low and 9 Informational in all |
 | [`tools-review.md`](tools-review.md) | The internal review of the post-quantum browser tools (Signature Lab, backup test, protection report, Quantum Monitor), added on 2026-12-17: 6 Low and 9 Informational findings, each fixed before publication, and the documented limitations. No contract was added or changed |
 
 ## Scope
 
-Three contracts and one library, about 1,600 lines of Solidity:
+Four contracts and one library, 1,781 lines of Solidity:
 
 | File | Lines | SHA-256 |
 | --- | ---: | --- |
@@ -24,6 +25,7 @@ Three contracts and one library, about 1,600 lines of Solidity:
 | `contracts/src/IMLDSA44Verifier.sol` (interface and `Veriq` library) | 35 | `f9f417e0264a3f5eef0a01c0ec1016577015876685736c019c1707df2879172d` |
 | `contracts/src/VeriqRegistry.sol` | 265 | `35f7b8c4e4110acae969836e3986a376dea1cfb9a13d6d6175dc5b741fa0ef2d` |
 | `contracts/src/VeriqVault.sol` | 134 | `32ef3e5584b75874e207eb3921145637cd9f406bd55023a7bc7c357b3b3e0dba` |
+| `contracts/src/VeriqBond.sol` | 180 | `76c4d36d740be4582186f71fe43718fbce40009006a9c7d998a31304e2aaf96a` |
 
 Closely related, and worth reading alongside:
 
@@ -50,7 +52,7 @@ A user creates an ML-DSA-44 (FIPS 204) key in the browser. `VeriqRegistry` links
 
 ## Build and reproduce
 
-Requirements: Node.js 22 (CI uses 22; `package.json` allows 18 or later) and npm.
+Requirements: Node.js 20.19 or later (`package.json` engines; CI uses 22) and npm.
 
 ```bash
 npm ci
@@ -73,6 +75,7 @@ npm run contracts && git diff --exit-code -- contracts/out
 | `MLDSA44Verifier` | legacy | 1,000,000 | Shanghai | 14,787 bytes |
 | `VeriqRegistry` | via-IR | 200 | Shanghai | 9,142 bytes |
 | `VeriqVault` | via-IR | 200 | Shanghai | 3,342 bytes |
+| `VeriqBond` | via-IR | 200 | Shanghai | 4,844 bytes |
 
 The metadata hash and CBOR are turned off, so comments do not change the bytecode.
 
@@ -87,8 +90,9 @@ node --input-type=module -e 'import {deployments} from "./scripts/build-core.mjs
 | `MLDSA44Verifier` | `0xa11dc29f0ad03c5270ccdbd562b5fd950ea8a832` |
 | `VeriqRegistry` | `0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a` |
 | `VeriqVault` | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` |
+| `VeriqBond` | `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0` |
 
-All three are created through the deterministic deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`. The verifier address is a constructor argument of the registry and the vault, so it is part of their addresses. The addresses are the same on Robinhood Chain mainnet (chain ID 4663) and testnet (46630). The chain ID inside every digest keeps signatures on the two networks apart.
+All four are created through the deterministic deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`. The verifier address is a constructor argument of the registry, the vault and the bond (the bond also takes the registry and the token), so it is part of their addresses. The verifier, registry and vault addresses are the same on Robinhood Chain mainnet (chain ID 4663) and testnet (46630); the bond is on mainnet only, because its token is. The chain ID inside every digest keeps signatures on the two networks apart.
 
 ## Run the tests
 
@@ -100,15 +104,17 @@ All suites run on a local [anvil](https://github.com/foundry-rs/foundry) chain (
 | `npm run test:contracts -- --real` | The same 78 checks with real ML-DSA-44 signatures and the real verifier. Prints gas | a few seconds |
 | `npm run test:adversarial` | 46 checks from the internal review: hostile receivers and tokens, replays across functions, chains and contracts, identity takeover with the wallet key alone, nonce and gas griefing, vault accounting fuzzing, malformed verifier input | under a minute |
 | `npm run test:adversarial -- --real` | The same with real signatures for every registry and vault test | under a minute |
+| `npm run test:bond` | 88 checks of the token bond: who may bond, lock limits, minimum amount, release timing, expiry, recipient checks, the key commitment, replay of a release, fee-on-transfer and hostile tokens. Uses a test stand-in for the verifier | a few seconds |
+| `npm run test:bond -- --real` | The same 88 checks with real ML-DSA-44 signatures and the real verifier | a few seconds |
 | `npm run test:mldsa` | Differential test of the Solidity verifier against `@noble/post-quantum` on 147 cases: valid signatures, flipped bytes, wrong lengths, malformed hints, the z bound. Prints its seed; set `MLDSA_SEED` to replay a run | under a minute |
 
-CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the generator and compiler reproduction checks, `test:contracts`, `test:adversarial` and `test:mldsa` on every push and pull request, and weekly.
+CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the generator and compiler reproduction checks, `test:contracts`, `test:adversarial`, `test:bond` (both modes) and `test:mldsa` on every push and pull request, and weekly. The site is published only after all of them pass.
 
 For a local chain with the contracts at their real addresses, run `npm run chain` (port 8545).
 
 ## Gas
 
-Measured with the real verifier on a local Shanghai chain (ganache, which the tests used before anvil; the same transaction uses the same gas on both):
+Measured once with the real verifier on a local Shanghai chain. Each run signs with new random keys, so the figures move by a few thousand gas from run to run:
 
 | Call | Gas |
 | --- | ---: |
@@ -118,6 +124,7 @@ Measured with the real verifier on a local Shanghai chain (ganache, which the te
 | `publishProof` | 4,518,552 |
 | `transfer` / `transferToken` | 4,418,665 / 4,426,644 |
 | vault `withdraw` (ETH / token) | 4,333,470 / 4,339,104 |
+| bond `release` | about 4.35 million |
 | One `verify` inside `staticcall` | about 4.19 million |
 
 ## Properties a review should confirm

@@ -17,7 +17,7 @@ CI runs these on every pull request. You can run them yourself first:
 |---|---|
 | `npm run build`, then `npm run check` | Every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, and every page has its metadata |
 | `npm run test:smoke` | Opens every page of the built site in a browser, on a desktop and on a phone, and fails on page errors, files that do not load or horizontal overflow. Needs Playwright with Chromium: `npm i --no-save playwright && npx playwright install chromium` |
-| `npm test` | The contract tests: `npm run test:contracts` and `npm run test:adversarial`. They start a local anvil chain, so they need Foundry (`foundryup`); set `ANVIL` to use an anvil binary that is not on your `PATH` |
+| `npm test` | The contract tests: `npm run test:contracts`, `npm run test:adversarial` and `npm run test:bond`. They start a local anvil chain, so they need Foundry (`foundryup`); set `ANVIL` to use an anvil binary that is not on your `PATH` |
 | `npm run test:mldsa` | The ML-DSA-44 verifier against the reference cases, for changes to the verifier. Also needs anvil |
 
 Never put private keys, seed phrases, API keys or other secrets in a commit, an issue or a pull request.

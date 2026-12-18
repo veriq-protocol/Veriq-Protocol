@@ -9,7 +9,8 @@
     </p>
     <p>
       Every script and stylesheet tag on every page also carries a Subresource Integrity hash (<code>integrity="sha384-…"</code>): the browser refuses to run a
-      file that does not match the page that loads it.
+      file that does not match the page that loads it. The wallet sign-in bundle (Privy) is loaded later, in parts, without such a tag; its files are listed
+      in <code>integrity.json</code> below, so the check here covers them too.
     </p>
   </header>
 

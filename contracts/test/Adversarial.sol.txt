@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-// Hostile helper contracts for contracts/test/adversarial.test.mjs (independent review, see
+// Hostile helper contracts for contracts/test/adversarial.test.mjs (internal review, see
 // audit/internal-review.md). Named *.sol.txt so contracts/compile.mjs never deploys or ships them.
 
 /// Generic attacker: makes calls as itself (exec) and, when it receives ETH or an ERC-777-style token

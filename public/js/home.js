@@ -991,11 +991,11 @@
      Product explorer
      ===================================================================== */
   const PRODUCTS = [
-    { name: "Identity", href: "/identity", lead: "The foundation of post-quantum authorization.", detail: "An ML-DSA-44 key generated in your browser and linked to your wallet on Robinhood Chain." },
-    { name: "Wallet", href: "/wallet", lead: "Transfers your identity signs.", detail: "Send ETH or tokens from your wallet with an ML-DSA-44 signature that the registry checks on-chain." },
-    { name: "Vault", href: "/vault", lead: "Funds only your post-quantum key can move.", detail: "Deposits are held per identity and leave only with an ML-DSA-44 signature that the contract checks on-chain." },
-    { name: "Scanner", href: "/scanner", lead: "Understand your cryptographic exposure.", detail: `Check any Robinhood Chain address for public-key exposure, account type and linked ${SHORT} evidence.` },
-    { name: "Verify", href: "/verify", lead: "Independent cryptographic verification.", detail: "Check an identity, a published proof or a proof file against the registry, without connecting a wallet." },
+    { name: "Identity", href: "/identity/", lead: "The foundation of post-quantum authorization.", detail: "An ML-DSA-44 key generated in your browser and linked to your wallet on Robinhood Chain." },
+    { name: "Wallet", href: "/wallet/", lead: "Transfers your identity signs.", detail: "Send ETH or tokens from your wallet with an ML-DSA-44 signature that the registry checks on-chain." },
+    { name: "Vault", href: "/vault/", lead: "Funds only your post-quantum key can move.", detail: "Deposits are held per identity and leave only with an ML-DSA-44 signature that the contract checks on-chain." },
+    { name: "Scanner", href: "/scanner/", lead: "Understand your cryptographic exposure.", detail: `Check any Robinhood Chain address for public-key exposure, account type and linked ${SHORT} evidence.` },
+    { name: "Verify", href: "/verify/", lead: "Independent cryptographic verification.", detail: "Check an identity, a published proof or a proof file against the registry, without connecting a wallet." },
   ];
   const PT_ENGINES = {
     Identity: { engine: "Identity constructor", command: "identity --generate", steps: ["Initialize key material", "Expand the public matrix", "Derive public commitment", "Prepare registration"], result: "IDENTITY GENERATED" },

@@ -15,7 +15,7 @@ A fourth contract, added on December 14, 2026, after an [internal review](../aud
 
 ## Source
 
-The deployed source is `contracts/src` as of commit `d8517fa` ("Fix the internal security review's findings before deployment"), the last commit that changed `contracts/src`. It is unchanged at `HEAD`. The verification inputs are the solc standard JSON files `contracts/out/<Contract>.input.json` (added in `8dbe789`, unchanged since); the sources they contain are identical to the files in `contracts/src`.
+The deployed source of the verifier, the registry and the vault is `contracts/src` as of commit `d8517fa` ("Fix the internal security review's findings before deployment"); those files are unchanged at `HEAD`. `VeriqBond.sol` was added, and deployed, from commit `7f378b3` (December 14, 2026), which changed no other contract file. The verification inputs are the solc standard JSON files `contracts/out/<Contract>.input.json` (added in `8dbe789`, unchanged since); the sources they contain are identical to the files in `contracts/src`.
 
 ## Robinhood Chain Testnet (46630)
 

@@ -31,9 +31,17 @@ Out of scope:
 - Denial of service against the website, spam, and social engineering.
 - Findings from automated scanners without a working attack.
 
+### The wallet sign-in code shares the page with the key
+
+The Privy sign-in bundle (with its WalletConnect, Reown and Coinbase parts) is built from npm into `dist/js/privy/`. It loads when someone clicks Connect, and on the Identity, Wallet, Vault, Verify and Deploy pages to restore an earlier Privy session. It runs in the same page as the decrypted ML-DSA-44 key, so a compromised package in that bundle could read the key while it is unlocked. The packages are pinned in `package-lock.json` and every bundle file is listed with its SHA-256 in `integrity.json`. Keys are wiped when locked, after 15 minutes without use, and when the page is left. Moving signing to an isolated context is on the roadmap. A report that shows this being abused is in scope.
+
+### Known dependency advisories
+
+`npm audit` lists 11 entries (8 high, 3 moderate). They come from two advisories, both reached only through `@privy-io/react-auth`: `zod` before 4.6.6 ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)), which Reown's wallet packages use and which ships in the sign-in bundle, and `semver` ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)), which does not ship. The other entries are the packages that depend on them. The fix is an upstream update; Dependabot proposes it when it is published.
+
 ## Status
 
-The contracts are **live on Robinhood Chain mainnet (chain ID 4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](contracts/DEPLOYMENTS.md)). They **have not been audited by a third party**. The verifier, the registry and the vault have had one internal review before deployment, and `VeriqBond` its own; the reports and the fixes are in [`audit/`](audit/). There is no bug bounty programme at this time.
+The contracts are **live on Robinhood Chain mainnet (chain ID 4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](contracts/DEPLOYMENTS.md)). They **have not been audited by a third party**. The verifier, the registry and the vault have had one internal review before deployment, and `VeriqBond` its own. A full internal review of the contracts, the website code, the build and the live site followed on December 18, 2026 ([report](audit/full-review.md)). The reports and the fixes are in [`audit/`](audit/). There is no bug bounty programme at this time.
 
 ## Supported versions
 

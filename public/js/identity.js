@@ -465,6 +465,10 @@
           if (saved && saved.identity.address !== backup.identity.address) {
             if (!replace)
               throw Error("This device already has a different identity saved for this wallet. Tick “Replace the identity saved on this device” to use this backup instead.");
+            // Replacing deletes the saved key from this browser. If no backup of it ever left the device, that would
+            // destroy its only copy, and with it anything only that key can release (vault funds, bonds).
+            if (!hasExport(saved.identity.address))
+              throw Error("The identity saved on this device has no downloaded backup yet. Use “Download it first” above, keep the file, then restore again.");
             replacing = true;
             saved = null;
           }
@@ -713,11 +717,11 @@
   }
 
   function restoreHtml(primary) {
-    const { backup, busy, walletReg } = S;
-    const differs = backup && typeof walletReg === "object" && walletReg.address !== backup.identity.address;
+    const { backup, busy } = S;
+    // Never ticked in advance: replacing deletes a key, so it is always the user's own choice.
     const replace = backup
-      ? `<label class="identity-check"><input name="replace" type="checkbox"${differs ? ' checked=""' : ""}> Replace the identity saved on this device</label>` +
-        `<p class="identity-support">Replacing deletes the other encrypted key from this browser. <button class="identity-link" type="button" data-action="export">Download it first</button> if you might need it.</p>`
+      ? `<label class="identity-check"><input name="replace" type="checkbox"> Replace the identity saved on this device</label>` +
+        `<p class="identity-support">Replacing deletes the other encrypted key from this browser, and only that key can release what it holds in the vault or in bonds. ${S.exported ? "A backup of it was downloaded on this device." : "It has no downloaded backup yet, so replacing is refused until you"} <button class="identity-link" type="button" data-action="export">${S.exported ? "Download it again" : "download it first"}</button>.</p>`
       : "";
     return (
       // A different summary when Restore is the main action: patch() keeps <details> state by summary text,
@@ -750,7 +754,7 @@
     } else {
       body =
         (mismatch
-          ? `<p class="identity-notice" role="note">This wallet is registered with a different key (<code>${esc(registered.slice(0, 26))}…</code>) than the one saved on this device. To use the registered key here, restore its backup below and replace the saved one.</p>`
+          ? `<p class="identity-notice" role="note">This wallet is registered with a different key (<code>${esc(registered.slice(0, 26))}…</code>) than the one saved on this device. To use the registered key here, download a backup of the saved key first, then restore the registered key's backup below and replace the saved one.</p>`
           : "") +
         (backup || canSign
           ? `<form class="identity-form"><label>Passphrase<input name="passphrase" type="password" required=""${backup ? "" : ` minlength="${MIN_PASSPHRASE}"`} maxlength="1024" autocomplete="${backup ? "current-password" : "new-password"}"${backup ? "" : ' aria-describedby="identity-passphrase-hint"'}></label>` +
@@ -930,9 +934,10 @@
   function exportBackup() {
     const address = S.backup.identity.address;
     download(S.backup, `${SITE.handle}-identity-${address.slice(PREFIX.length, PREFIX.length + 8)}-v1.json`);
-    if (!unlocked()) return; // a locked key downloaded before it is replaced: no status to change
+    // The encrypted file left the device, unlocked or not: that is what makes replacing it safe.
     markExported(address);
     S.exported = true;
+    if (!unlocked()) return update();
     S.message = "Encrypted backup downloaded. Keep the file and your passphrase somewhere safe, off this device.";
     update();
   }

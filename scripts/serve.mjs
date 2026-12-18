@@ -23,7 +23,13 @@ const types = {
 };
 
 async function resolve(pathname) {
-  const safe = normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    decoded = "/"; // a malformed % escape: serve the home page rather than crash
+  }
+  const safe = normalize(decoded).replace(/^(\.\.[/\\])+/, "");
   const base = join(dist, safe);
   for (const candidate of [base, join(base, "index.html"), base + ".html"]) {
     try {

@@ -1,4 +1,4 @@
-// Adversarial tests for VeriqRegistry, VeriqVault and MLDSA44Verifier (independent review; the findings
+// Adversarial tests for VeriqRegistry, VeriqVault and MLDSA44Verifier (internal review; the findings
 // are described in audit/internal-review.md).
 //
 //   node contracts/test/adversarial.test.mjs                 registry/vault logic on the mock verifier, plus a

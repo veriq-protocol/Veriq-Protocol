@@ -57,7 +57,7 @@ Notes:
   a day of it. It stays usable until it expires or its nonce is used; there is no separate cancel.
 - The registry nonce is per wallet and shared by bindings, unbinds, proofs and transfers. The vault nonce
   is per identity.
-- Every signed digest except a proof's carries the nonce the contract will consume, and every accepted
+- Every signed digest except a bond release carries the nonce the contract will consume, and every accepted
   signature consumes it. Nonces only increase, so no signature can be used twice.
 - A bond release has no nonce: it names one bond (`id`), and a bond is released once (`AlreadyReleased`).
   It has the same `now ≤ expiresAt ≤ now + 1 day` check as a withdrawal.
@@ -187,7 +187,9 @@ same nonce in the meantime fails and must be signed again. Publish a proof befor
 - **Tokens.** Fee-on-transfer tokens are credited with what the vault received, and `TransferAttested`
   reports the signed amount, not what the recipient received. Rebasing tokens are not supported: the
   vault keeps fixed balances, so a negative rebase leaves the last withdrawers short and a positive one
-  leaves a surplus nobody can withdraw.
+  leaves a surplus nobody can withdraw. With a token that also takes a fee from the sender, a vault
+  withdrawal debits that extra from the identity's balance after `Withdrawn` is emitted, and no event records
+  it: rebuild balances with `balanceOf`, not by adding up `Deposited` and `Withdrawn` events.
 - **No sweep.** Assets sent to the registry or vault directly, deposited for an identity nobody holds,
   or forced in (`SELFDESTRUCT`, block rewards) cannot be recovered.
 - **Bonds belong to identities.** A bond stays with the identity it was made under. After a rotation or a

@@ -453,8 +453,10 @@
       this.keys = this.wallet = this.identity = null;
       this.notice = notice;
     },
+    used: false, // a key was unlocked in this visit
     open(keys, w, identity) {
       this.lock();
+      this.used = true;
       this.keys = keys;
       this.wallet = w;
       this.identity = identity;
@@ -466,6 +468,10 @@
     },
   };
   window.addEventListener("pagehide", () => session.lock());
+  // The key is wiped when the page is left. A page brought back from the back/forward cache would still show it unlocked.
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted && session.used) location.reload();
+  });
 
   /* ---------- Prove Identity ---------- */
   let prove = null;

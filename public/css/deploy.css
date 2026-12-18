@@ -1,4 +1,4 @@
-.deploy-page{--deploy-mono:var(--font-mono);max-width:980px;margin-inline:auto;padding:max(7rem,calc(96px + env(safe-area-inset-top))) var(--gutter) 6rem;display:grid;gap:2.6rem}
+.deploy-page{--deploy-mono:var(--font-mono);max-width:980px;margin-inline:auto;padding:max(7rem,calc(96px + env(safe-area-inset-top))) var(--gutter) 6rem;display:grid;grid-template-columns:minmax(0,1fr);gap:2.6rem}
 .deploy-head h1{font:600 clamp(2rem,4.4vw,3.2rem)/1.05 var(--font-display);letter-spacing:-.035em;margin:.6rem 0 1rem}
 .deploy-head p:not(.pq-eyebrow){color:var(--muted);font-size:1.02rem;line-height:1.62;max-width:68ch;margin:0}
 .deploy-head .pq-eyebrow{font:500 .72rem/1.3 var(--deploy-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}

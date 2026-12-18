@@ -87,7 +87,7 @@
             <h3>Tools<!--if:token--> and the token bond<!--endif:token--></h3>
             <ul>
               <li><strong>Stats</strong>: the protocol’s counts, read live from the contracts in your browser.</li>
-              <li><strong>Verify this site</strong>: the SHA-256 of every file the site is built from, checked again in your browser.</li>
+              <li><strong>Verify this site</strong>: the SHA-256 of every file the site serves, checked again in your browser.</li>
               <li>Scanner <strong>batch scan</strong> and <strong>watchlist</strong>, and <strong>first steps</strong> on the testnet.</li>
 <!--if:token-->              <li>{{TOKEN_TICKER}} as a vault deposit and in attested transfers.</li>
               <li>
@@ -145,6 +145,13 @@
             <dd>No allocation has been published. Supply and decimals are read from the contract on the <a href="/token">Token page</a>.</dd>
           </div>
 <!--endif:token-->          <div>
+            <dt>Key isolation from the sign-in code</dt>
+            <dd>
+              The wallet sign-in code runs in the same page as an unlocked ML-DSA-44 key. Moving signing to an isolated context is open; until then the key locks
+              itself after 15 minutes without use. Details are on the <a href="/security">security page</a>.
+            </dd>
+          </div>
+          <div>
             <dt>Operator details</dt>
             <dd>A legal entity, a contact email and a governing jurisdiction have not been published. Until they are, contact goes through the channels below.</dd>
           </div>

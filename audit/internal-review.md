@@ -537,7 +537,7 @@ One change goes beyond the review's recommendations, and it was not part of the 
 
 Website changes that follow from the fix (outside the review's scope, listed for completeness):
 
-- Identity page: a wallet already linked to another key gets a "Replace with this key" form. It asks for the previous key's backup file and passphrase, decrypts it in the worker, signs the `Unbind`, and wipes the secret key afterwards. Revoke signs an `Unbind` with `next = 0`.
+- Identity page: a wallet already linked to another key gets a "Replace with this key" form. It asks for the previous key's backup file and passphrase, decrypts it in the page, signs the `Unbind`, and wipes the secret key afterwards. Revoke signs an `Unbind` with `next = 0`.
 - Verify page: recovers registered keys from both `register` and `rotate` calldata.
 - Scanner: counts attested transfers with `transferCount`.
 - Vault: refuses a deposit to the all-zero identity.

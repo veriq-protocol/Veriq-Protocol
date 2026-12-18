@@ -110,7 +110,23 @@
   const metaCache = new Map(); // token -> { symbol, name, decimals }
   const blockTimes = new Map();
 
+  // The unlocked key is wiped after 15 minutes without use, as on the Identity, Vault and Verify pages.
+  const SESSION_MS = 15 * 60e3;
+  let sessionTimer = 0;
+  let keyUsed = false; // a key was unlocked in this visit
+  function touchKey() {
+    keyUsed = true;
+    clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(() => {
+      if (!S.key) return;
+      if (S.flow?.busy) return touchKey(); // never in the middle of a transfer
+      wipeKey();
+      S.unlockError = "The key was locked after 15 minutes without use. Unlock it again to continue.";
+      render();
+    }, SESSION_MS);
+  }
   function wipeKey() {
+    clearTimeout(sessionTimer);
     S.key?.secretKey?.fill(0);
     S.key = null;
   }
@@ -295,6 +311,7 @@
       }
       S.key = { publicKey: pair.publicKey, secretKey: pair.secretKey, address: backup.identity.address };
       S.showPass = false;
+      touchKey();
     } catch (err) {
       if (live(g)) S.unlockError = problem(err, "Unlock failed. Try again.");
     } finally {
@@ -628,6 +645,7 @@
       const fields = { chainId: CHAIN_ID, registry: REGISTRY, wallet: account, identity: id.identity, asset: asset.address, to, amount, nonce: id.nonce, expiresAt };
       const digest = V.digests.transfer(fields);
       const signature = V.pq.sign(digest, key.secretKey);
+      touchKey();
       if (!V.pq.verify(signature, digest, key.publicKey)) throw new Error("The signature did not verify on this device. Nothing was sent.");
       const until = new Date(expiresAt * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
       step(
@@ -785,7 +803,7 @@
         [title, tag, text] = [
           "Identity unlocked",
           "Unlocked",
-          `Transfers from this page are signed with <code title="${esc(S.key.address)}">${esc(shortId(S.key.address))}</code>. The key stays in memory until you lock it or leave the page.`,
+          `Transfers from this page are signed with <code title="${esc(S.key.address)}">${esc(shortId(S.key.address))}</code>. The key stays in memory until you lock it, leave the page, or 15 minutes pass without use.`,
         ];
         action = button("Lock", `data-action="lock"${S.flow?.busy ? ' disabled=""' : ""}`);
         break;
@@ -1119,6 +1137,10 @@
     }
   });
   window.addEventListener("pagehide", wipeKey);
+  // The key is wiped when the page is left. A page brought back from the back/forward cache would still show it unlocked.
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted && keyUsed) location.reload();
+  });
 
   // Prefill from the address: /wallet?to=0x…&amount=0.1. Anyone can make such a link, so the form says where
   // the values came from until the recipient is changed by hand.
