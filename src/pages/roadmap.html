@@ -128,6 +128,18 @@
 <!--endif:repo-->            </p>
           </li>
           <li>
+            <time datetime="2026-12-18">December 18, 2026</time>
+            <h3>A full internal review</h3>
+            <ul>
+              <li>All four contracts, the site code, the build and CI, the documentation, the live site and the deployed bytecode, reviewed together.</li>
+              <li>Nothing above informational in the contracts, and the bytecode deployed on {{SCAN_NET}} matches the published source.</li>
+              <li>On the site: 1 medium finding (documented and open), 13 low and 9 informational, all fixed or documented.</li>
+            </ul>
+            <p class="record-proof"><a href="/security">Security</a>
+<!--if:repo-->              <a href="{{REPO_URL}}/blob/main/audit/full-review.md" target="_blank" rel="noopener noreferrer">Full review&nbsp;↗</a>
+<!--endif:repo-->            </p>
+          </li>
+          <li>
             <time datetime="2026-12-19">December 19, 2026</time>
             <h3>The verifier against NIST’s test vectors</h3>
             <ul>

@@ -53,6 +53,8 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 - `/monitor`: the elliptic-curve indicator follows the 2026 estimates (under 1,200 logical qubits for secp256k1, Babbush et al., preprint; 1,193 qubits, Chevignard, Fouque and Schrottenloher, EUROCRYPT 2026), with Roetteler et al. 2017 (2,330) kept as the baseline. The deadline indicator cites NIST IR 8547 as finalized in October 2026, which deprecates every quantum-vulnerable signature algorithm after 2030 and disallows them after 2035. A new dated log lists each change with its source, marks preprints, and names what is not published yet (FIPS 206 and a standard for HQC). Sources checked on December 17, 2026.
 - Token page: the HEY Research Lab record adds HEY's builder status, **Verified Builder · Shipping** (two counted ships in two weeks, the latest on December 16, 2026), and says the date it was read.
+- Token page: the HEY Research Lab record as read on December 19, 2026: **Verified Builder · Shipping**, three counted ships in 30 days and a two-week shipping streak, the latest on December 19, and 23 other Robinhood Chain tokens that use the `$VERIQ` ticker.
+- `/roadmap`: the full internal review of December 18, 2026 has its own entry.
 - Site and docs: the contracts' review is described as an internal review, not an external audit. The review report is still linked.
 - `/press` and the docs list four protocol contracts, with the token bond on Robinhood Chain only. `SECURITY.md` includes `VeriqBond` in its scope and status.
 - The uptime check also retries an answer with a 5xx status, up to three tries, before it counts a page as down.
