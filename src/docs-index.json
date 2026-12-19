@@ -975,7 +975,7 @@
 "href":"/docs/contracts/verifier#testing",
 "page":"Verifier",
 "title":"Testing",
-"text":"contracts/test/mldsa.test.mjs checks the verifier against @noble/post-quantum on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. CI runs its 147 cases on every push, and every run so far has matched noble on all of them. contracts/test/protocol.test.mjs checks that the digests built by src/lib/core.js equal the contracts' own *Digest() functions."
+"text":"contracts/test/mldsa.test.mjs checks the verifier against @noble/post-quantum on a local chain and prints the gas used. Every case must give the same answer as noble: valid signatures, flipped bytes, wrong lengths, malformed hints and out-of-bound values. CI runs its 147 cases on every push, and every run so far has matched noble on all of them. contracts/test/acvp.test.mjs checks it against NIST's own ACVP test vectors for ML-DSA-44 (sigVer and sigGen, pinned to ACVP-Server v1.1.0.44): 135 cases, each against NIST's expected result, in CI on every push. Cases with pure ML-DSA and an empty context run on the verifier exactly as deployed; contexts, pre-hash and the internal interface run on a test build of the same source that takes M' whole. Cases that supply mu directly are not run, because the verifier always computes mu itself. contracts/test/protocol.test.mjs checks that the digests built by src/lib/core.js equal the contracts' own *Digest() functions."
 },
 {
 "href":"/docs/contracts/verifier#call-it-directly",

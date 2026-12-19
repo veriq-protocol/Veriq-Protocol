@@ -2,7 +2,8 @@
 #   site       the site builds, every internal link resolves, and the offline export works
 #   smoke      every page loads in Chromium on a desktop and a phone, with no errors and no sideways scroll
 #   contracts  the verifier generator and the compiler reproduce the committed files, and the contract tests pass (bond included)
-#   mldsa      the Solidity ML-DSA-44 verifier agrees with the reference implementation on random cases
+#   mldsa      the Solidity ML-DSA-44 verifier agrees with the reference implementation on random cases,
+#              and gives NIST's expected result on every ML-DSA-44 ACVP test vector it can run
 #   pages      on a push to main (or a manual run on main), once site, smoke, contracts and mldsa have passed:
 #              builds the site and publishes it on GitHub Pages (custom domain: veriqprotocol.com)
 # The contract tests and the ML-DSA-44 test run on anvil, Foundry's local chain, at the Foundry version
@@ -127,6 +128,8 @@ jobs:
           cache: false
       - name: Differential test (the seed is printed; set MLDSA_SEED to replay a run)
         run: npm run test:mldsa
+      - name: NIST ACVP test vectors (ML-DSA-44 sigVer and sigGen, pinned in contracts/test/vectors)
+        run: npm run test:acvp
 
   pages-build:
     name: Build for GitHub Pages

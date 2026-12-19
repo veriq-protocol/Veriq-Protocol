@@ -107,8 +107,9 @@ All suites run on a local [anvil](https://github.com/foundry-rs/foundry) chain (
 | `npm run test:bond` | 88 checks of the token bond: who may bond, lock limits, minimum amount, release timing, expiry, recipient checks, the key commitment, replay of a release, fee-on-transfer and hostile tokens. Uses a test stand-in for the verifier | a few seconds |
 | `npm run test:bond -- --real` | The same 88 checks with real ML-DSA-44 signatures and the real verifier | a few seconds |
 | `npm run test:mldsa` | Differential test of the Solidity verifier against `@noble/post-quantum` on 147 cases: valid signatures, flipped bytes, wrong lengths, malformed hints, the z bound. Prints its seed; set `MLDSA_SEED` to replay a run | under a minute |
+| `npm run test:acvp` | Known-answer test of the Solidity verifier against NIST's ACVP test vectors for ML-DSA-44 (sigVer and sigGen, ACVP-Server v1.1.0.44): 135 cases against NIST's expected result. Pure, empty-context cases also run on the verifier as deployed; the rest on a test build that takes M' whole. The 45 external-mu cases are not run | seconds |
 
-CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the generator and compiler reproduction checks, `test:contracts`, `test:adversarial`, `test:bond` (both modes) and `test:mldsa` on every push and pull request, and weekly. The site is published only after all of them pass.
+CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the generator and compiler reproduction checks, `test:contracts`, `test:adversarial`, `test:bond` (both modes), `test:mldsa` and `test:acvp` on every push and pull request, and weekly. The site is published only after all of them pass.
 
 For a local chain with the contracts at their real addresses, run `npm run chain` (port 8545).
 

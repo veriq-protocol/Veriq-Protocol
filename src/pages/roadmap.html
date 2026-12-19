@@ -127,6 +127,18 @@
 <!--if:repo-->              <a href="{{REPO_URL}}/blob/main/audit/tools-review.md" target="_blank" rel="noopener noreferrer">Tools review&nbsp;↗</a>
 <!--endif:repo-->            </p>
           </li>
+          <li>
+            <time datetime="2026-12-19">December 19, 2026</time>
+            <h3>The verifier against NIST’s test vectors</h3>
+            <ul>
+              <li>The ML-DSA-44 verifier is checked against NIST’s ACVP test vectors in CI: 135 cases, each against NIST’s expected result.</li>
+              <li>Valid signatures, and signatures with a modified message, z, hint or commitment, with contexts, pre-hash and the internal interface.</li>
+              <li>It runs next to the 147 random cases against an independent implementation, before every publish. No contract was added or changed.</li>
+            </ul>
+            <p class="record-proof"><a href="/docs/contracts/verifier#testing">Verifier testing</a>
+<!--if:repo-->              <a href="{{REPO_URL}}/blob/main/contracts/test/acvp.test.mjs" target="_blank" rel="noopener noreferrer">ACVP test&nbsp;↗</a>
+<!--endif:repo-->            </p>
+          </li>
         </ol>
       </section>
 
