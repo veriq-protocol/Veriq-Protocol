@@ -56,4 +56,4 @@ Only the latest commit on `main` is supported. The deployed contracts cannot be 
 
 `VeriqBond`, the token bond, exists on Robinhood Chain mainnet only, because the token it holds exists there only: `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`.
 
-`VeriqAgents`, the agent launchpad, has the predicted address `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` on both networks and is not deployed yet. It had its own internal review before its address was fixed ([report](audit/agents-review.md)).
+`VeriqAgents`, the agent launchpad, has the address `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` on both networks. It was deployed on Robinhood Chain mainnet on December 20, 2026 and is verified on Sourcify ([record](contracts/DEPLOYMENTS.md#agent-launchpad-on-robinhood-chain-4663)). It had its own internal review before its address was fixed ([report](audit/agents-review.md)).

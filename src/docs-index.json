@@ -75,7 +75,7 @@
 "href":"/docs/architecture#components",
 "page":"Architecture",
 "title":"Components",
-"text":"{{BRAND}} has no backend of its own. The site, your wallet and four contracts do all the work.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see Privacy ).<!--endif:privy--> Component Runs on Role Static site Any static host HTML, CSS and JavaScript. No server code, database or HTTP API. veriq-core.js Your browser ML-DSA-44 through @noble/post-quantum , SHA-256, keccak256, ABI encoding and contract calls. Your wallet <!--if:privy-->Browser extension or phone app<!--else:privy-->Browser extension<!--endif:privy--> Sends every transaction and pays the fee. Signs with secp256k1. <!--if:privy-->Privy privy.io, a third-party service, and your browser Sign-in for Connect Wallet, by wallet only. Keeps a sign-in account that holds your wallet address. See Privacy . <!--endif:privy-->IndexedDB Your browser The encrypted seed, one identity per wallet. Public RPC https://rpc.mainnet.chain.robinhood.com Reads: eth_call , eth_getLogs , eth_getCode and receipts. VeriqRegistry Robinhood Chain Identities, proofs of possession and attested transfers. VeriqVault Robinhood Chain Custody keyed by identity. MLDSA44Verifier Robinhood Chain ML-DSA-44 signature verification."
+"text":"{{BRAND}} has no backend of its own. The site, your wallet and five contracts do all the work.<!--if:privy--> Sign-in goes through Privy, a third-party service that keeps a sign-in account with your wallet address (see Privacy ).<!--endif:privy--> Component Runs on Role Static site Any static host HTML, CSS and JavaScript. No server code, database or HTTP API. veriq-core.js Your browser ML-DSA-44 through @noble/post-quantum , SHA-256, keccak256, ABI encoding and contract calls. Your wallet <!--if:privy-->Browser extension or phone app<!--else:privy-->Browser extension<!--endif:privy--> Sends every transaction and pays the fee. Signs with secp256k1. <!--if:privy-->Privy privy.io, a third-party service, and your browser Sign-in for Connect Wallet, by wallet only. Keeps a sign-in account that holds your wallet address. See Privacy . <!--endif:privy-->IndexedDB Your browser The encrypted seed, one identity per wallet. Public RPC https://rpc.mainnet.chain.robinhood.com Reads: eth_call , eth_getLogs , eth_getCode and receipts. VeriqRegistry Robinhood Chain Identities, proofs of possession and attested transfers. VeriqVault Robinhood Chain Custody keyed by identity. MLDSA44Verifier Robinhood Chain ML-DSA-44 signature verification."
 },
 {
 "href":"/docs/architecture#trust-boundaries",
@@ -777,7 +777,7 @@
 "href":"/docs/contracts",
 "page":"Contracts overview",
 "title":"Contracts overview",
-"text":"There is no HTTP API. Everything goes through four contracts on Robinhood Chain."
+"text":"There is no HTTP API. Everything goes through five contracts on Robinhood Chain."
 },
 {
 "href":"/docs/contracts#the-contracts",
@@ -789,7 +789,7 @@
 "href":"/docs/contracts#deterministic-deployment",
 "page":"Contracts overview",
 "title":"Deterministic deployment",
-"text":"All four contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on Robinhood Chain, with one fixed salt: Item Value Factory 0x4e59b44847b379578588920ca78fbf26c0b4956c Salt keccak256(\"veriq-protocol/v1\") = 0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404 Address The last 20 bytes of keccak256(0xff ‖ factory ‖ salt ‖ keccak256(initCode)) Init code The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument. So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. The contracts have been deployed on Robinhood Chain<!--if:testnet--> and on its testnet<!--endif:testnet--> since December 10, 2026 (see Deployments ). The deploy page shows their status, and lets anyone deploy them on a network where they are missing: the verifier first, then the registry and the vault. The site checks eth_getCode and turns the on-chain features on once the code exists."
+"text":"All five contracts are created through the deterministic deployment proxy, a CREATE2 factory that exists on Robinhood Chain, with one fixed salt: Item Value Factory 0x4e59b44847b379578588920ca78fbf26c0b4956c Salt keccak256(\"veriq-protocol/v1\") = 0xbeb912b9b5a9ed6e2812ecc617aaadabe4ae01bbc179624792e7402f119b8404 Address The last 20 bytes of keccak256(0xff ‖ factory ‖ salt ‖ keccak256(initCode)) Init code The compiled bytecode. For the registry and the vault it is followed by the verifier address as a 32-byte constructor argument. So the addresses depend only on the code. They are known before deployment, and the result is the same whoever pays. The contracts have been deployed on Robinhood Chain<!--if:testnet--> and on its testnet<!--endif:testnet--> since December 10, 2026 (see Deployments ). The deploy page shows their status, and lets anyone deploy them on a network where they are missing: the verifier first, then the registry and the vault. The site checks eth_getCode and turns the on-chain features on once the code exists."
 },
 {
 "href":"/docs/contracts#addresses",

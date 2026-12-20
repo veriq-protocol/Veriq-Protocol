@@ -5,7 +5,7 @@
 | Date | 2026-12-20 |
 | Scope | `contracts/src/VeriqAgents.sol` (436 lines, SHA-256 `78f6cea04894da98c6a1a04e4bdcc2e77c5ec32bd75347ccf4c5d57301dce2ea`), which holds both `VeriqAgents` and `AgentToken`; the agent helpers in `src/lib/core.js` (`agents`, `agentKey`, `digests.agentLaunch`, `digests.agentAct`); the pages `public/js/agents-common.js`, `public/js/agents.js` and `public/js/agent.js`; and the agent-token detection in `public/js/check.js` |
 | Reviewer | Internal review by the project, with a second internal pass on the name filter, the identity bookkeeping and the site's key handling |
-| Deployment status | Not deployed at the time of this review. Every finding below was fixed or documented before the CREATE2 address was fixed. The owner deploys it from their own wallet on the Deploy page |
+| Deployment status | Not deployed at the time of this review. Every finding below was fixed or documented before the CREATE2 address was fixed. Deployed afterwards on Robinhood Chain mainnet on December 20, 2026, from the Deploy page, at the predicted address, with source verified on Sourcify ([record](../contracts/DEPLOYMENTS.md#agent-launchpad-on-robinhood-chain-4663)) |
 | Predicted address | `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` on Robinhood Chain mainnet (4663) and testnet (46630), through the same proxy and salt as the other contracts; constructor `(verifier)` |
 
 ## What the contract does
