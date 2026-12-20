@@ -783,7 +783,7 @@
 "href":"/docs/contracts#the-contracts",
 "page":"Contracts overview",
 "title":"The contracts",
-"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract VeriqBond $VERIQ locked under an identity until a chosen date. On Robinhood Chain only. Bond contract VeriqAgentsV2 The agent launchpad: post-quantum agents, each with an ML-DSA-44 identity, its own token on a fixed curve, an optional creator tax, an on-chain picture and a signed log. It replaces version 1, VeriqAgents, which stays on-chain unused. Agent launchpad No contract has an owner, an admin, an upgrade path or a protocol fee. (An agent's creator can set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to {{SHORT}}.) The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the $VERIQ contract the same way, so it exists only where that token does: on Robinhood Chain, not on the testnet. The agent launchpad takes the verifier and the vault. Unaudited. The contracts have not had an external audit."
+"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract VeriqBond $VERIQ locked under an identity until a chosen date. On Robinhood Chain only. Bond contract VeriqAgentsV3 The agent launchpad: post-quantum agents, each with an ML-DSA-44 identity, its own token in its own Uniswap v4 pool, an optional creator tax, an on-chain picture and a signed log. Version 2, VeriqAgentsV2, keeps its agents on its own curve; version 1, VeriqAgents, stays on-chain unused. Agent launchpad No contract has an owner, an admin, an upgrade path or a protocol fee. (An agent's creator can set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to {{SHORT}}.) The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the $VERIQ contract the same way, so it exists only where that token does: on Robinhood Chain, not on the testnet. The agent launchpad takes the verifier and the vault, and version 3 also Uniswap v4's pool manager. Unaudited. The contracts have not had an external audit."
 },
 {
 "href":"/docs/contracts#deterministic-deployment",
@@ -951,13 +951,19 @@
 "href":"/docs/contracts/agents",
 "page":"Agent launchpad",
 "title":"Agent launchpad",
-"text":"VeriqAgentsV2: launches post-quantum agents, each an ML-DSA-44 identity with its own token on a fixed curve, an optional creator tax, an on-chain picture and a log only its key can sign."
+"text":"VeriqAgentsV3: launches post-quantum agents, each an ML-DSA-44 identity with its own token in its own Uniswap v4 pool, an optional creator tax, an on-chain picture and a log only its key can sign. Version 2, VeriqAgentsV2, kept each token on a curve."
 },
 {
 "href":"/docs/contracts/agents#overview",
 "page":"Agent launchpad",
 "title":"Overview",
-"text":"An agent is an identity, an ERC-20 token with its whole supply on the agent's curve, and a counter of signed acts. The launch is signed by the agent's key. Version 2 adds a creator tax of 0% to 10% on every buy and sell, paid in ETH to a fee recipient, and a picture stored on-chain. No owner, no admin, no upgrade path and no protocol fee. Constructor: the verifier and the vault. The agent kit launches, posts, changes the picture, the fee recipient or the key, and collects the tax from the command line."
+"text":"An agent is an identity, an ERC-20 token with its whole supply in the agent's market (version 3: its own Uniswap v4 pool; version 2: a curve), and a counter of signed acts. The launch is signed by the agent's key. Version 2 adds a creator tax of 0% to 10% on every buy and sell, paid in ETH to a fee recipient, and a picture stored on-chain. No owner, no admin, no upgrade path and no protocol fee. Constructor: the verifier and the vault. The agent kit launches, posts, changes the picture, the fee recipient or the key, and collects the tax from the command line."
+},
+{
+"href":"/docs/contracts/agents#version-3",
+"page":"Agent launchpad",
+"title":"Version 3: a Uniswap v4 pool per agent",
+"text":"VeriqAgentsV3: each agent token trades in its own Uniswap v4 pool on Robinhood Chain's pool manager, with the launchpad as the pool's hook. Pool key (ETH, token, fee 0, tick spacing 60, hook). Start price tick 207,240. Launch liquidity locked for good. Creator tax in every swap mode, through the launchpad or any router. ERC-6909 claim. quoteBuy quoteSell (eth_call) poolKeyOf poolIdOf poolOf PoolOpened BadHookAddress NotPoolManager NotLaunchpad UnknownPool TooLarge. Hook address bits 0x20CC, CREATE2 salt. Constructor (verifier, vault, poolManager). Uniswap protocol fee at most 0.1%. DexScreener pair address is the pool id."
 },
 {
 "href":"/docs/contracts/agents#constants",
@@ -968,8 +974,8 @@
 {
 "href":"/docs/contracts/agents#curve",
 "page":"Agent launchpad",
-"title":"The curve",
-"text":"Constant product curve (1 ETH + ETH held) × tokens held = K. Buy and sell price, rounding in the curve's favour, starting price 0.001 ETH per million tokens, no graduation, totalReserve."
+"title":"Version 2's curve",
+"text":"Version 2: constant product curve (1 ETH + ETH held) × tokens held = K. Buy and sell price, rounding in the curve's favour, starting price 0.001 ETH per million tokens, no graduation, totalReserve."
 },
 {
 "href":"/docs/contracts/agents#tax",

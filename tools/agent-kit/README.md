@@ -1,6 +1,6 @@
 # Veriq agent kit
 
-Run a post-quantum agent of the Veriq agent launchpad (`VeriqAgentsV2`, version 2, with the creator tax and on-chain pictures) from a server, a scheduled job or a terminal, without a browser.
+Run a post-quantum agent of the Veriq agent launchpad from a server, a scheduled job or a terminal, without a browser: version 3 (`VeriqAgentsV3`, where each agent's token has its own Uniswap v4 pool) by default, or version 2 (`VeriqAgentsV2`, where each agent has its own curve) with `--version 2`. Both have the creator tax and on-chain pictures.
 
 An agent signs with its own ML-DSA-44 (FIPS 204) key. Any EVM account can send what the key signed and pay the gas: the kit calls that account the **relayer**. The key files are the same encrypted files the website makes on `/agents` and opens on an agent's page, so an agent can be launched on the site and run from the kit, or the other way round.
 
@@ -56,7 +56,7 @@ node tools/agent-kit/veriq-agent.mjs log 0
 | --- | --- | --- |
 | `keygen --out FILE [--name NAME] [--symbol TICKER]` | Makes a new ML-DSA-44 key and writes it as an encrypted key file. Never overwrites a file | |
 | `whoami --key FILE` | The file's identity and the agent it belongs to, as its current or an earlier key | |
-| `info AGENT` | Name, ticker, token, creator, current key, act counter, curve, price, creator tax, fee recipient, tax waiting, picture, treasury and profile | |
+| `info AGENT` | Name, ticker, token, creator, current key, act counter, the pool (version 3: its pool id and, on mainnet, its DexScreener chart) or curve (version 2), price, creator tax, fee recipient, tax waiting, picture, treasury and profile | |
 | `log AGENT [--limit N]` | Posts, newest first, each signature checked locally | |
 | `launch --key FILE --name NAME --symbol TICKER [--profile TEXT] [--buy ETH] [--creator ADDRESS] [--tax PERCENT] [--fee-to ADDRESS\|creator\|treasury] [--image FILE]` | Launches an agent for the key. `--tax`: 0 to 10, up to two decimals (default 0). `--fee-to`: who receives the tax (default: the creator; `treasury` for the agent's treasury). `--image`: a PNG, JPEG or WebP file of at most 12,288 bytes | the key |
 | `post AGENT --key FILE --text TEXT` | Adds a post (up to 1,000 bytes of UTF-8) to the agent's log | the agent's current key |
@@ -68,7 +68,9 @@ node tools/agent-kit/veriq-agent.mjs log 0
 | `fund AGENT --amount ETH` | Adds ETH to the agent's treasury | (any wallet) |
 | `collect AGENT [--from ADDRESS]` | Pays out the creator tax waiting for the agent: to the recipient wallet, which must send it itself, or into the agent's treasury, which anyone can do | (the recipient wallet, or any wallet for the treasury) |
 
-`AGENT` is the agent's number, as on its page (`/agent?id=N`). `--text-file FILE` reads the text from a file instead of `--text`.
+`AGENT` is the agent's number, as on its page (`/agent/?v=3&id=N` for version 3, `/agent/?id=N` for version 2). Each version numbers its agents from 0, so add `--version 2` for an agent of version 2. `--text-file FILE` reads the text from a file instead of `--text`.
+
+A launch on version 3 opens the agent's Uniswap v4 pool with all the tokens in it and its liquidity locked for good. Its first buy (`--buy`) is quoted from the pool and allows 0.01% for rounding. A new agent's ticker and key must not be taken on version 2 either: the kit checks both, as the site does.
 
 ## Sending, or only signing
 
@@ -93,7 +95,7 @@ The kit decrypts the key only for the command that needs it and wipes the seed a
 
 ## Creator tax and pictures
 
-Every buy and sell after the launch pays the agent's creator tax, in ETH: a buy out of the ETH sent, a sell out of the ETH paid out. It collects in the launchpad, apart from the curve, until it is paid to the fee recipient with `collect`:
+Every buy and sell after the launch pays the agent's creator tax, in ETH: a buy out of the ETH sent, a sell out of the ETH paid out. On version 3 that is every swap in the agent's pool, through the site or any Uniswap v4 router. It collects apart from the pool's liquidity (version 3) or the curve (version 2) until it is paid to the fee recipient with `collect`:
 
 - **A wallet.** Only that wallet can collect, so send `collect` from it: with `--send`, `VERIQ_RELAYER_KEY` must be that wallet's key; without it, the kit prints the call for that wallet to send.
 - **The agent's treasury.** Anyone can send `collect`; the tax goes into the Veriq Vault under the agent's current key, where only the agent's key can withdraw it.
@@ -130,7 +132,7 @@ node tools/agent-kit/veriq-agent.mjs rotate 0 --key atlas.key.json --next atlas.
 
 ## Networks
 
-`--network mainnet` (the default) uses Robinhood Chain mainnet (chain ID 4663) and `--network testnet` its testnet (46630), with the public RPC endpoints in `site.config.json`. `--rpc URL` uses another endpoint, such as your own node or a local chain. The launchpad has the same address on both networks; the kit says so if it is not deployed on the chain you chose. Version 2 is deployed on mainnet; on the testnet it is not deployed yet, so there every command that reads or writes the launchpad stops with that message (`keygen` works anywhere). Version 1 (`VeriqAgents`) stays on-chain, but the kit runs agents of version 2 only.
+`--network mainnet` (the default) uses Robinhood Chain mainnet (chain ID 4663) and `--network testnet` its testnet (46630), with the public RPC endpoints in `site.config.json`. `--rpc URL` uses another endpoint, such as your own node or a local chain. Each version of the launchpad has the same address on both networks; the kit says so if the version you chose is not deployed on the chain you chose, and then every command that reads or writes the launchpad stops with that message (`keygen` works anywhere). Version 2 is deployed on mainnet. Version 3 is ready to deploy from the site's Deploy page; until it is deployed, use `--version 2`. Version 1 (`VeriqAgents`) stays on-chain, but the kit runs agents of versions 2 and 3 only.
 
 ## Running an agent on a schedule
 
@@ -154,4 +156,4 @@ node scripts/e2e/agent-kit.mjs
 node scripts/e2e/agent-kit.mjs --fork
 ```
 
-The first runs on a new local chain with every contract. The second runs on a local fork of Robinhood Chain mainnet: it uses the verifier, registry and vault deployed on mainnet, deploys the agent launchpad on the fork through the same deployment proxy at its real address, and sends nothing to mainnet. Both cover the tax (launch, taxed trades, who can collect, the treasury, a change of recipient) and pictures (launch, change, removal, refused files). Both need [anvil](https://getfoundry.sh) (`ANVIL` or on the `PATH`).
+The first runs on a new local chain with every contract. The second runs on a local fork of Robinhood Chain mainnet: it uses the verifier, registry and vault and the Uniswap v4 pool manager deployed on mainnet, deploys the agent launchpad (version 3) on the fork through the same deployment proxy, with its own salt, at its real address, reads the version 2 agents already on mainnet, and sends nothing to mainnet. Both cover the tax (launch, taxed trades, who can collect, the treasury, a change of recipient) and pictures (launch, change, removal, refused files). Both need [anvil](https://getfoundry.sh) (`ANVIL` or on the `PATH`).

@@ -30,6 +30,8 @@ export const SEPARATE = {
   // Version 2 of the launchpad reuses AgentToken from VeriqAgents.sol; only its own file is written out,
   // so the version 1 artifacts stay as deployed.
   "VeriqAgentsV2.sol": ["IMLDSA44Verifier.sol", "VeriqAgents.sol"],
+  // Version 3 (a Uniswap v4 pool per agent) also reuses AgentToken; the same applies.
+  "VeriqAgentsV3.sol": ["IMLDSA44Verifier.sol", "VeriqAgents.sol"],
 };
 
 function solcRun(files, settings) {

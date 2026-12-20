@@ -17,13 +17,13 @@ export const INSTALL_HINT =
   "Install Foundry, which includes anvil: curl -L https://foundry.paradigm.xyz | bash, then foundryup (see https://getfoundry.sh). " +
   "Or set ANVIL to the path of an anvil binary.";
 
-// The local chain the tests and scripts/dev-chain.mjs run: Shanghai rules (the EVM version the contracts
-// are compiled for), chain ID 4663, a 120M block gas limit, 6 accounts with 1,000 ETH each (anvil's
+// The local chain the tests and scripts/dev-chain.mjs run: Cancun rules (the contracts are compiled for
+// Shanghai, which Cancun runs unchanged; the Uniswap v4 pool manager needs Cancun's transient storage), chain ID 4663, a 120M block gas limit, 6 accounts with 1,000 ETH each (anvil's
 // default test accounts, the same on every run), each transaction mined as soon as it is sent, and no
 // contract but the ones deployed on it (anvil's built-in CREATE2 deployer is left out).
 export const LOCAL_CHAIN = [
   "--chain-id", "4663",
-  "--hardfork", "shanghai",
+  "--hardfork", "cancun",
   "--gas-limit", "120000000",
   "--accounts", "6",
   "--balance", "1000",
@@ -127,4 +127,15 @@ export async function startAnvil({ host = "127.0.0.1", port = 0, args = [], time
     });
   }
   return { url, child, provider: { request, disconnect: stop }, stop };
+}
+
+// The Uniswap v4 pool manager, installed at its Robinhood Chain address with the code read from there
+// (contracts/test/vectors/uniswap-v4-pool-manager.json). Version 3 of the agent launchpad opens its pools in it.
+export async function installPoolManager(rpc) {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const file = fileURLToPath(new URL("../contracts/test/vectors/uniswap-v4-pool-manager.json", import.meta.url));
+  const { address, code } = JSON.parse(readFileSync(file, "utf8"));
+  await rpc("anvil_setCode", [address, code]);
+  return address;
 }

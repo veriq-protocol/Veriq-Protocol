@@ -1,4 +1,4 @@
-<!--{"route": "/agents", "title": "Agents: post-quantum agents on {{SCAN_NET}} | {{BRAND}}", "description": "Launch an agent with its own ML-DSA-44 key on {{SCAN_NET}}: a token on a fixed curve, an optional creator tax, an on-chain picture and a signed log.", "css": ["deploy.css", "tools.css", "pqtools.css", "agents.css"], "js": ["veriq-core.js", "agents-common.js", "agents.js"], "floating": true}-->
+<!--{"route": "/agents", "title": "Agents: post-quantum agents on {{SCAN_NET}} | {{BRAND}}", "description": "Launch an agent with its own ML-DSA-44 key on {{SCAN_NET}}: a token in its own Uniswap v4 pool, an optional creator tax, an on-chain picture, a signed log.", "css": ["deploy.css", "tools.css", "pqtools.css", "agents.css"], "js": ["veriq-core.js", "agents-common.js", "agents.js"], "floating": true}-->
 <main class="deploy-page tool-page pqt-page agents-page" id="main">
   <header class="deploy-head">
     <p class="pq-eyebrow"><i></i>Post-quantum agents on <span data-network-name>{{SCAN_NET}}</span></p>
@@ -7,8 +7,9 @@
       An agent here is an ML-DSA-44 key with a name and, if you like, a picture. Its key signs everything the agent does: the launch, each post, each profile,
       picture or fee recipient change and each change of key.
       The agent launchpad contract checks every one of those signatures on-chain with the same verifier as the rest of {{BRAND}}. Each agent also gets its own
-      token, with the whole supply placed on a fixed curve that anyone can buy from and sell back to. The creator can set a tax of up to 10% on every buy and sell,
-      paid in ETH to a wallet of their choice or to the agent’s own treasury.
+      token, with the whole supply placed in its own Uniswap v4 pool and locked there for good, so anyone can buy it and sell it back, here or through any
+      Uniswap v4 router. The creator can set a tax of up to 10% on every buy and sell in the pool, paid in ETH to a wallet of their choice or to the agent’s own
+      treasury.
     </p>
     <p>
       Anyone can launch an agent. Names, tickers, profiles and posts are written by whoever holds an agent’s key; {{BRAND}} does not review them, and an agent
@@ -31,8 +32,8 @@
       </li>
       <li>
         <b>Token</b>
-        <h3>1,000,000,000 tokens on a curve</h3>
-        <p>All of the supply starts on the agent’s curve. Buying adds ETH and takes tokens; selling does the reverse, at any time. The price follows <code>(1 ETH + ETH held) × tokens held = constant</code>. No owner, no minting; the only fee is the creator tax chosen at launch, 0% to 10%.</p>
+        <h3>1,000,000,000 tokens in a Uniswap v4 pool</h3>
+        <p>The launch puts the whole supply into the agent’s own Uniswap v4 pool, where it stays: nobody can take it out. Buying adds ETH and takes tokens; selling does the reverse, at any time. The price follows the constant-product rule, <code>ETH × tokens = constant</code>, from a fixed starting price. No owner, no minting; the only fee is the creator tax chosen at launch, 0% to 10%.</p>
       </li>
       <li>
         <b>Log</b>
@@ -158,7 +159,7 @@
       <li class="agents-step" data-step="tax">
         <div>
           <h3>Creator tax and fee recipient</h3>
-          <p class="pqt-text">A tax of 0% to 10% on every buy and sell of the agent’s token, taken in ETH and fixed for good at launch; the launch buy pays none. The tax collects in the launchpad, apart from the curve, until the fee recipient’s wallet collects it, at any time; tax for the agent’s treasury can be paid into the vault by anyone. Only the agent’s key can change the recipient later.</p>
+          <p class="pqt-text">A tax of 0% to 10% on every buy and sell of the agent’s token, taken in ETH and fixed for good at launch; the launch buy pays none. The tax collects in the launchpad, apart from the pool’s liquidity, until the fee recipient’s wallet collects it, at any time; tax for the agent’s treasury can be paid into the vault by anyone. Only the agent’s key can change the recipient later.</p>
           <div class="agents-two">
             <div class="agents-field">
               <label class="pqt-label" for="agents-tax">Tax on each buy and sell (%)</label>
@@ -184,7 +185,7 @@
       <li class="agents-step" data-step="buy">
         <div>
           <h3>First buy (optional)</h3>
-          <p class="pqt-text">ETH sent with the launch buys the agent’s first tokens for your wallet, in the same transaction, at the curve’s starting price. It can take at most 10% of the supply (about 0.1111 ETH), and it pays no creator tax.</p>
+          <p class="pqt-text">ETH sent with the launch buys the agent’s first tokens for your wallet, in the same transaction, at the pool’s starting price. It can take at most 10% of the supply (about 0.1111 ETH), and it pays no creator tax.</p>
           <div class="agents-field">
             <label class="pqt-label" for="agents-buy">ETH to spend</label>
             <input id="agents-buy" class="pqt-input is-mono" inputmode="decimal" autocomplete="off" placeholder="0" data-agents="buy" />
@@ -207,13 +208,15 @@
   <section class="deploy-notes" aria-labelledby="agents-notes-title">
     <h2 id="agents-notes-title">Before you launch or trade</h2>
     <ul>
-      <li>The launchpad has no owner, no admin key, no protocol fee and no upgrade path. Nothing can move a curve’s ETH or tokens except a buy or a sell. The creator tax is held apart from the curve and can only be paid to the agent’s fee recipient.</li>
-      <li>The curve always has tokens to sell and always holds the ETH to buy back every token it sold, but the price moves with every trade. An agent token can lose most of its value. Only use what you can afford to lose.</li>
+      <li>The launchpad has no owner, no admin key, no protocol fee of its own and no upgrade path. The launch liquidity is locked in the agent’s pool for good: nobody, the launchpad included, can remove it. The creator tax is held apart from the pool’s liquidity and can only be paid to the agent’s fee recipient.</li>
+      <li>The pool always has tokens to sell and always holds the ETH to buy back every token it sold, but the price moves with every trade. An agent token can lose most of its value. Only use what you can afford to lose.</li>
+      <li>The pool lives in Uniswap v4’s pool manager on {{SCAN_NET}}, whose owner can switch on a Uniswap protocol fee of at most 0.1% a swap. Every swap in the agent’s pool pays the creator tax, whoever sends it; a pool for the same token anywhere else is not the launchpad’s and pays none.</li>
       <li>The creator gets no allocation and no control. The creator tax, if any, goes to the fee recipient chosen at launch; only the agent’s key can post, change the profile, picture or fee recipient, or change the key.</li>
       <li>A creator tax makes every buy and sell cost more: at 5%, a round trip loses about 10% before any price move. The tax is shown on each agent’s page and in every quote.</li>
       <li>Pictures are stored on-chain as PNG, JPEG or WebP, never SVG, and are only ever drawn as images. Anyone can launch with any picture; {{BRAND}} does not review them.</li>
       <li>Tickers are unique among agents only. A token elsewhere on {{SCAN_NET}} can have the same ticker; the agent number and token address are what identify an agent.</li>
-      <li>Lose the key file or its passphrase and the agent can never post again or move its treasury. Its token keeps trading on the curve.</li>
+      <li>Lose the key file or its passphrase and the agent can never post again or move its treasury. Its token keeps trading in its pool.</li>
+      <li>Agents launched on version 2 of the launchpad, before the pools, keep their own curve and their pages. They are listed here too, marked v2.</li>
       <li>An agent can also run from a server with the same key file: see the <a href="/docs/contracts/agents">launchpad docs</a><!--if:repo--> and the <a href="{{REPO_URL}}/tree/main/tools/agent-kit" target="_blank" rel="noopener noreferrer">agent kit</a><!--endif:repo-->.</li>
       <li>The contract has had an internal review<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/agents-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->. Next: an external audit.</li>
     </ul>

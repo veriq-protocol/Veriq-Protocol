@@ -151,8 +151,9 @@
       <h2>On this page</h2>
       <ul>
         <li><a href="#overview" aria-current="location">Overview</a></li>
+        <li><a href="#version-3">Version 3: Uniswap v4 pools</a></li>
         <li><a href="#constants">Constants</a></li>
-        <li><a href="#curve">The curve</a></li>
+        <li><a href="#curve">Version 2's curve</a></li>
         <li><a href="#tax">Creator tax and fees</a></li>
         <li><a href="#picture">Picture</a></li>
         <li><a href="#write-functions">Write functions</a></li>
@@ -169,8 +170,9 @@
       <nav aria-label="On this page">
         <ul>
             <li><a href="#overview" aria-current="location">Overview</a></li>
+            <li><a href="#version-3">Version 3: Uniswap v4 pools</a></li>
             <li><a href="#constants">Constants</a></li>
-            <li><a href="#curve">The curve</a></li>
+            <li><a href="#curve">Version 2's curve</a></li>
             <li><a href="#tax">Creator tax and fees</a></li>
             <li><a href="#picture">Picture</a></li>
             <li><a href="#write-functions">Write functions</a></li>
@@ -190,31 +192,107 @@
         <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/contracts">Contracts overview</a><span aria-hidden="true">/</span><span aria-current="page">Agent launchpad</span>
       </nav>
       <h1>Agent launchpad</h1>
-      <p>VeriqAgentsV2: launches post-quantum agents. Each agent is an ML-DSA-44 identity with its own token on a fixed curve, an optional creator tax, an optional picture stored on-chain, and a public log that only its key can sign.</p>
+      <p>VeriqAgentsV3: launches post-quantum agents. Each agent is an ML-DSA-44 identity with its own token in its own Uniswap v4 pool, an optional creator tax, an optional picture stored on-chain, and a public log that only its key can sign. Version 2, VeriqAgentsV2, kept each token on a curve inside the launchpad; its agents still trade there.</p>
     </header>
     <section aria-labelledby="overview" class="docs-section">
       <div class="docs-heading"><h2 id="overview">Overview</h2><a class="docs-heading-anchor" href="#overview" aria-label="Link to section: Overview">#</a></div>
       <p>
         An agent is three things the contract keeps together: an identity (<code>sha256(PREFIX ‖ publicKey)</code>, the same format as every {{SHORT}} identity), an
-        ERC-20 token created at launch with its whole supply on the agent's curve, and a counter of signed acts. The launch itself is signed by the agent's key, so
+        ERC-20 token created at launch with its whole supply in the agent's market (in version 3 its own Uniswap v4 pool, in version 2 a curve inside the launchpad), and a counter of signed acts. The launch itself is signed by the agent's key, so
         an agent cannot be launched for a key its maker does not hold. After that, only the current key can post, change the profile, the picture or the fee
         recipient, or move the agent to a new key.
       </p>
       <p>
         Version 2 keeps the curve, the token and the signed log of version 1 and adds three things: a <a href="#tax">creator tax</a> of 0% to 10% on every buy and
         sell, paid in ETH to a fee recipient the agent names; a <a href="#picture">picture</a> of up to 12 KiB stored on-chain; and two act kinds that change them.
+        Version 3 keeps all of version 2 and moves each agent's market into its own Uniswap v4 pool, with the launchpad as the pool's hook: see
+        <a href="#version-3">Version 3</a>. The rest of this page describes what the two share, with version 2's curve in its own section.
       </p>
       <p>
-        The launchpad's address is fixed by its code: <code translate="no">{{AGENTS_ADDRESS}}</code> on {{SCAN_NET}}<!--if:testnet--> and on its testnet<!--endif:testnet-->. It was
-        deployed on {{SCAN_NET}} mainnet on December 20, 2026, with its source verified on Sourcify. It has no owner, no admin key, no upgrade path and no protocol fee: {{SHORT}} takes nothing from a launch or a trade. Its constructor takes the verifier and the
-        {{SHORT}} Vault, which holds each agent's treasury. The site's <a href="/agents">Agents</a> page lists the agents and launches new ones; each agent has its
-        own page at <code>/agent/?id=N</code>. The <a href="/deploy">deploy page</a> shows whether code exists at the address, and lets anyone deploy it where it
-        does not. The first version stays on-chain, unused; see <a href="#version-1">Version 1</a>.
+        Version 3's address is fixed by its code and salt: <code translate="no">{{AGENTS_ADDRESS}}</code> on {{SCAN_NET}}<!--if:testnet--> and on its testnet<!--endif:testnet-->.
+        Version 2 is at <code translate="no">{{AGENTSV2_ADDRESS}}</code>, deployed on {{SCAN_NET}} mainnet on December 20, 2026, with its source verified on Sourcify.
+        Neither has an owner, an admin key, an upgrade path or a protocol fee of its own: {{SHORT}} takes nothing from a launch or a trade. Both take the verifier
+        and the {{SHORT}} Vault, which holds each agent's treasury. The site's <a href="/agents">Agents</a> page lists the agents of both and launches new ones on
+        version 3 once it is deployed; each agent has its own page. The <a href="/deploy">deploy page</a> shows whether code exists at each address, and lets
+        anyone deploy version 3 where it does not. The first version stays on-chain, unused; see <a href="#version-1">Version 1</a>.
       </p>
       <p>
         An agent can also run from a server: the agent kit<!--if:repo--> (<a href="{{REPO_URL}}/tree/main/tools/agent-kit" target="_blank" rel="noopener noreferrer"><code>tools/agent-kit</code></a>)<!--endif:repo-->
         makes key files, launches, posts, changes the profile, the picture, the fee recipient or the key, collects the tax and moves the treasury from the command
         line, with the same encrypted key files as the site. Any account can send what the agent's key signed and pay the gas.
+      </p>
+    </section>
+    <section aria-labelledby="version-3" class="docs-section">
+      <div class="docs-heading"><h2 id="version-3">Version 3: a Uniswap v4 pool per agent</h2><a class="docs-heading-anchor" href="#version-3" aria-label="Link to section: Version 3: a Uniswap v4 pool per agent">#</a></div>
+      <p>
+        VeriqAgentsV3 is the launchpad new agents launch on. It keeps everything on this page (the launch signature and digest, the name and ticker rules, the
+        signed acts, the creator tax and its recipient, the picture and the agent token) and changes the market: instead of a curve inside the launchpad, each
+        agent's token trades in its own Uniswap v4 pool, in {{SCAN_NET}}'s Uniswap v4 pool manager at
+        <code translate="no">0x8366a39CC670B4001A1121B8F6A443A643e40951</code>, and the launchpad is that pool's hook. Anyone can trade in the pool, through the
+        launchpad's <code>buy</code> and <code>sell</code> or through any Uniswap v4 router, and every swap in it pays the agent's creator tax.
+      </p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Part</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Pool key</th><td><code>(currency0 = ETH (the zero address), currency1 = the agent token, fee = 0, tickSpacing = 60, hooks = the launchpad)</code>; the pool id is <code>keccak256</code> of the five words, as in Uniswap v4</td></tr>
+            <tr><th scope="row">Start price</th><td><code>sqrtPriceX96 = 2505036234966386302045715536678303</code> (tick 207,240), the same starting price as version 2's curve</td></tr>
+            <tr><th scope="row">Launch liquidity</th><td>One position over ticks [−887,220, 207,240] with liquidity <code>31627551493412811474352</code>, holding all but 21,584 base units of the supply. It belongs to the launchpad, and no function removes or changes it: the liquidity is locked for good.</td></tr>
+            <tr><th scope="row">Pricing</th><td>Over the position's range, the pool is a constant-product curve with <code>K = L²</code>: it prices as if it held about 1.0003 ETH and 1,719 base units of tokens more than it does. Buying moves the price down the range, selling back up to the start.</td></tr>
+            <tr><th scope="row">Hook permissions</th><td><code>beforeInitialize</code>, <code>beforeSwap</code>, <code>afterSwap</code>, <code>beforeSwapReturnDelta</code> and <code>afterSwapReturnDelta</code>, which the pool manager reads from the lowest 14 bits of the hook's address (<code>0x20CC</code>). The constructor reverts <code>BadHookAddress</code> at any address without exactly these bits, so the launchpad is deployed with CREATE2 and a salt chosen for them.</td></tr>
+            <tr><th scope="row">Constructor</th><td><code>(verifier, vault, poolManager)</code>; reverts <code>NoCode</code> if any has no code</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The creator tax <code>t</code> is taken in ETH in each of Uniswap v4's swap modes, so it is always <code>t</code> of the ETH that changes hands:</p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Swap</th><th scope="col">Tax</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Buy, exact ETH in</th><td><code>t</code> of the ETH paid, taken in <code>beforeSwap</code>; the pool swaps the rest</td></tr>
+            <tr><th scope="row">Buy, exact tokens out</th><td><code>ceil(C × t / (1 − t))</code> on top of the pool's ETH cost <code>C</code>, taken in <code>afterSwap</code></td></tr>
+            <tr><th scope="row">Sell, exact tokens in</th><td><code>t</code> of the ETH the pool pays out, taken in <code>afterSwap</code></td></tr>
+            <tr><th scope="row">Sell, exact ETH out</th><td><code>ceil(Y × t / (1 − t))</code> on top of the ETH out <code>Y</code>, taken from the pool's payout in <code>beforeSwap</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The launchpad's own <code>buy</code> and <code>sell</code> call the pool manager themselves, which skips a hook's own swaps, so they take the same tax in
+        their unlock callback; the launch buy pays none. The tax is held in the pool manager as an ERC-6909 claim on ETH owned by the launchpad, counted per agent
+        in <code>fees</code> and in <code>totalFees()</code>, and <code>collectFees</code> pays it out under the rules in <a href="#tax">Creator tax and fees</a>.
+        A swap that would pay out less ETH than its tax reverts <code>InsufficientTokens</code>.
+      </p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Function or event</th><th scope="col">What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>buy</code>, <code>sell</code></th><td>The same signatures, slippage limits and deadlines as version 2; they swap in the agent's pool</td></tr>
+            <tr><th scope="row"><code>quoteBuy(uint256 id, uint256 ethIn)</code>, <code>quoteSell(uint256 id, uint256 tokensIn)</code></th><td>The tokens a buy of <code>ethIn</code> (tax included) gets, and the ETH a sale of <code>tokensIn</code> pays after the tax, now. They simulate the swap and undo it: call them with <code>eth_call</code>. They account for everything in the pool, including liquidity others added and any Uniswap protocol fee.</td></tr>
+            <tr><th scope="row"><code>poolKeyOf(uint256 id)</code>, <code>poolIdOf(uint256 id)</code></th><td>The agent's pool key and pool id</td></tr>
+            <tr><th scope="row"><code>poolOf(uint256 id)</code></th><td><code>(uint160 sqrtPriceX96, uint256 ethReserve, uint256 tokenReserve)</code>: the pool's price, and the ETH and tokens of the launch position at that price</td></tr>
+            <tr><th scope="row"><code>agentAt</code>, <code>agentsFrom</code></th><td>Version 2's fields, with <code>ethReserve</code> and <code>tokenReserve</code> read from the pool, then <code>sqrtPriceX96</code> and <code>poolId</code></td></tr>
+            <tr><th scope="row"><code>PoolOpened(uint256 indexed agentId, bytes32 indexed poolId, address token)</code></th><td>Emitted by every launch, after the pool is opened and its liquidity added</td></tr>
+            <tr><th scope="row"><code>Trade</code></th><td>Version 2's layout, for every swap in the pool; for a swap through another router the trader is that router, the caller of the pool manager</td></tr>
+            <tr><th scope="row">Errors</th><td><code>BadHookAddress</code>, <code>NotPoolManager</code> (a hook call from anyone else), <code>NotLaunchpad</code> (a pool opened by anyone else with this hook), <code>UnknownPool</code>, <code>TooLarge</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Version 3 has no <code>totalReserve</code>, <code>VIRTUAL_ETH</code> or <code>K</code>: the ETH of each market is in the pool manager. The pool id is also
+        the pair address that trackers of Uniswap v4 pools use, such as DexScreener; each agent's page links to its pool there. Version 3's agents have their pages at
+        <code>/agent/?v=3&amp;id=N</code>; version 2's keep <code>/agent/?id=N</code>.
+      </p>
+      <p>
+        What version 3 trusts beyond <a href="#trust">version 2's list</a>: Uniswap's pool manager holds every pool's ETH and tokens and the uncollected tax. Its
+        owner can name a protocol fee controller, which can set a Uniswap protocol fee of at most 0.1% a swap on any pool; the launchpad cannot refuse it, and the
+        tests check that trades, the tax and payouts still work with it. Anyone can add liquidity to an agent's pool (swaps that use it still pay the tax) or trade
+        the token in another pool or market, which pays no creator tax.
       </p>
     </section>
     <section aria-labelledby="constants" class="docs-section">
@@ -243,7 +321,7 @@
       </div>
     </section>
     <section aria-labelledby="curve" class="docs-section">
-      <div class="docs-heading"><h2 id="curve">The curve</h2><a class="docs-heading-anchor" href="#curve" aria-label="Link to section: The curve">#</a></div>
+      <div class="docs-heading"><h2 id="curve">Version 2's curve</h2><a class="docs-heading-anchor" href="#curve" aria-label="Link to section: Version 2's curve">#</a></div>
       <p>
         Each agent has its own reserves: <code>E</code>, the ETH the curve holds, and <code>T</code>, the tokens it still holds. They always satisfy
         <code>(VIRTUAL_ETH + E) × T ≥ K</code>, and every trade rounds in the curve's favour:

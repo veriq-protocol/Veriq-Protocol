@@ -10,7 +10,10 @@
       there only.<!--endif:token--> The agent launchpad is the newest: it launches <a href="/agents">post-quantum agents</a>, has the same rules and points at the
       verifier and the vault, so its address is also the same on both networks. Version 2 adds a creator tax of up to 10% on each buy and sell, paid to a fee
       recipient the creator chooses, and on-chain pictures. Both versions were deployed on {{SCAN_NET}} mainnet on December 20, 2026, version 1 first, before any
-      agent was launched on it; version 1 stays on-chain and is listed below where it exists, but it is no longer offered here.<!--if:repo--> Transactions, blocks and checks are in the
+      agent was launched on it; version 1 stays on-chain and is listed below where it exists, but it is no longer offered here. Version 3 gives each agent’s token
+      its own Uniswap v4 pool, with its liquidity locked for good, and is that pool’s hook, so every swap in it pays the creator tax. It also points at
+      {{SCAN_NET}}’s Uniswap v4 pool manager, and as a hook its address must end in its hook flags, so it has a salt of its own, shown with it below. Once it is
+      deployed, new agents launch on it; version 2’s agents keep their curves.<!--if:repo--> Transactions, blocks and checks are in the
       <a href="{{REPO_URL}}/blob/main/contracts/DEPLOYMENTS.md" target="_blank" rel="noopener noreferrer">deployment record</a>.<!--endif:repo-->
     </p>
     <p>
@@ -48,7 +51,7 @@
       <summary>Deploying on a network where the contracts are missing</summary>
       <p>Anyone can deploy the contracts, and the result is the same whoever pays. The site switches its on-chain features on as soon as the code is there.</p>
       <ul>
-        <li>Deploy the verifier first. The registry and the vault both point at its address, so their buttons wait for it.<!--if:token--> The token bond points at the verifier, the registry and the {{TOKEN_TICKER}} contract, so it waits for the first two.<!--endif:token--> The agent launchpad points at the verifier and the vault, so it waits for both.</li>
+        <li>Deploy the verifier first. The registry and the vault both point at its address, so their buttons wait for it.<!--if:token--> The token bond points at the verifier, the registry and the {{TOKEN_TICKER}} contract, so it waits for the first two.<!--endif:token--> The agent launchpad points at the verifier and the vault, so it waits for both, and version 3 also needs the Uniswap v4 pool manager, which is already on {{SCAN_NET}} and its testnet.</li>
         <li>Your wallet pays the network fee. The estimated fee shown with each contract comes from the network right now.</li>
       </ul>
     </details>

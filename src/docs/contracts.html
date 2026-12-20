@@ -196,11 +196,11 @@
             <tr><th scope="row">VeriqRegistry</th><td>Identities, proofs of possession and attested transfers</td><td><a href="/docs/contracts/registry">Registry</a></td></tr>
             <tr><th scope="row">VeriqVault</th><td>Custody keyed by identity</td><td><a href="/docs/contracts/vault">Vault contract</a></td></tr>
             <tr><th scope="row">VeriqBond</th><td>{{TOKEN_TICKER}} locked under an identity until a chosen date. On {{SCAN_NET}} only.</td><td><a href="/docs/contracts/bond">Bond contract</a></td></tr>
-            <tr><th scope="row">VeriqAgentsV2</th><td>The agent launchpad: post-quantum agents, each with an ML-DSA-44 identity, its own token on a fixed curve, an optional creator tax, an on-chain picture and a signed log. It replaces version 1, VeriqAgents, which stays on-chain unused.</td><td><a href="/docs/contracts/agents">Agent launchpad</a></td></tr>
+            <tr><th scope="row">VeriqAgentsV3</th><td>The agent launchpad: post-quantum agents, each with an ML-DSA-44 identity, its own token in its own Uniswap v4 pool, an optional creator tax, an on-chain picture and a signed log. Version 2, VeriqAgentsV2, keeps its agents on its own curve; version 1, VeriqAgents, stays on-chain unused.</td><td><a href="/docs/contracts/agents">Agent launchpad</a></td></tr>
           </tbody>
         </table>
       </div>
-      <p>No contract has an owner, an admin, an upgrade path or a protocol fee. (An agent's creator can set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to {{SHORT}}.) The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the {{TOKEN_TICKER}} contract the same way, so it exists only where that token does: on {{SCAN_NET}}, not on the testnet. The agent launchpad takes the verifier and the vault.</p>
+      <p>No contract has an owner, an admin, an upgrade path or a protocol fee. (An agent's creator can set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to {{SHORT}}.) The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the {{TOKEN_TICKER}} contract the same way, so it exists only where that token does: on {{SCAN_NET}}, not on the testnet. The agent launchpad takes the verifier and the vault, and version 3 also Uniswap v4's pool manager.</p>
       <p class="docs-note"><strong>Unaudited.</strong> The contracts have not had an external audit.</p>
     </section>
     <section aria-labelledby="deterministic-deployment" class="docs-section">
@@ -233,7 +233,8 @@
             <tr data-key="verifier"><th scope="row">MLDSA44Verifier</th><td><a href="{{EVM_EXPLORER}}/address/{{VERIFIER_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{VERIFIER_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
             <tr data-key="registry"><th scope="row">VeriqRegistry</th><td><a href="{{EVM_EXPLORER}}/address/{{REGISTRY_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{REGISTRY_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
             <tr data-key="vault"><th scope="row">VeriqVault</th><td><a href="{{EVM_EXPLORER}}/address/{{VAULT_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{VAULT_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
-            <tr data-key="agents"><th scope="row">VeriqAgentsV2</th><td><a href="{{EVM_EXPLORER}}/address/{{AGENTS_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{AGENTS_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
+            <tr data-key="agents"><th scope="row">VeriqAgentsV3</th><td><a href="{{EVM_EXPLORER}}/address/{{AGENTS_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{AGENTS_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
+            <tr data-key="agentsV2"><th scope="row">VeriqAgentsV2 (version 2, its agents keep their curve)</th><td><a href="{{EVM_EXPLORER}}/address/{{AGENTSV2_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{AGENTSV2_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
             <tr data-key="agentsV1"><th scope="row">VeriqAgents (version 1, replaced)</th><td><a href="{{EVM_EXPLORER}}/address/{{AGENTSV1_ADDRESS}}" target="_blank" rel="noopener noreferrer" data-address=""><code>{{AGENTSV1_ADDRESS}}</code></a></td><td data-state="">Checking…</td></tr>
             </tbody>
           </table>

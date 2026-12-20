@@ -212,6 +212,7 @@ export const EVENTS = {
   FeeToChanged: "FeeToChanged(uint256,uint256,bytes32,address,address)",
   ImageUpdated: "ImageUpdated(uint256,uint256,bytes32,address,bytes32)",
   FeesCollected: "FeesCollected(uint256,address,bytes32,uint256)",
+  PoolOpened: "PoolOpened(uint256,bytes32,address)",
 };
 
 // Reads go through window.Site.rpc (the chain's public RPC); writes go through the connected wallet.
@@ -447,18 +448,66 @@ export const bond = {
 };
 
 /* ---------- Agents ----------
-   VeriqAgentsV2 launches agents with an ML-DSA-44 key: each has a token (fixed supply, all of it on the
-   agent's constant-product curve, bought and sold for ETH), a creator tax fixed at launch (0% to 10% of
-   each buy and sell, collected for the agent's fee recipient), an optional on-chain picture and a log of
-   acts (posts, profile, key, fee recipient and picture changes) that its key signs and the contract
-   checks. No owner, admin or protocol fee. */
-const A = () => DEPLOYMENTS.contracts.agents?.address ?? null;
+   The agent launchpad launches agents with an ML-DSA-44 key: each has a token (fixed supply), a creator
+   tax fixed at launch (0% to 10% of each buy and sell, collected for the agent's fee recipient), an
+   optional on-chain picture and a log of acts (posts, profile, key, fee recipient and picture changes)
+   that its key signs and the contract checks. No owner, admin or protocol fee.
+   Version 3 (VeriqAgentsV3, `agents`) puts each token in its own Uniswap v4 pool (ETH against the token,
+   the whole supply as locked liquidity, the launchpad as the pool's hook, which charges the tax). Version 2
+   (VeriqAgentsV2, `agentsV2`) keeps the token on a curve inside the launchpad; its agents stay readable
+   and tradable. Both share the token, the digests, the act kinds and the ABI of every call the site makes. */
 const AGENT_SUPPLY = 1_000_000_000n * 10n ** 18n;
-const AGENT_VIRTUAL_ETH = 10n ** 18n;
-const AGENT_K = AGENT_SUPPLY * AGENT_VIRTUAL_ETH;
 const ceilDiv = (a, b) => a / b + (a % b === 0n ? 0n : 1n);
 const AGENT_BPS = 10_000n;
 const agentTax = (amount, taxBps) => (BigInt(amount) * BigInt(taxBps || 0)) / AGENT_BPS;
+// Version 3's pool (VeriqAgentsV3): the launch position's liquidity over [LOWER_TICK, START_TICK] and
+// sqrt(price) × 2^96 at both ends. As a curve it is constant product with K = L²: it prices as if it held
+// L × 2^96 / sqrtStart wei more ETH (about 1.0003 ETH) and L × sqrtLower / 2^96 more tokens (1,719 base units).
+export const V3_POOL = {
+  fee: 0,
+  tickSpacing: 60,
+  startTick: 207240,
+  lowerTick: -887220,
+  sqrtPriceStart: 2505036234966386302045715536678303n,
+  sqrtPriceLower: 4306310044n,
+  liquidity: 31627551493412811474352n,
+  hookFlags: 0x20cc,
+  poolsSlot: 6n,
+};
+// The curve maths of one launchpad version, the same rounding as the contract (always in the curve's
+// favour). Version 3's pool rounds per swap step, so its numbers here are estimates within a few wei; the
+// contract's quoteBuy and quoteSell give the exact amounts.
+function agentCurve({ virtualEth, virtualTokens = 0n, k, maxReserve = AGENT_SUPPLY }) {
+  return {
+    VIRTUAL_ETH: virtualEth,
+    VIRTUAL_TOKENS: virtualTokens,
+    K: k,
+    // taxBps: the agent's creator tax; buy takes it from the ETH paid, sell from the ETH the curve pays out.
+    buy: (ethReserve, tokenReserve, ethIn, taxBps = 0) =>
+      BigInt(tokenReserve) + virtualTokens - ceilDiv(k, virtualEth + BigInt(ethReserve) + BigInt(ethIn) - agentTax(ethIn, taxBps)),
+    sell: (ethReserve, tokenReserve, tokensIn, taxBps = 0) => {
+      const t = BigInt(tokenReserve) + BigInt(tokensIn);
+      if (t > maxReserve) throw new Error("That is more tokens than have been sold, so they cannot all be sold back.");
+      const gross = virtualEth + BigInt(ethReserve) - ceilDiv(k, t + virtualTokens);
+      return gross - agentTax(gross, taxBps);
+    },
+    // ETH per whole token at the curve's current point, as a number (for display only).
+    price: (ethReserve, tokenReserve) => Number(virtualEth + BigInt(ethReserve)) / Number(BigInt(tokenReserve) + virtualTokens),
+    // The value of the whole supply at the current price, in ETH (for display only).
+    supplyValue: (ethReserve, tokenReserve) =>
+      (Number(virtualEth + BigInt(ethReserve)) / Number(BigInt(tokenReserve) + virtualTokens)) * Number(AGENT_SUPPLY / 10n ** 18n),
+    sold: (tokenReserve) => AGENT_SUPPLY - BigInt(tokenReserve),
+  };
+}
+export const agentCurves = {
+  v2: agentCurve({ virtualEth: 10n ** 18n, k: AGENT_SUPPLY * 10n ** 18n }),
+  v3: agentCurve({
+    virtualEth: (V3_POOL.liquidity << 96n) / V3_POOL.sqrtPriceStart,
+    virtualTokens: (V3_POOL.liquidity * V3_POOL.sqrtPriceLower) >> 96n,
+    k: V3_POOL.liquidity * V3_POOL.liquidity,
+    maxReserve: (V3_POOL.liquidity * (V3_POOL.sqrtPriceStart - V3_POOL.sqrtPriceLower)) >> 96n,
+  }),
+};
 // The picture formats the contract accepts, by their first bytes. Anything else (SVG included) is refused.
 function imageType(b) {
   if (!b || !b.length) return null;
@@ -472,7 +521,7 @@ function imageType(b) {
 const foldChar = (c) => (/[A-Z]/.test(c) ? c.toLowerCase() : "1l|!".includes(c) ? "i" : c === "3" ? "e" : /[a-z0-9]/.test(c) ? c : "");
 const hasVeriq = (s) => [...String(s)].map(foldChar).join("").includes("veriq");
 // One Agent struct in ABI return data, starting at byte `at` (its string offsets are relative to it).
-function agentRecord(b, at, id) {
+function agentRecord(b, at, id, v3 = false) {
   const word = (i) => readUint(b, at + i * WORD);
   const str = (i) => {
     const start = at + Number(word(i));
@@ -482,6 +531,7 @@ function agentRecord(b, at, id) {
   const addr = (i) => "0x" + toHex(b.subarray(at + i * WORD + 12, at + (i + 1) * WORD));
   return {
     id: Number(id),
+    version: v3 ? 3 : 2, // the launchpad version the agent lives on
     token: addr(0),
     launchedAt: Number(word(1)),
     creator: addr(2),
@@ -496,6 +546,8 @@ function agentRecord(b, at, id) {
     name: str(11),
     symbol: str(12),
     profile: str(13),
+    // Version 3 only: the pool's price (sqrt(tokens per ETH) × 2^96) and its Uniswap v4 pool id.
+    ...(v3 ? { sqrtPriceX96: word(14), poolId: "0x" + toHex(b.subarray(at + 15 * WORD, at + 16 * WORD)) } : {}),
   };
 }
 async function rawCall(to, data, signal) {
@@ -503,190 +555,208 @@ async function rawCall(to, data, signal) {
   if (!out || out === "0x") throw new Error("The contract returned no data.");
   return fromHex(out);
 }
-// The block each network's agent launchpad (version 2) was deployed in: its history is read from there.
-const AGENTS_FROM = { 4663: 142780692 };
-const agentLogs = (event, filters, signal) => {
-  const fromBlock = AGENTS_FROM[globalThis.window?.Site?.EVM?.chainId];
-  return logs(A(), event, filters, fromBlock ? { signal, fromBlock } : { signal });
-};
-export const agents = {
-  get address() {
-    return A();
-  },
-  SUPPLY: AGENT_SUPPLY,
-  VIRTUAL_ETH: AGENT_VIRTUAL_ETH,
-  MAX_LAUNCH_BUY: AGENT_SUPPLY / 10n,
-  MAX_NAME: 32,
-  MAX_SYMBOL: 10,
-  MAX_PROFILE: 512,
-  MAX_POST: 1000,
-  MAX_WINDOW: 86400,
-  MAX_TAX_BPS: 1000,
-  MAX_IMAGE: 12288,
-  KIND: { POST: 0, PROFILE: 1, KEY: 2, FEE_TO: 3, IMAGE: 4 },
-  // The tax a buy or sell of `amount` wei pays at `taxBps` (rounded down, as the contract does).
-  tax: agentTax,
-  imageType,
-  // Why the contract would refuse these picture bytes, or null.
-  checkImage(bytes) {
-    if (!bytes || !bytes.length) return null;
-    if (bytes.length > 12288) return `${bytes.length.toLocaleString("en-US")} bytes; the limit is 12,288.`;
-    return imageType(bytes) ? null : "Use a PNG, JPEG or WebP picture.";
-  },
-  // FEE_TO act data: the 20 bytes of the recipient, or 20 zero bytes for the agent's treasury.
-  feeToData: (address) => (address ? fromHex(address) : new Uint8Array(20)),
-  // The same rules the contract applies, so a form can explain a problem before anything is signed.
-  checkName(name) {
-    const s = String(name);
-    if (!s.length || s.length > 32) return "Use 1 to 32 characters.";
-    if (/[^\x20-\x7e]/.test(s)) return "Use printable ASCII characters only (letters, digits, spaces and punctuation).";
-    if (s[0] === " " || s.at(-1) === " ") return "Remove the space at the start or end.";
-    if (hasVeriq(s)) return "Agent names cannot spell “veriq”, also not with spaces, punctuation or look-alikes such as 1, l or 3.";
-    return null;
-  },
-  checkSymbol(symbol) {
-    const s = String(symbol);
-    if (!/^[A-Z0-9]{1,10}$/.test(s)) return "Use 1 to 10 capital letters A to Z and digits.";
-    if (hasVeriq(s)) return "Tickers cannot spell VERIQ, also not with 1 for I or 3 for E.";
-    return null;
-  },
-  checkText(text, max) {
-    const n = utf8(String(text)).length;
-    return n > max ? `${n.toLocaleString("en-US")} bytes; the limit is ${max.toLocaleString("en-US")}.` : null;
-  },
-  // Curve maths, the same rounding as the contract (always in the curve's favour). taxBps: the agent's
-  // creator tax; buy takes it from the ETH paid, sell from the ETH the curve pays out.
-  quote: {
-    buy: (ethReserve, tokenReserve, ethIn, taxBps = 0) =>
-      BigInt(tokenReserve) - ceilDiv(AGENT_K, AGENT_VIRTUAL_ETH + BigInt(ethReserve) + BigInt(ethIn) - agentTax(ethIn, taxBps)),
-    sell: (ethReserve, tokenReserve, tokensIn, taxBps = 0) => {
-      const t = BigInt(tokenReserve) + BigInt(tokensIn);
-      if (t > AGENT_SUPPLY) throw new Error("More tokens than the curve has sold.");
-      const gross = AGENT_VIRTUAL_ETH + BigInt(ethReserve) - ceilDiv(AGENT_K, t);
-      return gross - agentTax(gross, taxBps);
+// The block each network's agent launchpad was deployed in: its history is read from there.
+const AGENTS_FROM = { v2: { 4663: 142780692 }, v3: {} };
+function agentApi(version) {
+  const v3 = version === 3;
+  const key = v3 ? "agents" : "agentsV2";
+  const A = () => DEPLOYMENTS.contracts[key]?.address ?? null;
+  const curve = v3 ? agentCurves.v3 : agentCurves.v2;
+  const agentLogs = (event, filters, signal) => {
+    const fromBlock = AGENTS_FROM[v3 ? "v3" : "v2"][globalThis.window?.Site?.EVM?.chainId];
+    return logs(A(), event, filters, fromBlock ? { signal, fromBlock } : { signal });
+  };
+  const poolKey = (token) => ({ currency0: ETH, currency1: String(token).toLowerCase(), fee: V3_POOL.fee, tickSpacing: V3_POOL.tickSpacing, hooks: String(A()).toLowerCase() });
+  return {
+    version,
+    get address() {
+      return A();
     },
-    // ETH per whole token at the curve's current point, as a number (for display only).
-    price: (ethReserve, tokenReserve) => Number(AGENT_VIRTUAL_ETH + BigInt(ethReserve)) / Number(BigInt(tokenReserve)),
-    // The value of the whole supply at the current price, in ETH (for display only).
-    supplyValue: (ethReserve, tokenReserve) => (Number(AGENT_VIRTUAL_ETH + BigInt(ethReserve)) / Number(BigInt(tokenReserve))) * Number(AGENT_SUPPLY / 10n ** 18n),
-    sold: (tokenReserve) => AGENT_SUPPLY - BigInt(tokenReserve),
-  },
-  async count(signal) {
-    const [n] = await read(A(), "agentCount()", [], [], ["uint256"], signal);
-    return Number(n);
-  },
-  async totalReserve(signal) {
-    const [n] = await read(A(), "totalReserve()", [], [], ["uint256"], signal);
-    return n;
-  },
-  async totalFees(signal) {
-    const [n] = await read(A(), "totalFees()", [], [], ["uint256"], signal);
-    return n;
-  },
-  // The agent's picture as bytes, or null if it has none.
-  async image(id, signal) {
-    const [b] = await read(A(), "imageOf(uint256)", ["uint256"], [id], ["bytes"], signal);
-    return b.length ? b : null;
-  },
-  async at(id, signal) {
-    const b = await rawCall(A(), calldata("agentAt(uint256)", ["uint256"], [id]), signal);
-    return agentRecord(b, Number(readUint(b, 0)), id);
-  },
-  // Up to `count` agents from number `start`.
-  async list(start, count, signal) {
-    const b = await rawCall(A(), calldata("agentsFrom(uint256,uint256)", ["uint256", "uint256"], [start, count]), signal);
-    const arr = Number(readUint(b, 0));
-    const n = Number(readUint(b, arr));
-    const base = arr + WORD;
-    return Array.from({ length: n }, (_, i) => agentRecord(b, base + Number(readUint(b, base + i * WORD)), start + i));
-  },
-  // The agent number of an identity (current or earlier key) or ticker, or null.
-  async byIdentity(identity, signal) {
-    const [n] = await read(A(), "agentOfIdentity(bytes32)", ["bytes32"], [identity], ["uint256"], signal);
-    return n === 0n ? null : Number(n - 1n);
-  },
-  async bySymbol(symbol, signal) {
-    const [n] = await read(A(), "agentOfSymbol(bytes32)", ["bytes32"], ["0x" + toHex(keccak(String(symbol)))], ["uint256"], signal);
-    return n === 0n ? null : Number(n - 1n);
-  },
-  async quoteBuy(id, ethIn, signal) {
-    const [v] = await read(A(), "quoteBuy(uint256,uint256)", ["uint256", "uint256"], [id, ethIn], ["uint256"], signal);
-    return v;
-  },
-  async quoteSell(id, tokensIn, signal) {
-    const [v] = await read(A(), "quoteSell(uint256,uint256)", ["uint256", "uint256"], [id, tokensIn], ["uint256"], signal);
-    return v;
-  },
-  // The agent's signed acts from the chain's logs, newest first. Each carries the digest its key signed.
-  async posts(id, signal) {
-    const list = await agentLogs(EVENTS.AgentPost, [topicUint(id)], signal);
-    return list.map((l) => {
-      const [nonce, digest, text] = decode(["uint256", "bytes32", "string"], l.data);
-      return { nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
-    });
-  },
-  async trades(id, signal) {
-    const list = await agentLogs(EVENTS.Trade, [topicUint(id)], signal);
-    return list.map((l) => {
-      // eth: what the buyer paid (tax included) or the seller received (tax deducted); fee: the tax.
-      const [isBuy, eth, tokens, fee, ethReserve, tokenReserve] = decode(["bool", "uint256", "uint256", "uint256", "uint256", "uint256"], l.data);
-      return { trader: "0x" + l.topics[2].slice(26), buy: isBuy, eth, tokens, fee, ethReserve, tokenReserve, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
-    });
-  },
-  async profiles(id, signal) {
-    const list = await agentLogs(EVENTS.ProfileUpdated, [topicUint(id)], signal);
-    return list.map((l) => {
-      const [nonce, digest, text] = decode(["uint256", "bytes32", "string"], l.data);
-      return { nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
-    });
-  },
-  async keyChanges(id, signal) {
-    const list = await agentLogs(EVENTS.KeyRotated, [topicUint(id)], signal);
-    return list.map((l) => {
-      const [nonce, digest, previous, next] = decode(["uint256", "bytes32", "bytes32", "bytes32"], l.data);
-      return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
-    });
-  },
-  async feeToChanges(id, signal) {
-    const list = await agentLogs(EVENTS.FeeToChanged, [topicUint(id)], signal);
-    return list.map((l) => {
-      const [nonce, digest, previous, next] = decode(["uint256", "bytes32", "address", "address"], l.data);
-      return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
-    });
-  },
-  // Picture changes; nonce is null for the picture set at launch.
-  async imageChanges(id, signal) {
-    const list = await agentLogs(EVENTS.ImageUpdated, [topicUint(id)], signal);
-    return list.map((l) => {
-      const [nonce, digest, image, imageHash] = decode(["uint256", "bytes32", "address", "bytes32"], l.data);
-      return { nonce: nonce === 2n ** 256n - 1n ? null : Number(nonce), digest, image, imageHash, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
-    });
-  },
-  // Tax payouts; to is the zero address when the tax went to the agent's treasury under `identity`.
-  async feePayouts(id, signal) {
-    const list = await agentLogs(EVENTS.FeesCollected, [topicUint(id)], signal);
-    return list.map((l) => {
-      const [identity, amount] = decode(["bytes32", "uint256"], l.data);
-      return { to: "0x" + l.topics[2].slice(26), identity, amount, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
-    });
-  },
-  launchData: ({ name, symbol, profile, image = new Uint8Array(), taxBps = 0, feeTo = ETH, publicKey, signature, minTokens = 0n }) =>
-    calldata(
-      "launch(string,string,string,bytes,uint16,address,bytes,bytes,uint256)",
-      ["string", "string", "string", "bytes", "uint16", "address", "bytes", "bytes", "uint256"],
-      [name, symbol, profile, image, taxBps, feeTo, publicKey, signature, minTokens],
-    ),
-  collectData: (id) => calldata("collectFees(uint256)", ["uint256"], [id]),
-  buyData: (id, minTokens, deadline) => calldata("buy(uint256,uint256,uint64)", ["uint256", "uint256", "uint64"], [id, minTokens, deadline]),
-  sellData: (id, tokensIn, minEth, deadline) =>
-    calldata("sell(uint256,uint256,uint256,uint64)", ["uint256", "uint256", "uint256", "uint64"], [id, tokensIn, minEth, deadline]),
-  actData: ({ id, kind, data, expiresAt, publicKey, signature }) =>
-    calldata(
-      "act(uint256,uint8,bytes,uint64,bytes,bytes)",
-      ["uint256", "uint8", "bytes", "uint64", "bytes", "bytes"],
-      [id, kind, typeof data === "string" ? utf8(data) : data, expiresAt, publicKey, signature],
-    ),
-};
+    SUPPLY: AGENT_SUPPLY,
+    VIRTUAL_ETH: curve.VIRTUAL_ETH,
+    // The tokens on sale at launch: the whole supply on version 2's curve, the launch position in version 3's pool.
+    START_RESERVE: v3 ? (V3_POOL.liquidity * (V3_POOL.sqrtPriceStart - V3_POOL.sqrtPriceLower)) >> 96n : AGENT_SUPPLY,
+    MAX_LAUNCH_BUY: AGENT_SUPPLY / 10n,
+    MAX_NAME: 32,
+    MAX_SYMBOL: 10,
+    MAX_PROFILE: 512,
+    MAX_POST: 1000,
+    MAX_WINDOW: 86400,
+    MAX_TAX_BPS: 1000,
+    MAX_IMAGE: 12288,
+    KIND: { POST: 0, PROFILE: 1, KEY: 2, FEE_TO: 3, IMAGE: 4 },
+    // The tax a buy or sell of `amount` wei pays at `taxBps` (rounded down, as the contract does).
+    tax: agentTax,
+    imageType,
+    // Why the contract would refuse these picture bytes, or null.
+    checkImage(bytes) {
+      if (!bytes || !bytes.length) return null;
+      if (bytes.length > 12288) return `${bytes.length.toLocaleString("en-US")} bytes; the limit is 12,288.`;
+      return imageType(bytes) ? null : "Use a PNG, JPEG or WebP picture.";
+    },
+    // FEE_TO act data: the 20 bytes of the recipient, or 20 zero bytes for the agent's treasury.
+    feeToData: (address) => (address ? fromHex(address) : new Uint8Array(20)),
+    // The same rules the contract applies, so a form can explain a problem before anything is signed.
+    checkName(name) {
+      const s = String(name);
+      if (!s.length || s.length > 32) return "Use 1 to 32 characters.";
+      if (/[^\x20-\x7e]/.test(s)) return "Use printable ASCII characters only (letters, digits, spaces and punctuation).";
+      if (s[0] === " " || s.at(-1) === " ") return "Remove the space at the start or end.";
+      if (hasVeriq(s)) return "Agent names cannot spell “veriq”, also not with spaces, punctuation or look-alikes such as 1, l or 3.";
+      return null;
+    },
+    checkSymbol(symbol) {
+      const s = String(symbol);
+      if (!/^[A-Z0-9]{1,10}$/.test(s)) return "Use 1 to 10 capital letters A to Z and digits.";
+      if (hasVeriq(s)) return "Tickers cannot spell VERIQ, also not with 1 for I or 3 for E.";
+      return null;
+    },
+    checkText(text, max) {
+      const n = utf8(String(text)).length;
+      return n > max ? `${n.toLocaleString("en-US")} bytes; the limit is ${max.toLocaleString("en-US")}.` : null;
+    },
+    // Curve maths (see agentCurve).
+    quote: curve,
+    async count(signal) {
+      const [n] = await read(A(), "agentCount()", [], [], ["uint256"], signal);
+      return Number(n);
+    },
+    // ETH held by all curves together (version 2; version 3's ETH sits in the agents' pools).
+    async totalReserve(signal) {
+      if (v3) throw new Error("Version 3 keeps no curve reserve: the ETH is in each agent's pool.");
+      const [n] = await read(A(), "totalReserve()", [], [], ["uint256"], signal);
+      return n;
+    },
+    async totalFees(signal) {
+      const [n] = await read(A(), "totalFees()", [], [], ["uint256"], signal);
+      return n;
+    },
+    // The agent's picture as bytes, or null if it has none.
+    async image(id, signal) {
+      const [b] = await read(A(), "imageOf(uint256)", ["uint256"], [id], ["bytes"], signal);
+      return b.length ? b : null;
+    },
+    async at(id, signal) {
+      const b = await rawCall(A(), calldata("agentAt(uint256)", ["uint256"], [id]), signal);
+      return agentRecord(b, Number(readUint(b, 0)), id, v3);
+    },
+    // Up to `count` agents from number `start`.
+    async list(start, count, signal) {
+      const b = await rawCall(A(), calldata("agentsFrom(uint256,uint256)", ["uint256", "uint256"], [start, count]), signal);
+      const arr = Number(readUint(b, 0));
+      const n = Number(readUint(b, arr));
+      const base = arr + WORD;
+      return Array.from({ length: n }, (_, i) => agentRecord(b, base + Number(readUint(b, base + i * WORD)), start + i, v3));
+    },
+    // The agent number of an identity (current or earlier key) or ticker, or null.
+    async byIdentity(identity, signal) {
+      const [n] = await read(A(), "agentOfIdentity(bytes32)", ["bytes32"], [identity], ["uint256"], signal);
+      return n === 0n ? null : Number(n - 1n);
+    },
+    async bySymbol(symbol, signal) {
+      const [n] = await read(A(), "agentOfSymbol(bytes32)", ["bytes32"], ["0x" + toHex(keccak(String(symbol)))], ["uint256"], signal);
+      return n === 0n ? null : Number(n - 1n);
+    },
+    async quoteBuy(id, ethIn, signal) {
+      const [v] = await read(A(), "quoteBuy(uint256,uint256)", ["uint256", "uint256"], [id, ethIn], ["uint256"], signal);
+      return v;
+    },
+    async quoteSell(id, tokensIn, signal) {
+      const [v] = await read(A(), "quoteSell(uint256,uint256)", ["uint256", "uint256"], [id, tokensIn], ["uint256"], signal);
+      return v;
+    },
+    // The agent's signed acts from the chain's logs, newest first. Each carries the digest its key signed.
+    async posts(id, signal) {
+      const list = await agentLogs(EVENTS.AgentPost, [topicUint(id)], signal);
+      return list.map((l) => {
+        const [nonce, digest, text] = decode(["uint256", "bytes32", "string"], l.data);
+        return { nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+      });
+    },
+    async trades(id, signal) {
+      const list = await agentLogs(EVENTS.Trade, [topicUint(id)], signal);
+      return list.map((l) => {
+        // eth: what the buyer paid (tax included) or the seller received (tax deducted); fee: the tax.
+        const [isBuy, eth, tokens, fee, ethReserve, tokenReserve] = decode(["bool", "uint256", "uint256", "uint256", "uint256", "uint256"], l.data);
+        return { trader: "0x" + l.topics[2].slice(26), buy: isBuy, eth, tokens, fee, ethReserve, tokenReserve, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+      });
+    },
+    async profiles(id, signal) {
+      const list = await agentLogs(EVENTS.ProfileUpdated, [topicUint(id)], signal);
+      return list.map((l) => {
+        const [nonce, digest, text] = decode(["uint256", "bytes32", "string"], l.data);
+        return { nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+      });
+    },
+    async keyChanges(id, signal) {
+      const list = await agentLogs(EVENTS.KeyRotated, [topicUint(id)], signal);
+      return list.map((l) => {
+        const [nonce, digest, previous, next] = decode(["uint256", "bytes32", "bytes32", "bytes32"], l.data);
+        return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+      });
+    },
+    async feeToChanges(id, signal) {
+      const list = await agentLogs(EVENTS.FeeToChanged, [topicUint(id)], signal);
+      return list.map((l) => {
+        const [nonce, digest, previous, next] = decode(["uint256", "bytes32", "address", "address"], l.data);
+        return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+      });
+    },
+    // Picture changes; nonce is null for the picture set at launch.
+    async imageChanges(id, signal) {
+      const list = await agentLogs(EVENTS.ImageUpdated, [topicUint(id)], signal);
+      return list.map((l) => {
+        const [nonce, digest, image, imageHash] = decode(["uint256", "bytes32", "address", "bytes32"], l.data);
+        return { nonce: nonce === 2n ** 256n - 1n ? null : Number(nonce), digest, image, imageHash, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+      });
+    },
+    // Tax payouts; to is the zero address when the tax went to the agent's treasury under `identity`.
+    async feePayouts(id, signal) {
+      const list = await agentLogs(EVENTS.FeesCollected, [topicUint(id)], signal);
+      return list.map((l) => {
+        const [identity, amount] = decode(["bytes32", "uint256"], l.data);
+        return { to: "0x" + l.topics[2].slice(26), identity, amount, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+      });
+    },
+    launchData: ({ name, symbol, profile, image = new Uint8Array(), taxBps = 0, feeTo = ETH, publicKey, signature, minTokens = 0n }) =>
+      calldata(
+        "launch(string,string,string,bytes,uint16,address,bytes,bytes,uint256)",
+        ["string", "string", "string", "bytes", "uint16", "address", "bytes", "bytes", "uint256"],
+        [name, symbol, profile, image, taxBps, feeTo, publicKey, signature, minTokens],
+      ),
+    collectData: (id) => calldata("collectFees(uint256)", ["uint256"], [id]),
+    buyData: (id, minTokens, deadline) => calldata("buy(uint256,uint256,uint64)", ["uint256", "uint256", "uint64"], [id, minTokens, deadline]),
+    sellData: (id, tokensIn, minEth, deadline) =>
+      calldata("sell(uint256,uint256,uint256,uint64)", ["uint256", "uint256", "uint256", "uint64"], [id, tokensIn, minEth, deadline]),
+    actData: ({ id, kind, data, expiresAt, publicKey, signature }) =>
+      calldata(
+        "act(uint256,uint8,bytes,uint64,bytes,bytes)",
+        ["uint256", "uint8", "bytes", "uint64", "bytes", "bytes"],
+        [id, kind, typeof data === "string" ? utf8(data) : data, expiresAt, publicKey, signature],
+      ),
+    // Version 3: the agent's Uniswap v4 pool key (ETH, the token, no LP fee, tick spacing 60, the
+    // launchpad as hook), its pool id, and the pool's price with the launch position's ETH and tokens.
+    poolKey,
+    // keccak256 of the key's five words (PoolIdLibrary.toId); the tick spacing is positive, so it encodes
+    // as an unsigned word.
+    poolId(token) {
+      if (!v3) return null;
+      const k = poolKey(token);
+      return "0x" + toHex(keccak(encode(["address", "address", "uint24", "uint24", "address"], [k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks])));
+    },
+    async pool(id, signal) {
+      const [sqrtPriceX96, ethReserve, tokenReserve] = await read(A(), "poolOf(uint256)", ["uint256"], [id], ["uint160", "uint256", "uint256"], signal);
+      return { sqrtPriceX96, ethReserve, tokenReserve };
+    },
+    async poolOpened(id, signal) {
+      const [l] = await agentLogs(EVENTS.PoolOpened, [topicUint(id)], signal);
+      return l ? { poolId: l.topics[2], block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash } : null;
+    },
+  };
+}
+export const agents = agentApi(3);
+export const agentsV2 = agentApi(2);
+
 
 /* ---------- Agent key files ----------
    An agent's ML-DSA-44 seed, encrypted with a passphrase (PBKDF2-SHA-256, 600,000 rounds, then

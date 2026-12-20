@@ -3,9 +3,11 @@
    2. name, ticker and profile, checked with the contract's own rules;
    3. an optional picture from the gallery, cropped and shrunk in the browser to fit 12,288 bytes;
    4. an optional creator tax (0% to 10% of each buy and sell) and its fee recipient;
-   5. an optional first buy, quoted with the curve's maths;
+   5. an optional first buy, quoted with the pool's maths;
    6. the browser signs the launch digest (checked against the contract's launchDigest first) and the
-      connected wallet sends it. */
+      connected wallet sends it.
+   New agents launch on version 3 (a Uniswap v4 pool each) once it is deployed here, else on version 2.
+   The list shows the agents of both, version 3's first. */
 (() => {
   "use strict";
   const V = window.Veriq;
@@ -14,16 +16,16 @@
   if (!main || !V || !U) return;
   const { esc, wallet, EVM, openWalletDialog, validAddress } = window.Site;
   const $ = (k) => main.querySelector(`[data-agents="${k}"]`);
-  const A = V.agents;
+  let A = V.agents; // the launchpad new agents launch on (set once the network is read)
   const PAGE = 24;
   const S = {
     live: null,
     count: 0,
     loaded: [],
-    next: 0,
+    sources: [], // per deployed launchpad, newest version first: { L, count, next }
     key: null, // { seed, publicKey, secretKey, identity } of the agent being launched
     keyFile: null, // its key file (encrypted), for copying as text
-    keyTaken: null, // agent number already using this key, or null
+    keyTaken: null, // { id, version } of the agent already using this key, or null
     fresh: false, // the key was made here (its file was just downloaded)
     symbolState: null, // null | "checking" | "free" | "taken" | "unchecked" (the check failed; the launch checks again)
     loadingMore: false,
@@ -39,13 +41,14 @@
   /* ---------- The list ---------- */
   function card(a) {
     const pct = U.soldPercent(a.tokenReserve);
+    const v3 = a.version === 3;
     return (
-      `<li><a class="agents-card" href="${esc(U.agentHref(a.id))}">` +
-      `<div class="agents-card-top">${U.avatar(a, U.imageUrl(null, a.image))}<h3>${U.text(a.name)}</h3><span class="agents-no">#${a.id}</span></div>` +
+      `<li><a class="agents-card" href="${esc(U.agentHref(a.id, a.version))}">` +
+      `<div class="agents-card-top">${U.avatar(a, U.imageUrl(null, a.image))}<h3>${U.text(a.name)}</h3><span class="agents-no">${v3 ? "" : "v2 "}#${a.id}</span></div>` +
       `<span class="agents-ticker">$${esc(a.symbol)}</span>` +
       `<p>${a.profile ? U.text(a.profile) : "No profile yet."}</p>` +
       `<div class="agents-meter" aria-hidden="true"><i style="width:${Math.min(100, pct).toFixed(2)}%"></i></div>` +
-      `<dl><dt>Sold</dt><dd>${pct.toLocaleString("en-US", { maximumFractionDigits: 2 })}%</dd><dt>ETH on the curve</dt><dd>${esc(U.fmtEth(a.ethReserve, 4))}</dd><dt>Creator tax</dt><dd>${a.taxBps ? esc(U.taxText(a.taxBps)) : "None"}</dd><dt>Launched</dt><dd>${esc(U.date(a.launchedAt))}</dd></dl>` +
+      `<dl><dt>Sold</dt><dd>${pct.toLocaleString("en-US", { maximumFractionDigits: 2 })}%</dd><dt>${v3 ? "ETH in its pool" : "ETH on the curve"}</dt><dd>${esc(U.fmtEth(a.ethReserve, 4))}</dd><dt>Creator tax</dt><dd>${a.taxBps ? esc(U.taxText(a.taxBps)) : "None"}</dd><dt>Launched</dt><dd>${esc(U.date(a.launchedAt))}</dd></dl>` +
       `</a></li>`
     );
   }
@@ -56,22 +59,29 @@
     if (!shown.length) {
       if (S.live === false) empty = `The launchpad is not on ${esc(EVM.name)} yet, so there are no agents here.`;
       else if (!S.count) empty = `No agent has been launched on ${esc(EVM.name)} yet. <a href="#launch">Launch the first one</a>.`;
-      else empty = S.next > 0 ? "None of the agents loaded so far matches. Clear the filter to load older ones." : "No agent matches.";
+      else empty = left() > 0 ? "None of the agents loaded so far matches. Clear the filter to load older ones." : "No agent matches.";
     }
     $("list").innerHTML = shown.length ? shown.map(card).join("") : `<li class="agents-empty">${empty}</li>`;
-    $("more-bar").hidden = S.next <= 0 || !!q;
+    $("more-bar").hidden = left() <= 0 || !!q;
   }
+  const left = () => S.sources.reduce((n, src) => n + src.next, 0);
+  // The next page of agents: the newest launchpad's first, newest agent first, then the older launchpad's.
   async function more() {
-    if (S.loadingMore || S.next <= 0) return;
+    if (S.loadingMore || left() <= 0) return;
     S.loadingMore = true;
     const btn = $("more");
     if (btn) btn.disabled = true;
-    let list;
+    const list = [];
     try {
-      const start = Math.max(0, S.next - PAGE);
-      list = await A.list(start, S.next - start);
-      S.loaded.push(...list.reverse());
-      S.next = start;
+      for (const src of S.sources) {
+        while (src.next > 0 && list.length < PAGE) {
+          const start = Math.max(0, src.next - (PAGE - list.length));
+          const got = await src.L.list(start, src.next - start);
+          list.push(...got.reverse());
+          src.next = start;
+        }
+      }
+      S.loaded.push(...list);
     } finally {
       S.loadingMore = false;
       if (btn) btn.disabled = false;
@@ -85,19 +95,28 @@
   }
   async function loadList() {
     try {
-      S.live = await U.deployed();
+      const [live3, live2] = await Promise.all([U.deployed(undefined, V.agents), U.deployed(undefined, V.agentsV2)]);
+      A = live3 || !live2 ? V.agents : V.agentsV2;
+      S.live = live3 || live2;
+      const n = $("notice");
+      const contracts = `<a href="${esc(window.Site.withNetwork("/deploy/"))}">Contracts page</a>`;
       if (!S.live) {
         $("net").textContent = `Not on ${EVM.name} yet`;
-        const n = $("notice");
         n.hidden = false;
-        n.innerHTML = `The agent launchpad (version 2, with the creator tax and on-chain pictures) is not deployed on ${esc(EVM.name)} yet. Its address is fixed (<code>${esc(A.address || "")}</code>), and anyone can deploy it from the <a href="${esc(window.Site.withNetwork("/deploy/"))}">Contracts page</a>. Until then nothing here can be launched or traded.`;
+        n.innerHTML = `The agent launchpad (version 3, which gives every agent its own Uniswap v4 pool) is not deployed on ${esc(EVM.name)} yet. Its address is fixed (<code>${esc(V.agents.address || "")}</code>), and anyone can deploy it from the ${contracts}. Until then nothing here can be launched or traded.`;
+        S.sources = [];
         renderList();
         return render();
       }
+      n.hidden = live3;
+      if (!live3)
+        n.innerHTML = `New agents launch on version 2 of the launchpad, with its own price curve, until version 3 is deployed on ${esc(EVM.name)}. Version 3 opens a Uniswap v4 pool for every agent; anyone can deploy it from the ${contracts}.`;
       if (value("symbol").trim()) checkSymbol(); // typed before the launchpad was found
-      S.count = await A.count();
+      const live = [live3 && V.agents, live2 && V.agentsV2].filter(Boolean);
+      const counts = await Promise.all(live.map((L) => L.count()));
+      S.sources = live.map((L, i) => ({ L, count: counts[i], next: counts[i] }));
+      S.count = counts.reduce((x, y) => x + y, 0);
       $("net").textContent = `${S.count.toLocaleString("en-US")} agent${S.count === 1 ? "" : "s"} on ${EVM.name}`;
-      S.next = S.count;
       S.loaded = [];
       if (S.count) await more();
       else renderList();
@@ -132,7 +151,7 @@
     } catch (err) {
       buyError = err.message;
     }
-    const tokens = buy ? A.quote.buy(0n, A.SUPPLY, buy) : 0n;
+    const tokens = buy ? A.quote.buy(0n, A.START_RESERVE, buy) : 0n;
     if (!buyError && tokens > A.MAX_LAUNCH_BUY) buyError = "That would buy more than 10% of the supply. Use at most 0.1111 ETH.";
     // Creator tax and its recipient. Without a tax nothing can accrue, so the recipient is the treasury.
     let taxBps = 0;
@@ -222,7 +241,7 @@
     if (S.key) {
       line.innerHTML =
         `<b>Agent identity</b><span>${esc(V.identityFromId(S.key.identity))}</span>` +
-        (S.keyTaken !== null ? `<span>This key is tied to <a href="${esc(U.agentHref(S.keyTaken))}">agent #${S.keyTaken}</a>, now or from before a change of key. Make a new key to launch another agent.</span>` : "");
+        (S.keyTaken !== null ? `<span>This key is tied to <a href="${esc(U.agentHref(S.keyTaken.id, S.keyTaken.version))}">${S.keyTaken.version === A.version ? "" : "version 2’s "}agent #${S.keyTaken.id}</a>, now or from before a change of key. Make a new key to launch another agent.</span>` : "");
     }
     $("saved-wrap").hidden = !(S.key && S.fresh);
     $("copy-wrap").hidden = !(S.key && S.keyFile);
@@ -232,7 +251,7 @@
       ["Launchpad", A.address ? `<code>${esc(A.address)}</code>` : "—"],
       ["Agent", d.name && !d.errors.name ? `${U.text(d.name)} · $${esc(d.symbol || "?")}` : "—"],
       ["Creator (sends it)", wallet.address ? `<code>${esc(wallet.address)}</code>` : "Connect a wallet"],
-      ["Supply", "1,000,000,000 tokens, all on the curve"],
+      ["Supply", A.version === 3 ? "1,000,000,000 tokens, all in the agent’s own Uniswap v4 pool, locked for good" : "1,000,000,000 tokens, all on the curve"],
       ["Picture", S.image ? `${esc(S.image.type.replace("image/", "").toUpperCase())}, ${S.image.size}×${S.image.size}, ${S.image.bytes.length.toLocaleString("en-US")} bytes, stored on-chain` : "None"],
       [
         "Creator tax",
@@ -244,7 +263,7 @@
             }`
           : "None",
       ],
-      ["First buy", d.buy && !d.buyError ? `${esc(U.fmtEth(d.buy))} ETH → ${esc(U.fmtTokens(d.tokens, 0))} tokens, no tax` : "None"],
+      ["First buy", d.buy && !d.buyError ? `${esc(U.fmtEth(d.buy))} ETH → ${A.version === 3 ? "about " : ""}${esc(U.fmtTokens(d.tokens, 0))} tokens, no tax` : "None"],
     ];
     $("summary").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     const btn = $("launch");
@@ -254,6 +273,19 @@
     const st = $("launch-status");
     st.dataset.error = String(!!S.error);
     st.innerHTML = S.error ? esc(S.error) : S.note;
+  }
+
+  // The agent that holds a ticker (bySymbol) or key identity (byIdentity) on the launchpad new agents use,
+  // or, when that is version 3, on version 2: the contracts keep separate lists, but this page does not
+  // give a second agent a ticker or key that a version 2 agent already has. { id, version } or null.
+  async function owner(lookup, value) {
+    const id = await A[lookup](value);
+    if (id !== null) return { id, version: A.version };
+    if (A.version === 3 && S.sources.some((x) => x.L === V.agentsV2)) {
+      const old = await V.agentsV2[lookup](value);
+      if (old !== null) return { id: old, version: 2 };
+    }
+    return null;
   }
 
   // Ticker availability, read from the contract after typing stops.
@@ -269,7 +301,7 @@
     const seq = ++symbolSeq;
     symbolTimer = setTimeout(async () => {
       try {
-        const taken = await A.bySymbol(sym);
+        const taken = await owner("bySymbol", sym);
         if (seq !== symbolSeq) return;
         S.symbolState = taken === null ? "free" : "taken";
       } catch {
@@ -283,7 +315,7 @@
     S.keyTaken = null;
     if (S.key && S.live) {
       try {
-        S.keyTaken = await A.byIdentity(S.key.identity);
+        S.keyTaken = await owner("byIdentity", S.key.identity);
       } catch {}
     }
   }
@@ -350,11 +382,11 @@
       await wallet.ensureChain();
       const creator = wallet.address;
       // Read the ticker and the key again right before signing: another launch may have taken either.
-      if ((await A.bySymbol(d.symbol)) !== null) {
+      if ((await owner("bySymbol", d.symbol)) !== null) {
         S.symbolState = "taken";
         throw new Error(`The ticker ${d.symbol} was just taken by another agent. Choose another. Nothing was signed.`);
       }
-      if ((await A.byIdentity(S.key.identity)) !== null) throw new Error("This key is already tied to an agent. Make a new key. Nothing was signed.");
+      if ((await owner("byIdentity", S.key.identity)) !== null) throw new Error("This key is already tied to an agent. Make a new key. Nothing was signed.");
       // "My wallet" is the wallet that sends the launch, read now in case it changed.
       const feeTo = d.taxBps && S.feeMode === "wallet" ? creator : d.feeTo;
       const { taxBps, image } = d;
@@ -368,12 +400,14 @@
       );
       if (theirs !== "0x" + V.toHex(mine)) throw new Error("The contract computes another launch digest than this page. Nothing was signed.");
       const signature = V.pq.sign(mine, S.key.secretKey);
-      const data = A.launchData({ name: d.name, symbol: d.symbol, profile: d.profile, image, taxBps, feeTo, publicKey: S.key.publicKey, signature, minTokens: d.tokens });
+      // Version 2's curve gives exactly the quoted tokens; version 3's pool rounds per swap step, so allow 0.01%.
+      const minTokens = A.version === 3 ? (d.tokens * 9999n) / 10000n : d.tokens;
+      const data = A.launchData({ name: d.name, symbol: d.symbol, profile: d.profile, image, taxBps, feeTo, publicKey: S.key.publicKey, signature, minTokens });
       const { hash, receipt } = await U.send({ to: A.address, data, value: d.buy, from: creator }, (stage) => {
         S.note = esc(stage) + "…";
         render();
       });
-      const log = receipt.logs.find((l) => l.topics?.[0] === V.topic(V.EVENTS.AgentLaunched));
+      const log = receipt.logs.find((l) => l.topics?.[0] === V.topic(V.EVENTS.AgentLaunched) && String(l.address).toLowerCase() === A.address.toLowerCase());
       const id = log ? Number(BigInt(log.topics[1])) : null;
       U.wipe(S.key);
       S.key = null;
@@ -382,7 +416,7 @@
       S.note =
         id === null
           ? `Launched in ${U.link("tx", hash, hash.slice(0, 12) + "…")}.`
-          : `Agent #${id} is live. <a href="${esc(U.agentHref(id))}">Open its page</a> · ${U.link("tx", hash, hash.slice(0, 12) + "…")}`;
+          : `Agent #${id} is live${A.version === 3 ? " with its own Uniswap v4 pool" : ""}. <a href="${esc(U.agentHref(id, A.version))}">Open its page</a> · ${U.link("tx", hash, hash.slice(0, 12) + "…")}`;
       for (const k of ["name", "symbol", "profile", "buy", "tax", "fee-address", "image"]) $(k).value = "";
       clearImage();
       S.symbolState = null;
@@ -485,7 +519,7 @@
       input.reportValidity();
       return;
     }
-    window.Site.go(U.agentHref(Number(raw)));
+    window.Site.go(U.agentHref(Number(raw), A.version));
   });
   wallet.on(() => render());
   $("open-id").addEventListener("input", (e) => e.target.setCustomValidity(""));

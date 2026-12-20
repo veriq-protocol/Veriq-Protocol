@@ -24,8 +24,10 @@
     "test:bond": "node contracts/test/bond.test.mjs",
     "test:agents": "node contracts/test/agents.test.mjs",
     "test:agents-v1": "node contracts/test/agents-v1.test.mjs",
+    "test:agents-v3": "node contracts/test/agents-v3.test.mjs",
     "test:agent-kit": "node scripts/e2e/agent-kit.mjs",
     "e2e:agents": "node scripts/e2e/agents.cjs",
+    "e2e:deploy": "node scripts/e2e/deploy.cjs",
     "agent": "node tools/agent-kit/veriq-agent.mjs",
     "chain": "node scripts/dev-chain.mjs",
     "test:mldsa": "node contracts/test/mldsa.test.mjs",
@@ -33,7 +35,7 @@
     "check": "node scripts/check-site.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "test:smoke": "node scripts/e2e/smoke.cjs",
-    "test": "npm run test:contracts && npm run test:adversarial && npm run test:bond && npm run test:agents && npm run test:agents-v1"
+    "test": "npm run test:contracts && npm run test:adversarial && npm run test:bond && npm run test:agents-v3 && npm run test:agents && npm run test:agents-v1"
   },
   "engines": {
     "node": ">=20.19"

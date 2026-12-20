@@ -16,3 +16,11 @@ node contracts/tools/acvp-mldsa44.mjs --from <dir>   # or reads them from a chec
 The vectors come from the National Institute of Standards and Technology (NIST). The file keeps NIST's
 notice in its `notice` field, with the changes made: only the ML-DSA-44 groups are kept, and the fields
 `sk`, `deferred` and `rnd` are removed (December 19, 2026). The remaining values are unchanged.
+
+`uniswap-v4-pool-manager.json` holds the runtime code of the Uniswap v4 PoolManager that version 3 of
+the agent launchpad uses, read with `eth_getCode` at `0x8366a39CC670B4001A1121B8F6A443A643e40951` on
+Robinhood Chain (chain 4663) on December 20, 2026; the testnet (chain 46630) has the same code at the same
+address. `codeHash` is its keccak256. The launchpad tests (`npm run test:agents`) and the local chain
+(`scripts/dev-chain.mjs`) install it at that address with `anvil_setCode`, so the launchpad runs against the
+real pool manager. Uniswap v4 core is licensed under the Business Source License 1.1; this copy is used only
+to run tests.

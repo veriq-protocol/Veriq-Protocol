@@ -1,7 +1,8 @@
 // End-to-end test of the agent launchpad pages against a local chain, with real ML-DSA-44 signatures.
 //   node scripts/dev-chain.mjs            (in another terminal; deploys every contract, the launchpad included)
 //   node build.mjs --no-privy && node scripts/e2e/agents.cjs   (the test wallet connects through the built-in dialog)
-// Walks the whole life of an agent through the pages, the way a person would:
+// First launches an agent on version 2 of the launchpad (its own curve), as mainnet has, then walks the
+// whole life of a version 3 agent (its own Uniswap v4 pool) through the pages, the way a person would:
 //   /agents: make a key (its encrypted file downloads), fill in the details, pick a picture (shrunk in the
 //            browser to fit on-chain), set a 5% creator tax to the launching wallet, launch with a first buy;
 //   /agent:  buy and sell with the tax, collect the tax as the recipient, add ETH to the treasury, open
@@ -21,6 +22,7 @@ const PORT = Number(process.env.E2E_PORT || 4393);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const deployments = JSON.parse(readFileSync(join(root, "src", "lib", "deployments.gen.json"), "utf8"));
 const AGENTS = deployments.contracts.agents.address;
+const AGENTS_V2 = deployments.contracts.agentsV2.address;
 const VAULT = deployments.contracts.vault.address;
 const PICTURE = join(root, "public", "brand", "hero-poster.jpg"); // 155 KB, wide: cropped and shrunk on the page
 const PICTURE2 = join(root, "public", "brand", "og.png");
@@ -97,10 +99,32 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     page = await chainPage(browser, { account: 1 });
     page.setDefaultTimeout(90000);
     const symbol = "ATLAS" + Math.floor(Math.random() * 9000 + 1000);
+    const oldSymbol = "OLD" + Math.floor(Math.random() * 9000 + 1000);
+
+    /* ---------- Version 2: an agent launched before version 3, signed in the page's own code ---------- */
+    await page.goto(ORIGIN + "/agents/");
+    await page.waitForFunction(() => !/Loading/.test(document.querySelector('[data-agents="list"]').textContent));
+    const [, , oldCreator] = await rpc("eth_accounts");
+    const v2Count = Number(BigInt(await rpc("eth_call", [{ to: AGENTS_V2, data: "0x" + (await selector("agentCount()")) }, "latest"])));
+    const v2Data = await page.evaluate(
+      ({ creator, sym }) => {
+        const V = window.Veriq;
+        const A = V.agentsV2;
+        const key = V.agentKey.create();
+        const fields = { name: "Old Curve", symbol: sym, profile: "Launched on version 2.", taxBps: 0, feeTo: V.ETH, image: new Uint8Array() };
+        const digest = V.digests.agentLaunch({ chainId: window.Site.EVM.chainId, agents: A.address, creator, identity: key.identity, ...fields });
+        return A.launchData({ ...fields, publicKey: key.publicKey, signature: V.pq.sign(digest, key.secretKey), minTokens: 0n });
+      },
+      { creator: oldCreator, sym: oldSymbol },
+    );
+    const v2Tx = await rpc("eth_sendTransaction", [{ from: oldCreator, to: AGENTS_V2, data: v2Data, value: "0x" + (10n ** 15n).toString(16), gas: "0x1c9c380" }]);
+    check("a version 2 agent launches on version 2's curve", (await rpc("eth_getTransactionReceipt", [v2Tx])).status === "0x1");
 
     /* ---------- /agents: launch ---------- */
     await page.goto(ORIGIN + "/agents/");
-    await page.waitForFunction(() => !/Loading/.test(document.querySelector('[data-agents="list"]').textContent));
+    await page.waitForFunction((s) => document.querySelector('[data-agents="list"]').textContent.includes(s), oldSymbol);
+    check("the list shows version 2's agent, marked v2, linked to its own page", (await page.locator(`.agents-card[href*="/agent/?id=${v2Count}"]`).textContent()).includes(`v2 #${v2Count}`));
+    check("with version 3 deployed, no notice about version 2", await page.locator('[data-agents="notice"]').isHidden());
     await connect(page);
     await page.fill('[data-agents="pass"]', PASS);
     await page.fill('[data-agents="pass2"]', PASS);
@@ -153,6 +177,7 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     check("the summary shows the picture, the 5% tax and the recipient", /stored on-chain/.test(summary) && /5% of each buy and sell/.test(summary) && /your wallet/.test(summary), summary.slice(0, 300));
     await page.click('[data-agents="launch"]');
     const launched = await waitStatus(page, '[data-agents="launch-status"]', /is live/, 120000);
+    check("the launch opens the agent's own Uniswap v4 pool", /own Uniswap v4 pool/.test(launched), launched);
     const id = Number(/#(\d+)/.exec(launched)?.[1]);
     check("the launch goes through and names the agent", Number.isInteger(id), launched);
     const onChain = await agentOnChain(id);
@@ -161,10 +186,14 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     check("the picture is on-chain, a WebP or JPEG of at most 12,288 bytes", pic.length > 100 && pic.length <= 12288 && (pic.subarray(0, 3).toString("hex") === "ffd8ff" || pic.subarray(8, 12).toString() === "WEBP"), String(pic.length));
 
     /* ---------- /agent: the profile page ---------- */
-    await page.goto(`${ORIGIN}/agent/?id=${id}`);
+    check("the launch links the version 3 page", (await page.locator('[data-agents="launch-status"] a').first().getAttribute("href")).includes(`/agent/?v=3&id=${id}`));
+    await page.goto(`${ORIGIN}/agent/?v=3&id=${id}`);
     await page.waitForFunction(() => document.querySelector('[data-agent="name"]')?.textContent.includes("Atlas Watcher"));
     check("the agent page shows the name and ticker", (await page.locator('[data-agent="ticker"]').textContent()).includes(symbol));
-    check("the curve chart is drawn", (await page.locator('[data-agent="chart"] svg').count()) === 1);
+    check("the pool chart is drawn", (await page.locator('[data-agent="chart"] svg').count()) === 1 && (await page.locator('[data-agent="curve-title"]').textContent()) === "The pool");
+    const poolId = await page.evaluate((n) => window.Veriq.agents.at(n).then((a) => a.poolId), id);
+    const facts = await page.locator('[data-agent="facts"]').textContent();
+    check("the facts name the Uniswap v4 pool, locked, with its DexScreener link", /Uniswap v4/.test(facts) && /locked for good/.test(facts) && (await page.locator(`[data-agent="facts"] a[href="https://dexscreener.com/robinhood/${poolId}"]`).count()) === 1, facts.slice(0, 300));
     await page.waitForFunction(() => !!document.querySelector('[data-agent="avatar"] img'));
     check("the agent page shows the picture from the chain", true);
     check("the facts show the creator tax", /5% of each buy and sell/.test(await page.locator('[data-agent="facts"]').textContent()));
@@ -360,7 +389,13 @@ async function waitStatus(page, sel, re, timeout = 90000) {
       const el = document.querySelector('[data-check="result"]');
       return { state: el.dataset.state, text: el.textContent };
     });
-    check("/check names the token as agent #" + id + "'s, not as the project's", verdict.state === "info" && verdict.text.includes(`Agent #${id}`), JSON.stringify(verdict).slice(0, 200));
+    check("/check names the token as agent #" + id + "'s, not as the project's", verdict.state === "info" && verdict.text.includes(`Agent #${id}`) && /Uniswap v4 pool/.test(verdict.text), JSON.stringify(verdict).slice(0, 200));
+    check("/check links the agent's version 3 page", (await page.locator('[data-check="result"] a[href*="/agent"]').first().getAttribute("href")).includes(`v=3&id=${id}`));
+    const oldToken = await page.evaluate((n) => window.Veriq.agentsV2.at(n).then((a) => a.token), v2Count);
+    await page.goto(`${ORIGIN}/check/?q=${oldToken}`);
+    await page.waitForFunction(() => /Agent #\d+|claims/.test(document.querySelector('[data-check="result"]')?.textContent || ""), null, { timeout: 30000 });
+    const oldVerdict = await page.locator('[data-check="result"]').textContent();
+    check("/check names a version 2 agent's token with its version", /version 2 of the launchpad/.test(oldVerdict) && /on its curve/.test(oldVerdict), oldVerdict.slice(0, 200));
     await page.goto(`${ORIGIN}/check/?q=${AGENTS}`);
     await page.waitForFunction(() => document.querySelector('[data-check="result"]')?.dataset.state === "ok");
     check("/check lists the launchpad as official", /agent launchpad/.test(await page.locator('[data-check="result"]').textContent()));
@@ -372,6 +407,18 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.fill('[data-agents="symbol"]', symbol);
     await page.waitForFunction(() => /already has/i.test(document.querySelector('[data-agents="symbol-note"]').textContent));
     check("a ticker in use is flagged", true);
+    await page.fill('[data-agents="symbol"]', oldSymbol);
+    await page.waitForFunction(() => /already has/i.test(document.querySelector('[data-agents="symbol-note"]').textContent));
+    check("a ticker a version 2 agent has is flagged too", true);
+
+    /* ---------- /agent: version 2's agent keeps its page and its curve ---------- */
+    await page.goto(`${ORIGIN}/agent/?id=${v2Count}`);
+    await page.waitForFunction(() => document.querySelector('[data-agent="name"]')?.textContent.includes("Old Curve"));
+    check("version 2's agent page shows its curve", (await page.locator('[data-agent="curve-title"]').textContent()) === "The curve" && /Version 2 agent #/.test(await page.locator('[data-agent="no"]').textContent()));
+    await page.fill('[data-agent="amount"]', "0.002");
+    await page.click('[data-agent="trade"]');
+    await waitStatus(page, '[data-agent="trade-status"]', /Done/);
+    check("buying a version 2 agent's token still works", true);
 
     check("no errors in the pages", page.errors.length === 0, page.errors.join(" | "));
   } catch (err) {

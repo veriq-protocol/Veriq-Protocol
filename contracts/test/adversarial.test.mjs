@@ -792,8 +792,10 @@ await test("I-07 documents", "a token whose code is gone: a withdrawal never tou
   const T = await fundedToken(H.KillableToken, carol, v);
   for (const S of [A, B]) check((await attempt({ from: carol, to: v, data: V.vault.depositTokenData(S.id, T, 100n) })).ok, "setup: deposit");
   check((await depositEth(v, A.id, ETHER)).ok, "setup: ETH deposit");
-  await sendTx({ to: T, data: V.calldata("kill()") });
-  check((await c.rpc("eth_getCode", [T, "latest"])) === "0x", "setup: token code should be gone (Shanghai SELFDESTRUCT)");
+  // Since Cancun (EIP-6780), SELFDESTRUCT removes code only in the transaction that created the contract, and the
+  // local chain runs Cancun like Robinhood Chain: the code is taken away directly instead, to model a token that has none.
+  await c.rpc("anvil_setCode", [T, "0x"]);
+  check((await c.rpc("eth_getCode", [T, "latest"])) === "0x", "setup: token code should be gone");
   const res = await attempt({ from: relayer, to: v, data: (await signedWithdraw(v, A, { asset: T, to: bob, amount: 50n })).data });
   note(`withdrawing the dead token ${res.ok ? "SUCCEEDED and moved nothing (A's token balance debited)" : "reverted: " + errName(res.err)}`);
   check((await vault.balanceOf(v, A.id)) === ETHER && (await vault.totalHeld(v)) === ETHER && (await vault.balanceOf(v, B.id, T)) === 100n, "other balances changed");
@@ -930,7 +932,9 @@ await test("", "core.js digests equal the contracts' at type boundaries (uint64 
 
 await test("", "core.js EVENTS and calldata builders match the compiled ABIs", async (check) => {
   const events = new Set(
-    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...((P.VeriqAgentsV2 || P.VeriqAgents)?.abi || [])].filter((e) => e.type === "event").map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`),
+    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...(P.VeriqAgentsV2?.abi || []), ...(P.VeriqAgentsV3?.abi || [])]
+      .filter((e) => e.type === "event")
+      .map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`),
   );
   for (const [name, sig] of Object.entries(V.EVENTS)) check(events.has(sig), `core.js event ${name} = ${sig} is not in the ABI`);
   const builders = [
@@ -949,16 +953,22 @@ await test("", "core.js EVENTS and calldata builders match the compiled ABIs", a
           ["bond", V.bond.releaseData({ id: 0, to: alice, expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqBond.methods],
         ]
       : []),
-    // core.js speaks to the launchpad's version 2; version 1 keeps its own tests (agents-v1.test.mjs).
-    ...(V.agents && P.VeriqAgentsV2
-      ? [
-          ["agents", V.agents.launchData({ name: "A", symbol: "A", profile: "", image: new Uint8Array(1), taxBps: 100, feeTo: alice, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqAgentsV2.methods],
-          ["agents", V.agents.collectData(0), P.VeriqAgentsV2.methods],
-          ["agents", V.agents.buyData(0, 0n, 1), P.VeriqAgentsV2.methods],
-          ["agents", V.agents.sellData(0, 1n, 0n, 1), P.VeriqAgentsV2.methods],
-          ["agents", V.agents.actData({ id: 0, kind: 0, data: "x", expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqAgentsV2.methods],
-        ]
-      : []),
+    // core.js speaks to the launchpad's versions 3 (V.agents) and 2 (V.agentsV2) with the same builders; version 1
+    // keeps its own tests (agents-v1.test.mjs).
+    ...[
+      ["agents (version 3)", V.agents, P.VeriqAgentsV3],
+      ["agents (version 2)", V.agentsV2, P.VeriqAgentsV2],
+    ].flatMap(([where, A, C]) =>
+      A && C
+        ? [
+            [where, A.launchData({ name: "A", symbol: "A", profile: "", image: new Uint8Array(1), taxBps: 100, feeTo: alice, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), C.methods],
+            [where, A.collectData(0), C.methods],
+            [where, A.buyData(0, 0n, 1), C.methods],
+            [where, A.sellData(0, 1n, 0n, 1), C.methods],
+            [where, A.actData({ id: 0, kind: 0, data: "x", expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), C.methods],
+          ]
+        : [],
+    ),
   ];
   for (const [where, data, methods] of builders) {
     const s = data.slice(2, 10);

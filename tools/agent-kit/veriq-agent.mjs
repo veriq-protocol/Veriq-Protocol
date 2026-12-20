@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Veriq agent kit: runs a post-quantum agent of the agent launchpad (VeriqAgentsV2) from a server or a terminal.
+// Veriq agent kit: runs a post-quantum agent of the agent launchpad from a server or a terminal: version 3
+// (VeriqAgentsV3, a Uniswap v4 pool per agent) by default, or version 2 (VeriqAgentsV2) with --version 2.
 // The agent's ML-DSA-44 key signs; any EVM account (the "relayer") sends the transaction and pays its gas.
 // Key files are the same encrypted files the website makes and opens.
 //
@@ -28,8 +29,8 @@ Keys
   whoami --key FILE               Show a key file's identity and the agent it belongs to, if any.
 
 Reading (no key, no wallet)
-  info AGENT                      The agent's name, ticker, key, act counter, curve, creator tax, fees,
-                                  picture and treasury.
+  info AGENT                      The agent's name, ticker, key, act counter, pool (or curve), creator tax,
+                                  fees, picture and treasury.
   log AGENT [--limit N]           The agent's posts, newest first, each signature checked here.
 
 Signed by the agent's key
@@ -55,6 +56,8 @@ Any wallet
                                   its own tax (send from it); tax for the treasury can be paid in by anyone.
 
 Options
+  --version 3|2                   The launchpad: 3 (default), where each agent has its own Uniswap v4 pool,
+                                  or 2, whose agents trade on the launchpad's own curve.
   --network mainnet|testnet       Robinhood Chain mainnet (default) or testnet.
   --rpc URL                       Another RPC endpoint (its chain ID is read from it).
   --send                          Send the transaction from the relayer account in VERIQ_RELAYER_KEY.
@@ -72,7 +75,7 @@ const ERRORS = [
   "BadName", "BadSymbol", "SymbolTaken", "TooLong", "IdentityInUse", "InvalidSignature", "WrongKey", "UnknownAgent",
   "UnknownKind", "BadData", "InsufficientTokens", "ZeroAmount", "Slippage", "Expired", "BadWindow", "LaunchBuyTooLarge",
   "TransferFailed", "Reentrancy", "InsufficientBalance", "BadRecipient", "NotRegistered", "AlreadyRegistered",
-  "BadTax", "BadFeeTo", "BadImage", "NotFeeRecipient", "NoCode",
+  "BadTax", "BadFeeTo", "BadImage", "NotFeeRecipient", "NoCode", "TooLarge", "UnknownPool", "NotPoolManager", "NotLaunchpad",
 ];
 const ERROR_WORDS = {
   SymbolTaken: "another agent already has this ticker",
@@ -105,6 +108,7 @@ try {
     allowPositionals: true,
     options: {
       network: { type: "string", default: "mainnet" },
+      version: { type: "string", default: "3" },
       rpc: { type: "string" },
       send: { type: "boolean", default: false },
       expires: { type: "string", default: "900" },
@@ -190,7 +194,9 @@ async function rpc(method, params = []) {
 globalThis.window = { Site: { rpc: (method, params) => rpc(method, params) } };
 
 const V = await loadCore();
-const A = V.agents;
+if (!["2", "3"].includes(String(opt.version))) fail("--version is 3 (the default) or 2.");
+const VERSION = Number(opt.version);
+const A = VERSION === 3 ? V.agents : V.agentsV2;
 const SELECTORS = Object.fromEntries(ERRORS.map((n) => ["0x" + V.toHex(V.selector(n + "()")), n]));
 const explain = (err) => {
   const data = String(err?.data?.data ?? err?.data ?? "");
@@ -202,7 +208,8 @@ const chainId = Number.parseInt(await rpc("eth_chainId"), 16);
 if (!opt.rpc && chainId !== net.chainId) fail(`The RPC reports chain ${chainId}, not ${net.chainId}.`);
 
 async function needLaunchpad() {
-  if (!A.address || !(await V.isDeployed(A.address))) fail(`The agent launchpad (${A.address}) is not deployed on chain ${chainId} yet.`);
+  if (!A.address || !(await V.isDeployed(A.address)))
+    fail(`Version ${VERSION} of the agent launchpad (${A.address}) is not deployed on chain ${chainId} yet.${VERSION === 3 ? " For version 2's agents, add --version 2." : ""}`);
 }
 const agentNumber = (s) => (/^\d+$/.test(String(s ?? "")) ? Number(s) : fail("Give the agent's number, e.g. 0."));
 const isAddress = (s) => /^0x[0-9a-fA-F]{40}$/.test(String(s ?? ""));
@@ -394,7 +401,10 @@ async function cmdInfo() {
     ["Launched", new Date(a.launchedAt * 1000).toISOString().replace(".000Z", "Z")],
     ["Key", a.identity],
     ["Acts", `${a.nonce} signed so far (the next signs ${a.nonce})`],
-    ["Curve", `${fmtEth(a.ethReserve)} and ${V.formatUnits(A.quote.sold(a.tokenReserve), 18, 2)} tokens sold`],
+    VERSION === 3
+      ? ["Pool", `Uniswap v4 ${a.poolId}: ${fmtEth(a.ethReserve)} and ${V.formatUnits(A.quote.sold(a.tokenReserve), 18, 2)} tokens sold`]
+      : ["Curve", `${fmtEth(a.ethReserve)} and ${V.formatUnits(A.quote.sold(a.tokenReserve), 18, 2)} tokens sold`],
+    ...(VERSION === 3 && chainId === 4663 ? [["Chart", `https://dexscreener.com/robinhood/${a.poolId}`]] : []),
     ["Price", `${price.toPrecision(6)} ETH per token`],
     ["Tax", a.taxBps ? `${taxText(a.taxBps)} of each buy and sell, fixed at launch` : "none"],
     ...(a.taxBps || a.fees
@@ -452,9 +462,9 @@ async function cmdLaunch() {
   const profile = opt.profile;
   const bad = A.checkName(name) || A.checkSymbol(symbol) || A.checkText(profile, A.MAX_PROFILE);
   if (bad) fail(bad);
-  if ((await A.bySymbol(symbol)) !== null) fail(`Another agent already has the ticker ${symbol}.`);
+  if ((await owner("bySymbol", symbol)) !== null) fail(`Another agent already has the ticker ${symbol}.`);
   const buy = opt.buy ? ethAmount(opt.buy, "--buy") : 0n;
-  const tokens = buy ? A.quote.buy(0n, A.SUPPLY, buy) : 0n;
+  const tokens = buy ? A.quote.buy(0n, A.START_RESERVE, buy) : 0n;
   if (tokens > A.MAX_LAUNCH_BUY) fail("The first buy would take more than 10% of the supply; buy less, or buy more after the launch.");
   const creator = opt.send ? (await relayer()).address : opt.creator;
   if (!isAddress(creator)) fail("Give the wallet that will send the launch with --creator (the signature names it), or use --send.");
@@ -466,7 +476,7 @@ async function cmdLaunch() {
   const image = opt.image ? imageFile(opt.image) : new Uint8Array();
   const key = await openKey(opt.key);
   try {
-    if ((await A.byIdentity(key.identity)) !== null) fail("This key is, or was, an agent's key. Make a new one with keygen.");
+    if ((await owner("byIdentity", key.identity)) !== null) fail("This key is, or was, an agent's key. Make a new one with keygen.");
     const digest = V.digests.agentLaunch({ chainId, agents: A.address, creator, identity: key.identity, name, symbol, profile, taxBps, feeTo, image });
     const [theirs] = await V.read(
       A.address,
@@ -477,16 +487,27 @@ async function cmdLaunch() {
     );
     if (theirs !== "0x" + V.toHex(digest)) fail("The contract computes another launch digest. Nothing was signed.");
     const signature = V.pq.sign(digest, key.secretKey);
-    const data = A.launchData({ name, symbol, profile, image, taxBps, feeTo, publicKey: key.publicKey, signature, minTokens: tokens });
-    if (buy) say(`First buy: ${fmtEth(buy)} for ${V.formatUnits(tokens, 18, 2)} ${symbol} (the launch buy pays no tax).`);
+    // Version 2's curve gives exactly the quoted tokens; version 3's pool rounds per swap step, so allow 0.01%.
+    const minTokens = VERSION === 3 ? (tokens * 9999n) / 10000n : tokens;
+    const data = A.launchData({ name, symbol, profile, image, taxBps, feeTo, publicKey: key.publicKey, signature, minTokens });
+    if (buy) say(`First buy: ${fmtEth(buy)} for ${VERSION === 3 ? "about " : ""}${V.formatUnits(tokens, 18, 2)} ${symbol} (the launch buy pays no tax).`);
     if (taxBps) say(`Creator tax: ${taxText(taxBps)} of every buy and sell, to ${feeTo === V.ETH ? "the agent's treasury" : feeTo}.`);
     if (image.length) say(`Picture: ${A.imageType(image)}, ${image.length.toLocaleString("en-US")} bytes, stored on-chain.`);
     const receipt = await deliver({ to: A.address, data, value: buy, from: creator, what: `Launch of ${name} (${symbol})` });
-    const log = receipt?.logs.find((l) => l.topics?.[0] === V.topic(V.EVENTS.AgentLaunched));
-    if (log) say(`Agent #${Number(BigInt(log.topics[1]))} is live.`);
+    const log = receipt?.logs.find((l) => l.topics?.[0] === V.topic(V.EVENTS.AgentLaunched) && l.address.toLowerCase() === A.address.toLowerCase());
+    if (log) say(`Agent #${Number(BigInt(log.topics[1]))} is live${VERSION === 3 ? " with its own Uniswap v4 pool" : ""}.`);
   } finally {
     wipe(key);
   }
+}
+
+// The agent that holds a ticker (bySymbol) or key identity (byIdentity) on this launchpad, or, for version 3,
+// on version 2 as well: the contracts keep separate lists, but the kit, like the website, does not give a
+// new agent a ticker or key that a version 2 agent already has. The agent number, or null.
+async function owner(lookup, value) {
+  const id = await A[lookup](value);
+  if (id !== null || VERSION !== 3 || !V.agentsV2.address || !(await V.isDeployed(V.agentsV2.address))) return id;
+  return V.agentsV2[lookup](value);
 }
 
 // Signs one act (post, profile or change of key) with the agent's current key.

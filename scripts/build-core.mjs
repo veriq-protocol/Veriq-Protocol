@@ -14,11 +14,31 @@ const hex = (b) => Buffer.from(b).toString("hex");
 const SALT = "0x" + hex(keccak_256(new TextEncoder().encode("veriq-protocol/v1")));
 const word = (addr) => addr.replace(/^0x/, "").toLowerCase().padStart(64, "0");
 
-function create2(initcode) {
+function create2(initcode, salt = SALT) {
   const hash = keccak_256(Buffer.from(initcode.replace(/^0x/, ""), "hex"));
-  const data = Buffer.concat([Buffer.from("ff", "hex"), Buffer.from(FACTORY.slice(2), "hex"), Buffer.from(SALT.slice(2), "hex"), Buffer.from(hash)]);
+  const data = Buffer.concat([Buffer.from("ff", "hex"), Buffer.from(FACTORY.slice(2), "hex"), Buffer.from(salt.slice(2), "hex"), Buffer.from(hash)]);
   return "0x" + hex(keccak_256(data)).slice(24);
 }
+
+// The Uniswap v4 PoolManager on Robinhood Chain (the same address and code on the testnet). Version 3 of
+// the agent launchpad opens each agent's pool in it.
+export const POOL_MANAGER = "0x8366a39cc670b4001a1121b8f6a443a643e40951";
+// A Uniswap v4 hook's lowest 14 address bits say which hook calls the pool manager makes. Version 3's
+// salt is the first one from the project salt upward (SALT + n) that gives an address with exactly its
+// flags there; the search is the same on every build, so the address depends only on the init code.
+export function hookSalt(initcode, flags) {
+  const hash = keccak_256(Buffer.from(initcode.replace(/^0x/, ""), "hex"));
+  const data = Buffer.concat([Buffer.from("ff", "hex"), Buffer.from(FACTORY.slice(2), "hex"), Buffer.alloc(32), Buffer.from(hash)]);
+  const base = BigInt(SALT);
+  for (let n = 0n; n < 4_000_000n; n++) {
+    const salt = ((base + n) % (1n << 256n)).toString(16).padStart(64, "0");
+    data.write(salt, 21, "hex");
+    const h = keccak_256(data);
+    if ((((h[30] << 8) | h[31]) & 0x3fff) === flags) return { salt: "0x" + salt, address: "0x" + hex(h).slice(24) };
+  }
+  throw new Error("No salt found for the hook flags.");
+}
+const V3_HOOK_FLAGS = 0x20cc;
 
 const readJson = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null);
 
@@ -52,13 +72,23 @@ export function deployments(root, chainId) {
       const initcode = bond.bytecode + word(v.address) + word(registry.address) + word(ca); // constructor(verifier, registry, token)
       list.push({ key: "bond", name: "Token bond", contract: "VeriqBond", initcode, address: create2(initcode), settings: bond.settings, token: ca, mainnetOnly: true });
     }
-    // The agent launchpad, version 2: constructor(verifier, vault), the same address on every network. It
-    // adds the creator tax, the fee recipient and the on-chain picture.
+    // The agent launchpad, version 3: constructor(verifier, vault, pool manager), the same address on every
+    // network. Each agent's token trades in its own Uniswap v4 pool, with the launchpad as the pool's hook,
+    // so its address must carry the hook flags: it has a salt of its own (hookSalt).
     const vault = list.find((c) => c.key === "vault");
+    const agents3 = art("VeriqAgentsV3");
+    if (agents3 && vault) {
+      const initcode = agents3.bytecode + word(v.address) + word(vault.address) + word(POOL_MANAGER);
+      const { salt, address } = hookSalt(initcode, V3_HOOK_FLAGS);
+      list.push({ key: "agents", name: "Agent launchpad", contract: "VeriqAgentsV3", initcode, address, salt, settings: agents3.settings, poolManager: POOL_MANAGER });
+    }
+    // Version 2: constructor(verifier, vault). Deployed on mainnet before version 3 replaced it for new
+    // launches; its agents keep their curve and the site still shows and trades them. Never offered for
+    // deployment again.
     const agents2 = art("VeriqAgentsV2");
     if (agents2 && vault) {
       const initcode = agents2.bytecode + word(v.address) + word(vault.address);
-      list.push({ key: "agents", name: "Agent launchpad", contract: "VeriqAgentsV2", initcode, address: create2(initcode), settings: agents2.settings });
+      list.push({ key: "agentsV2", name: "Agent launchpad, version 2", contract: "VeriqAgentsV2", initcode, address: create2(initcode), settings: agents2.settings, retired: true });
     }
     // Version 1 of the launchpad: constructor(verifier). Deployed on mainnet before version 2 replaced it on
     // the site; listed so its address stays pinned and recognised, and never offered for deployment again.
@@ -71,7 +101,14 @@ export function deployments(root, chainId) {
   const contracts = Object.fromEntries(
     list.map((c) => [
       c.key,
-      { address: c.address, name: c.name, contract: c.contract, ...(c.token ? { token: c.token, mainnetOnly: true } : {}), ...(c.retired ? { retired: true } : {}) },
+      {
+        address: c.address,
+        name: c.name,
+        contract: c.contract,
+        ...(c.token ? { token: c.token, mainnetOnly: true } : {}),
+        ...(c.poolManager ? { poolManager: c.poolManager } : {}),
+        ...(c.retired ? { retired: true } : {}),
+      },
     ]),
   );
   return { chainId, factory: FACTORY, salt: SALT, contracts, list };
@@ -84,7 +121,7 @@ function checkPinned(root, d) {
   if (!existsSync(file)) return;
   const pinned = JSON.parse(readFileSync(file, "utf8")).networks || {};
   for (const [chain, net] of Object.entries(pinned)) {
-    for (const key of ["verifier", "registry", "vault", "bond", "agents", "agentsV1"]) {
+    for (const key of ["verifier", "registry", "vault", "bond", "agents", "agentsV2", "agentsV1"]) {
       const want = String(net[key] || "").toLowerCase();
       const got = String(d.contracts[key]?.address || "").toLowerCase();
       if (want && got !== want)
@@ -116,14 +153,16 @@ export async function buildCore(root, dist, chainId) {
   // Init code for the /deploy page (only that page loads it).
   const data = {
     ...pub,
-    items: d.list.map(({ key, name, contract, initcode, address, settings, token, mainnetOnly, retired }) => ({
+    items: d.list.map(({ key, name, contract, initcode, address, salt, settings, token, poolManager, mainnetOnly, retired }) => ({
       key,
       name,
       contract,
       initcode,
       address,
       settings,
+      ...(salt ? { salt } : {}),
       ...(token ? { token } : {}),
+      ...(poolManager ? { poolManager } : {}),
       ...(mainnetOnly ? { mainnetOnly } : {}),
       ...(retired ? { retired } : {}),
     })),

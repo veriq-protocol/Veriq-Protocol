@@ -109,7 +109,11 @@ jobs:
         run: |
           npm run test:bond
           npm run test:bond -- --real
-      - name: Agent launchpad tests (mock verifier, then real ML-DSA-44 signatures)
+      - name: Agent launchpad version 3 tests (Uniswap v4 pools; mock verifier, then real ML-DSA-44 signatures)
+        run: |
+          npm run test:agents-v3
+          npm run test:agents-v3 -- --real
+      - name: Agent launchpad version 2 tests (the deployed second version)
         run: |
           npm run test:agents
           npm run test:agents -- --real

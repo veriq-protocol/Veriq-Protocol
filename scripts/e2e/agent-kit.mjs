@@ -1,9 +1,10 @@
 // End-to-end test of the agent kit (tools/agent-kit/veriq-agent.mjs), with real ML-DSA-44 signatures
 // and the real verifier. It runs the kit as a user would, as a separate process for each command.
 //   node scripts/e2e/agent-kit.mjs          a new local chain with every contract (as scripts/dev-chain.mjs)
-//   node scripts/e2e/agent-kit.mjs --fork   a local fork of Robinhood Chain mainnet: the verifier, registry and
-//                                           vault deployed there, and the agent launchpad deployed on the fork
-//                                           through the same deployment proxy, at its real address
+//   node scripts/e2e/agent-kit.mjs --fork   a local fork of Robinhood Chain mainnet: the verifier, registry,
+//                                           vault, launchpad version 2 and Uniswap v4's pool manager deployed
+//                                           there, and launchpad version 3 deployed on the fork through the
+//                                           same deployment proxy, at its real address
 // Nothing is sent to a real network: the fork only reads mainnet state. The relayer is anvil's first
 // default test account, which anvil funds on both chains. Needs anvil ($ANVIL or on the PATH).
 import crypto from "node:crypto";
@@ -13,7 +14,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { deployments, FACTORY } from "../build-core.mjs";
-import { startAnvil, LOCAL_CHAIN } from "../anvil.mjs";
+import { startAnvil, LOCAL_CHAIN, installPoolManager } from "../anvil.mjs";
 import { keccak_256 } from "@noble/hashes/sha3.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -43,7 +44,7 @@ const d = deployments(root, 4663);
 const C = Object.fromEntries(d.list.map((c) => [c.key, c]));
 const node = await startAnvil({
   port: 0,
-  args: FORK ? ["--fork-url", config.evm.rpc, "--accounts", "6", "--balance", "1000", "--hardfork", "shanghai"] : LOCAL_CHAIN,
+  args: FORK ? ["--fork-url", config.evm.rpc, "--accounts", "6", "--balance", "1000", "--hardfork", "cancun"] : LOCAL_CHAIN,
   timeoutMs: 90_000,
 });
 const rpc = (method, params = []) => node.provider.request({ method, params });
@@ -79,16 +80,26 @@ try {
       check(`mainnet ${C[k].contract} is at ${C[k].address} on the fork`, (await rpc("eth_getCode", [C[k].address, "latest"])) !== "0x");
     }
     check("the deployment proxy is on mainnet", (await rpc("eth_getCode", [FACTORY, "latest"])) !== "0x");
+    check("Uniswap v4's pool manager is on mainnet", (await rpc("eth_getCode", [C.agents.poolManager, "latest"])) !== "0x");
   } else {
     await rpc("anvil_setCode", [FACTORY, FACTORY_CODE]);
+    await installPoolManager(rpc);
   }
   for (const c of FORK ? [C.agents] : d.list) {
     if ((await rpc("eth_getCode", [c.address, "latest"])) !== "0x") continue;
-    const hash = await rpc("eth_sendTransaction", [{ from: relayer, to: FACTORY, data: d.salt + c.initcode.slice(2), gas: "0x5f5e100" }]);
+    const hash = await rpc("eth_sendTransaction", [{ from: relayer, to: FACTORY, data: (c.salt || d.salt) + c.initcode.slice(2), gas: "0x5f5e100" }]);
     const r = await rpc("eth_getTransactionReceipt", [hash]);
     if (r.status !== "0x1" || (await rpc("eth_getCode", [c.address, "latest"])) === "0x") throw new Error(`Deploying ${c.contract} failed`);
   }
   check(`the launchpad is at its predicted address ${C.agents.address}`, (await rpc("eth_getCode", [C.agents.address, "latest"])) !== "0x");
+  {
+    // Version 2 stays readable with --version 2: on the fork it has the agents launched on mainnet.
+    const r2 = await kit(["info", "0", "--version", "2"]);
+    if (FORK) check("info --version 2 reads version 2's first agent on the fork", r2.code === 0 && /^Agent +#0 /m.test(r2.out) && /^Curve /m.test(r2.out), r2.out + r2.err);
+    else check("info --version 2 reads version 2 (no agents on a new chain)", r2.code !== 0 && /no agent #0/.test(r2.err), r2.out + r2.err);
+    const bad = await kit(["info", "0", "--version", "4"]);
+    check("--version accepts 3 or 2 only", bad.code !== 0 && /--version/.test(bad.err));
+  }
 
   /* ---------- Keys ---------- */
   const k1 = path.join(dir, "agent.json");
@@ -201,7 +212,7 @@ try {
   const deadline = (BigInt(Number.parseInt((await rpc("eth_getBlockByNumber", ["latest", false])).timestamp, 16)) + 600n).toString(16).padStart(64, "0");
   const idHex = id.toString(16).padStart(64, "0");
   let h = await rpc("eth_sendTransaction", [{ from: trader, to: C.agents.address, data: sel("buy(uint256,uint256,uint64)") + idHex + "0".repeat(64) + deadline, value: "0x" + (E18 / 10n).toString(16), gas: "0x4c4b40" }]);
-  check("a wallet buys on the curve", (await rpc("eth_getTransactionReceipt", [h])).status === "0x1");
+  check("a wallet buys in the agent's pool", (await rpc("eth_getTransactionReceipt", [h])).status === "0x1");
   const held = word(await call(token, sel("balanceOf(address)") + trader.slice(2).padStart(64, "0")), 0);
   const ethBefore = await balance(trader);
   h = await rpc("eth_sendTransaction", [{ from: trader, to: C.agents.address, data: sel("sell(uint256,uint256,uint256,uint64)") + idHex + (held / 2n).toString(16).padStart(64, "0") + "0".repeat(64) + deadline, gas: "0x4c4b40" }]);

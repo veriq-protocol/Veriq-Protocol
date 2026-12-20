@@ -1,5 +1,6 @@
-/* One agent (/agent/?id=N): its identity, picture and token, the curve, buying and selling (quoted with
-   the creator tax), the creator tax it has earned and the button that sends it to the fee recipient, the
+/* One agent (/agent/?v=3&id=N for version 3, /agent/?id=N for version 2): its identity, picture and token,
+   its market (version 3: its own Uniswap v4 pool; version 2: the launchpad's curve), buying and selling
+   (quoted with the creator tax; version 3 takes its limits from the contract's own quotes), the creator tax it has earned and the button that sends it to the fee recipient, the
    signed log (each signature can be checked again in this browser from the transaction that carried it),
    the treasury (its Vault balance) and the creator's identity, and, with the agent's key file, the
    agent's own actions: post, profile, change of key, fee recipient, picture and treasury withdrawal. */
@@ -11,11 +12,14 @@
   if (!main || !V || !U) return;
   const { esc, wallet, EVM, openWalletDialog, rpc, tablist, validAddress } = window.Site;
   const $ = (k) => main.querySelector(`[data-agent="${k}"]`);
-  const A = V.agents;
+  const params = new URLSearchParams(window.Site.search()); // also inside the single-file bundle
+  const VER = params.get("v") === "3" ? 3 : 2; // links without v= predate version 3
+  const A = U.api(VER);
+  const POOL = VER === 3;
   const ticker = (window.SITE?.token?.ticker || "").trim().replace(/^\$/, "");
   const SHORT = window.SITE?.short || "Veriq";
   const LOCK_MS = 15 * 60e3;
-  const raw = new URLSearchParams(window.Site.search()).get("id"); // also inside the single-file bundle
+  const raw = params.get("id");
   const ID = /^\d{1,9}$/.test(raw || "") ? Number(raw) : null;
   const nowSec = () => Math.floor(Date.now() / 1000);
 
@@ -47,8 +51,8 @@
   /* ---------- Head, facts, curve ---------- */
   function renderHead() {
     const a = S.agent;
-    document.title = `${U.clean(a.name)} ($${a.symbol}) · Agent #${a.id} | ${document.title.split("|").pop().trim()}`;
-    $("no").textContent = `Agent #${a.id}`;
+    document.title = `${U.clean(a.name)} ($${a.symbol}) · Agent #${a.id}${POOL ? "" : " (v2)"} | ${document.title.split("|").pop().trim()}`;
+    $("no").textContent = POOL ? `Agent #${a.id}` : `Version 2 agent #${a.id}`;
     $("name").textContent = U.clean(a.name);
     $("ticker").hidden = false;
     $("ticker").textContent = "$" + a.symbol;
@@ -65,7 +69,10 @@
       ["Creator tax", a.taxBps ? `${esc(U.taxText(a.taxBps))} of each buy and sell, in ETH, fixed at launch` : "None: buys and sells pay no tax"],
       ...(a.taxBps ? [["Fee recipient", feeToText(a.feeTo)]] : []),
       ["Launched", esc(new Date(a.launchedAt * 1000).toUTCString().replace(" GMT", " UTC"))],
-      ["Launchpad", U.link("address", A.address)],
+      ...(POOL
+        ? [["Pool", `Uniswap v4, id <code>${esc(String(a.poolId).slice(0, 10))}…${esc(String(a.poolId).slice(-6))}</code>, liquidity locked for good${U.dexUrl(a.poolId) ? ` · <a href="${esc(U.dexUrl(a.poolId))}" target="_blank" rel="noopener noreferrer">DexScreener ↗</a>` : ""}`]]
+        : []),
+      ["Launchpad", `${U.link("address", A.address)} <small>version ${VER}</small>`],
     ];
     $("facts").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   }
@@ -192,18 +199,20 @@
       ticks +
       `<circle class="ch-dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5"/>` +
       `<text class="ch-label" x="${Math.min(cx + 9, W - R - 70).toFixed(1)}" y="${(cy - 10).toFixed(1)}">${label}</text>` +
-      `</svg><figcaption>Price as a multiple of the starting price (logarithmic) against the share of the supply sold. The shaded part has been sold. The curve never sells its last tokens: the price rises without limit as it nears 100%.</figcaption>`
+      `</svg><figcaption>Price as a multiple of the starting price (logarithmic) against the share of the supply sold. The shaded part has been sold. The ${POOL ? "pool" : "curve"} never sells its last tokens: the price rises without limit as it nears 100%.</figcaption>`
     );
   }
   function renderCurve() {
     const a = S.agent;
     const sold = A.quote.sold(a.tokenReserve);
     const pct = U.soldPercent(a.tokenReserve);
+    $("curve-title").textContent = POOL ? "The pool" : "The curve";
+    $("curve-rule").innerHTML = POOL ? "Uniswap v4 · ETH × tokens = L², from a fixed starting price" : "(1 ETH + ETH held) × tokens held = 10<sup>27</sup> ETH·tokens";
     $("stats").innerHTML = [
-      ["Price", `${U.fmtEth(U.perMillion(a.ethReserve, a.tokenReserve), 8)} ETH`, "per million tokens"],
-      ["ETH on the curve", `${U.fmtEth(a.ethReserve, 6)} ETH`, "covers every token sold"],
+      ["Price", `${U.fmtEth(U.perMillion(a.ethReserve, a.tokenReserve, A), 8)} ETH`, "per million tokens"],
+      [POOL ? "ETH in the pool" : "ETH on the curve", `${U.fmtEth(a.ethReserve, 6)} ETH`, "covers every token sold"],
       ["Sold", `${pct.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`, `${U.compact(sold)} tokens`],
-      ["On the curve", U.compact(a.tokenReserve), "tokens left to buy"],
+      [POOL ? "In the pool" : "On the curve", U.compact(a.tokenReserve), "tokens left to buy"],
     ]
       .map(([k, v, s]) => `<div><dt>${k}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`)
       .join("");
@@ -243,7 +252,7 @@
           else ok = out > 0n;
         } else {
           const sold = A.quote.sold(a.tokenReserve);
-          if (v > sold) (quote = "That is more than the curve has sold."), (bad = true);
+          if (v > sold) (quote = `That is more than the ${POOL ? "pool" : "curve"} has sold.`), (bad = true);
           else {
             const out = A.quote.sell(a.ethReserve, a.tokenReserve, v, a.taxBps);
             const min = (out * (10000n - S.slip)) / 10000n;
@@ -301,14 +310,17 @@
       await wallet.ensureChain();
       const v = amountWei();
       if (!v) throw new Error("Enter an amount.");
-      S.agent = await A.at(ID); // quote from the curve as it is now
+      S.agent = await A.at(ID); // quote from the market as it is now
       const deadline = (await V.chainTime()) + 600;
+      const a = S.agent;
       let tx;
+      // Version 3: the contract simulates the swap in the pool (other liquidity and fees included); version 2's
+      // curve maths here are exact.
       if (S.side === "buy") {
-        const out = A.quote.buy(S.agent.ethReserve, S.agent.tokenReserve, v, S.agent.taxBps);
+        const out = POOL ? await A.quoteBuy(ID, v) : A.quote.buy(a.ethReserve, a.tokenReserve, v, a.taxBps);
         tx = { to: A.address, data: A.buyData(ID, (out * (10000n - S.slip)) / 10000n, deadline), value: v };
       } else {
-        const out = A.quote.sell(S.agent.ethReserve, S.agent.tokenReserve, v, S.agent.taxBps);
+        const out = POOL ? await A.quoteSell(ID, v) : A.quote.sell(a.ethReserve, a.tokenReserve, v, a.taxBps);
         tx = { to: A.address, data: A.sellData(ID, v, (out * (10000n - S.slip)) / 10000n, deadline) };
       }
       const { hash } = await U.send(tx, (s) => status(st, esc(s) + "…"));
@@ -820,10 +832,10 @@
   async function load() {
     if (ID === null) return fail(`Choose an agent from the <a href="${esc(window.Site.withNetwork("/agents/"))}">list of agents</a>.`, "Choose an agent");
     try {
-      if (!(await U.deployed())) {
+      if (!(await U.deployed(undefined, A))) {
         const n = $("notice");
         n.hidden = false;
-        n.innerHTML = `The agent launchpad is not deployed on ${esc(EVM.name)} yet. Its address is fixed (<code>${esc(A.address || "")}</code>); anyone can deploy it from the <a href="${esc(window.Site.withNetwork("/deploy/"))}">Contracts page</a>.`;
+        n.innerHTML = `${POOL ? "Version 3 of the agent launchpad" : "The agent launchpad (version 2)"} is not deployed on ${esc(EVM.name)} yet. Its address is fixed (<code>${esc(A.address || "")}</code>); anyone can deploy it from the <a href="${esc(window.Site.withNetwork("/deploy/"))}">Contracts page</a>.`;
         return fail("There are no agents on this network yet.", "No launchpad here yet");
       }
       const count = await A.count();

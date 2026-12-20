@@ -1,5 +1,6 @@
 /* Deploy page: deploys the verifier, registry, vault, (mainnet only) token bond and agent launchpad through the CREATE2 deployment proxy.
-   Data (init code, salt, addresses) comes from dist/js/deploy-data.js, written by the build. */
+   Data (init code, salt, addresses) comes from dist/js/deploy-data.js, written by the build. The agent
+   launchpad (version 3) has a salt of its own: as a Uniswap v4 hook its address must carry its hook flags. */
 (() => {
   "use strict";
   const { esc, wallet, rpc, explorerUrl, formatEth, EVM } = window.Site;
@@ -25,8 +26,13 @@
       ? "registry"
       : item.key === "agents" && !state.code.vault
       ? "vault"
+      : item.poolManager && !state.code.poolManager
+      ? "pool manager"
       : null;
   const ready = (item) => !needs(item);
+  const saltOf = (item) => item.salt || D.salt;
+  // The Uniswap v4 pool manager the agent launchpad (version 3) opens its pools in: not deployed from here.
+  const poolManager = items.find((i) => i.poolManager)?.poolManager || null;
   // Per-contract settings from contracts/compile.mjs: the verifier uses the legacy pipeline, the others via-IR.
   const settingsText = (s) =>
     s ? `${s.viaIR ? "via-IR" : "legacy pipeline"} · optimizer ${Number(s.optimizer?.runs || 0).toLocaleString("en-US")} runs · EVM ${s.evmVersion}` : "See contracts/compile.mjs";
@@ -34,8 +40,13 @@
   async function refresh() {
     state.failed = false;
     try {
-      const [gasPrice, ...codes] = await Promise.all([rpc("eth_gasPrice"), ...items.map((i) => rpc("eth_getCode", [i.address, "latest"]))]);
+      const [gasPrice, pm, ...codes] = await Promise.all([
+        rpc("eth_gasPrice"),
+        poolManager ? rpc("eth_getCode", [poolManager, "latest"]) : null,
+        ...items.map((i) => rpc("eth_getCode", [i.address, "latest"])),
+      ]);
       state.gasPrice = BigInt(gasPrice);
+      state.code.poolManager = !!pm && pm !== "0x";
       items.forEach((i, n) => (state.code[i.key] = !!codes[n] && codes[n] !== "0x"));
       $("net").textContent = `${EVM.name} · chain ${EVM.chainId}`;
       if (state.unreachable) state.error = ""; // the chain answers again: drop the earlier "could not be reached"
@@ -45,7 +56,7 @@
           if (i.retired || state.code[i.key] || !ready(i) || state.gas[i.key]) return;
           try {
             const from = wallet.address || "0x000000000000000000000000000000000000dEaD";
-            state.gas[i.key] = BigInt(await rpc("eth_estimateGas", [{ from, to: D.factory, data: D.salt + i.initcode.slice(2) }]));
+            state.gas[i.key] = BigInt(await rpc("eth_estimateGas", [{ from, to: D.factory, data: saltOf(i) + i.initcode.slice(2) }]));
           } catch {}
         }),
       );
@@ -84,7 +95,7 @@
         return (
           `<li class="deploy-item" data-done="${!!done}"><div class="deploy-item-main"><span class="deploy-index">${n + 1}</span><div><h3>${esc(i.name)}</h3><code>${esc(i.address)}</code></div>` +
           `<span class="deploy-state">${unknown ? (state.failed ? "Unknown" : "Checking") : done ? (i.retired ? "Deployed · replaced" : "Deployed") : "Not deployed"}</span></div>` +
-          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${i.token ? `<div><dt>Token</dt><dd><a href="${esc(explorerUrl("address", i.token))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.token)}</code></a> · fixed in the constructor, ${esc(EVM.name)} only</dd></div>` : ""}${i.retired ? `<div><dt>Status</dt><dd>Replaced on this site by the version above; it stays on-chain and keeps working as deployed</dd></div>` : ""}${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
+          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${i.salt ? `<div><dt>Salt</dt><dd><code>${esc(i.salt.slice(0, 18))}…</code> · its own, so the address ends in the Uniswap v4 hook flags</dd></div>` : ""}${i.poolManager ? `<div><dt>Pool manager</dt><dd><a href="${esc(explorerUrl("address", i.poolManager))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.poolManager)}</code></a> · Uniswap v4, fixed in the constructor${state.code.poolManager === false ? " · not found on this network" : ""}</dd></div>` : ""}${i.token ? `<div><dt>Token</dt><dd><a href="${esc(explorerUrl("address", i.token))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.token)}</code></a> · fixed in the constructor, ${esc(EVM.name)} only</dd></div>` : ""}${i.retired ? `<div><dt>Status</dt><dd>Replaced for new launches by the version above; it stays on-chain and keeps working as deployed</dd></div>` : ""}${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
           `<div class="deploy-actions">${button}</div></li>`
         );
       })
@@ -93,7 +104,7 @@
     $("message").dataset.error = String(!!state.error);
     $("facts").innerHTML = [
       ["Deployment proxy", `<a href="${esc(explorerUrl("address", D.factory))}" target="_blank" rel="noopener noreferrer"><code>${esc(D.factory)}</code></a>`],
-      ["Salt", `<code>${esc(D.salt)}</code> = keccak256("veriq-protocol/v1")`],
+      ["Salt", `<code>${esc(D.salt)}</code> = keccak256("veriq-protocol/v1"), for every contract but the agent launchpad (its own salt is above)`],
       ["Compiler", "solc 0.8.39 · no metadata hash · settings per contract above"],
       ["Verification input", `<a href="https://github.com/veriq-protocol/veriq-protocol/tree/main/contracts/out" target="_blank" rel="noopener noreferrer">contracts/out/&lt;Contract&gt;.input.json</a> (solc standard JSON)`],
     ]
@@ -117,7 +128,7 @@
       state.note = "Confirm the transaction in your wallet.";
       render();
       const gas = state.gas[key] ? (state.gas[key] * 12n) / 10n : undefined;
-      const hash = await wallet.sendTransaction({ to: D.factory, data: D.salt + item.initcode.slice(2), ...(gas ? { gas } : {}) });
+      const hash = await wallet.sendTransaction({ to: D.factory, data: saltOf(item) + item.initcode.slice(2), ...(gas ? { gas } : {}) });
       state.note = `Sent ${hash.slice(0, 12)}… Waiting for ${EVM.name}.`;
       render();
       await V.waitForReceipt(hash);

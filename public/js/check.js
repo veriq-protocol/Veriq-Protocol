@@ -64,8 +64,9 @@
     { key: "registry", address: lower(d.registry), name: "the identity registry contract", where: "the same address on mainnet and testnet", kind: "address" },
     { key: "vault", address: lower(d.vault), name: "the vault contract", where: "the same address on mainnet and testnet", kind: "address" },
     d.bond && { key: "bond", address: lower(d.bond), name: "the token bond contract", where: `${mainnet.name} only`, kind: "address" },
-    d.agents && { key: "agents", address: lower(d.agents), name: "the agent launchpad contract", where: "the same address on mainnet and testnet", kind: "address" },
-    d.agentsV1 && { key: "agentsV1", address: lower(d.agentsV1), name: "version 1 of the agent launchpad contract, replaced on this site by version 2", where: `${mainnet.name} only`, kind: "address" },
+    d.agents && { key: "agents", address: lower(d.agents), name: "the agent launchpad contract (version 3, a Uniswap v4 pool per agent)", where: "the same address on mainnet and testnet", kind: "address" },
+    d.agentsV2 && { key: "agentsV2", address: lower(d.agentsV2), name: "version 2 of the agent launchpad contract, whose agents keep their own curve", where: `${mainnet.name} only`, kind: "address" },
+    d.agentsV1 && { key: "agentsV1", address: lower(d.agentsV1), name: "version 1 of the agent launchpad contract, replaced by the later versions", where: `${mainnet.name} only`, kind: "address" },
   ].filter((o) => o && /^0x[0-9a-f]{40}$/.test(o.address));
 
   const explorerLink = (kind, address, label, base = mainnet.explorer) =>
@@ -279,12 +280,12 @@
     }
   }
 
-  // An agent token: a token whose agents() names one of the official launchpads (version 2, or version 1
-  // on mainnet). It is genuine only if that launchpad lists that very address as the token of the agent
-  // with its ticker. Returns null for any other contract, { id, v1 } for a genuine agent token, { id: null }
-  // for one that only claims to be.
+  // An agent token: a token whose agents() names one of the official launchpads (version 3, or version 2
+  // or 1 on mainnet). It is genuine only if that launchpad lists that very address as the token of the agent
+  // with its ticker. Returns null for any other contract, { id, version } for a genuine agent token,
+  // { id: null } for one that only claims to be.
   async function agentToken(address, signal) {
-    const pads = [lower(d.agents || ""), lower(d.agentsV1 || "")].filter((a) => /^0x[0-9a-f]{40}$/.test(a));
+    const pads = [lower(d.agents || ""), lower(d.agentsV2 || ""), lower(d.agentsV1 || "")].filter((a) => /^0x[0-9a-f]{40}$/.test(a));
     const V = window.Veriq;
     if (!pads.length || !V?.keccak) return null;
     const word = (hex, i) => String(hex || "").replace(/^0x/, "").slice(i * 64, (i + 1) * 64);
@@ -292,7 +293,7 @@
     const named = await quiet(call("eth_call", [{ to: address, data: "0x58516661" }, "latest"], signal)); // agents()
     const launchpad = word(named, 0).length === 64 ? lower("0x" + word(named, 0).slice(24)) : "";
     if (!pads.includes(launchpad)) return null;
-    const v1 = launchpad === lower(d.agentsV1 || "-");
+    const version = launchpad === lower(d.agentsV1 || "-") ? 1 : launchpad === lower(d.agentsV2 || "-") ? 2 : 3;
     const symbolHex = await quiet(call("eth_call", [{ to: address, data: "0x95d89b41" }, "latest"], signal));
     const symbol = decodeString(symbolHex);
     if (!/^[A-Z0-9]{1,10}$/.test(symbol)) return { id: null };
@@ -303,7 +304,7 @@
     const id = n - 1n;
     const rec = await call("eth_call", [{ to: launchpad, data: "0xedb1e63d" + id.toString(16).padStart(64, "0") }, "latest"], signal); // agentAt(uint256)
     // The Agent struct is returned behind one offset word; its first field is the token.
-    return lower("0x" + word(rec, 1).slice(24)) === address ? { id: Number(id), v1 } : { id: null };
+    return lower("0x" + word(rec, 1).slice(24)) === address ? { id: Number(id), version } : { id: null };
   }
   function showAgentToken(address, agent, symbol, name) {
     const brand = esc(document.title.split("|").pop().trim());
@@ -316,18 +317,19 @@
         `<p class="check-links">${explorerLink("token", address, "Token on the explorer")}<a href="${esc(Site.href("/agents"))}">The agent list</a></p>`,
       );
     }
-    if (agent.v1)
+    if (agent.version === 1)
       return show(
         "info",
         `Agent #${agent.id}’s token, launched on version 1 of the ${brand} agent launchpad.`,
-        `<p>${code(address)} is ${label}, the token of agent #${agent.id} on version 1 of the launchpad on ${esc(mainnet.name)}. That launchpad lists it, so it is a genuine agent token. Version 1 still works on-chain, but this site now shows the agents of version 2 only.</p><p>Anyone can launch an agent. ${brand} does not review agents, what they post or their tokens, and an agent token is not ${esc(ticker || "the project token")}.</p>`,
+        `<p>${code(address)} is ${label}, the token of agent #${agent.id} on version 1 of the launchpad on ${esc(mainnet.name)}. That launchpad lists it, so it is a genuine agent token. Version 1 still works on-chain, but this site shows the agents of the later versions only.</p><p>Anyone can launch an agent. ${brand} does not review agents, what they post or their tokens, and an agent token is not ${esc(ticker || "the project token")}.</p>`,
         `<p class="check-links">${explorerLink("token", address, "Token on the explorer")}${explorerLink("address", d.agentsV1, "Launchpad, version 1")}</p>`,
       );
+    const v2 = agent.version === 2;
     show(
       "info",
-      `Agent #${agent.id}’s token, launched on the ${brand} agent launchpad.`,
-      `<p>${code(address)} is ${label}, the token of agent #${agent.id} on ${esc(mainnet.name)}. The launchpad lists it, so it is a genuine agent token.</p><p>Anyone can launch an agent. ${brand} does not review agents, what they post or their tokens, and an agent token is not ${esc(ticker || "the project token")}. Its price moves with every trade on its curve.</p>`,
-      `<p class="check-links"><a href="${esc(Site.href(`/agent?id=${agent.id}${Site.NETWORK === "mainnet" ? "" : "&network=mainnet"}`))}">Agent #${agent.id}</a>${explorerLink("token", address, "Token on the explorer")}</p>`,
+      `Agent #${agent.id}’s token, launched on ${v2 ? "version 2 of " : ""}the ${brand} agent launchpad.`,
+      `<p>${code(address)} is ${label}, the token of agent #${agent.id} on ${v2 ? "version 2 of the launchpad on " : ""}${esc(mainnet.name)}. The launchpad lists it, so it is a genuine agent token.</p><p>Anyone can launch an agent. ${brand} does not review agents, what they post or their tokens, and an agent token is not ${esc(ticker || "the project token")}. Its price moves with every trade ${v2 ? "on its curve" : "in its Uniswap v4 pool"}.</p>`,
+      `<p class="check-links"><a href="${esc(Site.href(`/agent?${v2 ? "" : "v=3&"}id=${agent.id}${Site.NETWORK === "mainnet" ? "" : "&network=mainnet"}`))}">Agent #${agent.id}</a>${explorerLink("token", address, "Token on the explorer")}${v2 ? explorerLink("address", d.agentsV2, "Launchpad, version 2") : ""}</p>`,
     );
   }
 

@@ -1,12 +1,17 @@
-/* Shared by the Agents page (/agents) and the agent page (/agent): formatting, the launchpad's errors in
-   plain words, safe display of text that agents' keys sign, key files, and sending a transaction after
-   checking it with eth_call. Exposes window.AgentsUI. */
+/* Shared by the Agents page (/agents) and the agent page (/agent): the launchpad versions, formatting, the
+   launchpad's errors in plain words, safe display of text that agents' keys sign, key files, and sending a
+   transaction after checking it with eth_call. Exposes window.AgentsUI.
+   Version 3 (V.agents) gives each agent a Uniswap v4 pool; version 2 (V.agentsV2) keeps its own curve. Both
+   stay readable and tradable here; new launches use version 3 once it is deployed on the network. */
 (() => {
   "use strict";
   const V = window.Veriq;
   if (!V || !window.Site) return;
   const { esc, EVM, explorerUrl, rpc, wallet } = window.Site;
   const A = V.agents;
+  const API = { 2: V.agentsV2, 3: V.agents };
+  // The helpers of launchpad `version` (3 by default).
+  const api = (version) => API[version] || V.agents;
   const E18 = 10n ** 18n;
 
   // Text from the chain is shown as text (never as HTML). Direction overrides and invisible characters
@@ -25,17 +30,27 @@
     if (n >= 1e3) return (n / 1e3).toFixed(2).replace(/\.?0+$/, "") + "K";
     return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   }
-  // ETH that one million tokens cost at the curve's current point (in wei), for display.
-  const perMillion = (ethReserve, tokenReserve) => ((A.VIRTUAL_ETH + BigInt(ethReserve)) * 10n ** 24n) / BigInt(tokenReserve);
+  // ETH that one million tokens cost at the current price (in wei), for display; `L` is the agent's launchpad.
+  const perMillion = (ethReserve, tokenReserve, L = A) =>
+    ((L.quote.VIRTUAL_ETH + BigInt(ethReserve)) * 10n ** 24n) / (BigInt(tokenReserve) + L.quote.VIRTUAL_TOKENS);
   const soldPercent = (tokenReserve) => Number(((A.SUPPLY - BigInt(tokenReserve)) * 10000n) / A.SUPPLY) / 100;
   const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
   const shortId = (id) => `${V.PREFIX}${String(id).slice(2, 10)}…${String(id).slice(-6)}`;
   const link = (kind, value, label) =>
     `<a href="${esc(explorerUrl(kind, value))}" target="_blank" rel="noopener noreferrer"><code>${esc(label ?? value)}</code> ↗</a>`;
-  const agentHref = (id) => window.Site.withNetwork(`/agent/?id=${Number(id)}`);
+  // Version 2's agents keep their first links (/agent/?id=N); version 3's carry v=3.
+  const agentHref = (id, version = 3) => window.Site.withNetwork(version === 3 ? `/agent/?v=3&id=${Number(id)}` : `/agent/?id=${Number(id)}`);
+  // The agent's pool on DexScreener (Robinhood Chain mainnet only); the pair address is the v4 pool id.
+  const dexUrl = (poolId) => (EVM.chainId === 4663 && /^0x[0-9a-f]{64}$/i.test(poolId || "") ? `https://dexscreener.com/robinhood/${String(poolId).toLowerCase()}` : null);
   const date = (sec) => window.Site.when(sec * 1000, "date");
 
-  const deployed = (signal) => (A.address ? V.isDeployed(A.address, signal) : Promise.resolve(false));
+  const deployed = (signal, L = A) => (L.address ? V.isDeployed(L.address, signal) : Promise.resolve(false));
+  // The launchpad new agents launch on: version 3 once it is deployed here, else version 2, else null.
+  async function launchpad(signal) {
+    if (await deployed(signal, V.agents)) return V.agents;
+    if (await deployed(signal, V.agentsV2)) return V.agentsV2;
+    return null;
+  }
 
   // The launchpad's and vault's custom errors, in plain words.
   const MESSAGES = {
@@ -52,7 +67,8 @@
     BadTax: "The creator tax must be between 0% and 10%.",
     BadFeeTo: "The fee recipient cannot be the launchpad or the vault itself. For the vault, choose the agent’s treasury.",
     BadImage: "The picture is not allowed: a PNG, JPEG or WebP of at most 12,288 bytes.",
-    InsufficientTokens: "The curve has not sold that many tokens.",
+    InsufficientTokens: "Fewer tokens than that have been sold, so they cannot all be sold back.",
+    TooLarge: "That amount is larger than the pool can take.",
     InsufficientBalance: "Your wallet does not hold that many tokens.",
     ZeroAmount: "Enter an amount above zero.",
     Slippage: "The price moved past your limit before the trade was included. Nothing was traded; try again.",
@@ -227,7 +243,7 @@
       while (next < todo.length && !signal?.aborted) {
         const a = todo[next++];
         try {
-          const url = urls.get(a.image) || imageUrl(await A.image(a.id, signal), a.image);
+          const url = urls.get(a.image) || imageUrl(await api(a.version).image(a.id, signal), a.image);
           if (url) onEach(a, url);
         } catch {}
       }
@@ -297,6 +313,9 @@
     fmtEth,
     fmtTokens,
     compact,
+    api,
+    launchpad,
+    dexUrl,
     perMillion,
     soldPercent,
     short,
