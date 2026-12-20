@@ -1,4 +1,4 @@
-/* Deploy page: deploys the verifier, registry, vault and (mainnet only) token bond through the CREATE2 deployment proxy.
+/* Deploy page: deploys the verifier, registry, vault, (mainnet only) token bond and agent launchpad through the CREATE2 deployment proxy.
    Data (init code, salt, addresses) comes from dist/js/deploy-data.js, written by the build. */
 (() => {
   "use strict";
@@ -8,7 +8,7 @@
   const main = document.querySelector("main.deploy-page");
   if (!main || !V) return;
   const $ = (k) => main.querySelector(`[data-deploy="${k}"]`);
-  // The token bond is fixed to the project token, which exists on mainnet only: the testnet lists the other three.
+  // The token bond is fixed to the project token, which exists on mainnet only: the testnet lists the others.
   const items = (D?.items || []).filter((i) => !(i.mainnetOnly && EVM.testnet));
   const state = { code: {}, gas: {}, gasPrice: null, busy: null, error: "", note: "", failed: false };
 

@@ -930,7 +930,7 @@ await test("", "core.js digests equal the contracts' at type boundaries (uint64 
 
 await test("", "core.js EVENTS and calldata builders match the compiled ABIs", async (check) => {
   const events = new Set(
-    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || [])].filter((e) => e.type === "event").map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`),
+    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...(P.VeriqAgents?.abi || [])].filter((e) => e.type === "event").map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`),
   );
   for (const [name, sig] of Object.entries(V.EVENTS)) check(events.has(sig), `core.js event ${name} = ${sig} is not in the ABI`);
   const builders = [
@@ -947,6 +947,14 @@ await test("", "core.js EVENTS and calldata builders match the compiled ABIs", a
       ? [
           ["bond", V.bond.bondData(1n, 1), P.VeriqBond.methods],
           ["bond", V.bond.releaseData({ id: 0, to: alice, expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqBond.methods],
+        ]
+      : []),
+    ...(V.agents && P.VeriqAgents
+      ? [
+          ["agents", V.agents.launchData({ name: "A", symbol: "A", profile: "", publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqAgents.methods],
+          ["agents", V.agents.buyData(0, 0n, 1), P.VeriqAgents.methods],
+          ["agents", V.agents.sellData(0, 1n, 0n, 1), P.VeriqAgents.methods],
+          ["agents", V.agents.actData({ id: 0, kind: 0, data: "x", expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqAgents.methods],
         ]
       : []),
   ];

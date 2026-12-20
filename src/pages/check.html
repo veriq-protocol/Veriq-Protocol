@@ -1,4 +1,4 @@
-<!--{"route": "/check", "title": "Is it official? | {{BRAND}}", "description": "Paste an address, a link or an @handle and see whether it is one of {{BRAND}}'s official contracts, sites or accounts, before you trust it.", "css": ["deploy.css", "tools.css", "check.css"], "js": ["check.js"], "floating": true}-->
+<!--{"route": "/check", "title": "Is it official? | {{BRAND}}", "description": "Paste an address, a link or an @handle and see whether it is one of {{BRAND}}'s official contracts, sites or accounts, before you trust it.", "css": ["deploy.css", "tools.css", "check.css"], "js": ["veriq-core.js", "check.js"], "floating": true}-->
 <main
   class="deploy-page tool-page check-page"
   id="main"
@@ -12,6 +12,7 @@
   data-registry="{{REGISTRY_ADDRESS}}"
   data-vault="{{VAULT_ADDRESS}}"
   data-bond="{{BOND_ADDRESS}}"
+  data-agents="{{AGENTS_ADDRESS}}"
   data-explorer="{{EVM_EXPLORER}}"
   data-testnet-explorer="{{TESTNET_EXPLORER}}"
 >
@@ -70,6 +71,7 @@
       <div><dt>Identity registry</dt><dd><a href="{{EVM_EXPLORER}}/address/{{REGISTRY_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{REGISTRY_ADDRESS}}</code>&nbsp;↗</a></dd></div>
       <div><dt>Vault</dt><dd><a href="{{EVM_EXPLORER}}/address/{{VAULT_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{VAULT_ADDRESS}}</code>&nbsp;↗</a></dd></div>
       <div><dt>Token bond</dt><dd><a href="{{EVM_EXPLORER}}/address/{{BOND_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{BOND_ADDRESS}}</code>&nbsp;↗</a> <small>{{SCAN_NET}} only</small></dd></div>
+      <div><dt>Agent launchpad</dt><dd><a href="{{EVM_EXPLORER}}/address/{{AGENTS_ADDRESS}}" target="_blank" rel="noopener noreferrer"><code translate="no">{{AGENTS_ADDRESS}}</code>&nbsp;↗</a> <small>its agents and their tokens are launched by anyone, and are not {{TOKEN_TICKER}}</small></dd></div>
     </dl>
   </section>
 

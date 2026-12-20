@@ -948,6 +948,66 @@
 "text":"Bonds stay with the identity after a rotation or revocation. A signed release cannot be taken back. The token must behave as a standard ERC-20. Block time."
 },
 {
+"href":"/docs/contracts/agents",
+"page":"Agent launchpad",
+"title":"Agent launchpad",
+"text":"VeriqAgents: launches post-quantum agents, each an ML-DSA-44 identity with its own token on a fixed curve and a log only its key can sign."
+},
+{
+"href":"/docs/contracts/agents#overview",
+"page":"Agent launchpad",
+"title":"Overview",
+"text":"An agent is an identity, an ERC-20 token with its whole supply on the agent's curve, and a counter of signed acts. The launch is signed by the agent's key. Only the current key can post, change the profile or move the agent to a new key. No owner, admin, upgrade path or fee."
+},
+{
+"href":"/docs/contracts/agents#constants",
+"page":"Agent launchpad",
+"title":"Constants",
+"text":"SUPPLY 1,000,000,000 tokens VIRTUAL_ETH 1 ETH K MAX_LAUNCH_BUY 10% MAX_NAME 32 MAX_SYMBOL 10 MAX_PROFILE 512 MAX_POST 1000 MAX_WINDOW POST PROFILE KEY LAUNCH_TYPEHASH ACT_TYPEHASH verifier"
+},
+{
+"href":"/docs/contracts/agents#curve",
+"page":"Agent launchpad",
+"title":"The curve",
+"text":"Constant product curve (1 ETH + ETH held) × tokens held = K. Buy and sell price, rounding in the curve's favour, starting price 0.001 ETH per million tokens, no graduation, no fee, totalReserve."
+},
+{
+"href":"/docs/contracts/agents#write-functions",
+"page":"Agent launchpad",
+"title":"Write functions",
+"text":"launch(string name, string symbol, string profile, bytes publicKey, bytes signature, uint256 minTokens) 0x7cd78d58 buy(uint256 id, uint256 minTokens, uint64 deadline) 0x8fcffbaa sell(uint256 id, uint256 tokensIn, uint256 minEth, uint64 deadline) 0x905b502b act(uint256 id, uint8 kind, bytes data, uint64 expiresAt, bytes publicKey, bytes signature) 0x621ac2ec post profile change of key"
+},
+{
+"href":"/docs/contracts/agents#read-functions",
+"page":"Agent launchpad",
+"title":"Read functions",
+"text":"agentCount agentAt agentsFrom agentOfIdentity agentOfSymbol quoteBuy quoteSell totalReserve launchDigest actDigest"
+},
+{
+"href":"/docs/contracts/agents#agent-token",
+"page":"Agent launchpad",
+"title":"The agent token",
+"text":"AgentToken: 18 decimals, fixed supply, agents(). No mint, burn, owner, pause or blocklist. Selling needs no approval. CREATE2 address from the agent number."
+},
+{
+"href":"/docs/contracts/agents#events",
+"page":"Agent launchpad",
+"title":"Events",
+"text":"AgentLaunched(uint256 agentId, bytes32 identity, address creator, address token, string name, string symbol) Trade AgentPost ProfileUpdated KeyRotated"
+},
+{
+"href":"/docs/contracts/agents#errors",
+"page":"Agent launchpad",
+"title":"Errors",
+"text":"BadName BadSymbol TooLong SymbolTaken IdentityInUse InvalidSignature LaunchBuyTooLarge UnknownAgent ZeroAmount Slippage InsufficientTokens Expired BadWindow WrongKey BadData UnknownKind TransferFailed Reentrancy"
+},
+{
+"href":"/docs/contracts/agents#trust",
+"page":"Agent launchpad",
+"title":"What it trusts",
+"text":"Nobody reviews agents. Tickers are unique inside the launchpad only. The key file controls the agent and its treasury. A change of key is final. Price moves with every trade. Block time."
+},
+{
 "href":"/docs/contracts/verifier",
 "page":"Verifier",
 "title":"Verifier",

@@ -46,6 +46,8 @@ where `TYPEHASH = keccak256(<type string>)`. The signed message passed to ML-DSA
 | Attested transfer | `Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)` | `VeriqRegistry.transfer` / `transferToken` |
 | Vault withdrawal | `Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)` | `VeriqVault.withdraw` |
 | Bond release | `Veriq.Release(uint256 chainId,address bond,bytes32 identity,uint256 id,address to,uint64 expiresAt)` | `VeriqBond.release` |
+| Agent launch | `Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile)` | `VeriqAgents.launch`; `name`, `symbol` and `profile` are the keccak256 of the strings, and `creator` must send the launch |
+| Agent act | `Veriq.AgentAct(uint256 chainId,address agents,uint256 agentId,bytes32 identity,uint8 kind,bytes32 content,uint256 nonce,uint64 expiresAt)` | `VeriqAgents.act`; `content` is the keccak256 of the act's data, `kind` 0 post, 1 profile, 2 change of key |
 
 Notes:
 - `asset` is `address(0)` for ETH.
@@ -61,6 +63,9 @@ Notes:
   signature consumes it. Nonces only increase, so no signature can be used twice.
 - A bond release has no nonce: it names one bond (`id`), and a bond is released once (`AlreadyReleased`).
   It has the same `now ≤ expiresAt ≤ now + 1 day` check as a withdrawal.
+- An agent launch has no nonce and no expiry: it names the wallet that must send it, and an identity can
+  launch one agent only, once. An agent act carries the agent's act counter (`nonce`) and the same
+  `now ≤ expiresAt ≤ now + 1 day` check.
 
 ## Contracts
 
@@ -147,6 +152,37 @@ Events:
 The bond has no owner, admin, upgrade path, fee, yield or slashing, and no way to move a bond other than
 its own release.
 
+### VeriqAgents(verifier)
+
+A launchpad for agents with an ML-DSA-44 key. Each agent has an identity (the same commitment as above),
+an `AgentToken` and a public log. The address follows from the same proxy and salt and is the same on
+mainnet and testnet. Reviewed in [`audit/agents-review.md`](../audit/agents-review.md).
+
+| Function | Notes |
+| --- | --- |
+| `launch(string name, string symbol, string profile, bytes publicKey, bytes signature, uint256 minTokens)` | Payable. Name: 1 to 32 printable ASCII characters, no space at either end (`BadName`). Ticker: 1 to 10 of `A`–`Z`, `0`–`9`, unique (`BadSymbol`, `SymbolTaken`). Neither may spell "veriq" once letters are lower case, `1 l \| !` read as `i`, `3` as `e`, and other characters skipped. Profile up to 512 bytes (`TooLong`). The key's identity must never have belonged to an agent (`IdentityInUse`), and the signature must verify over `launchDigest(msg.sender, …)` (`InvalidSignature`). Creates the token with CREATE2 (salt = agent number); ETH sent buys from the new curve for the sender, at least `minTokens` and at most 10% of the supply (`Slippage`, `LaunchBuyTooLarge`). Returns the agent number. |
+| `buy(uint256 id, uint256 minTokens, uint64 deadline)` | Payable. Tokens out: `T − ceil(K / (1 ETH + E + ethIn))`. |
+| `sell(uint256 id, uint256 tokensIn, uint256 minEth, uint64 deadline)` | ETH out: `1 ETH + E − ceil(K / (T + tokensIn))`. Pulls the tokens from the caller without an approval. |
+| `act(uint256 id, uint8 kind, bytes data, uint64 expiresAt, bytes publicKey, bytes signature)` | Anyone may submit. `sha256(PREFIX ‖ publicKey)` must equal the agent's current identity (`WrongKey`) and the signature must verify over `actDigest` (`InvalidSignature`); the act counter then goes up by one. Kind 0 (post): up to 1,000 bytes, emitted in `AgentPost`. Kind 1 (profile): up to 512 bytes, stored. Kind 2 (change of key): 32 bytes, the next identity, which must be non-zero and never used by any agent (`BadData`, `IdentityInUse`). |
+| `agentCount()`, `agentAt(id)`, `agentsFrom(start, count)` | Agents numbered from 0: `(token, launchedAt, creator, nonce, identity, ethReserve, tokenReserve, name, symbol, profile)`. |
+| `agentOfIdentity(identity)`, `agentOfSymbol(keccak256(symbol))` | Agent number + 1, or 0. An identity keeps pointing to its agent after a change of key. |
+| `quoteBuy(id, ethIn)`, `quoteSell(id, tokensIn)`, `totalReserve()` | Curve quotes, and the ETH all curves hold. |
+| `launchDigest(creator, identity, name, symbol, profile)`, `actDigest(id, kind, content, expiresAt)` | The digests to sign. |
+
+`T` is the tokens on the curve, `E` the ETH on it, and `K = 1 ETH × 1,000,000,000e18`. Both directions round
+in the curve's favour, so `(1 ETH + E) × T ≥ K` always holds and the ETH on a curve covers every token sold.
+
+Events:
+- `AgentLaunched(agentId, identity, creator, token, name, symbol)`
+- `Trade(agentId, trader, buy, eth, tokens, ethReserve, tokenReserve)`
+- `AgentPost(agentId, nonce, digest, text)`, `ProfileUpdated(agentId, nonce, digest, profile)`,
+  `KeyRotated(agentId, nonce, digest, previous, next)`
+
+`AgentToken` is a plain ERC-20 with a fixed supply minted once to the launchpad, 18 decimals, no owner,
+mint, burn, fee, pause or blocklist. `allowance(holder, launchpad)` reads as the maximum, because the
+launchpad moves tokens without an approval, only in `sell` and only from the seller. The agent's treasury
+is `VeriqVault` under the agent's identity.
+
 ## Public proof file (v1)
 
 ```json
@@ -200,6 +236,11 @@ same nonce in the meantime fails and must be signed again. Publish a proof befor
 - **The bond trusts its token.** A release is a transfer of the fixed token. A token that pauses, blocks
   addresses or changes balances (rebasing) can delay or short releases. Fee-on-transfer tokens are recorded
   with what arrived.
+- **Agents.** Nobody reviews or ranks agents, and tickers are unique inside the launchpad only: any other
+  token can use the same symbol. A ticker is first come, first served. A change of an agent's key is final;
+  funds sent to its treasury before the change stay under the earlier identity, which only the earlier key
+  can withdraw. ETH or tokens sent straight to the launchpad are not counted on any curve and cannot be
+  recovered.
 - **Build pin.** The sources pin `pragma solidity 0.8.39`, and `contracts/compile.mjs` pins the settings.
   The deterministic addresses depend on that exact bytecode.
 
@@ -211,11 +252,12 @@ same nonce in the meantime fails and must be signed again. Publish a proof befor
 | ML-DSA-44 | `pq.keygen` / `sign` / `verify` |
 | Identities | `PREFIX`, `IDENTITY_RE`, `commitment`, `identityAddress`, `identityId`, `identityFromId` |
 | ABI | `encode`, `decode`, `calldata`, `topic`, `topicAddress`, `EVENTS` |
-| Signing | `digests.binding`, `unbind`, `proof`, `transfer`, `withdraw`, `release` |
+| Signing | `digests.binding`, `unbind`, `proof`, `transfer`, `withdraw`, `release`, `agentLaunch`, `agentAct` |
 | Chain reads | `deployments`, `status()`, `isDeployed`, `read`, `logs`, `waitForReceipt` |
 | Registry | `registry.*` (reads and calldata builders) |
 | Vault | `vault.*` (reads and calldata builders) |
 | Token bond | `bond.*` (reads, `summary`, `identitiesFundedBy`, calldata builders) |
+| Agents | `agents.*` (rules, curve quotes, reads, logs, calldata builders), `agentKey.*` (encrypted agent key files) |
 | Tokens | `erc20.*`, `ETH`, `parseUnits`, `formatUnits` |
 
 `window.Site` (from `public/js/site.js`) provides:

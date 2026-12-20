@@ -113,7 +113,7 @@ html{scroll-behavior:smooth}
     min-height: 44px;
   }
 }
-@media (min-width:1400px){.site-header[data-floating=true]{--nav-float-width:min(max(70vw,1180px),90rem)}.site-header{--nav-link-gap:clamp(.9rem,1.1vw,1.35rem)}}
+@media (min-width:1400px){.site-header[data-floating=true]{--nav-float-width:min(max(78vw,1280px),90rem)}.site-header{--nav-link-gap:clamp(.9rem,1.1vw,1.35rem)}}
 @media (max-width:349px){.site-header .wallet-trigger-extra{display:none}}
 /* Balanced headings and no one-word last lines in body text where supported. */
 :where(h1,h2,h3,h4){text-wrap:balance}

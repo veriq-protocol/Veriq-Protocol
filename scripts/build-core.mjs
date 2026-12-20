@@ -52,6 +52,12 @@ export function deployments(root, chainId) {
       const initcode = bond.bytecode + word(v.address) + word(registry.address) + word(ca); // constructor(verifier, registry, token)
       list.push({ key: "bond", name: "Token bond", contract: "VeriqBond", initcode, address: create2(initcode), settings: bond.settings, token: ca, mainnetOnly: true });
     }
+    // The agent launchpad: constructor(verifier), the same address on every network.
+    const agents = art("VeriqAgents");
+    if (agents) {
+      const initcode = agents.bytecode + word(v.address);
+      list.push({ key: "agents", name: "Agent launchpad", contract: "VeriqAgents", initcode, address: create2(initcode), settings: agents.settings });
+    }
   }
   const contracts = Object.fromEntries(
     list.map((c) => [c.key, { address: c.address, name: c.name, contract: c.contract, ...(c.token ? { token: c.token, mainnetOnly: true } : {}) }]),
@@ -66,7 +72,7 @@ function checkPinned(root, d) {
   if (!existsSync(file)) return;
   const pinned = JSON.parse(readFileSync(file, "utf8")).networks || {};
   for (const [chain, net] of Object.entries(pinned)) {
-    for (const key of ["verifier", "registry", "vault", "bond"]) {
+    for (const key of ["verifier", "registry", "vault", "bond", "agents"]) {
       const want = String(net[key] || "").toLowerCase();
       const got = String(d.contracts[key]?.address || "").toLowerCase();
       if (want && got !== want)

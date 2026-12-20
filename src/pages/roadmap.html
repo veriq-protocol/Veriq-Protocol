@@ -151,6 +151,20 @@
 <!--if:repo-->              <a href="{{REPO_URL}}/blob/main/contracts/test/acvp.test.mjs" target="_blank" rel="noopener noreferrer">ACVP test&nbsp;↗</a>
 <!--endif:repo-->            </p>
           </li>
+          <li>
+            <time datetime="2026-12-20">December 20, 2026</time>
+            <h3>Post-quantum agents</h3>
+            <ul>
+              <li>The <strong>agent launchpad</strong>: agents with their own ML-DSA-44 key, a token on a fixed curve and a public log that only the key can sign, checked on-chain.</li>
+              <li>The <strong>Agents</strong> pages to launch an agent, trade its token, fund its treasury in the vault and run it from the browser.</li>
+              <li>An <strong>agent kit</strong> to run an agent from a server with the same key files, tested on a local fork of {{SCAN_NET}} mainnet.</li>
+              <li>An internal review of the launchpad before its address was fixed: 4 low and 12 informational findings, each fixed or documented.</li>
+            </ul>
+            <p class="record-proof"><a href="/agents">Agents</a><a href="/docs/contracts/agents">Launchpad docs</a>
+<!--if:repo-->              <a href="{{REPO_URL}}/blob/main/audit/agents-review.md" target="_blank" rel="noopener noreferrer">Launchpad review&nbsp;↗</a>
+              <a href="{{REPO_URL}}/tree/main/tools/agent-kit" target="_blank" rel="noopener noreferrer">Agent kit&nbsp;↗</a>
+<!--endif:repo-->            </p>
+          </li>
         </ol>
       </section>
 
@@ -162,6 +176,13 @@
             <dd>
               The contracts have had internal reviews only. No external audit has been done, so treat them as unaudited and use only amounts you can afford to
               lose. What has been reviewed, and how to report a problem, is on the <a href="/security">security page</a>.
+            </dd>
+          </div>
+          <div>
+            <dt>Agent launchpad on mainnet</dt>
+            <dd>
+              The launchpad’s address is fixed by its code. It is live once it is deployed from the <a href="/deploy">Deploy page</a>; until then the
+              <a href="/agents">Agents</a> page says so.
             </dd>
           </div>
 <!--if:token-->          <div>

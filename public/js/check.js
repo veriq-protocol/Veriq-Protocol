@@ -64,6 +64,7 @@
     { key: "registry", address: lower(d.registry), name: "the identity registry contract", where: "the same address on mainnet and testnet", kind: "address" },
     { key: "vault", address: lower(d.vault), name: "the vault contract", where: "the same address on mainnet and testnet", kind: "address" },
     d.bond && { key: "bond", address: lower(d.bond), name: "the token bond contract", where: `${mainnet.name} only`, kind: "address" },
+    d.agents && { key: "agents", address: lower(d.agents), name: "the agent launchpad contract", where: "the same address on mainnet and testnet", kind: "address" },
   ].filter((o) => o && /^0x[0-9a-f]{40}$/.test(o.address));
 
   const explorerLink = (kind, address, label, base = mainnet.explorer) =>
@@ -240,8 +241,9 @@
           if (err?.rpc && !capacityError(err)) return "";
           throw err;
         });
-      const [symbol, name] = await Promise.all([read("0x95d89b41"), read("0x06fdde03")]);
+      const [symbol, name, agent] = await Promise.all([read("0x95d89b41"), read("0x06fdde03"), agentToken(address, signal)]);
       if (mine !== run) return;
+      if (agent) return showAgentToken(address, agent, symbol, name);
       if (!visible(symbol) && !visible(name)) {
         extra().innerHTML = `<p>On ${esc(mainnet.name)} it is a contract, not a token with a symbol, and not one of ${esc(String(OFFICIAL.length))} official contracts.</p><p class="check-links">${explorerLink("address", address, "Contract on the explorer")}</p>`;
         return;
@@ -274,6 +276,48 @@
       const box = extra();
       if (box) box.innerHTML = `<p>${esc(mainnet.name)} could not be read just now, so the check could not say what this address is. The answer above still holds: it is not on the official list.</p>`;
     }
+  }
+
+  // An agent token: a token whose agents() names the official launchpad. It is genuine only if the
+  // launchpad lists that very address as the token of the agent with its ticker. Returns null for any
+  // other contract, { id } for a genuine agent token, { id: null } for one that only claims to be.
+  async function agentToken(address, signal) {
+    const launchpad = lower(d.agents || "");
+    const V = window.Veriq;
+    if (!/^0x[0-9a-f]{40}$/.test(launchpad) || !V?.keccak) return null;
+    const word = (hex, i) => String(hex || "").replace(/^0x/, "").slice(i * 64, (i + 1) * 64);
+    const quiet = (p) => p.catch((err) => (err?.rpc && !capacityError(err) ? "0x" : Promise.reject(err)));
+    const named = await quiet(call("eth_call", [{ to: address, data: "0x58516661" }, "latest"], signal)); // agents()
+    if (word(named, 0).length !== 64 || lower("0x" + word(named, 0).slice(24)) !== launchpad) return null;
+    const symbolHex = await quiet(call("eth_call", [{ to: address, data: "0x95d89b41" }, "latest"], signal));
+    const symbol = decodeString(symbolHex);
+    if (!/^[A-Z0-9]{1,10}$/.test(symbol)) return { id: null };
+    const hash = V.toHex(V.keccak(V.utf8(symbol)));
+    const listed = await call("eth_call", [{ to: launchpad, data: "0x5de209bd" + hash }, "latest"], signal); // agentOfSymbol(bytes32)
+    const n = BigInt("0x" + (word(listed, 0) || "0"));
+    if (n === 0n) return { id: null };
+    const id = n - 1n;
+    const rec = await call("eth_call", [{ to: launchpad, data: "0xedb1e63d" + id.toString(16).padStart(64, "0") }, "latest"], signal); // agentAt(uint256)
+    // The Agent struct is returned behind one offset word; its first field is the token.
+    return lower("0x" + word(rec, 1).slice(24)) === address ? { id: Number(id) } : { id: null };
+  }
+  function showAgentToken(address, agent, symbol, name) {
+    const brand = esc(document.title.split("|").pop().trim());
+    const label = `${visible(symbol) ? code("$" + visible(symbol)) : "a token"}${visible(name) ? ` (${esc(visible(name))})` : ""}`;
+    if (agent.id === null) {
+      return show(
+        "warn",
+        "A token that claims to come from the agent launchpad, but the launchpad does not list it.",
+        `<p>${code(address)} names the official agent launchpad as its maker, but the launchpad has no agent with this token. It is a copy made to look like an agent token. Do not trade it.</p>`,
+        `<p class="check-links">${explorerLink("token", address, "Token on the explorer")}<a href="${esc(Site.href("/agents"))}">The agent list</a></p>`,
+      );
+    }
+    show(
+      "info",
+      `Agent #${agent.id}’s token, launched on the ${brand} agent launchpad.`,
+      `<p>${code(address)} is ${label}, the token of agent #${agent.id} on ${esc(mainnet.name)}. The launchpad lists it, so it is a genuine agent token.</p><p>Anyone can launch an agent. ${brand} does not review agents, what they post or their tokens, and an agent token is not ${esc(ticker || "the project token")}. Its price moves with every trade on its curve.</p>`,
+      `<p class="check-links"><a href="${esc(Site.href(`/agent?id=${agent.id}`))}">Agent #${agent.id}</a>${explorerLink("token", address, "Token on the explorer")}</p>`,
+    );
   }
 
   /* ---------- Links and handles ---------- */

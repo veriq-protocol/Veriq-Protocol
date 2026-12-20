@@ -109,6 +109,12 @@ jobs:
         run: |
           npm run test:bond
           npm run test:bond -- --real
+      - name: Agent launchpad tests (mock verifier, then real ML-DSA-44 signatures)
+        run: |
+          npm run test:agents
+          npm run test:agents -- --real
+      - name: Agent kit, end to end on a local chain (real ML-DSA-44 signatures)
+        run: npm run test:agent-kit
 
   mldsa:
     name: ML-DSA-44 verifier against the reference

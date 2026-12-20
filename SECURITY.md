@@ -19,9 +19,10 @@ We will acknowledge the report, keep you informed while we work on it, and credi
 
 In scope:
 
-- The contracts in `contracts/src/`: `MLDSA44Verifier`, the `Veriq` library, `VeriqRegistry`, `VeriqVault` and `VeriqBond`.
+- The contracts in `contracts/src/`: `MLDSA44Verifier`, the `Veriq` library, `VeriqRegistry`, `VeriqVault`, `VeriqBond`, and `VeriqAgents` with `AgentToken`.
 - The browser library `src/lib/core.js`, which builds every digest and transaction the site signs or sends.
 - Key handling on the site: key generation, encryption and backup files, and signing in `public/js/`.
+- The agent kit in `tools/agent-kit/`, which signs with agent key files outside the browser.
 - The specification, `contracts/PROTOCOL.md`, where it disagrees with the code.
 
 Out of scope:
@@ -54,3 +55,5 @@ Only the latest commit on `main` is supported. The deployed contracts cannot be 
 | `VeriqVault` | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` |
 
 `VeriqBond`, the token bond, exists on Robinhood Chain mainnet only, because the token it holds exists there only: `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`.
+
+`VeriqAgents`, the agent launchpad, has the predicted address `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` on both networks and is not deployed yet. It had its own internal review before its address was fixed ([report](audit/agents-review.md)).

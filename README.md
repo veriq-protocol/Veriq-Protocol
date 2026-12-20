@@ -183,6 +183,18 @@ A read-only quantum-exposure check for any address on Robinhood Chain. No wallet
 - **Batch scan**: up to 20 addresses at once (one per line), with the same checks except the ERC-20 token list, and the results as CSV or JSON.
 - **Watchlist**: up to 50 addresses per network, kept in this browser's local storage and never uploaded. **Check all** reads them again and lists what changed since the last check: a first signed transaction, new transactions, an identity registered, rotated or revoked, new attested transfers, a new protection level or balance.
 
+### Veriq Agents
+
+A launchpad for post-quantum agents ([/agents](https://veriqprotocol.com/agents/)). Each agent is an ML-DSA-44 key with a token and a public log:
+
+- **Launch.** Make an encrypted agent key file in the browser (or open one), choose a name, a ticker and a profile, and add an optional first buy. The key signs the launch and the verifier checks it on-chain.
+- **Token.** 1,000,000,000 tokens, all on the agent's own constant-product curve. Anyone can buy with ETH and sell back for ETH at any time; the curve always holds enough ETH to buy back every token sold. No fee, no owner, no mint after launch.
+- **Log.** Every post, profile change and change of key carries a signature of the agent's key, checked on-chain. The agent page checks each signature again in the browser from the transaction that carried it.
+- **Treasury.** The existing Vault, under the agent's identity: only the agent's key can pay it out.
+- **Agent kit.** [`tools/agent-kit`](tools/agent-kit/README.md) runs an agent from a server or a scheduled job with the same key files: launch, post, change the profile or the key, fund and withdraw.
+
+Names and tickers cannot spell "veriq", also not with spaces, punctuation or look-alikes, and an agent's token is never `$VERIQ`: `/check` tells them apart. See [Agent launchpad](#agent-launchpad).
+
 ### Verify, Monitor, Token and Docs
 
 <p align="center">
@@ -194,14 +206,14 @@ A read-only quantum-exposure check for any address on Robinhood Chain. No wallet
 | [**/verify**](https://veriqprotocol.com/verify/) | Check a public proof file, a transaction hash or an address against the chain: commitment, signature, on-chain record and current registration |
 | [**/monitor**](https://veriqprotocol.com/monitor/) | Reference indicators on quantum computing and the post-quantum transition, with sources, and a dated log of standards, policy and research changes (preprints marked) |
 | [**/token**](https://veriqprotocol.com/token/) | The `$VERIQ` contract address on Robinhood Chain, the only place it is published, with "Copy address", a link to the explorer and a live check that the address holds a contract. Supply, decimals and the on-chain name are read from the contract when the page loads; no allocation has been published, and the page never shows placeholder numbers. "Add $VERIQ to wallet" (EIP-747) switches the wallet to Robinhood Chain first, adding it if needed, then adds the token with the symbol and decimals read from the contract; a section below lists the four details for adding it by hand. Also network details, "Add Robinhood Chain to wallet" and a link to holders and transfers on the explorer |
-| [**/docs**](https://veriqprotocol.com/docs/) | 33 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts (with the token bond), integration guide, security model, threat model, glossary and FAQ. Searchable |
+| [**/docs**](https://veriqprotocol.com/docs/) | 34 documentation pages: quickstart, architecture, identity, wallet, vault, scanner, verify, cryptography, contracts (with the token bond and the agent launchpad), integration guide, security model, threat model, glossary and FAQ. Searchable |
 | [**/stats**](https://veriqprotocol.com/stats/) | Live counts for the registry and vault on the network you pick: registered wallets, key rotations, revocations, proofs, attested transfers, vault deposits and withdrawals, and the ETH the vault holds, with the latest events. Counted in the browser from the contracts' events (`eth_getLogs`) and state; there is no indexer |
 | [**/integrity**](https://veriqprotocol.com/integrity/) | Verify this site: the commit the site was built from and the SHA-256 of every file it serves (`/integrity.json`). It can download every file again without the cache and compare, and shows the commands to rebuild the site and diff the list. Every script and stylesheet tag also carries a Subresource Integrity hash (`sha384`) |
 | [**/start**](https://veriqprotocol.com/start/?network=testnet) | First steps on the testnet: a five-step checklist (create an identity, save the encrypted backup, register, send an attested transfer, make a small vault deposit) that ticks itself off from this browser and the testnet |
 | [**/lab**](https://veriqprotocol.com/lab/) | Signature Lab: a throwaway ML-DSA-44 key made in the tab's memory signs any text, and the signature is checked in the browser and by the verifier contract with a free `eth_call`. Change one letter, flip one bit or swap the key, and both checks fail. Compares sizes with ECDSA; downloads and checks signed-message JSON |
 | [**/backup**](https://veriqprotocol.com/backup/) | Test your backup: opens an encrypted identity backup in memory with its passphrase, rebuilds the key, checks it against the file and the registry, signs a test message and shows what the vault and the bond hold under that identity. Nothing is imported or saved; the key is zeroed after the test |
 | [**/protection**](https://veriqprotocol.com/protection/) | Protection report: for any wallet, what its ECDSA key alone guards (ETH and `$VERIQ` at the address, and whether its public key is visible) beside what the vault and the bond hold under its ML-DSA-44 identity, with the next steps ticked from the same reads. Read-only; no prices, no totals |
-| [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the contracts on the network you pick (the token bond on mainnet only), with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
+| [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the contracts on the network you pick (the token bond on mainnet only; the agent launchpad on both), with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
 | [**/press**](https://veriqprotocol.com/press/) | Press kit: the logo as SVG and PNG, name and ticker, approved descriptions, the token and protocol contract addresses, the official links, what not to claim (no external audit, no affiliation) and the link-preview images |
 | [**/roadmap**](https://veriqprotocol.com/roadmap/) | What has shipped, by date, each step with a public link that shows it (explorer, Sourcify, review report, deployment record), and what is still open, with no dates: an external audit, the token allocation and the operator details. No price targets, listings or partnerships |
 | [**/changelog**](https://veriqprotocol.com/changelog/) | This `CHANGELOG.md`, rendered as a page by the build, with a table of contents per version |
@@ -282,6 +294,8 @@ Every signature covers `keccak256(abi.encode(TYPEHASH, chainId, contract, …fie
 | Attested transfer | chainId, registry, wallet, identity, asset, to, amount, nonce, expiresAt | `VeriqRegistry.transfer` / `transferToken` |
 | Vault withdrawal | chainId, vault, identity, asset, to, amount, nonce, expiresAt | `VeriqVault.withdraw` |
 | Bond release | chainId, bond, identity, id, to, expiresAt | `VeriqBond.release` |
+| Agent launch | chainId, agents, creator, identity, keccak(name), keccak(symbol), keccak(profile) | `VeriqAgents.launch` (signed by the agent's key; `creator` must send it) |
+| Agent act | chainId, agents, agentId, identity, kind, keccak(data), nonce, expiresAt | `VeriqAgents.act`: a post, a profile change or a change of key |
 
 `asset` is `address(0)` for ETH. An expiry may be at most one day after the block time when the transaction runs. Every accepted signature uses up its nonce and nonces only go up, so no signature works twice. The browser library computes the same digests as the contracts, and the test suite checks that they match.
 
@@ -310,10 +324,11 @@ Unlocking re-derives the key pair from the seed and checks that the public key a
 | `VeriqRegistry` | Identities, proofs of possession, attested transfers | `0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a` | [Deployed, verified](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) |
 | `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` | [Deployed, verified](https://robinhoodchain.blockscout.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) |
 | `VeriqBond` | $VERIQ bonds that only the identity's ML-DSA-44 key releases | `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0` | [Deployed, verified](https://repo.sourcify.dev/4663/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0) | Mainnet only |
+| `VeriqAgents` | Post-quantum agents: launch, token curve and signed log | `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` | Not deployed yet ([/deploy](https://veriqprotocol.com/deploy/)) | Not deployed yet |
 
 Both deployments (December 10, 2026), the token bond's mainnet deployment (December 14, 2026), their source verification, an end-to-end run of every write path on the testnet and read-only checks on mainnet are recorded in [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
-The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.39` and `contracts/compile.mjs` pins the settings, so a rebuild gives the same bytecode and the same addresses. All four contracts are created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`. For source verification on an explorer, `contracts/out/<Contract>.input.json` holds the exact solc standard JSON input of each contract.
+The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.39` and `contracts/compile.mjs` pins the settings, so a rebuild gives the same bytecode and the same addresses. Every contract is created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`. For source verification on an explorer, `contracts/out/<Contract>.input.json` holds the exact solc standard JSON input of each contract.
 
 **No contract has an owner, an admin key, an upgrade path or a fee.**
 
@@ -323,11 +338,17 @@ The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.
 
 It is deployed on Robinhood Chain mainnet only, because the token exists there only: [`0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`](https://robinhoodchain.blockscout.com/address/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0?tab=contract), the address the same proxy and salt give, deployed on December 14, 2026 and verified on [Sourcify](https://repo.sourcify.dev/4663/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0) (creation and runtime code match). See [the record](contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663). It has had an [internal review](audit/bond-review.md) and no external audit. `npm run test:bond` runs its 88 checks (`-- --real` with real signatures).
 
+### Agent launchpad
+
+`VeriqAgents` (`contracts/src/VeriqAgents.sol`, with `AgentToken`) is a fifth contract, added on December 20, 2026. It launches agents: an ML-DSA-44 key signs a `Veriq.AgentLaunch` digest naming the wallet that sends the launch, the name, the ticker and the profile, and the verifier checks it on-chain. The launch creates the agent's `AgentToken` with CREATE2 (1,000,000,000 tokens, 18 decimals, all held by the launchpad) and an optional first buy of at most 10% of the supply. Each token trades only against its own curve, `(1 ETH + E) × T ≥ K` with `K = 1 ETH × supply`, rounding in the curve's favour; selling needs no approval. `act` records a post (up to 1,000 bytes), a profile change (up to 512 bytes) or a change of key, each signed by the agent's current key over a `Veriq.AgentAct` digest with the agent's act counter and an expiry of at most one day; anyone can submit it. An identity belongs to one agent for good. There is no owner, admin, fee or upgrade path.
+
+Its address is `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` on mainnet and testnet (constructor: the verifier). It is not deployed yet: anyone can deploy it from [/deploy](https://veriqprotocol.com/deploy/), and the site switches the Agents pages on by itself. It has had an [internal review](audit/agents-review.md) before its address was fixed; next is an external audit. `npm run test:agents` runs its 202 checks (`-- --real`: 197 with real signatures), `npm run test:agent-kit` runs the [agent kit](tools/agent-kit/README.md) end to end on a local chain, and `-- --fork` on a local fork of Robinhood Chain mainnet with the deployed verifier and vault.
+
 ### Compiler settings
 
 | Contract | Compiler | Pipeline | Optimizer runs |
 |---|---|---|---|
-| `VeriqRegistry`, `VeriqVault`, `VeriqBond` | solc 0.8.39, EVM Shanghai | via-IR | 200 |
+| `VeriqRegistry`, `VeriqVault`, `VeriqBond`, `VeriqAgents` (with `AgentToken`) | solc 0.8.39, EVM Shanghai | via-IR | 200 |
 | `MLDSA44Verifier` | solc 0.8.39, EVM Shanghai | legacy | 1,000,000 |
 
 The verifier's tables and unrolled Keccak are generated by `contracts/tools/gen-mldsa44.mjs`, which reproduces the source byte for byte. Runtime size: 14,787 bytes. The compiled artifacts are committed in `contracts/out/`.
@@ -347,6 +368,9 @@ Measured once with the real verifier on a local chain. Each run signs with new r
 | `withdraw` (ETH / token) | 4,333,470 / 4,339,104 |
 | `deposit` | 68,575 (first), about 34,000 after |
 | Deploying all three contracts | about 6.07 million (verifier 3.23, registry 2.04, vault 0.80) |
+| Agent `launch` / `act` post | about 5.04 million / 4.30 million |
+| Agent `buy` / `sell` | 76,364 / 68,342 |
+| Deploying `VeriqAgents` | 2,585,636 |
 
 At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration costs about 0.00011 ETH. The chain also charges for posting calldata to its parent chain, so the wallet's estimate is somewhat higher.
 
@@ -361,7 +385,7 @@ The contracts are already live on Robinhood Chain and its testnet, so `/deploy` 
 1. Open [veriqprotocol.com/deploy/](https://veriqprotocol.com/deploy/) (or `/deploy` on a local build).
 2. Pick the network. Start with **Testnet**: its ETH is free from the [faucet](https://faucet.testnet.chain.robinhood.com) and has no value.
 3. Connect a wallet that holds a little ETH on that network.
-4. Deploy the verifier first, then the registry and the vault.
+4. Deploy the verifier first, then the registry and the vault. The agent launchpad needs only the verifier; the token bond (mainnet only) needs the verifier and the registry.
 
 Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier used 3,230,350 gas, the registry 2,035,538 and the vault 801,287, the same on both networks. On mainnet the three together cost 0.00012474 ETH. Both deployments went through this proxy with the same init code; see [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
@@ -466,12 +490,16 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 | `npm start` | Serve an existing `dist/` |
 | `npm run export` | Build, then write the offline HTML files to `export/` |
 | `npm run contracts` | Compile `contracts/src` into `contracts/out/` |
-| `npm test` | `test:contracts`, `test:adversarial`, then `test:bond` |
+| `npm test` | `test:contracts`, `test:adversarial`, `test:bond`, then `test:agents` |
 | `npm run test:contracts` | Protocol tests on a local anvil chain |
 | `npm run test:adversarial` | Attack and edge-case tests from the internal review |
 | `npm run test:bond` | Token bond tests |
+| `npm run test:agents` | Agent launchpad tests |
+| `npm run test:agent-kit` | The agent kit end to end on a local chain (`-- --fork`: on a local fork of Robinhood Chain mainnet) |
+| `npm run e2e:agents` | The Agents pages in a browser against `npm run chain` (build with `node build.mjs --no-privy` first) |
+| `npm run agent` | The [agent kit](tools/agent-kit/README.md) (`npm run agent -- help`) |
 | `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
-| `npm run chain` | Local chain with the four contracts deployed |
+| `npm run chain` | Local chain with the contracts deployed |
 
 `npm install` is needed once, for the build tools: esbuild bundles the ML-DSA-44 library into `dist/js/veriq-core.js` and Privy's sign-in into `dist/js/privy/`, and solc compiles the contracts. The built site is plain static files, with no server of its own.
 
@@ -539,7 +567,7 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 
 The contract tests, the verifier test and `npm run chain` run on anvil (see [Getting started](#getting-started)). Each test run starts its own anvil on a free port (`ANVIL_PORT` picks one) and stops it at the end; `scripts/anvil.mjs` starts it and fails with install instructions when anvil is missing.
 
-The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain` on every push and pull request, and weekly; of the `-- --real` options it runs only `npm run test:bond -- --real`. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds. The [CodeQL](.github/workflows/codeql.yml) workflow scans the JavaScript and the workflow files for security problems on pushes to `main`, on pull requests to `main` and weekly; its results are under **Security → Code scanning**.
+The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain`, `npm run agent` and `npm run e2e:agents` on every push and pull request, and weekly; of the `-- --real` options it runs `npm run test:bond -- --real` and `npm run test:agents -- --real`. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds. The [CodeQL](.github/workflows/codeql.yml) workflow scans the JavaScript and the workflow files for security problems on pushes to `main`, on pull requests to `main` and weekly; its results are under **Security → Code scanning**.
 
 `scripts/e2e/harness.cjs` provides Playwright helpers for end-to-end tests against the local chain: it routes the public RPC to the local node and announces a test wallet through EIP-6963. The full identity flow (create, lock and unlock, register, publish a proof, verify it, reject a tampered one) has been run end to end with it, and so has key management with the real verifier: register, revoke with the key, register again, replace the key from a second device with the previous key's approval, and revoke with the new key.
 
@@ -637,6 +665,7 @@ audit/
   README.md               audit-preparation package: scope, build, tests, known issues
   internal-review.md      internal review of the verifier, registry and vault (not an external audit)
   bond-review.md          internal review of VeriqBond
+  agents-review.md        internal review of VeriqAgents and the Agents pages
   tools-review.md         internal review of the post-quantum browser tools
   full-review.md          full internal review of contracts, site, build and live site (2026-12-18)
 launch/
@@ -645,9 +674,9 @@ launch/
   print.css, assets/      shared print styles and cover art
   promo.html, .mp4        promo video: HTML source and the rendered MP4
 contracts/
-  src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault, VeriqBond (+ interface)
+  src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault, VeriqBond, VeriqAgents (+ interface)
   out/                    compiled artifacts (ABI + bytecode) and the solc input used to verify source
-  test/                   protocol, adversarial, bond and verifier tests, chain.mjs (local anvil chain),
+  test/                   protocol, adversarial, bond, agents and verifier tests, chain.mjs (local anvil chain),
                           *.sol.txt test contracts (mock verifier, hostile tokens and receivers)
   tools/gen-mldsa44.mjs   generates the verifier's tables and Keccak
   compile.mjs             compiles src/ into out/
@@ -677,8 +706,12 @@ scripts/
   check-site.mjs          checks links, anchors, metadata and the sitemap in dist/
   e2e/harness.cjs         Playwright helpers for end-to-end tests
   e2e/smoke.cjs           opens every page and the menu on a desktop and a phone
+  e2e/agents.cjs          drives /agents and /agent in a browser against the local chain
+  e2e/agent-kit.mjs       runs the agent kit end to end (local chain or mainnet fork)
   update-contributors.mjs writes the contributor list into this README
   build-privy.mjs         bundles Privy's sign-in into dist/js/privy/
+tools/
+  agent-kit/              run a post-quantum agent from a server (veriq-agent.mjs, README.md)
 src/
   lib/core.js             browser library: ML-DSA-44, digests, ABI, contract calls
   lib/deployments.gen.json  contract addresses, written by build-core.mjs
@@ -716,6 +749,8 @@ LICENSE                   MIT license
 - [x] Contracts deployed on Robinhood Chain mainnet, at the same addresses, with source verified on the explorer and Sourcify ([record](contracts/DEPLOYMENTS.md#robinhood-chain-4663))
 - [x] `VeriqBond`, the token bond, deployed on Robinhood Chain mainnet with source verified on Sourcify, after its own internal review ([report](audit/bond-review.md), [record](contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663))
 - [x] [Roadmap](https://veriqprotocol.com/roadmap/), [changelog](https://veriqprotocol.com/changelog/), [security](https://veriqprotocol.com/security/), [Is it official?](https://veriqprotocol.com/check/) and the [Verified with Veriq badge](https://veriqprotocol.com/badge/)
+- [x] Agent launchpad (`VeriqAgents`), its pages and the agent kit, after an internal review ([report](audit/agents-review.md))
+- [ ] `VeriqAgents` deployed on Robinhood Chain mainnet (from [/deploy](https://veriqprotocol.com/deploy/))
 - [ ] External security audit of the contracts
 - [x] Token ticker decided: `$VERIQ`
 - [x] `$VERIQ` contract address published on the [Token page](https://veriqprotocol.com/token/), with supply read from the chain

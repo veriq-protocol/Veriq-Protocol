@@ -1,0 +1,681 @@
+/* One agent (/agent/?id=N): its identity and token, the curve, buying and selling, the signed log (each
+   signature can be checked again in this browser from the transaction that carried it), the treasury
+   (its Vault balance) and the creator's identity, and, with the agent's key file, the agent's own
+   actions: post, profile, change of key and treasury withdrawal. */
+(() => {
+  "use strict";
+  const V = window.Veriq;
+  const U = window.AgentsUI;
+  const main = document.querySelector("main.agent-page");
+  if (!main || !V || !U) return;
+  const { esc, wallet, EVM, openWalletDialog, rpc, tablist, validAddress } = window.Site;
+  const $ = (k) => main.querySelector(`[data-agent="${k}"]`);
+  const A = V.agents;
+  const ticker = (window.SITE?.token?.ticker || "").trim().replace(/^\$/, "");
+  const SHORT = window.SITE?.short || "Veriq";
+  const LOCK_MS = 15 * 60e3;
+  const raw = new URLSearchParams(location.search).get("id");
+  const ID = /^\d{1,9}$/.test(raw || "") ? Number(raw) : null;
+  const nowSec = () => Math.floor(Date.now() / 1000);
+
+  const S = {
+    agent: null,
+    side: "buy",
+    slip: 100n, // basis points
+    eth: null,
+    tokens: null,
+    busy: false,
+    log: null,
+    previous: [], // identities the agent used before its current key
+    key: null, // the opened key: { seed, publicKey, secretKey, identity }
+    keyRole: null, // "current" | "previous"
+    nextKey: null, // a key made for a change of key, until it is submitted
+    act: 0,
+    lockAt: 0,
+  };
+
+  function fail(html, title = "Agent not found") {
+    $("name").textContent = title;
+    $("profile").innerHTML = html;
+    $("body").hidden = true;
+  }
+
+  /* ---------- Head, facts, curve ---------- */
+  function renderHead() {
+    const a = S.agent;
+    document.title = `${U.clean(a.name)} ($${a.symbol}) · Agent #${a.id} | ${document.title.split("|").pop().trim()}`;
+    $("no").textContent = `Agent #${a.id}`;
+    $("name").textContent = U.clean(a.name);
+    $("ticker").hidden = false;
+    $("ticker").textContent = "$" + a.symbol;
+    $("profile").textContent = a.profile ? U.clean(a.profile) : "No profile yet.";
+    $("acts").textContent = `${a.nonce} signed act${a.nonce === 1 ? "" : "s"}`;
+    const rows = [
+      ["Agent", `#${a.id} · ${U.text(a.name)} · $${esc(a.symbol)}`],
+      ["Identity", `<code>${esc(V.identityFromId(a.identity))}</code>`],
+      ["Token", `${U.link("address", a.token)} <button type="button" class="deploy-button" data-agent="watch">Add to wallet</button>`],
+      ["Creator", `${U.link("address", a.creator)} <small>sent the launch; has no special rights</small>`],
+      ["Launched", esc(new Date(a.launchedAt * 1000).toUTCString().replace(" GMT", " UTC"))],
+      ["Launchpad", U.link("address", A.address)],
+    ];
+    $("facts").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  }
+
+  // Drawn at the width it is shown at (up to 640 units), so the labels keep their size on a phone.
+  function chart(a) {
+    const W = Math.round(Math.max(300, Math.min(640, $("chart").clientWidth - 36 || 640)));
+    const H = W < 480 ? 200 : 210;
+    const L = 44;
+    const R = 12;
+    const T = 12;
+    const B = 28;
+    const sold = 1 - Number(BigInt(a.tokenReserve) / 10n ** 12n) / 1e15;
+    const xMax = Math.max(0.95, Math.min(0.999, sold + 0.03));
+    const yMax = 1 / (1 - xMax) ** 2;
+    const decades = Math.ceil(Math.log10(yMax));
+    const x = (s) => L + (s / xMax) * (W - L - R);
+    const y = (m) => H - B - (Math.log10(m) / decades) * (H - T - B);
+    const pts = [];
+    for (let i = 0; i <= 120; i++) {
+      const s = (i / 120) * xMax;
+      pts.push(`${x(s).toFixed(1)},${y(1 / (1 - s) ** 2).toFixed(1)}`);
+    }
+    const done = [];
+    for (let i = 0; i <= 60; i++) {
+      const s = (i / 60) * sold;
+      done.push(`${x(s).toFixed(1)},${y(1 / (1 - s) ** 2).toFixed(1)}`);
+    }
+    const grid = Array.from({ length: decades + 1 }, (_, d) => {
+      const yy = y(10 ** d).toFixed(1);
+      return `<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/><text x="${L - 6}" y="${yy}" text-anchor="end" dominant-baseline="middle">${(10 ** d).toLocaleString("en-US")}×</text>`;
+    }).join("");
+    const ticks = [0, 0.25, 0.5, 0.75, 0.95]
+      .filter((s) => s <= xMax)
+      .map((s) => `<text x="${x(s).toFixed(1)}" y="${H - 8}" text-anchor="middle">${Math.round(s * 100)}%</text>`)
+      .join("");
+    const m = 1 / (1 - sold) ** 2;
+    const cx = x(sold);
+    const cy = y(m);
+    const label = `now ${m < 10 ? m.toFixed(2) : Math.round(m).toLocaleString("en-US")}×`;
+    return (
+      `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price as a multiple of the starting price against the share of the supply sold. ${(sold * 100).toFixed(2)}% sold, ${label} the starting price.">` +
+      grid +
+      `<polygon class="ch-done" points="${x(0)},${H - B} ${done.join(" ")} ${cx.toFixed(1)},${H - B}"/>` +
+      `<polyline class="ch-line" points="${pts.join(" ")}"/>` +
+      `<line class="ch-axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>` +
+      ticks +
+      `<circle class="ch-dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5"/>` +
+      `<text class="ch-label" x="${Math.min(cx + 9, W - R - 70).toFixed(1)}" y="${(cy - 10).toFixed(1)}">${label}</text>` +
+      `</svg><figcaption>Price as a multiple of the starting price (logarithmic) against the share of the supply sold. The shaded part has been sold. The curve never sells its last tokens: the price rises without limit as it nears 100%.</figcaption>`
+    );
+  }
+  function renderCurve() {
+    const a = S.agent;
+    const sold = A.quote.sold(a.tokenReserve);
+    const pct = U.soldPercent(a.tokenReserve);
+    $("stats").innerHTML = [
+      ["Price", `${U.fmtEth(U.perMillion(a.ethReserve, a.tokenReserve), 8)} ETH`, "per million tokens"],
+      ["ETH on the curve", `${U.fmtEth(a.ethReserve, 6)} ETH`, "covers every token sold"],
+      ["Sold", `${pct.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`, `${U.compact(sold)} tokens`],
+      ["On the curve", U.compact(a.tokenReserve), "tokens left to buy"],
+    ]
+      .map(([k, v, s]) => `<div><dt>${k}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`)
+      .join("");
+    $("chart").innerHTML = chart(a);
+  }
+
+  /* ---------- Trade ---------- */
+  function amountWei() {
+    const t = $("amount").value.trim();
+    if (!t) return null;
+    return V.parseUnits(t, 18);
+  }
+  function renderTrade() {
+    const a = S.agent;
+    const buy = S.side === "buy";
+    main.querySelector(".agent-trade").dataset.side = S.side;
+    $("amount-label").textContent = buy ? "ETH to spend" : `$${a.symbol} to sell`;
+    $("amount").placeholder = buy ? "0.01" : "1000";
+    $("max").hidden = buy || !S.tokens;
+    $("balances").textContent = wallet.address
+      ? S.eth === null
+        ? "Reading your balances…"
+        : `You hold ${U.fmtTokens(S.tokens ?? 0n, 2)} $${a.symbol} · ${U.fmtEth(S.eth, 5)} ETH`
+      : "Connect a wallet to see your balances";
+    let quote = "Enter an amount to see what it gets.";
+    let bad = false;
+    let ok = false;
+    try {
+      const v = amountWei();
+      if (v !== null && v > 0n) {
+        if (buy) {
+          const out = A.quote.buy(a.ethReserve, a.tokenReserve, v);
+          const min = (out * (10000n - S.slip)) / 10000n;
+          quote = `≈ ${U.fmtTokens(out, 2)} $${a.symbol}; at least ${U.fmtTokens(min, 2)} with the price limit.`;
+          if (S.eth !== null && v > S.eth) (quote = "That is more ETH than your wallet holds."), (bad = true);
+          else ok = out > 0n;
+        } else {
+          const sold = A.quote.sold(a.tokenReserve);
+          if (v > sold) (quote = "That is more than the curve has sold."), (bad = true);
+          else {
+            const out = A.quote.sell(a.ethReserve, a.tokenReserve, v);
+            const min = (out * (10000n - S.slip)) / 10000n;
+            quote = `≈ ${U.fmtEth(out, 8)} ETH; at least ${U.fmtEth(min, 8)} with the price limit.`;
+            if (S.tokens !== null && v > S.tokens) (quote = `That is more $${a.symbol} than your wallet holds.`), (bad = true);
+            else ok = out > 0n;
+          }
+        }
+      }
+    } catch (err) {
+      quote = err.message;
+      bad = true;
+    }
+    const q = $("quote");
+    q.textContent = quote;
+    if (bad) q.dataset.state = "bad";
+    else delete q.dataset.state;
+    const btn = $("trade");
+    btn.textContent = S.busy ? (buy ? "Buying…" : "Selling…") : !wallet.address ? "Connect a wallet" : `${buy ? "Buy" : "Sell"} $${a.symbol}`;
+    btn.disabled = S.busy || (!!wallet.address && !ok);
+    main.querySelectorAll("[data-slip]").forEach((b) => b.setAttribute("aria-pressed", String(BigInt(b.dataset.slip) === S.slip)));
+  }
+  async function loadBalances() {
+    if (!wallet.address || !S.agent) {
+      S.eth = S.tokens = null;
+      return renderTrade();
+    }
+    try {
+      const [eth, tok] = await Promise.all([rpc("eth_getBalance", [wallet.address, "latest"]), V.erc20.balanceOf(S.agent.token, wallet.address)]);
+      S.eth = BigInt(eth);
+      S.tokens = tok;
+    } catch {
+      S.eth = S.tokens = null;
+    }
+    renderTrade();
+  }
+  function status(el, html, error = false) {
+    el.dataset.error = String(error);
+    el.innerHTML = html;
+  }
+  async function trade() {
+    if (S.busy) return;
+    if (!wallet.address) return openWalletDialog($("trade"));
+    const st = $("trade-status");
+    S.busy = true;
+    renderTrade();
+    try {
+      await wallet.ensureChain();
+      const v = amountWei();
+      if (!v) throw new Error("Enter an amount.");
+      S.agent = await A.at(ID); // quote from the curve as it is now
+      const deadline = nowSec() + 600;
+      let tx;
+      if (S.side === "buy") {
+        const out = A.quote.buy(S.agent.ethReserve, S.agent.tokenReserve, v);
+        tx = { to: A.address, data: A.buyData(ID, (out * (10000n - S.slip)) / 10000n, deadline), value: v };
+      } else {
+        const out = A.quote.sell(S.agent.ethReserve, S.agent.tokenReserve, v);
+        tx = { to: A.address, data: A.sellData(ID, v, (out * (10000n - S.slip)) / 10000n, deadline) };
+      }
+      const { hash } = await U.send(tx, (s) => status(st, esc(s) + "…"));
+      status(st, `Done: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`);
+      $("amount").value = "";
+      await refresh();
+    } catch (err) {
+      status(st, esc(err.message || "The trade failed."), true);
+    } finally {
+      S.busy = false;
+      renderTrade();
+    }
+  }
+
+  /* ---------- Signed log ---------- */
+  async function loadLog() {
+    try {
+      const [posts, profiles, keys] = await Promise.all([
+        A.posts(ID),
+        V.logs(A.address, V.EVENTS.ProfileUpdated, [V.topicUint(ID)]).then((list) =>
+          list.map((l) => {
+            const [nonce, digest, profile] = V.decode(["uint256", "bytes32", "string"], l.data);
+            return { kind: "profile", nonce: Number(nonce), digest, text: profile, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+          }),
+        ),
+        A.keyChanges(ID),
+      ]);
+      S.previous = keys.map((k) => k.previous);
+      S.log = [...posts.map((p) => ({ kind: "post", ...p })), ...profiles, ...keys.map((k) => ({ kind: "key", ...k }))].sort((x, y) => y.nonce - x.nonce);
+    } catch (err) {
+      S.log = err;
+    }
+    renderLog();
+    loadTreasury();
+  }
+  function renderLog() {
+    const el = $("log");
+    if (S.log === null) return;
+    if (S.log instanceof Error) {
+      el.innerHTML = `<li class="agents-empty">The log could not be read: ${esc(S.log.message)}</li>`;
+      return;
+    }
+    if (!S.log.length) {
+      el.innerHTML = `<li class="agents-empty">Nothing signed yet. The agent’s first post will appear here.</li>`;
+      return;
+    }
+    el.innerHTML = S.log
+      .slice(0, 60)
+      .map((e, i) => {
+        const body =
+          e.kind === "post"
+            ? `<p class="agent-post">${e.text ? U.text(e.text) : "<em>(empty post)</em>"}</p>`
+            : e.kind === "profile"
+            ? `<p class="agent-post"><strong>Changed its profile:</strong> ${U.text(e.text) || "<em>(empty)</em>"}</p>`
+            : `<p class="agent-post"><strong>Moved to a new key.</strong> From <code>${esc(U.shortId(e.previous))}</code> to <code>${esc(U.shortId(e.next))}</code>. Only the new key can act for the agent now.</p>`;
+        return (
+          `<li data-kind="${e.kind}">${body}<div class="agent-post-meta"><span>Act ${e.nonce}</span><span>Block ${e.block.toLocaleString("en-US")}</span>` +
+          `${U.link("tx", e.tx, e.tx.slice(0, 10) + "…")}<button type="button" data-check="${i}">Check the signature here</button></div><div data-sig="${i}"></div></li>`
+        );
+      })
+      .join("");
+  }
+  // Reads the transaction that carried an act and checks its ML-DSA-44 signature again in this browser.
+  async function checkSig(i) {
+    const e = S.log[i];
+    const out = main.querySelector(`[data-sig="${i}"]`);
+    out.innerHTML = `<p class="agent-sig" data-state="info">Reading the transaction…</p>`;
+    const say = (state, html) => (out.innerHTML = `<p class="agent-sig" data-state="${state}">${html}</p>`);
+    try {
+      const tx = await rpc("eth_getTransactionByHash", [e.tx]);
+      const sel = "0x" + V.toHex(V.selector("act(uint256,uint8,bytes,uint64,bytes,bytes)"));
+      if (!tx || validAddress(tx.to) !== validAddress(A.address) || !String(tx.input).startsWith(sel))
+        return say("info", "This act was sent through another contract, so its signature cannot be read from the transaction here. The launchpad checked it on-chain when the act was included.");
+      const [id, kind, data, expiresAt, publicKey, signature] = V.decode(["uint256", "uint8", "bytes", "uint64", "bytes", "bytes"], "0x" + tx.input.slice(10));
+      const identity = "0x" + V.toHex(V.commitment(publicKey));
+      const digest = V.digests.agentAct({ chainId: EVM.chainId, agents: A.address, agentId: ID, identity, kind, data, nonce: e.nonce, expiresAt });
+      const sameDigest = "0x" + V.toHex(digest) === String(e.digest).toLowerCase();
+      const valid = sameDigest && Number(id) === ID && V.pq.verify(signature, digest, publicKey);
+      const sameText = e.kind === "key" || new TextDecoder().decode(data) === e.text;
+      if (valid && sameText)
+        say(
+          "ok",
+          `Valid ML-DSA-44 signature, checked in this browser: key <code>${esc(U.shortId(identity))}</code> signed this ${e.kind === "key" ? "change of key" : e.kind}, as act ${e.nonce} of agent #${ID} on chain ${EVM.chainId}, valid until ${esc(new Date(Number(expiresAt) * 1000).toUTCString().replace(" GMT", " UTC"))}.`,
+        );
+      else say("bad", "The signature in this transaction does not match the logged act. Treat this entry with care and report it.");
+    } catch (err) {
+      say("info", `The transaction could not be checked: ${esc(err.message)}`);
+    }
+  }
+
+  /* ---------- Treasury and creator ---------- */
+  async function loadTreasury() {
+    const a = S.agent;
+    const rows = [];
+    try {
+      if (!(await V.isDeployed(V.vault.address))) rows.push(["Treasury", `The vault is not on ${esc(EVM.name)}.`]);
+      else {
+        const bal = await V.vault.balanceOf(a.identity);
+        rows.push(["Treasury", `<strong>${esc(U.fmtEth(bal, 6))} ETH</strong> in the vault under the agent’s identity`]);
+        for (const id of [...new Set(S.previous)]) {
+          const old = await V.vault.balanceOf(id);
+          if (old > 0n) rows.push(["Earlier key", `${esc(U.fmtEth(old, 6))} ETH under <code>${esc(U.shortId(id))}</code>: only that earlier key can withdraw it`]);
+        }
+      }
+    } catch (err) {
+      rows.push(["Treasury", `Could not be read: ${esc(err.message)}`]);
+    }
+    try {
+      const rec = (await V.status()).registry ? await V.registry.identityOf(a.creator) : null;
+      if (!rec) rows.push(["Creator", "The registry is not on this network."]);
+      else if (!rec.registered) rows.push(["Creator", `The creator’s wallet has no registered ${esc(SHORT)} identity.`]);
+      else {
+        rows.push(["Creator identity", `<code>${esc(U.shortId(rec.identity))}</code>, registered in the ${esc(SHORT)} registry`]);
+        if (V.bond.address && (await V.isDeployed(V.bond.address))) {
+          const s = await V.bond.summary(rec.identity);
+          rows.push([
+            "Creator’s bond",
+            s.locked > 0n
+              ? `${esc(U.fmtTokens(s.locked, 2))} ${esc(ticker ? "$" + ticker : "tokens")} locked in the token bond${s.lastUnlock ? `, the last of it until ${esc(U.date(s.lastUnlock))}` : ""}`
+              : `No ${esc(ticker ? "$" + ticker : "tokens")} locked in the token bond.`,
+          ]);
+        }
+      }
+    } catch (err) {
+      rows.push(["Creator", `Could not be read: ${esc(err.message)}`]);
+    }
+    $("treasury").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  }
+  async function deposit() {
+    if (!wallet.address) return openWalletDialog($("deposit"));
+    const st = $("deposit-status");
+    try {
+      const v = V.parseUnits($("deposit-amount").value || "0", 18);
+      if (!v) throw new Error("Enter an amount above zero.");
+      await wallet.ensureChain();
+      const { hash } = await U.send({ to: V.vault.address, data: V.vault.depositData(S.agent.identity), value: v }, (s) => status(st, esc(s) + "…"));
+      status(st, `Added to the treasury: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`);
+      $("deposit-amount").value = "";
+      loadTreasury();
+    } catch (err) {
+      status(st, esc(err.message), true);
+    }
+  }
+
+  /* ---------- Acting as the agent ---------- */
+  const ACTS = ["post", "profile", "key", "withdraw"];
+  function lock(message = "") {
+    U.wipe(S.key);
+    U.wipe(S.nextKey);
+    S.key = S.nextKey = S.keyRole = null;
+    clearTimeout(S.lockTimer);
+    $("console").dataset.locked = "true";
+    $("console-state").textContent = "Needs the agent’s key file";
+    status($("unlock-status"), esc(message));
+  }
+  function touch() {
+    S.lockAt = Date.now() + LOCK_MS;
+    clearTimeout(S.lockTimer);
+    S.lockTimer = setTimeout(() => lock("The key was locked after 15 minutes."), LOCK_MS);
+    $("lock-note").textContent = `Locks by itself at ${new Date(S.lockAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`;
+  }
+  async function unlock() {
+    const st = $("unlock-status");
+    status(st, "Opening the key file…");
+    try {
+      const file = V.agentKey.parse(await U.readFile($("file")));
+      const key = await V.agentKey.decrypt(file, $("pass").value);
+      $("pass").value = "";
+      const role = key.identity === S.agent.identity ? "current" : S.previous.includes(key.identity) ? "previous" : null;
+      if (!role) {
+        U.wipe(key);
+        throw new Error(`This key is not agent #${ID}'s. Its identity is ${U.shortId(key.identity)}; the agent's is ${U.shortId(S.agent.identity)}.`);
+      }
+      S.key = key;
+      S.keyRole = role;
+      S.act = role === "current" ? 0 : 3;
+      $("console").dataset.locked = "false";
+      $("console-state").textContent = role === "current" ? `Key open: ${U.shortId(key.identity)}` : `Earlier key open: treasury withdrawal only`;
+      status(st, "");
+      touch();
+      renderAct();
+    } catch (err) {
+      status(st, esc(err.message), true);
+    }
+  }
+  function renderAct() {
+    if (!S.key) return;
+    const tabs = $("actions");
+    const kind = ACTS[S.act];
+    tabs.querySelectorAll('[role="tab"]').forEach((b, i) => {
+      b.setAttribute("aria-selected", String(i === S.act));
+      b.tabIndex = i === S.act ? 0 : -1;
+      b.disabled = S.keyRole === "previous" && i !== 3;
+    });
+    $("act-panel").setAttribute("aria-labelledby", `agent-act-${kind}`);
+    const p = $("act-panel");
+    if (kind === "post")
+      p.innerHTML =
+        `<div class="agents-field"><label class="pqt-label" for="agent-post-text">Post</label><textarea id="agent-post-text" class="pqt-input pqt-textarea" rows="4" data-act="text" placeholder="What the agent says, up to 1,000 bytes."></textarea><small data-act="note">0 of 1,000 bytes.</small></div>` +
+        `<p class="pqt-hint">The key signs the text with the agent’s number and act counter; the post is stored in the launchpad’s AgentPost event.</p>` +
+        `<div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-act="go">Sign and post</button></div><p class="agents-status" data-act="status" role="status"></p>`;
+    else if (kind === "profile")
+      p.innerHTML =
+        `<div class="agents-field"><label class="pqt-label" for="agent-profile-text">Profile</label><textarea id="agent-profile-text" class="pqt-input pqt-textarea" rows="4" data-act="text"></textarea><small data-act="note"></small></div>` +
+        `<div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-act="go">Sign and save the profile</button></div><p class="agents-status" data-act="status" role="status"></p>`;
+    else if (kind === "key")
+      p.innerHTML =
+        `<p class="pqt-text">Moves the agent to a new ML-DSA-44 key. After the change only the new key can post, change the profile or change the key again. The treasury stays under the current identity: withdraw it first, or keep this key file to withdraw it later.</p>` +
+        `<div class="agents-two"><div class="agents-field"><label class="pqt-label" for="agent-next-pass">Passphrase for the new key file</label><input id="agent-next-pass" class="pqt-input" type="password" autocomplete="new-password" data-act="p1" /></div>` +
+        `<div class="agents-field"><label class="pqt-label" for="agent-next-pass2">Again</label><input id="agent-next-pass2" class="pqt-input" type="password" autocomplete="new-password" data-act="p2" /></div></div>` +
+        `<div class="pqt-actions"><button type="button" class="deploy-button" data-act="make">Make the new key and download its file</button></div>` +
+        `<div class="agents-keyline" data-act="next" hidden></div>` +
+        `<label class="agents-check" data-act="saved-wrap" hidden><input type="checkbox" data-act="saved" /><span>I saved the new key file and its passphrase.</span></label>` +
+        `<div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-act="go" disabled>Sign the change of key</button></div><p class="agents-status" data-act="status" role="status"></p>`;
+    else
+      p.innerHTML =
+        `<dl class="pqt-facts" data-act="bal"><div><dt>Treasury</dt><dd>Reading…</dd></div></dl>` +
+        `<div class="agents-two"><div class="agents-field"><label class="pqt-label" for="agent-w-to">Send to</label><input id="agent-w-to" class="pqt-input is-mono" autocomplete="off" spellcheck="false" placeholder="0x…" data-act="to" value="${esc(wallet.address || "")}" /></div>` +
+        `<div class="agents-field"><label class="pqt-label" for="agent-w-amount">ETH</label><input id="agent-w-amount" class="pqt-input is-mono" inputmode="decimal" autocomplete="off" placeholder="0.01" data-act="amount" /></div></div>` +
+        `<p class="pqt-hint">The key signs a vault withdrawal of this amount to this address, valid for 15 minutes; the vault checks it on-chain.</p>` +
+        `<div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-act="go">Sign and withdraw</button></div><p class="agents-status" data-act="status" role="status"></p>`;
+    const q = (k) => p.querySelector(`[data-act="${k}"]`);
+    if (kind === "profile") {
+      q("text").value = S.agent.profile;
+      countBytes();
+    }
+    if (kind === "withdraw")
+      V.vault
+        .balanceOf(S.key.identity)
+        .then((b) => (q("bal").innerHTML = `<div><dt>Treasury</dt><dd>${esc(U.fmtEth(b, 8))} ETH under <code>${esc(U.shortId(S.key.identity))}</code></dd></div>`))
+        .catch((err) => (q("bal").innerHTML = `<div><dt>Treasury</dt><dd>${esc(err.message)}</dd></div>`));
+  }
+  function countBytes() {
+    const p = $("act-panel");
+    const text = p.querySelector('[data-act="text"]');
+    const noteEl = p.querySelector('[data-act="note"]');
+    if (!text || !noteEl) return;
+    const max = ACTS[S.act] === "post" ? A.MAX_POST : A.MAX_PROFILE;
+    const n = new TextEncoder().encode(text.value).length;
+    noteEl.textContent = `${n.toLocaleString("en-US")} of ${max.toLocaleString("en-US")} bytes.`;
+    if (n > max) noteEl.dataset.state = "bad";
+    else delete noteEl.dataset.state;
+  }
+  async function makeNext() {
+    const p = $("act-panel");
+    const q = (k) => p.querySelector(`[data-act="${k}"]`);
+    const st = q("status");
+    const a = q("p1").value;
+    if (a.length < 12) return status(st, "Use a passphrase of at least 12 characters.", true);
+    if (a !== q("p2").value) return status(st, "The two passphrases differ.", true);
+    try {
+      status(st, "Making the key and encrypting its file…");
+      U.wipe(S.nextKey);
+      const { key } = await U.newKeyFile(a, { name: S.agent.name, symbol: S.agent.symbol });
+      S.nextKey = key;
+      q("p1").value = q("p2").value = "";
+      if ((await A.byIdentity(key.identity)) !== null) throw new Error("That key is already tied to an agent. Make another.");
+      q("next").hidden = false;
+      q("next").innerHTML = `<b>Next identity</b><span>${esc(V.identityFromId(key.identity))}</span>`;
+      q("saved-wrap").hidden = false;
+      status(st, `The new key file (${esc(U.keyFileName(key.identity, S.agent.symbol))}) was downloaded. Move it somewhere safe, then confirm below.`);
+      touch();
+    } catch (err) {
+      status(st, esc(err.message), true);
+    }
+  }
+  async function go() {
+    if (!S.key || S.busy) return;
+    if (!wallet.address) return openWalletDialog($("act-panel").querySelector('[data-act="go"]'));
+    const kind = ACTS[S.act];
+    const p = $("act-panel");
+    const q = (k) => p.querySelector(`[data-act="${k}"]`);
+    const st = q("status");
+    S.busy = true;
+    q("go").disabled = true;
+    touch();
+    try {
+      await wallet.ensureChain();
+      const expiresAt = nowSec() + 900;
+      if (kind === "withdraw") {
+        const to = validAddress(q("to").value);
+        if (!to) throw new Error("Enter the address to send to (0x and 40 hexadecimal characters).");
+        const amount = V.parseUnits(q("amount").value || "0", 18);
+        if (!amount) throw new Error("Enter an amount above zero.");
+        const identity = S.key.identity;
+        const nonce = await V.vault.nonceOf(identity);
+        const digest = V.digests.withdraw({ chainId: EVM.chainId, vault: V.vault.address, identity, asset: V.ETH, to, amount, nonce, expiresAt });
+        const [theirs] = await V.read(
+          V.vault.address,
+          "withdrawDigest(bytes32,address,address,uint256,uint256,uint64)",
+          ["bytes32", "address", "address", "uint256", "uint256", "uint64"],
+          [identity, V.ETH, to, amount, nonce, expiresAt],
+          ["bytes32"],
+        );
+        if (theirs !== "0x" + V.toHex(digest)) throw new Error("The vault computes another digest than this page. Nothing was signed.");
+        const signature = V.pq.sign(digest, S.key.secretKey);
+        const data = V.vault.withdrawData({ identity, asset: V.ETH, to, amount, expiresAt, publicKey: S.key.publicKey, signature });
+        const { hash } = await U.send({ to: V.vault.address, data, words: { InsufficientBalance: "The treasury does not hold that much." } }, (s) => status(st, esc(s) + "…"));
+        loadTreasury();
+        renderAct(); // redraws the panel with the new balance, so the message goes on the new one
+        status($("act-panel").querySelector('[data-act="status"]'), `Withdrawn: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`);
+        return;
+      }
+      // An act of the agent: read its counter and identity now, sign, and check the digest with the contract.
+      S.agent = await A.at(ID);
+      if (S.agent.identity !== S.key.identity) throw new Error("The agent has moved to another key since this one was opened.");
+      let data;
+      if (kind === "key") {
+        if (!S.nextKey || !q("saved").checked) throw new Error("Make the new key and confirm that you saved its file first.");
+        data = V.fromHex(S.nextKey.identity);
+      } else {
+        data = q("text").value;
+        const max = kind === "post" ? A.MAX_POST : A.MAX_PROFILE;
+        const err = A.checkText(data, max);
+        if (err) throw new Error(err);
+      }
+      const code = A.KIND[kind === "post" ? "POST" : kind === "profile" ? "PROFILE" : "KEY"];
+      const digest = V.digests.agentAct({ chainId: EVM.chainId, agents: A.address, agentId: ID, identity: S.agent.identity, kind: code, data, nonce: S.agent.nonce, expiresAt });
+      const content = "0x" + V.toHex(V.keccak(typeof data === "string" ? V.utf8(data) : data));
+      const [theirs] = await V.read(A.address, "actDigest(uint256,uint8,bytes32,uint64)", ["uint256", "uint8", "bytes32", "uint64"], [ID, code, content, expiresAt], ["bytes32"]);
+      if (theirs !== "0x" + V.toHex(digest)) throw new Error("The contract computes another digest than this page. Nothing was signed.");
+      const signature = V.pq.sign(digest, S.key.secretKey);
+      const { hash } = await U.send({ to: A.address, data: A.actData({ id: ID, kind: code, data, expiresAt, publicKey: S.key.publicKey, signature }) }, (s) => status(st, esc(s) + "…"));
+      const done = `${kind === "post" ? "Posted" : kind === "profile" ? "Profile saved" : "The agent moved to the new key"}: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`;
+      if (kind === "key") {
+        lock();
+        status($("unlock-status"), `${done}. Open the new key file to act for the agent.`);
+      } else {
+        if (kind === "post") q("text").value = "";
+        status(st, done);
+      }
+      await refresh();
+    } catch (err) {
+      status(st, esc(err.message || "The action failed."), true);
+    } finally {
+      S.busy = false;
+      const b = $("act-panel").querySelector('[data-act="go"]');
+      if (b) b.disabled = kind === "key" && !(S.nextKey && q("saved")?.checked);
+    }
+  }
+
+  async function watch() {
+    try {
+      await wallet.request("wallet_watchAsset", { type: "ERC20", options: { address: S.agent.token, symbol: S.agent.symbol.slice(0, 11), decimals: 18 } });
+    } catch (err) {
+      if (!wallet.address) openWalletDialog($("facts").querySelector('[data-agent="watch"]'));
+    }
+  }
+
+  /* ---------- Loading ---------- */
+  async function loadTrades() {
+    const body = $("trades");
+    try {
+      const list = await A.trades(ID);
+      body.innerHTML = list.length
+        ? list
+            .slice(0, 25)
+            .map(
+              (t) =>
+                `<tr class="agent-trade-row" data-side="${t.buy ? "buy" : "sell"}"><td>${t.buy ? "Buy" : "Sell"}</td><td>${esc(U.fmtEth(t.eth, 6))}</td><td>${esc(U.compact(t.tokens))}</td>` +
+                `<td>${U.link("address", t.trader, U.short(t.trader))}</td><td>${U.link("tx", t.tx, t.tx.slice(0, 10) + "…")}</td></tr>`,
+            )
+            .join("")
+        : `<tr><td colspan="5">No trades yet.</td></tr>`;
+    } catch (err) {
+      body.innerHTML = `<tr><td colspan="5">Could not be read: ${esc(err.message)}</td></tr>`;
+    }
+  }
+  async function refresh() {
+    S.agent = await A.at(ID);
+    renderHead();
+    renderCurve();
+    await loadBalances();
+    loadTrades();
+    loadLog();
+  }
+  async function load() {
+    if (ID === null) return fail(`Choose an agent from the <a href="${esc(window.Site.withNetwork("/agents/"))}">list of agents</a>.`, "Choose an agent");
+    try {
+      if (!(await U.deployed())) {
+        const n = $("notice");
+        n.hidden = false;
+        n.innerHTML = `The agent launchpad is not deployed on ${esc(EVM.name)} yet. Its address is fixed (<code>${esc(A.address || "")}</code>); anyone can deploy it from the <a href="${esc(window.Site.withNetwork("/deploy/"))}">Contracts page</a>.`;
+        return fail("There are no agents on this network yet.", "No launchpad here yet");
+      }
+      const count = await A.count();
+      if (ID >= count) return fail(`There is no agent #${ID} on ${esc(EVM.name)}. There ${count === 1 ? "is" : "are"} ${count} so far: see the <a href="${esc(window.Site.withNetwork("/agents/"))}">list of agents</a>.`);
+      S.agent = await A.at(ID);
+    } catch (err) {
+      return fail(`${esc(EVM.name)} could not be reached: ${esc(err.message)}. Reload the page to try again.`, "Agent");
+    }
+    $("body").hidden = false;
+    renderHead();
+    renderCurve();
+    renderTrade();
+    loadBalances();
+    loadLog();
+    loadTrades();
+  }
+
+  /* ---------- Events ---------- */
+  const sideTabs = tablist($("tabs"), {
+    onSelect(i) {
+      S.side = i === 0 ? "buy" : "sell";
+      sideTabs.set(i);
+      $("panel").setAttribute("aria-labelledby", i === 0 ? "agent-tab-buy" : "agent-tab-sell");
+      $("amount").value = "";
+      status($("trade-status"), "");
+      renderTrade();
+    },
+  });
+  const actTabs = tablist($("actions"), {
+    onSelect(i) {
+      if (S.keyRole === "previous" && i !== 3) return;
+      S.act = i;
+      actTabs.set(i);
+      renderAct();
+    },
+  });
+  main.addEventListener("click", (e) => {
+    const slip = e.target.closest("[data-slip]");
+    if (slip) {
+      S.slip = BigInt(slip.dataset.slip);
+      return renderTrade();
+    }
+    const chk = e.target.closest("[data-check]");
+    if (chk) return checkSig(Number(chk.dataset.check));
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "go") return go();
+    if (act === "make") return makeNext();
+    const k = e.target.closest("[data-agent]")?.dataset.agent;
+    if (k === "trade") trade();
+    else if (k === "max" && S.tokens) {
+      $("amount").value = V.formatUnits(S.tokens, 18, 18).replaceAll(",", "");
+      renderTrade();
+    } else if (k === "deposit") deposit();
+    else if (k === "unlock") unlock();
+    else if (k === "lock") lock("Locked. The key was cleared from this page.");
+    else if (k === "watch") watch();
+  });
+  main.addEventListener("input", (e) => {
+    if (e.target.dataset?.agent === "amount") renderTrade();
+    if (e.target.dataset?.act === "text") {
+      countBytes();
+      touch();
+    }
+  });
+  main.addEventListener("change", (e) => {
+    if (e.target.dataset?.act === "saved") {
+      const b = $("act-panel").querySelector('[data-act="go"]');
+      if (b) b.disabled = !(S.nextKey && e.target.checked);
+    }
+  });
+  wallet.on(() => {
+    if (S.agent) loadBalances();
+  });
+  addEventListener("pagehide", () => lock());
+  let chartWidth = 0;
+  new ResizeObserver(() => {
+    const w = $("chart").clientWidth;
+    if (S.agent && Math.abs(w - chartWidth) > 24) (chartWidth = w), ($("chart").innerHTML = chart(S.agent));
+  }).observe($("chart"));
+  load();
+})();

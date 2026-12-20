@@ -1,5 +1,5 @@
 /* Veriq core: ML-DSA-44 keys and signatures, identity commitments, ABI encoding and the
-   Robinhood Chain contracts (registry, vault, verifier). Bundled by build.mjs with esbuild
+   Robinhood Chain contracts (registry, vault, verifier, bond, agents). Bundled by build.mjs with esbuild
    into dist/js/veriq-core.js, which sets window.Veriq. Pages that sign or verify load it. */
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -104,7 +104,7 @@ export function encode(types, values) {
   return concat(...heads, ...tails);
 }
 const readUint = (b, o) => BigInt("0x" + (toHex(b.subarray(o, o + WORD)) || "0"));
-// Decodes return data. Types: address, bool, uintN, bytes32, bytes, address[], bytes32[] and
+// Decodes return data. Types: address, bool, uintN, bytes32, bytes, string, address[], bytes32[] and
 // "tuple(t1,t2,…)[]" for arrays of static structs.
 export function decode(types, data) {
   const b = typeof data === "string" ? fromHex(data) : data;
@@ -123,6 +123,7 @@ export function decode(types, data) {
     const start = Number(readUint(b, at));
     const len = Number(readUint(b, start));
     if (t === "bytes") return b.slice(start + WORD, start + WORD + len);
+    if (t === "string") return new TextDecoder().decode(b.subarray(start + WORD, start + WORD + len));
     const inner = t.slice(0, -2);
     const tuple = inner.match(/^tuple\((.*)\)$/);
     const fields = tuple ? tuple[1].split(",") : [inner];
@@ -149,6 +150,8 @@ const T = {
   withdraw:
     "Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)",
   release: "Veriq.Release(uint256 chainId,address bond,bytes32 identity,uint256 id,address to,uint64 expiresAt)",
+  agentLaunch: "Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile)",
+  agentAct: "Veriq.AgentAct(uint256 chainId,address agents,uint256 agentId,bytes32 identity,uint8 kind,bytes32 content,uint256 nonce,uint64 expiresAt)",
 };
 const typed = (kind, types, values) => keccak(encode(["bytes32", ...types], [typehash(T[kind]), ...values]));
 // The 32-byte digests the ML-DSA-44 key signs. They mirror the contracts' *Digest() functions exactly.
@@ -172,6 +175,20 @@ export const digests = {
     typed("withdraw", ["uint256", "address", "bytes32", "address", "address", "uint256", "uint256", "uint64"], [chainId, vault, identity, asset, to, amount, nonce, expiresAt]),
   release: ({ chainId, bond, identity, id, to, expiresAt }) =>
     typed("release", ["uint256", "address", "bytes32", "uint256", "address", "uint64"], [chainId, bond, identity, id, to, expiresAt]),
+  // Signed by the agent's key; creator = the wallet that will send launch().
+  agentLaunch: ({ chainId, agents, creator, identity, name, symbol, profile }) =>
+    typed(
+      "agentLaunch",
+      ["uint256", "address", "address", "bytes32", "bytes32", "bytes32", "bytes32"],
+      [chainId, agents, creator, identity, keccak(name), keccak(symbol), keccak(profile)],
+    ),
+  // Signed by the agent's current key. data: the post text or profile (strings) or the next identity (bytes).
+  agentAct: ({ chainId, agents, agentId, identity, kind, data, nonce, expiresAt }) =>
+    typed(
+      "agentAct",
+      ["uint256", "address", "uint256", "bytes32", "uint8", "bytes32", "uint256", "uint64"],
+      [chainId, agents, agentId, identity, kind, keccak(typeof data === "string" ? utf8(data) : data), nonce, expiresAt],
+    ),
 };
 
 export const EVENTS = {
@@ -183,6 +200,11 @@ export const EVENTS = {
   Withdrawn: "Withdrawn(bytes32,address,address,uint256,uint256,bytes32)",
   Bonded: "Bonded(bytes32,uint256,address,uint256,uint64)",
   Released: "Released(bytes32,uint256,address,uint256,bytes32)",
+  AgentLaunched: "AgentLaunched(uint256,bytes32,address,address,string,string)",
+  Trade: "Trade(uint256,address,bool,uint256,uint256,uint256,uint256)",
+  AgentPost: "AgentPost(uint256,uint256,bytes32,string)",
+  ProfileUpdated: "ProfileUpdated(uint256,uint256,bytes32,string)",
+  KeyRotated: "KeyRotated(uint256,uint256,bytes32,bytes32,bytes32)",
 };
 
 // Reads go through window.Site.rpc (the chain's public RPC); writes go through the connected wallet.
@@ -241,6 +263,7 @@ export async function logs(address, eventSignature, filters = [], { windows = 2,
   return out;
 }
 export const topicAddress = (a) => "0x" + "0".repeat(24) + String(a).replace(/^0x/, "").toLowerCase();
+export const topicUint = (n) => "0x" + toHex(uintWord(n));
 
 /* ---------- Registry ---------- */
 const R = () => DEPLOYMENTS.contracts.registry?.address ?? null;
@@ -396,6 +419,243 @@ export const bond = {
   bondData: (amount, unlockAt) => calldata("bond(uint256,uint64)", ["uint256", "uint64"], [amount, unlockAt]),
   releaseData: ({ id, to, expiresAt, publicKey, signature }) =>
     calldata("release(uint256,address,uint64,bytes,bytes)", ["uint256", "address", "uint64", "bytes", "bytes"], [id, to, expiresAt, publicKey, signature]),
+};
+
+/* ---------- Agents ----------
+   VeriqAgents launches agents with an ML-DSA-44 key: each has a token (fixed supply, all of it on the
+   agent's constant-product curve, bought and sold for ETH) and a log of acts (posts, profile changes,
+   key changes) that its key signs and the contract checks. No owner, admin or fee. */
+const A = () => DEPLOYMENTS.contracts.agents?.address ?? null;
+const AGENT_SUPPLY = 1_000_000_000n * 10n ** 18n;
+const AGENT_VIRTUAL_ETH = 10n ** 18n;
+const AGENT_K = AGENT_SUPPLY * AGENT_VIRTUAL_ETH;
+const ceilDiv = (a, b) => a / b + (a % b === 0n ? 0n : 1n);
+// The contract's rule (_hasVeriq): "veriq" once letters are lower case, 1 l | ! read as i and 3 as e,
+// and spaces and punctuation are skipped.
+const foldChar = (c) => (/[A-Z]/.test(c) ? c.toLowerCase() : "1l|!".includes(c) ? "i" : c === "3" ? "e" : /[a-z0-9]/.test(c) ? c : "");
+const hasVeriq = (s) => [...String(s)].map(foldChar).join("").includes("veriq");
+// One Agent struct in ABI return data, starting at byte `at` (its string offsets are relative to it).
+function agentRecord(b, at, id) {
+  const word = (i) => readUint(b, at + i * WORD);
+  const str = (i) => {
+    const start = at + Number(word(i));
+    const len = Number(readUint(b, start));
+    return new TextDecoder().decode(b.subarray(start + WORD, start + WORD + len));
+  };
+  const addr = (i) => "0x" + toHex(b.subarray(at + i * WORD + 12, at + (i + 1) * WORD));
+  return {
+    id: Number(id),
+    token: addr(0),
+    launchedAt: Number(word(1)),
+    creator: addr(2),
+    nonce: Number(word(3)),
+    identity: "0x" + toHex(b.subarray(at + 4 * WORD, at + 5 * WORD)),
+    ethReserve: word(5),
+    tokenReserve: word(6),
+    name: str(7),
+    symbol: str(8),
+    profile: str(9),
+  };
+}
+async function rawCall(to, data, signal) {
+  const out = await rpc("eth_call", [{ to, data }, "latest"], signal);
+  if (!out || out === "0x") throw new Error("The contract returned no data.");
+  return fromHex(out);
+}
+export const agents = {
+  get address() {
+    return A();
+  },
+  SUPPLY: AGENT_SUPPLY,
+  VIRTUAL_ETH: AGENT_VIRTUAL_ETH,
+  MAX_LAUNCH_BUY: AGENT_SUPPLY / 10n,
+  MAX_NAME: 32,
+  MAX_SYMBOL: 10,
+  MAX_PROFILE: 512,
+  MAX_POST: 1000,
+  MAX_WINDOW: 86400,
+  KIND: { POST: 0, PROFILE: 1, KEY: 2 },
+  // The same rules the contract applies, so a form can explain a problem before anything is signed.
+  checkName(name) {
+    const s = String(name);
+    if (!s.length || s.length > 32) return "Use 1 to 32 characters.";
+    if (/[^\x20-\x7e]/.test(s)) return "Use printable ASCII characters only (letters, digits, spaces and punctuation).";
+    if (s[0] === " " || s.at(-1) === " ") return "Remove the space at the start or end.";
+    if (hasVeriq(s)) return "Agent names cannot spell “veriq”, also not with spaces, punctuation or look-alikes such as 1, l or 3.";
+    return null;
+  },
+  checkSymbol(symbol) {
+    const s = String(symbol);
+    if (!/^[A-Z0-9]{1,10}$/.test(s)) return "Use 1 to 10 capital letters A to Z and digits.";
+    if (hasVeriq(s)) return "Tickers cannot spell VERIQ, also not with 1 for I or 3 for E.";
+    return null;
+  },
+  checkText(text, max) {
+    const n = utf8(String(text)).length;
+    return n > max ? `${n.toLocaleString("en-US")} bytes; the limit is ${max.toLocaleString("en-US")}.` : null;
+  },
+  // Curve maths, the same rounding as the contract (always in the curve's favour).
+  quote: {
+    buy: (ethReserve, tokenReserve, ethIn) => BigInt(tokenReserve) - ceilDiv(AGENT_K, AGENT_VIRTUAL_ETH + BigInt(ethReserve) + BigInt(ethIn)),
+    sell: (ethReserve, tokenReserve, tokensIn) => {
+      const t = BigInt(tokenReserve) + BigInt(tokensIn);
+      if (t > AGENT_SUPPLY) throw new Error("More tokens than the curve has sold.");
+      return AGENT_VIRTUAL_ETH + BigInt(ethReserve) - ceilDiv(AGENT_K, t);
+    },
+    // ETH per whole token at the curve's current point, as a number (for display only).
+    price: (ethReserve, tokenReserve) => Number(AGENT_VIRTUAL_ETH + BigInt(ethReserve)) / Number(BigInt(tokenReserve)),
+    // The value of the whole supply at the current price, in ETH (for display only).
+    supplyValue: (ethReserve, tokenReserve) => (Number(AGENT_VIRTUAL_ETH + BigInt(ethReserve)) / Number(BigInt(tokenReserve))) * Number(AGENT_SUPPLY / 10n ** 18n),
+    sold: (tokenReserve) => AGENT_SUPPLY - BigInt(tokenReserve),
+  },
+  async count(signal) {
+    const [n] = await read(A(), "agentCount()", [], [], ["uint256"], signal);
+    return Number(n);
+  },
+  async totalReserve(signal) {
+    const [n] = await read(A(), "totalReserve()", [], [], ["uint256"], signal);
+    return n;
+  },
+  async at(id, signal) {
+    const b = await rawCall(A(), calldata("agentAt(uint256)", ["uint256"], [id]), signal);
+    return agentRecord(b, Number(readUint(b, 0)), id);
+  },
+  // Up to `count` agents from number `start`.
+  async list(start, count, signal) {
+    const b = await rawCall(A(), calldata("agentsFrom(uint256,uint256)", ["uint256", "uint256"], [start, count]), signal);
+    const arr = Number(readUint(b, 0));
+    const n = Number(readUint(b, arr));
+    const base = arr + WORD;
+    return Array.from({ length: n }, (_, i) => agentRecord(b, base + Number(readUint(b, base + i * WORD)), start + i));
+  },
+  // The agent number of an identity (current or earlier key) or ticker, or null.
+  async byIdentity(identity, signal) {
+    const [n] = await read(A(), "agentOfIdentity(bytes32)", ["bytes32"], [identity], ["uint256"], signal);
+    return n === 0n ? null : Number(n - 1n);
+  },
+  async bySymbol(symbol, signal) {
+    const [n] = await read(A(), "agentOfSymbol(bytes32)", ["bytes32"], ["0x" + toHex(keccak(String(symbol)))], ["uint256"], signal);
+    return n === 0n ? null : Number(n - 1n);
+  },
+  async quoteBuy(id, ethIn, signal) {
+    const [v] = await read(A(), "quoteBuy(uint256,uint256)", ["uint256", "uint256"], [id, ethIn], ["uint256"], signal);
+    return v;
+  },
+  async quoteSell(id, tokensIn, signal) {
+    const [v] = await read(A(), "quoteSell(uint256,uint256)", ["uint256", "uint256"], [id, tokensIn], ["uint256"], signal);
+    return v;
+  },
+  // The agent's signed acts from the chain's logs, newest first. Each carries the digest its key signed.
+  async posts(id, signal) {
+    const list = await logs(A(), EVENTS.AgentPost, [topicUint(id)], { signal });
+    return list.map((l) => {
+      const [nonce, digest, text] = decode(["uint256", "bytes32", "string"], l.data);
+      return { nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+    });
+  },
+  async trades(id, signal) {
+    const list = await logs(A(), EVENTS.Trade, [topicUint(id)], { signal });
+    return list.map((l) => {
+      const [isBuy, eth, tokens, ethReserve, tokenReserve] = decode(["bool", "uint256", "uint256", "uint256", "uint256"], l.data);
+      return { trader: "0x" + l.topics[2].slice(26), buy: isBuy, eth, tokens, ethReserve, tokenReserve, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+    });
+  },
+  async keyChanges(id, signal) {
+    const list = await logs(A(), EVENTS.KeyRotated, [topicUint(id)], { signal });
+    return list.map((l) => {
+      const [nonce, digest, previous, next] = decode(["uint256", "bytes32", "bytes32", "bytes32"], l.data);
+      return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+    });
+  },
+  launchData: ({ name, symbol, profile, publicKey, signature, minTokens = 0n }) =>
+    calldata(
+      "launch(string,string,string,bytes,bytes,uint256)",
+      ["string", "string", "string", "bytes", "bytes", "uint256"],
+      [name, symbol, profile, publicKey, signature, minTokens],
+    ),
+  buyData: (id, minTokens, deadline) => calldata("buy(uint256,uint256,uint64)", ["uint256", "uint256", "uint64"], [id, minTokens, deadline]),
+  sellData: (id, tokensIn, minEth, deadline) =>
+    calldata("sell(uint256,uint256,uint256,uint64)", ["uint256", "uint256", "uint256", "uint64"], [id, tokensIn, minEth, deadline]),
+  actData: ({ id, kind, data, expiresAt, publicKey, signature }) =>
+    calldata(
+      "act(uint256,uint8,bytes,uint64,bytes,bytes)",
+      ["uint256", "uint8", "bytes", "uint64", "bytes", "bytes"],
+      [id, kind, typeof data === "string" ? utf8(data) : data, expiresAt, publicKey, signature],
+    ),
+};
+
+/* ---------- Agent key files ----------
+   An agent's ML-DSA-44 seed, encrypted with a passphrase (PBKDF2-SHA-256, 600,000 rounds, then
+   AES-256-GCM, WebCrypto). The public key and identity are stored in the clear and bound to the
+   ciphertext as associated data, so a changed file does not decrypt. */
+const AGENT_FILE = "veriq-agent-key";
+const agentFileData = (m) => utf8(JSON.stringify(["Veriq Agent Key v1", m.identity, m.publicKey, m.createdAt]));
+async function agentFileKey(passphrase, salt) {
+  const raw = utf8(passphrase);
+  try {
+    const base = await crypto.subtle.importKey("raw", raw, "PBKDF2", false, ["deriveKey"]);
+    return await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 6e5 }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  } finally {
+    raw.fill(0);
+  }
+}
+export const agentKey = {
+  MIN_PASSPHRASE: 12,
+  // A new key from 32 random bytes; returns { seed, publicKey, secretKey, identity }.
+  create(seed = randomSeed()) {
+    const { publicKey, secretKey } = ml_dsa44.keygen(seed);
+    return { seed, publicKey, secretKey, identity: "0x" + toHex(commitment(publicKey)) };
+  },
+  async encrypt(seed, passphrase, note = {}) {
+    if (String(passphrase).length < 12) throw new Error("Use a passphrase of at least 12 characters.");
+    const { publicKey } = ml_dsa44.keygen(seed);
+    const meta = { identity: "0x" + toHex(commitment(publicKey)), publicKey: toHex(publicKey), createdAt: new Date().toISOString() };
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await agentFileKey(passphrase, salt);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: agentFileData(meta) }, key, seed));
+    const label = {};
+    if (note.name) label.name = String(note.name).slice(0, 32);
+    if (note.symbol) label.symbol = String(note.symbol).slice(0, 10);
+    return { type: AGENT_FILE, version: 1, scheme: SCHEME, ...meta, ...label, salt: toHex(salt), iv: toHex(iv), ciphertext: toHex(ct) };
+  },
+  parse(text) {
+    if (String(text).length > 1e4) throw new Error("This file is too large to be an agent key.");
+    let d;
+    try {
+      d = JSON.parse(text);
+    } catch {
+      throw new Error("This file is not valid JSON.");
+    }
+    const hex = (v, n) => typeof v === "string" && v.length === 2 * n && /^[a-f0-9]+$/.test(v);
+    if (
+      d?.type !== AGENT_FILE ||
+      d.version !== 1 ||
+      d.scheme !== SCHEME ||
+      !/^0x[a-f0-9]{64}$/.test(d.identity) ||
+      !hex(d.publicKey, PUBLIC_KEY_BYTES) ||
+      typeof d.createdAt !== "string" ||
+      !hex(d.salt, 16) ||
+      !hex(d.iv, 12) ||
+      !hex(d.ciphertext, 48) ||
+      "0x" + toHex(commitment(fromHex(d.publicKey))) !== d.identity
+    )
+      throw new Error("This file is not a Veriq agent key file.");
+    return d;
+  },
+  // Returns { seed, publicKey, secretKey, identity }; the caller wipes seed and secretKey after use.
+  async decrypt(file, passphrase) {
+    let seed;
+    try {
+      const key = await agentFileKey(passphrase, fromHex(file.salt));
+      seed = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromHex(file.iv), additionalData: agentFileData(file) }, key, fromHex(file.ciphertext)));
+    } catch {
+      throw new Error("The passphrase is incorrect or the file has been changed.");
+    }
+    const k = agentKey.create(seed);
+    if (k.identity !== file.identity) throw new Error("The key in this file does not match its identity.");
+    return k;
+  },
 };
 
 /* ---------- ERC-20 ---------- */

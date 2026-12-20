@@ -13,6 +13,7 @@ This folder is for anyone reviewing the Veriq Protocol contracts, including an e
 | [`../SECURITY.md`](../SECURITY.md) | How to report a vulnerability |
 | [`bond-review.md`](bond-review.md) | The internal review of the token bond (`VeriqBond`), added on 2026-12-14: 4 Low and 7 Informational findings, each fixed or documented before deployment |
 | [`full-review.md`](full-review.md) | The full internal review of 2026-12-18: the four contracts, the website code, the build and CI, the documentation, the live site and the deployed bytecode. No finding above Informational in the contracts; 1 Medium (documented, open), 13 Low and 9 Informational in all |
+| [`agents-review.md`](agents-review.md) | The internal review of the agent launchpad (`VeriqAgents` and `AgentToken`), added on 2026-12-20: 4 Low and 12 Informational findings, each fixed or documented before its address was fixed |
 | [`tools-review.md`](tools-review.md) | The internal review of the post-quantum browser tools (Signature Lab, backup test, protection report, Quantum Monitor), added on 2026-12-17: 6 Low and 9 Informational findings, each fixed before publication, and the documented limitations. No contract was added or changed |
 
 ## Scope
@@ -41,6 +42,10 @@ Check the hashes with:
 ```bash
 sha256sum contracts/src/*.sol
 ```
+
+### Agent launchpad (added 2026-12-20)
+
+`contracts/src/VeriqAgents.sol` (436 lines, SHA-256 `78f6cea04894da98c6a1a04e4bdcc2e77c5ec32bd75347ccf4c5d57301dce2ea`) holds `VeriqAgents`, a launchpad for agents with an ML-DSA-44 key, and `AgentToken`, the fixed-supply token each agent gets. A launch, every post, every profile change and every change of key carries a signature of the agent's key, checked by `MLDSA44Verifier`; each token trades on its own constant-product curve held by the launchpad. It has no owner, admin, fee or upgrade path, and it is compiled in its own group, so the four deployed contracts do not change. Its review, tests and predicted address (`0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138`, constructor `(verifier)`, the same on mainnet and testnet) are in [`agents-review.md`](agents-review.md). The owner deploys it from their own wallet on the Deploy page.
 
 ### Token bond (added 2026-12-14)
 
@@ -76,6 +81,8 @@ npm run contracts && git diff --exit-code -- contracts/out
 | `VeriqRegistry` | via-IR | 200 | Shanghai | 9,142 bytes |
 | `VeriqVault` | via-IR | 200 | Shanghai | 3,342 bytes |
 | `VeriqBond` | via-IR | 200 | Shanghai | 4,844 bytes |
+| `VeriqAgents` | via-IR | 200 | Shanghai | 11,587 bytes |
+| `AgentToken` (created by `VeriqAgents`) | via-IR | 200 | Shanghai | 1,648 bytes |
 
 The metadata hash and CBOR are turned off, so comments do not change the bytecode.
 
@@ -91,6 +98,7 @@ node --input-type=module -e 'import {deployments} from "./scripts/build-core.mjs
 | `VeriqRegistry` | `0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a` |
 | `VeriqVault` | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` |
 | `VeriqBond` | `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0` |
+| `VeriqAgents` | `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` (predicted; deployed from the owner's wallet on the Deploy page) |
 
 All four are created through the deterministic deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`. The verifier address is a constructor argument of the registry, the vault and the bond (the bond also takes the registry and the token), so it is part of their addresses. The verifier, registry and vault addresses are the same on Robinhood Chain mainnet (chain ID 4663) and testnet (46630); the bond is on mainnet only, because its token is. The chain ID inside every digest keeps signatures on the two networks apart.
 
@@ -106,10 +114,12 @@ All suites run on a local [anvil](https://github.com/foundry-rs/foundry) chain (
 | `npm run test:adversarial -- --real` | The same with real signatures for every registry and vault test | under a minute |
 | `npm run test:bond` | 88 checks of the token bond: who may bond, lock limits, minimum amount, release timing, expiry, recipient checks, the key commitment, replay of a release, fee-on-transfer and hostile tokens. Uses a test stand-in for the verifier | a few seconds |
 | `npm run test:bond -- --real` | The same 88 checks with real ML-DSA-44 signatures and the real verifier | a few seconds |
+| `npm run test:agents` | 202 checks of the agent launchpad: launch and act signatures, name and ticker rules (look-alikes included), the curve, reentering traders, random trades with the solvency invariants, the identity rules across changes of key, and `AgentToken`. Uses a test stand-in for the verifier | a few seconds |
+| `npm run test:agents -- --real` | 197 of the same checks with real ML-DSA-44 signatures and the real verifier (a shorter random-trade section) | a few seconds |
 | `npm run test:mldsa` | Differential test of the Solidity verifier against `@noble/post-quantum` on 147 cases: valid signatures, flipped bytes, wrong lengths, malformed hints, the z bound. Prints its seed; set `MLDSA_SEED` to replay a run | under a minute |
 | `npm run test:acvp` | Known-answer test of the Solidity verifier against NIST's ACVP test vectors for ML-DSA-44 (sigVer and sigGen, ACVP-Server v1.1.0.44): 135 cases against NIST's expected result. Pure, empty-context cases also run on the verifier as deployed; the rest on a test build that takes M' whole. The 45 external-mu cases are not run | seconds |
 
-CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the generator and compiler reproduction checks, `test:contracts`, `test:adversarial`, `test:bond` (both modes), `test:mldsa` and `test:acvp` on every push and pull request, and weekly. The site is published only after all of them pass.
+CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the generator and compiler reproduction checks, `test:contracts`, `test:adversarial`, `test:bond` and `test:agents` (both modes each), `test:mldsa` and `test:acvp` on every push and pull request, and weekly. The site is published only after all of them pass.
 
 For a local chain with the contracts at their real addresses, run `npm run chain` (port 8545).
 
@@ -126,6 +136,8 @@ Measured once with the real verifier on a local Shanghai chain. Each run signs w
 | `transfer` / `transferToken` | 4,418,665 / 4,426,644 |
 | vault `withdraw` (ETH / token) | 4,333,470 / 4,339,104 |
 | bond `release` | about 4.35 million |
+| agents `launch` / `act` POST | about 5.04 million / 4.30 million |
+| agents `buy` / `sell` | 76,364 / 68,342 |
 | One `verify` inside `staticcall` | about 4.19 million |
 
 ## Properties a review should confirm

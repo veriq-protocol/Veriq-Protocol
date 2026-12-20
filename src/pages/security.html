@@ -36,6 +36,8 @@
               documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/bond-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
               The post-quantum browser tools (<a href="/lab">Signature Lab</a>, <a href="/backup">backup test</a>, <a href="/protection">protection report</a>), before
               their release on December 17, 2026: 6 low and 9 informational findings, all fixed<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/tools-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
+              The agent launchpad and its pages, before its address was fixed on December 20, 2026: 4 low and 12 informational findings, each fixed or
+              documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/agents-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
               A full internal review of all four contracts, the site code, the build and the live site, on December 18, 2026: nothing above informational in the
               contracts, and the deployed bytecode matches the published source; on the site, 1 medium finding (documented and open), 13 low and 9 informational,
               all fixed or documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/full-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
@@ -46,10 +48,11 @@
             <dt>Tests</dt>
             <dd>
               78 protocol checks, 46 adversarial tests from the review, 147 cases of the Solidity ML-DSA-44 verifier against an independent implementation, 135 of NIST’s ACVP test
-              vectors for ML-DSA-44, and 88 checks of the token bond. They run on every change before the site is published.
+              vectors for ML-DSA-44, 88 checks of the token bond, and 202 checks of the agent launchpad with the agent kit run end to end. They run on every change
+              before the site is published.
             </dd>
           </div>
-          <div><dt>Admin keys</dt><dd>None. The four protocol contracts have no owner, no admin key, no upgrade path and no fee.</dd></div>
+          <div><dt>Admin keys</dt><dd>None. The four protocol contracts and the agent launchpad have no owner, no admin key, no upgrade path and no fee.</dd></div>
           <div><dt>Source</dt><dd>Verified on the explorer and on Sourcify. The addresses and records are in <a href="/docs/contracts#deployments">Deployments</a>.</dd></div>
           <div><dt>Bug bounty</dt><dd>There is no bug bounty programme at this time.</dd></div>
         </dl>

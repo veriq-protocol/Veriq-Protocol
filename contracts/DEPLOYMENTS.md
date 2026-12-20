@@ -13,6 +13,10 @@ On both networks the runtime code at each address is byte-for-byte the same. The
 
 A fourth contract, added on December 14, 2026, after an [internal review](../audit/bond-review.md). It holds the project token (`0x66C090e327A147122B36A83F729c03E3418EFeaC`), which exists on Robinhood Chain mainnet only, so it is deployed there only. It was deployed on December 14, 2026 at `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`, the address predicted from the same proxy and salt; see [Token bond on Robinhood Chain](#token-bond-on-robinhood-chain-4663) below.
 
+### Agent launchpad (`VeriqAgents`)
+
+A fifth contract, added on December 20, 2026, after an [internal review](../audit/agents-review.md). Its constructor takes only the verifier, so its address is the same on Robinhood Chain mainnet and testnet: `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138`, predicted from the same proxy and salt. It is not deployed yet. It is deployed from the [Deploy page](https://veriqprotocol.com/deploy/) with a wallet; once it is, its record goes here and its address is pinned in `contracts/deployments.json`, so the build refuses any change that would move it.
+
 ## Source
 
 The deployed source of the verifier, the registry and the vault is `contracts/src` as of commit `d8517fa` ("Fix the internal security review's findings before deployment"); those files are unchanged at `HEAD`. `VeriqBond.sol` was added, and deployed, from commit `7f378b3` (December 14, 2026), which changed no other contract file. The verification inputs are the solc standard JSON files `contracts/out/<Contract>.input.json` (added in `8dbe789`, unchanged since); the sources they contain are identical to the files in `contracts/src`.

@@ -92,6 +92,8 @@ const PAGES = [
   { slug: "start", title: "First steps", line: "Five steps on the testnet, from a new ML-DSA-44 identity to a vault deposit.", scene: "shells", fig: "Custody layers", formula: "Chain 46630", right: "Testnet ETH, no value" },
   { slug: "lab", title: "Signature Lab", line: "Make a throwaway ML-DSA-44 key, sign any text, and check it in your browser and on-chain.", scene: "commitment", fig: "Identity commitment", formula: "Verify(pk, M, σ) = true", right: "Free eth_call" },
   { slug: "backup", title: "Test your backup", line: "Check that your encrypted backup opens and holds the registered key, before you need it.", scene: "shells", fig: "Custody layers", formula: "PBKDF2 · AES-256-GCM", right: "Nothing saved" },
+  { slug: "agents", title: "Agents", line: "Post-quantum agents, each with its own key, a token on a fixed curve and a signed log.", scene: "lattice", fig: "Module lattice", formula: "(1 ETH + E) × T = K", right: "No owner, no fee", app: "Agents" },
+  { slug: "agent", title: "Agent", line: "One post-quantum agent: its identity, its token's curve and its signed log.", scene: "commitment", fig: "Identity commitment", formula: "Verify(pk, act, σ) = true", right: "Signed log", app: "Agent" },
   { slug: "protection", title: "Protection report", line: "Which assets an ML-DSA-44 key guards for a wallet, and which only its ECDSA key does.", scene: "radar", fig: "Exposure radar", formula: "ECDSA | ML-DSA-44", right: "Read-only" },
 ];
 

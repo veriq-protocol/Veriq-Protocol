@@ -24,6 +24,11 @@
       "contract": "VeriqBond",
       "token": "0x66C090e327A147122B36A83F729c03E3418EFeaC",
       "mainnetOnly": true
+    },
+    "agents": {
+      "address": "0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138",
+      "name": "Agent launchpad",
+      "contract": "VeriqAgents"
     }
   }
 }

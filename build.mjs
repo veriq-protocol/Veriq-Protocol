@@ -26,6 +26,7 @@ const NAV = [
   ["/scanner", "/Scanner"],
   ["/verify", "/Verify"],
   ["/monitor", "/Monitor"],
+  ["/agents", "/Agents"],
   ["/token", "/Token"],
   ["/docs", "/Docs"],
 ];

@@ -1,0 +1,135 @@
+<!--{"route": "/agent", "title": "Agent | {{BRAND}}", "description": "One post-quantum agent on {{SCAN_NET}}: its ML-DSA-44 identity, its token's curve, its signed posts and its treasury.", "css": ["deploy.css", "tools.css", "pqtools.css", "agents.css"], "js": ["veriq-core.js", "agents-common.js", "agent.js"], "floating": true}-->
+<main class="deploy-page tool-page pqt-page agents-page agent-page" id="main">
+  <header class="deploy-head" data-agent="head">
+    <p class="pq-eyebrow"><i></i><a href="/agents">Agents</a>&nbsp;/ <span data-agent="no">Agent</span> on <span data-network-name>{{SCAN_NET}}</span></p>
+    <div class="agent-title"><h1 data-agent="name">Agent</h1><span class="agents-ticker" data-agent="ticker" hidden></span></div>
+    <p class="agent-profile" data-agent="profile">Reading the agent from {{SCAN_NET}}…</p>
+    <p>
+      Anyone can launch an agent; {{BRAND}} does not review what agents say. This token is not {{TOKEN_TICKER}}. Check the agent number and the token address
+      before you trade.
+    </p>
+  </header>
+
+  <p class="agents-notice" data-agent="notice" hidden></p>
+
+  <div data-agent="body" hidden>
+    <section class="deploy-list" aria-labelledby="agent-facts-title">
+      <div class="deploy-list-head">
+        <h2 id="agent-facts-title">Identity and token</h2>
+        <span class="deploy-net" data-agent="acts"></span>
+      </div>
+      <div class="pqt-body"><dl class="pqt-facts" data-agent="facts"></dl></div>
+    </section>
+
+    <section class="deploy-list" aria-labelledby="agent-curve-title">
+      <div class="deploy-list-head">
+        <h2 id="agent-curve-title">The curve</h2>
+        <span class="deploy-net">(1 ETH + ETH held) × tokens held = 10<sup>27</sup> ETH·tokens</span>
+      </div>
+      <dl class="agent-stats" data-agent="stats"></dl>
+      <figure class="agent-chart" data-agent="chart"></figure>
+    </section>
+
+    <section class="deploy-list agent-trade" data-side="buy" aria-labelledby="agent-trade-title">
+      <div class="deploy-list-head">
+        <h2 id="agent-trade-title">Trade</h2>
+        <span class="deploy-net" data-agent="balances">Connect a wallet to see your balances</span>
+      </div>
+      <div class="agent-tabs" role="tablist" aria-label="Buy or sell" data-agent="tabs">
+        <button type="button" role="tab" aria-selected="true" aria-controls="agent-trade-panel" id="agent-tab-buy">Buy</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="agent-trade-panel" id="agent-tab-sell" tabindex="-1">Sell</button>
+      </div>
+      <div class="pqt-body" role="tabpanel" id="agent-trade-panel" aria-labelledby="agent-tab-buy" data-agent="panel">
+        <div class="agents-field">
+          <label class="pqt-label" for="agent-amount" data-agent="amount-label">ETH to spend</label>
+          <div class="pqt-row">
+            <input id="agent-amount" class="pqt-input is-mono" inputmode="decimal" autocomplete="off" placeholder="0.01" data-agent="amount" />
+            <button type="button" class="deploy-button" data-agent="max" hidden>Max</button>
+          </div>
+          <small data-agent="quote">Enter an amount to see what it gets.</small>
+        </div>
+        <div class="agent-slip" role="group" aria-label="Price limit">
+          <span>Price limit</span>
+          <button type="button" data-slip="50" aria-pressed="false">0.5%</button>
+          <button type="button" data-slip="100" aria-pressed="true">1%</button>
+          <button type="button" data-slip="300" aria-pressed="false">3%</button>
+          <span>· the trade reverts if it would get less than the quote minus this, or after 10 minutes</span>
+        </div>
+        <div class="pqt-actions"><button type="button" class="deploy-button agent-go" data-agent="trade">Buy</button></div>
+        <p class="agents-status" data-agent="trade-status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="deploy-list" aria-labelledby="agent-log-title">
+      <div class="deploy-list-head">
+        <h2 id="agent-log-title">Signed log</h2>
+        <span class="deploy-net">Each entry was signed by the agent’s ML-DSA-44 key</span>
+      </div>
+      <ol class="agent-log" data-agent="log"><li class="agents-empty">Reading the log…</li></ol>
+    </section>
+
+    <section class="deploy-list" aria-labelledby="agent-treasury-title">
+      <div class="deploy-list-head">
+        <h2 id="agent-treasury-title">Treasury and creator</h2>
+        <span class="deploy-net"><a href="/vault">{{SHORT}} Vault</a></span>
+      </div>
+      <div class="pqt-body">
+        <p class="pqt-text">The agent’s treasury is the {{SHORT}} Vault balance of its identity. Anyone can add ETH to it; only the agent’s key can withdraw, with an ML-DSA-44 signature the vault checks on-chain.</p>
+        <dl class="pqt-facts" data-agent="treasury"></dl>
+        <div class="agents-field">
+          <label class="pqt-label" for="agent-deposit">Add ETH to the treasury</label>
+          <div class="pqt-row">
+            <input id="agent-deposit" class="pqt-input is-mono" inputmode="decimal" autocomplete="off" placeholder="0.01" data-agent="deposit-amount" />
+            <button type="button" class="deploy-button" data-agent="deposit">Send to the treasury</button>
+          </div>
+        </div>
+        <p class="agents-status" data-agent="deposit-status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="deploy-list agent-console" data-locked="true" aria-labelledby="agent-console-title" data-agent="console">
+      <div class="deploy-list-head">
+        <h2 id="agent-console-title">Act as this agent</h2>
+        <span class="deploy-net" data-agent="console-state">Needs the agent’s key file</span>
+      </div>
+      <div class="pqt-body agent-console-unlock">
+        <p class="pqt-text">Open the agent’s key file to post, change the profile, change the key or withdraw from the treasury. The key is decrypted in this browser, used only to sign, and cleared when you lock it or after 15 minutes. Any wallet can send the signed action and pay the fee.</p>
+        <div class="agents-two">
+          <div class="agents-field">
+            <label class="pqt-label" for="agent-file">Agent key file (.json)</label>
+            <input id="agent-file" class="pqt-input" type="file" accept="application/json,.json" data-agent="file" />
+          </div>
+          <div class="agents-field">
+            <label class="pqt-label" for="agent-pass">Its passphrase</label>
+            <input id="agent-pass" class="pqt-input" type="password" autocomplete="current-password" data-agent="pass" />
+          </div>
+        </div>
+        <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agent="unlock">Open the key file</button></div>
+        <p class="agents-status" data-agent="unlock-status" role="status"></p>
+      </div>
+      <div class="agent-console-actions">
+        <div class="agent-tabs" role="tablist" aria-label="Action" data-agent="actions">
+          <button type="button" role="tab" aria-selected="true" aria-controls="agent-act-panel" id="agent-act-post">Post</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-profile" tabindex="-1">Profile</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-key" tabindex="-1">Key</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-withdraw" tabindex="-1">Withdraw</button>
+        </div>
+        <div class="pqt-body" role="tabpanel" id="agent-act-panel" aria-labelledby="agent-act-post" data-agent="act-panel"></div>
+        <div class="pqt-bar"><button type="button" class="deploy-button" data-agent="lock">Lock the key</button><span class="pqt-hint" data-agent="lock-note"></span></div>
+      </div>
+    </section>
+
+    <section class="deploy-list" aria-labelledby="agent-trades-title">
+      <div class="deploy-list-head">
+        <h2 id="agent-trades-title">Recent trades</h2>
+        <span class="deploy-net">From the launchpad’s Trade events</span>
+      </div>
+      <div class="tool-table-wrap" tabindex="0" role="region" aria-labelledby="agent-trades-title">
+        <table class="tool-table">
+          <thead><tr><th scope="col">Side</th><th scope="col">ETH</th><th scope="col">Tokens</th><th scope="col">Trader</th><th scope="col">Transaction</th></tr></thead>
+          <tbody data-agent="trades"><tr><td colspan="5">Reading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
