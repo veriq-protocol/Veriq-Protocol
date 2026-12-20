@@ -327,7 +327,7 @@
       "info",
       `Agent #${agent.id}’s token, launched on the ${brand} agent launchpad.`,
       `<p>${code(address)} is ${label}, the token of agent #${agent.id} on ${esc(mainnet.name)}. The launchpad lists it, so it is a genuine agent token.</p><p>Anyone can launch an agent. ${brand} does not review agents, what they post or their tokens, and an agent token is not ${esc(ticker || "the project token")}. Its price moves with every trade on its curve.</p>`,
-      `<p class="check-links"><a href="${esc(Site.href(`/agent?id=${agent.id}`))}">Agent #${agent.id}</a>${explorerLink("token", address, "Token on the explorer")}</p>`,
+      `<p class="check-links"><a href="${esc(Site.href(`/agent?id=${agent.id}${Site.NETWORK === "mainnet" ? "" : "&network=mainnet"}`))}">Agent #${agent.id}</a>${explorerLink("token", address, "Token on the explorer")}</p>`,
     );
   }
 
@@ -495,7 +495,7 @@
       form.requestSubmit();
     }),
   );
-  const q = new URLSearchParams(location.search).get("q");
+  const q = new URLSearchParams(Site.search()).get("q"); // also inside the single-file bundle
   if (q) {
     input.value = q.slice(0, 400);
     check(input.value);

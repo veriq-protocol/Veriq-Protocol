@@ -297,7 +297,7 @@
               `<li><button type="button"${busy ? ' disabled=""' : ""} title="${esc(s.address)}"><code>${esc(s.address.slice(0, 8))}…${esc(
                 s.address.slice(-6),
               )}</code><span>${esc(levelLabel(s.protection))}</span><span class="scan-muted">${esc(s.network)} · ${esc(
-                new Date(s.scannedAt).toLocaleString("en-US"),
+                window.Site.when(new Date(s.scannedAt)),
               )}</span></button></li>`,
           )
           .join("")}</ul><div class="scan-recent-footer"><p class="scan-muted">Previous findings may be outdated.</p><button class="scan-text-button" type="button">Clear history</button></div>`
@@ -382,7 +382,7 @@
   function bondText(b) {
     const fmt = (v) => window.Veriq.formatUnits(v, 18, 2);
     if (!b.locked && !b.unlocked) return b.bonds.length ? "None open" : "None";
-    const next = b.nextUnlock ? ` until ${new Date(b.nextUnlock * 1e3).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}` : "";
+    const next = b.nextUnlock ? ` until ${window.Site.when(b.nextUnlock * 1e3, "date")}` : "";
     return [b.locked ? `${txt(fmt(b.locked))} locked${esc(next)}` : "", b.unlocked ? `${txt(fmt(b.unlocked))} unlocked` : ""].filter(Boolean).join(" · ") + " <small>ML-DSA-44 release</small>";
   }
   function identityView(scan) {
@@ -393,7 +393,7 @@
         `<code class="scan-full-address">${esc(c.address)}</code>` +
         details([
           ["Scheme", "ML-DSA-44 · FIPS 204"],
-          ["Registered", esc(new Date(c.registeredAt * 1e3).toLocaleString("en-US"))],
+          ["Registered", esc(window.Site.when(c.registeredAt * 1e3))],
           ["Proofs published", txt(c.proofCount)],
           ["Attested transfers", txt(c.transfers)],
           ...(c.vault != null ? [["In the vault", `${txt(Site.formatEth(c.vault))} ${esc(EVM.currency)} <small>ML-DSA-44 only</small>`]] : []),
@@ -468,7 +468,7 @@
       details([
         ["Native authorization", e.type === "Contract" ? "Contract code · no key pair" : "secp256k1 ECDSA"],
         [`${EVM.currency} balance`, `${txt(formatNative(e.wei))} ${esc(EVM.currency)}`],
-        ["Scanned", `<time datetime="${esc(scan.scannedAt)}">${esc(new Date(scan.scannedAt).toLocaleString("en-US"))}</time>`],
+        ["Scanned", `<time datetime="${esc(scan.scannedAt)}">${esc(window.Site.when(new Date(scan.scannedAt)))}</time>`],
         ["Coverage", `Account state at block ${txt(e.block.toLocaleString("en-US"))}${cached ? " · cached response" : " · fresh request"}`],
       ]) +
       `</section>`
@@ -478,7 +478,7 @@
   function identityRow(c) {
     if (c.availability === "complete")
       return c.registered
-        ? { result: "Identity registered", status: "complete", evidence: `Registered ${new Date(c.registeredAt * 1e3).toLocaleDateString("en-US")}. The contract checked its ML-DSA-44 signature.` }
+        ? { result: "Identity registered", status: "complete", evidence: `Registered ${window.Site.when(c.registeredAt * 1e3, "date")}. The contract checked its ML-DSA-44 signature.` }
         : { result: "No identity", status: "complete", evidence: "The registry has no post-quantum key for this address." };
     if (c.availability === "undeployed") return { result: "Registry not deployed", status: "unavailable", evidence: `The registry contract is not on ${EVM.name} yet.` };
     return { result: "Registry unreadable", status: "unavailable", evidence: c.reason || "The registry could not be read." };
@@ -1098,7 +1098,7 @@
     wEl("check").disabled = !list.length || !!watchRunning;
     wEl("clear").hidden = !list.length;
     const lastAt = list.map((e) => e.checkedAt).filter(Boolean).sort().pop();
-    wEl("checked").textContent = lastAt ? `Last check ${new Date(lastAt).toLocaleString("en-US")}` : "";
+    wEl("checked").textContent = lastAt ? `Last check ${window.Site.when(lastAt)}` : "";
     if (!list.length) {
       wEl("list").innerHTML = `<div class="scan-empty"><strong>No addresses yet</strong><p>Add one here, press Watch on a scan result, or add a whole batch.</p></div>`;
       return;
@@ -1272,9 +1272,27 @@
       syncWatchButton();
     });
     wEl("check").addEventListener("click", checkAll);
+    // Two presses empty the list: the first asks, in the button itself (the browser's own confirm
+    // dialog would use the visitor's language), the second within six seconds confirms.
+    let clearArmed = 0;
+    let clearTimer = 0;
+    const disarmClear = () => {
+      clearArmed = 0;
+      clearTimeout(clearTimer);
+      wEl("clear").textContent = "Clear watchlist";
+    };
+    wEl("clear").addEventListener("blur", disarmClear);
     wEl("clear").addEventListener("click", () => {
       const n = watchList().length;
-      if (!n || !window.confirm(`Remove all ${count(n, "address", "addresses")} from the ${EVM.name} watchlist in this browser?`)) return;
+      if (!n) return;
+      if (!clearArmed) {
+        clearArmed = 1;
+        wEl("clear").textContent = `Press again to remove all ${count(n, "address", "addresses")}`;
+        watchSay(`Press the button again to remove all ${count(n, "address", "addresses")} from the ${EVM.name} watchlist in this browser.`);
+        clearTimer = setTimeout(disarmClear, 6000);
+        return;
+      }
+      disarmClear();
       saveWatch([]);
       watchSay("The watchlist is empty.");
       renderWatch();

@@ -85,6 +85,15 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ### Fixed
 
+- The website speaks English only, whatever the language of the visitor's browser: file pickers (the agent picture, key files, backups and proofs) show the site's own "Choose a picture / Choose a file" button and file name instead of the browser's, form checks show the site's own messages, and clearing the scanner's watchlist asks with a second press instead of a browser dialog.
+- Dates and times are shown in UTC, labelled "UTC", on every page, so every visitor reads the same moment.
+- Amounts typed with a decimal comma (for example "0,5" from a phone keypad) are read as 0.5, on every page; before, the Wallet page read "0,5" as 5. Thousands groups such as "1,234.5" still work, and an ambiguous "1,000" is refused with a hint. The creator tax also takes "2,5".
+- Deadlines and expiries for trades, agent acts, vault withdrawals and identity changes count from the chain's clock instead of the device's, so a phone whose clock is behind no longer signs something already expired.
+- Agent page: an earlier key of the agent is recognised however long ago it was replaced (the contract is asked), and the signed log and trades are read from the launchpad's deployment block, not only from the last few weeks.
+- Agent page: a confirmed trade, payout or act keeps its confirmation when the page cannot re-read the chain right after; adding to the treasury cannot be sent twice; balances follow the wallet that is connected now.
+- Agent page: the sell quote says that the creator tax is already taken from the amount shown.
+- `/agents`: the ticker is checked again once the launchpad is found; a failed check no longer blocks the launch (it is checked again right before signing); "Show older agents" loads one page at a time; an agent number that is not a number says so; the launch is sent only from the wallet that signed it; the opened key is cleared when the page is left.
+- `/check` opens an agent's page on mainnet, where it was found, and reads `?q=` in the single-file version too; `/deploy` drops its "could not be reached" note once the chain answers again.
 - `/integrity` no longer runs off the screen on phones; the home page's product links point straight at each page.
 - Documentation: four contracts everywhere (audit scope, README, docs index), `VeriqBond` in the audit package, the bond test suite in every test table, the Node.js requirement, the deployment record's source note, the page count, and a corrected nonce note in `PROTOCOL.md`.
 

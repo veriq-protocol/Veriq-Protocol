@@ -27,7 +27,7 @@
   const tick = () => new Promise((r) => setTimeout(r, 0));
   const when = (iso) => {
     const d = new Date(iso);
-    return Number.isFinite(d.getTime()) ? d.toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" }) : "";
+    return Number.isFinite(d.getTime()) ? window.Site.when(d, "datetime") : "";
   };
 
   /* ---------- The backup format (the same rules as the Identity page) ---------- */
@@ -191,7 +191,7 @@
     if (!st.registry) throw Error(`The ${SITE.short} contracts are not deployed on ${EVM.name}.`);
     const rec = await V.registry.identityOf(wallet, signal);
     if (rec.registered && rec.identity.toLowerCase() === idHex) {
-      const since = rec.registeredAt ? ` since ${new Date(rec.registeredAt * 1000).toLocaleDateString("en-US", { dateStyle: "long" })}` : "";
+      const since = rec.registeredAt ? ` since ${window.Site.when(rec.registeredAt * 1000, "long")}` : "";
       set(4, "done", `Wallet <a href="${esc(explorerUrl("address", wallet))}" target="_blank" rel="noreferrer"><code>${esc(short(wallet))}</code></a> is registered with this identity${esc(since)}.`);
     } else if (rec.registered) {
       set(4, "warn", `Wallet <code>${esc(short(wallet))}</code> is now registered with another identity, <code>${esc(shortId(rec.identity))}</code>. This backup holds a different key (an earlier one, or one never registered): keep it while anything below is still held under its identity.`);

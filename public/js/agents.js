@@ -24,7 +24,8 @@
     key: null, // { seed, publicKey, secretKey, identity } of the agent being launched
     keyTaken: null, // agent number already using this key, or null
     fresh: false, // the key was made here (its file was just downloaded)
-    symbolState: null, // null | "checking" | "free" | "taken"
+    symbolState: null, // null | "checking" | "free" | "taken" | "unchecked" (the check failed; the launch checks again)
+    loadingMore: false,
     image: null, // { bytes, type, size, url } of the chosen picture, already shrunk to fit
     imageNote: "",
     imageBad: false,
@@ -60,11 +61,20 @@
     $("more-bar").hidden = S.next <= 0 || !!q;
   }
   async function more() {
-    if (S.next <= 0) return;
-    const start = Math.max(0, S.next - PAGE);
-    const list = await A.list(start, S.next - start);
-    S.loaded.push(...list.reverse());
-    S.next = start;
+    if (S.loadingMore || S.next <= 0) return;
+    S.loadingMore = true;
+    const btn = $("more");
+    if (btn) btn.disabled = true;
+    let list;
+    try {
+      const start = Math.max(0, S.next - PAGE);
+      list = await A.list(start, S.next - start);
+      S.loaded.push(...list.reverse());
+      S.next = start;
+    } finally {
+      S.loadingMore = false;
+      if (btn) btn.disabled = false;
+    }
     renderList();
     // Pictures load after the cards, a few at a time; each replaces its card's placeholder.
     U.pictures(list, (a, url) => {
@@ -83,6 +93,7 @@
         renderList();
         return render();
       }
+      if (value("symbol").trim()) checkSymbol(); // typed before the launchpad was found
       S.count = await A.count();
       $("net").textContent = `${S.count.toLocaleString("en-US")} agent${S.count === 1 ? "" : "s"} on ${EVM.name}`;
       S.next = S.count;
@@ -154,7 +165,8 @@
     const d = details();
     const keyReady = !!S.key && S.keyTaken === null && (!S.fresh || $("saved").checked);
     main.querySelector('[data-step="key"]').dataset.done = String(keyReady);
-    main.querySelector('[data-step="details"]').dataset.done = String(d.ok && S.symbolState === "free");
+    const symbolOk = S.symbolState === "free" || S.symbolState === "unchecked";
+    main.querySelector('[data-step="details"]').dataset.done = String(d.ok && symbolOk);
     main.querySelector('[data-step="image"]').dataset.done = String(!!S.image);
     main.querySelector('[data-step="tax"]').dataset.done = String(!d.taxError && !d.feeError && value("tax").trim() !== "");
     main.querySelector('[data-step="buy"]').dataset.done = String(!d.buyError && d.ok);
@@ -165,7 +177,7 @@
       $("symbol-note"),
       !sym
         ? "1 to 10 capital letters and digits, first come, first served."
-        : d.errors.symbol || (S.symbolState === "checking" ? "Checking whether it is free…" : S.symbolState === "free" ? "Free on this network." : S.live === false ? "The launchpad is not deployed here, so it cannot be checked." : "Allowed."),
+        : d.errors.symbol || (S.symbolState === "checking" ? "Checking whether it is free…" : S.symbolState === "free" ? "Free on this network." : S.symbolState === "unchecked" ? "Could not be checked just now; it is checked again right before the launch." : S.live === false ? "The launchpad is not deployed here, so it cannot be checked." : "Allowed."),
       sym ? (d.errors.symbol ? "bad" : S.symbolState === "free" ? "ok" : null) : null,
     );
     const bytes = new TextEncoder().encode(value("profile")).length;
@@ -234,7 +246,7 @@
     ];
     $("summary").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     const btn = $("launch");
-    const missing = S.live === false ? "not deployed" : !keyReady ? "key" : !d.ok ? "details" : S.symbolState !== "free" ? "ticker" : null;
+    const missing = S.live === false ? "not deployed" : !keyReady ? "key" : !d.ok ? "details" : !symbolOk ? "ticker" : null;
     btn.disabled = S.busy || !!missing;
     btn.textContent = S.busy ? "Launching…" : !wallet.address && !missing ? "Connect a wallet to launch" : "Launch the agent";
     const st = $("launch-status");
@@ -259,7 +271,7 @@
         if (seq !== symbolSeq) return;
         S.symbolState = taken === null ? "free" : "taken";
       } catch {
-        if (seq === symbolSeq) S.symbolState = null;
+        if (seq === symbolSeq) S.symbolState = "unchecked";
       }
       render();
     }, 450);
@@ -351,7 +363,7 @@
       if (theirs !== "0x" + V.toHex(mine)) throw new Error("The contract computes another launch digest than this page. Nothing was signed.");
       const signature = V.pq.sign(mine, S.key.secretKey);
       const data = A.launchData({ name: d.name, symbol: d.symbol, profile: d.profile, image, taxBps, feeTo, publicKey: S.key.publicKey, signature, minTokens: d.tokens });
-      const { hash, receipt } = await U.send({ to: A.address, data, value: d.buy }, (stage) => {
+      const { hash, receipt } = await U.send({ to: A.address, data, value: d.buy, from: creator }, (stage) => {
         S.note = esc(stage) + "…";
         render();
       });
@@ -380,6 +392,7 @@
 
   /* ---------- The picture ---------- */
   function clearImage() {
+    window.Site.syncFile?.($("image"));
     if (S.image?.url) URL.revokeObjectURL(S.image.url);
     S.image = null;
     S.imageNote = "";
@@ -458,11 +471,24 @@
   $("open").addEventListener("submit", (e) => {
     e.preventDefault();
     const raw = value("open-id").trim().replace(/^#/, "");
-    if (!/^\d{1,9}$/.test(raw)) return ($("open-id").value = "");
-    location.href = U.agentHref(Number(raw));
+    const input = $("open-id");
+    if (!/^\d{1,9}$/.test(raw)) {
+      input.setCustomValidity(raw ? "Enter an agent number, such as 0 or 12." : "Enter the agent’s number.");
+      input.reportValidity();
+      return;
+    }
+    window.Site.go(U.agentHref(Number(raw)));
   });
   wallet.on(() => render());
-  addEventListener("pagehide", () => U.wipe(S.key));
+  $("open-id").addEventListener("input", (e) => e.target.setCustomValidity(""));
+  addEventListener("pagehide", () => {
+    // The key never outlives the page: coming back (from the browser's cache) asks for the file again.
+    U.wipe(S.key);
+    S.key = null;
+    S.fresh = false;
+    S.keyTaken = null;
+    render();
+  });
   if ($("image").files?.length) pickImage(); // a picture kept by the browser after going back
   render();
   loadList();

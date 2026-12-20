@@ -627,7 +627,7 @@
     const chainId = window.Site.EVM.chainId;
     const registry = V.registry.address;
     const id = V.identityId(identity.address);
-    const expiresAt = nowSec() + 300;
+    const expiresAt = (await V.chainTime(signal)) + 300;
     const unbind = V.digests.unbind({ chainId, registry, wallet: identity.wallet, identity: rec.identity, next: id, nonce: rec.nonce, expiresAt });
     const { signature: approval } = await request({ type: "approve", backup: previous, passphrase, digest: unbind }, signal);
     const binding = V.digests.binding({ chainId, registry, wallet: identity.wallet, identity: id, nonce: rec.nonce });
@@ -646,7 +646,7 @@
       await lookupRegistry(identity, signal);
       throw Error("This key is no longer the registered one.");
     }
-    const expiresAt = nowSec() + 300;
+    const expiresAt = (await V.chainTime(signal)) + 300;
     const digest = V.digests.unbind({
       chainId: window.Site.EVM.chainId,
       registry: V.registry.address,
@@ -668,7 +668,7 @@
     await wallet.ensureChain();
     const rec = await V.registry.identityOf(identity.wallet, signal);
     if (rec.address !== identity.address) throw Error("Register this identity before publishing a proof.");
-    const issuedAt = nowSec();
+    const issuedAt = await V.chainTime(signal);
     const expiresAt = issuedAt + 300;
     const fields = { chainId: window.Site.EVM.chainId, registry: V.registry.address, wallet: identity.wallet, identity: V.identityId(identity.address), nonce: rec.nonce, issuedAt, expiresAt };
     const { signature } = await request({ type: "sign", digest: V.digests.proof(fields) }, signal);
@@ -803,7 +803,7 @@
       `<div><dt>Public commitment</dt><dd>${esc(identity.address.slice(PREFIX.length))}</dd></div>` +
       `<div><dt>Associated wallet</dt><dd>${esc(identity.wallet)}</dd></div>` +
       `<div><dt>Signature scheme</dt><dd>${SCHEME} · identity format v1</dd></div>` +
-      `<div><dt>Created on this device</dt><dd><time datetime="${esc(identity.createdAt)}">${esc(new Date(identity.createdAt).toLocaleString("en-US"))}</time></dd></div>` +
+      `<div><dt>Created on this device</dt><dd><time datetime="${esc(identity.createdAt)}">${esc(window.Site.when(new Date(identity.createdAt)))}</time></dd></div>` +
       `<div><dt>Public key</dt><dd>${reg === "registered" ? `<a href="/verify/?identity=${encodeURIComponent(identity.address)}">1,312 bytes · view the registry record →</a>` : "1,312 bytes · on this device only"}</dd></div>` +
       `</dl></section>`
     );
@@ -818,7 +818,7 @@
       note = "Registered";
       body =
         `<p>Your wallet and this public key are linked in the registry contract on ${net}. The contract checked the ML-DSA-44 signature before it accepted the link.</p>` +
-        `<dl class="identity-chain-facts"><div><dt>Registered</dt><dd>${record?.registeredAt ? esc(new Date(record.registeredAt * 1e3).toLocaleString("en-US")) : "—"}</dd></div><div><dt>Proofs published</dt><dd>${record?.proofCount ?? 0}</dd></div>${lastTx ? `<div><dt>Last transaction</dt><dd>${txLink(lastTx)}</dd></div>` : ""}</dl>` +
+        `<dl class="identity-chain-facts"><div><dt>Registered</dt><dd>${record?.registeredAt ? esc(window.Site.when(record.registeredAt * 1e3)) : "—"}</dd></div><div><dt>Proofs published</dt><dd>${record?.proofCount ?? 0}</dd></div>${lastTx ? `<div><dt>Last transaction</dt><dd>${txLink(lastTx)}</dd></div>` : ""}</dl>` +
         `<details class="identity-security"><summary>Remove this registration</summary><p>Revoking deletes the link from the registry. This key signs the request, so a wallet key alone cannot remove it. Proofs you already published stay valid as history, and token bonds stay with this identity: this key still releases them. Your local key is not touched.</p><button class="identity-button" type="button"${disabled(busy)} data-action="revoke">Revoke registration</button></details>`;
     } else if (registry === "undeployed") {
       note = "Contracts not deployed";
@@ -855,7 +855,7 @@
     const rows = history.records
       .map(
         (r) =>
-          `<li><a href="/verify/?wallet=${esc(wallet)}&amp;nonce=${r.nonce}"><span>Proof #${r.nonce}</span><code>${esc(r.digest.slice(0, 14))}…</code><time datetime="${new Date(r.publishedAt * 1e3).toISOString()}">${esc(new Date(r.publishedAt * 1e3).toLocaleString("en-US"))}</time></a></li>`,
+          `<li><a href="/verify/?wallet=${esc(wallet)}&amp;nonce=${r.nonce}"><span>Proof #${r.nonce}</span><code>${esc(r.digest.slice(0, 14))}…</code><time datetime="${new Date(r.publishedAt * 1e3).toISOString()}">${esc(window.Site.when(r.publishedAt * 1e3))}</time></a></li>`,
       )
       .join("");
     return (
@@ -1099,7 +1099,7 @@
     const rec = await V.registry.proofOf(walletAddr, BigInt(p.nonce));
     if (!rec) return `${sigOk} · not published on-chain.`;
     if (rec.digest !== "0x" + V.toHex(digest)) return `${sigOk} · but the on-chain record #${p.nonce} is a different proof.`;
-    return `${sigOk} · published on-chain ${new Date(rec.publishedAt * 1e3).toLocaleString("en-US")}.`;
+    return `${sigOk} · published on-chain ${window.Site.when(rec.publishedAt * 1e3)}.`;
   }
 
   /* ---------- Public proof verification form ---------- */

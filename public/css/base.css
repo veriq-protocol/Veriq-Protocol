@@ -155,3 +155,12 @@ html{scroll-behavior:smooth}
     min-height: 24px;
   }
 }
+
+/* File picker with English text (site.js wraps every visible file input in one; the real input lies invisible on top). */
+.file-pick{position:relative;display:flex;align-items:center;gap:.7rem;min-width:0;max-width:100%;min-height:48px;box-sizing:border-box;padding:.4rem .5rem;border:1px solid var(--ink);background:var(--page);color:var(--ink);cursor:pointer}
+.file-pick>input[type=file]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;cursor:pointer;z-index:1}
+.file-pick-button{flex:none;padding:.45rem .8rem;background:var(--ink);color:var(--page);font:500 .76rem/1.25 var(--technical-font,ui-monospace,monospace);white-space:nowrap}
+.file-pick-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:400 .82rem/1.4 var(--technical-font,ui-monospace,monospace)}
+.file-pick.is-set .file-pick-name{color:var(--ink)}
+.file-pick:hover .file-pick-button{box-shadow:inset 0 0 0 2px var(--page)}
+.file-pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}

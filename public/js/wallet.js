@@ -50,9 +50,9 @@
     if (s < 60) return "Just now";
     if (s < 3600) return `${Math.floor(s / 60)} min ago`;
     if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-    return new Date(ts * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+    return window.Site.when(ts * 1000, "date");
   }
-  const dateText = (ts) => new Date(ts * 1000).toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const dateText = (ts) => window.Site.when(ts * 1000, "datetime");
   // A message fit to show, or "" for an aborted request.
   function problem(err, fallback = "Something went wrong. Try again.") {
     if (err?.name === "AbortError") return "";
@@ -577,7 +577,7 @@
     if (to === REGISTRY) return setFormError("to", "Send to a person or contract, not to the registry itself.");
     let amount;
     try {
-      amount = V.parseUnits(String(data.get("amount") ?? "").replace(/,/g, ""), asset.decimals);
+      amount = V.parseUnits(String(data.get("amount") ?? ""), asset.decimals);
     } catch (err) {
       return setFormError("amount", err.message);
     }
@@ -647,7 +647,7 @@
       const signature = V.pq.sign(digest, key.secretKey);
       touchKey();
       if (!V.pq.verify(signature, digest, key.publicKey)) throw new Error("The signature did not verify on this device. Nothing was sent.");
-      const until = new Date(expiresAt * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      const until = window.Site.when(expiresAt * 1000, "time");
       step(
         "sign",
         "done",

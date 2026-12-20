@@ -51,8 +51,8 @@
     const d = new Date(Number(sec) * 1000);
     return Number.isFinite(d.getTime()) ? d : null;
   };
-  const when = (sec) => dateOf(sec)?.toLocaleString("en-US") ?? `Unix time ${sec}`;
-  const clock = (sec) => dateOf(sec)?.toLocaleTimeString("en-US") ?? `Unix time ${sec}`;
+  const when = (sec) => (dateOf(sec) ? window.Site.when(dateOf(sec), "full") : `Unix time ${sec}`);
+  const clock = (sec) => (dateOf(sec) ? window.Site.when(dateOf(sec), "seconds") : `Unix time ${sec}`);
   const timeTag = (sec) => (dateOf(sec) ? `<time datetime="${dateOf(sec).toISOString()}">${esc(when(sec))}</time>` : esc(when(sec)));
   const plural = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
   const idOf = (address) => V.identityId(address).toLowerCase();

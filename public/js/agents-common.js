@@ -33,7 +33,7 @@
   const link = (kind, value, label) =>
     `<a href="${esc(explorerUrl(kind, value))}" target="_blank" rel="noopener noreferrer"><code>${esc(label ?? value)}</code> ↗</a>`;
   const agentHref = (id) => window.Site.withNetwork(`/agent/?id=${Number(id)}`);
-  const date = (sec) => new Date(sec * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const date = (sec) => window.Site.when(sec * 1000, "date");
 
   const deployed = (signal) => (A.address ? V.isDeployed(A.address, signal) : Promise.resolve(false));
 
@@ -75,8 +75,10 @@
 
   // Checks the call with eth_call (so a revert is explained before the wallet opens), estimates gas,
   // sends it from the connected wallet with 20% headroom and waits for the receipt.
-  async function send({ to, data, value = 0n, words }, onStage = () => {}) {
+  // `from`, when given, is the account the call was prepared for (a launch signs its creator).
+  async function send({ to, data, value = 0n, words, from: expected }, onStage = () => {}) {
     const from = wallet.address;
+    if (!from || (expected && from.toLowerCase() !== String(expected).toLowerCase())) throw new Error("The wallet account changed. Start again; nothing was sent.");
     const call = { from, to, data, value: "0x" + BigInt(value).toString(16) };
     onStage("Checking the transaction");
     try {
@@ -135,7 +137,7 @@
   const taxText = (bps) => `${(Number(bps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
   // "2.5" (percent, up to two decimals) → 250 basis points; throws with a plain reason.
   function parseTax(text) {
-    const t = String(text ?? "").trim().replace(/%$/, "").trim();
+    const t = String(text ?? "").trim().replace(/%$/, "").trim().replace(/^(\d{1,2}),(\d{0,2})$/, "$1.$2"); // "2,5" from a comma keypad
     if (!t) return 0;
     if (!/^\d{1,2}(\.\d{0,2})?$/.test(t)) throw new Error("Enter a percentage from 0 to 10, with at most two decimals.");
     const [whole, frac = ""] = t.split(".");

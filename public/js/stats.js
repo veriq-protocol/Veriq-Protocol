@@ -85,7 +85,7 @@
     } else if (name === "Bonded") {
       ev.who = addr(log.topics[3]);
       const until = Number(BigInt(word(log.data, 1)));
-      ev.detail = `${fmtToken(word(log.data, 0))} · bond #${BigInt(log.topics[2])} · until ${new Date(until * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}`;
+      ev.detail = `${fmtToken(word(log.data, 0))} · bond #${BigInt(log.topics[2])} · until ${window.Site.when(until * 1000, "date")}`;
     } else if (name === "Released") {
       ev.who = addr(log.topics[3]);
       ev.detail = `${fmtToken(word(log.data, 0))} · bond #${BigInt(log.topics[2])}`;
@@ -137,7 +137,7 @@
       setValue("withdrawals", fmtInt(count("Withdrawn")));
       setValue("vaultEth", `${esc(formatEth(BigInt(vaultWei || "0x0")))} <small>${esc(EVM.currency)}</small>`);
       net.textContent = `${EVM.name} · chain ${EVM.chainId}`;
-      blockNote.textContent = `Read at block ${fmtInt(latest)}, ${new Date().toLocaleString("en-US")}`;
+      blockNote.textContent = `Read at block ${fmtInt(latest)}, ${window.Site.when(Date.now())}`;
       await renderEvents(events, signal);
     } catch (err) {
       if (signal.aborted) return;
@@ -226,7 +226,7 @@
     list.innerHTML = latest
       .map((e) => {
         const t = times.get(e.block);
-        const when = Number.isFinite(t) ? new Date(t).toLocaleString("en-US") : `block ${fmtInt(e.block)}`;
+        const when = Number.isFinite(t) ? window.Site.when(t) : `block ${fmtInt(e.block)}`;
         return (
           `<li class="tool-event"><span class="tool-event-name">${esc(e.label)}</span>` +
           `<span class="tool-event-who"><a href="${esc(explorerUrl("address", e.who))}" target="_blank" rel="noreferrer" title="${esc(e.who)}"><code>${esc(short(e.who))}</code></a> <small>${esc(e.detail)}</small></span>` +

@@ -38,6 +38,8 @@
       state.gasPrice = BigInt(gasPrice);
       items.forEach((i, n) => (state.code[i.key] = !!codes[n] && codes[n] !== "0x"));
       $("net").textContent = `${EVM.name} · chain ${EVM.chainId}`;
+      if (state.unreachable) state.error = ""; // the chain answers again: drop the earlier "could not be reached"
+      state.unreachable = false;
       await Promise.all(
         items.map(async (i) => {
           if (i.retired || state.code[i.key] || !ready(i) || state.gas[i.key]) return;
@@ -50,7 +52,7 @@
     } catch (err) {
       // Without an answer from the chain the state of each contract is unknown: say so, offer a retry,
       // and show no Deploy button.
-      state.failed = true;
+      state.failed = state.unreachable = true;
       state.error = `${EVM.name} could not be reached: ${err.message}`;
       $("net").textContent = `${EVM.name} unreachable`;
     }

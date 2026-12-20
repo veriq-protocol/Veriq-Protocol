@@ -55,8 +55,8 @@
   const fmtUnits = (v, d) => V.formatUnits(v, d, Math.min(d, 6));
   const fmtAsset = (v, meta) => `${fmtUnits(v, meta.decimals)} ${meta.symbol}`;
   const fmtEth = (v) => `${fmtUnits(v, 18)} ${CURRENCY}`;
-  const fmtTime = (sec) => new Date(sec * 1000).toLocaleString("en-US", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  const fmtClock = (sec) => new Date(sec * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  const fmtTime = (sec) => window.Site.when(sec * 1000, "datetime");
+  const fmtClock = (sec) => window.Site.when(sec * 1000, "time");
   const facts = (rows, cls = "") => `<dl class="vault-facts${cls ? " " + cls : ""}">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
   const hidden = (yes) => (yes ? " hidden" : "");
   const disabled = (yes) => (yes ? " disabled" : "");
@@ -661,7 +661,7 @@
       if (!id) throw new Error("The session locked. Unlock and try again.");
       const [nonce, balance] = await Promise.all([V.vault.nonceOf(id), V.vault.balanceOf(id, asset)]);
       if (balance < amount) throw new Error(`The vault holds ${fmtAsset(balance, meta)}. Lower the amount.`);
-      const expiresAt = nowSec() + WINDOW_S;
+      const expiresAt = (await chainNow()) + WINDOW_S;
       const digest = V.digests.withdraw({ chainId: EVM.chainId, vault: VAULT, identity: id, asset, to, amount, nonce, expiresAt });
       const [onchain] = await V.read(
         VAULT,
@@ -1286,7 +1286,7 @@
     );
   }
 
-  const fmtDate = (sec) => new Date(sec * 1000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+  const fmtDate = (sec) => window.Site.when(sec * 1000, "date");
   const lockLabel = (d) => (d % 365 === 0 ? `${d / 365} year${d === 365 ? "" : "s"}` : `${d} days`);
   function bondListHtml() {
     const b = S.bonds;

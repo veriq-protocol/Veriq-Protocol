@@ -1009,7 +1009,108 @@
     }
   }
 
-  window.Site = { clamp, observeRect, esc, validAddress, rpc, rpcFetch, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, pagePath, withNetwork, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, NETWORK, NETWORKS, setNetwork, scanAddress, addressHint, reducedMotion, motionToggle };
+  /* ---------- English-only form controls ----------
+     A visible <input type="file"> draws its own button and "No file chosen" text in the visitor's
+     language, and the browser's validation bubbles use that language too. Each file input is wrapped
+     in a .file-pick with an English button and the chosen file's name, the real input lying invisible
+     on top (so a tap, a keyboard press or a dropped file still reach it), and validation messages are
+     set in English. */
+  // Dates and times are shown in UTC and say so, so every visitor reads the same moment in the same
+  // words, whatever the device's time zone or language. `value` is a Date or milliseconds.
+  const WHEN = {
+    datetime: { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" },
+    full: { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" },
+    date: { day: "numeric", month: "short", year: "numeric" },
+    long: { day: "numeric", month: "long", year: "numeric" },
+    time: { hour: "2-digit", minute: "2-digit" },
+    seconds: { hour: "2-digit", minute: "2-digit", second: "2-digit" },
+  };
+  function when(value, kind = "datetime") {
+    const d = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(d.getTime())) return "";
+    const o = WHEN[kind] || WHEN.datetime;
+    const text = d.toLocaleString("en-US", { ...o, timeZone: "UTC", hourCycle: "h23" });
+    return o.hour ? `${text} UTC` : text;
+  }
+  const FILE_SKIP = ".file-pick, .pqt-file";
+  function syncFile(input) {
+    const wrap = input?.closest?.(".file-pick");
+    if (!wrap) return;
+    const file = input.files?.[0];
+    wrap.querySelector(".file-pick-name").textContent = file ? file.name : wrap.dataset.empty || "No file chosen"; input.title = file ? file.name : wrap.dataset.empty || "No file chosen"; // else the browser's own, in its language
+    wrap.classList.toggle("is-set", !!file);
+  }
+  function filePick(input) {
+    if (input.hidden || input.closest(FILE_SKIP)) return;
+    const wrap = document.createElement("span");
+    wrap.className = "file-pick";
+    const image = /image/.test(input.accept || "");
+    wrap.dataset.empty = input.dataset.empty || "No file chosen";
+    const button = document.createElement("span");
+    button.className = "file-pick-button";
+    button.setAttribute("aria-hidden", "true");
+    button.textContent = input.dataset.button || (image ? "Choose a picture" : "Choose a file");
+    const name = document.createElement("span");
+    name.className = "file-pick-name";
+    name.setAttribute("aria-hidden", "true");
+    input.classList.remove("pqt-input");
+    input.before(wrap);
+    wrap.append(input, button, name);
+    syncFile(input);
+  }
+  const filePicks = (root) => {
+    if (root.nodeType !== 1) return;
+    if (root.matches('input[type="file"]')) filePick(root);
+    else root.querySelectorAll?.('input[type="file"]').forEach(filePick);
+  };
+  const VALIDITY = (el) => {
+    const v = el.validity;
+    if (v.valueMissing) return el.type === "file" ? "Choose a file." : el.type === "checkbox" ? "Tick this box to go on." : el.tagName === "SELECT" ? "Choose an option." : "Fill in this field.";
+    if (v.tooShort) return `Use at least ${el.minLength} characters (now ${el.value.length}).`;
+    if (v.tooLong) return `Use at most ${el.maxLength} characters.`;
+    if (v.typeMismatch) return el.type === "email" ? "Enter an email address." : el.type === "url" ? "Enter a full web address." : "Check this value.";
+    if (v.patternMismatch) return el.title || "Use the format shown.";
+    if (v.rangeUnderflow) return `Enter ${el.min} or more.`;
+    if (v.rangeOverflow) return `Enter ${el.max} or less.`;
+    if (v.badInput) return "Enter a number.";
+    if (v.stepMismatch) return "Enter a value in the allowed steps.";
+    return "Check this field.";
+  };
+  function initForms() {
+    filePicks(document.body);
+    new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(filePicks))).observe(document.body, { subtree: true, childList: true });
+    document.addEventListener("change", (e) => e.target.matches?.('.file-pick input[type="file"]') && syncFile(e.target), true);
+    document.addEventListener("reset", (e) => setTimeout(() => e.target.querySelectorAll?.('.file-pick input[type="file"]').forEach(syncFile)), true);
+    // The browser's own messages follow the visitor's language: replace them with English ones.
+    document.addEventListener(
+      "invalid",
+      (e) => {
+        const el = e.target;
+        if (!el.validity || (el.validity.customError && !el.dataset.siteValidity)) return;
+        el.setCustomValidity(VALIDITY(el));
+        el.dataset.siteValidity = "1";
+      },
+      true,
+    );
+    const clearOwn = (el) => {
+      if (el?.dataset?.siteValidity) {
+        el.setCustomValidity("");
+        delete el.dataset.siteValidity;
+      }
+    };
+    for (const type of ["input", "change"]) document.addEventListener(type, (e) => clearOwn(e.target), true);
+    // Before a form is checked again, drop the messages set last time, so the browser checks the current values.
+    document.addEventListener(
+      "click",
+      (e) => {
+        const button = e.target.closest?.('button, input[type="submit"]');
+        if (button?.form && (button.type === "submit" || button.type === "image")) Array.from(button.form.elements).forEach(clearOwn);
+      },
+      true,
+    );
+  }
+
+  window.Site = { clamp, observeRect, esc, validAddress, rpc, rpcFetch, explorerUrl, formatEth, wallet, openWalletDialog, bindScramble, morph, tablist, THEME_EVENT, href, go, search, fragment, shareUrl, pagePath, withNetwork, bundle: BUNDLE, route: ROUTE, hdRatio, frameGuard, HD_FPS, HD_MAX_RATIO, EVM, NETWORK, NETWORKS, setNetwork, scanAddress, addressHint, reducedMotion, motionToggle, syncFile, when };
 
   function boot() {
     if (OFFLINE) {
@@ -1025,6 +1126,7 @@
     syncThemeColor();
     initMotion();
     initNetwork();
+    initForms();
     initWallet();
     bindScramble();
     initShortPlaceholders();

@@ -15,7 +15,7 @@
   const ticker = (window.SITE?.token?.ticker || "").trim().replace(/^\$/, "");
   const SHORT = window.SITE?.short || "Veriq";
   const LOCK_MS = 15 * 60e3;
-  const raw = new URLSearchParams(location.search).get("id");
+  const raw = new URLSearchParams(window.Site.search()).get("id"); // also inside the single-file bundle
   const ID = /^\d{1,9}$/.test(raw || "") ? Number(raw) : null;
   const nowSec = () => Math.floor(Date.now() / 1000);
 
@@ -138,7 +138,7 @@
         (s) => status(st, esc(s) + "…"),
       );
       status(st, `Collected: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`);
-      await refresh();
+      await refresh().catch(() => {}); // a failed re-read must not replace the confirmation
     } catch (err) {
       status(st, esc(err.message || "The payout failed."), true);
     } finally {
@@ -248,7 +248,7 @@
             const out = A.quote.sell(a.ethReserve, a.tokenReserve, v, a.taxBps);
             const min = (out * (10000n - S.slip)) / 10000n;
             quote = `≈ ${U.fmtEth(out, 8)} ETH; at least ${U.fmtEth(min, 8)} with the price limit.`;
-            if (a.taxBps) quote += ` After the ${U.taxText(a.taxBps)} creator tax: ${U.fmtEth(A.tax(A.quote.sell(a.ethReserve, a.tokenReserve, v), a.taxBps), 8)} ETH.`;
+            if (a.taxBps) quote += ` The ${U.taxText(a.taxBps)} creator tax takes ${U.fmtEth(A.tax(A.quote.sell(a.ethReserve, a.tokenReserve, v), a.taxBps), 8)} ETH; the amount above is after it.`;
             if (S.tokens !== null && v > S.tokens) (quote = `That is more $${a.symbol} than your wallet holds.`), (bad = true);
             else ok = out > 0n;
           }
@@ -267,18 +267,24 @@
     btn.disabled = S.busy || (!!wallet.address && !ok);
     main.querySelectorAll("[data-slip]").forEach((b) => b.setAttribute("aria-pressed", String(BigInt(b.dataset.slip) === S.slip)));
   }
+  let balanceSeq = 0;
   async function loadBalances() {
-    if (!wallet.address || !S.agent) {
+    const seq = ++balanceSeq;
+    const account = wallet.address;
+    if (!account || !S.agent) {
       S.eth = S.tokens = null;
       return renderTrade();
     }
+    let eth = null;
+    let tok = null;
     try {
-      const [eth, tok] = await Promise.all([rpc("eth_getBalance", [wallet.address, "latest"]), V.erc20.balanceOf(S.agent.token, wallet.address)]);
-      S.eth = BigInt(eth);
-      S.tokens = tok;
-    } catch {
-      S.eth = S.tokens = null;
-    }
+      const [e, t] = await Promise.all([rpc("eth_getBalance", [account, "latest"]), V.erc20.balanceOf(S.agent.token, account)]);
+      eth = BigInt(e);
+      tok = t;
+    } catch {}
+    if (seq !== balanceSeq || account !== wallet.address) return; // a newer read (or another wallet) took over
+    S.eth = eth;
+    S.tokens = tok;
     renderTrade();
   }
   function status(el, html, error = false) {
@@ -296,7 +302,7 @@
       const v = amountWei();
       if (!v) throw new Error("Enter an amount.");
       S.agent = await A.at(ID); // quote from the curve as it is now
-      const deadline = nowSec() + 600;
+      const deadline = (await V.chainTime()) + 600;
       let tx;
       if (S.side === "buy") {
         const out = A.quote.buy(S.agent.ethReserve, S.agent.tokenReserve, v, S.agent.taxBps);
@@ -308,7 +314,7 @@
       const { hash } = await U.send(tx, (s) => status(st, esc(s) + "…"));
       status(st, `Done: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`);
       $("amount").value = "";
-      await refresh();
+      await refresh().catch(() => {}); // a failed re-read must not replace the confirmation
     } catch (err) {
       status(st, esc(err.message || "The trade failed."), true);
     } finally {
@@ -322,12 +328,7 @@
     try {
       const [posts, profiles, keys, fees, images] = await Promise.all([
         A.posts(ID),
-        V.logs(A.address, V.EVENTS.ProfileUpdated, [V.topicUint(ID)]).then((list) =>
-          list.map((l) => {
-            const [nonce, digest, profile] = V.decode(["uint256", "bytes32", "string"], l.data);
-            return { kind: "profile", nonce: Number(nonce), digest, text: profile, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
-          }),
-        ),
+        A.profiles(ID).then((list) => list.map((p) => ({ kind: "profile", ...p }))),
         A.keyChanges(ID),
         A.feeToChanges(ID),
         A.imageChanges(ID),
@@ -454,9 +455,14 @@
     }
     $("treasury").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   }
+  let depositing = false;
   async function deposit() {
+    if (depositing) return;
     if (!wallet.address) return openWalletDialog($("deposit"));
     const st = $("deposit-status");
+    const btn = $("deposit");
+    depositing = true;
+    if (btn) btn.disabled = true;
     try {
       const v = V.parseUnits($("deposit-amount").value || "0", 18);
       if (!v) throw new Error("Enter an amount above zero.");
@@ -467,6 +473,9 @@
       loadTreasury();
     } catch (err) {
       status(st, esc(err.message), true);
+    } finally {
+      depositing = false;
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -487,7 +496,7 @@
     S.lockAt = Date.now() + LOCK_MS;
     clearTimeout(S.lockTimer);
     S.lockTimer = setTimeout(() => lock("The key was locked after 15 minutes."), LOCK_MS);
-    $("lock-note").textContent = `Locks by itself at ${new Date(S.lockAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}.`;
+    $("lock-note").textContent = `Locks by itself at ${window.Site.when(S.lockAt, "time")}.`;
   }
   async function unlock() {
     const st = $("unlock-status");
@@ -496,7 +505,13 @@
       const file = V.agentKey.parse(await U.readFile($("file")));
       const key = await V.agentKey.decrypt(file, $("pass").value);
       $("pass").value = "";
-      const role = key.identity === S.agent.identity ? "current" : S.previous.includes(key.identity) ? "previous" : null;
+      // The contract remembers every key an agent has had, however long ago it changed.
+      const role =
+        key.identity === S.agent.identity
+          ? "current"
+          : S.previous.includes(key.identity) || (await A.byIdentity(key.identity).catch(() => null)) === ID
+            ? "previous"
+            : null;
       if (!role) {
         U.wipe(key);
         throw new Error(`This key is not agent #${ID}'s. Its identity is ${U.shortId(key.identity)}; the agent's is ${U.shortId(S.agent.identity)}.`);
@@ -575,8 +590,14 @@
     if (kind === "withdraw")
       V.vault
         .balanceOf(S.key.identity)
-        .then((b) => (q("bal").innerHTML = `<div><dt>Treasury</dt><dd>${esc(U.fmtEth(b, 8))} ETH under <code>${esc(U.shortId(S.key.identity))}</code></dd></div>`))
-        .catch((err) => (q("bal").innerHTML = `<div><dt>Treasury</dt><dd>${esc(err.message)}</dd></div>`));
+        .then((b) => {
+          const el = q("bal");
+          if (el && el.isConnected && S.key) el.innerHTML = `<div><dt>Treasury</dt><dd>${esc(U.fmtEth(b, 8))} ETH under <code>${esc(U.shortId(S.key.identity))}</code></dd></div>`;
+        })
+        .catch((err) => {
+          const el = q("bal");
+          if (el && el.isConnected) el.innerHTML = `<div><dt>Treasury</dt><dd>${esc(err.message)}</dd></div>`;
+        });
   }
   // The picture act: the chosen picture, or the agent's current one, in the preview.
   function showImagePreview() {
@@ -660,7 +681,7 @@
     touch();
     try {
       await wallet.ensureChain();
-      const expiresAt = nowSec() + 900;
+      const expiresAt = (await V.chainTime()) + 900;
       if (kind === "withdraw") {
         const to = validAddress(q("to").value);
         if (!to) throw new Error("Enter the address to send to (0x and 40 hexadecimal characters).");
@@ -736,7 +757,7 @@
         if (kind === "image") dropNewImage();
         status(st, done);
       }
-      await refresh();
+      await refresh().catch(() => {}); // a failed re-read must not replace the confirmation
       if (kind === "feeTo" || kind === "image") {
         renderAct(); // redraw with the new recipient or picture, keeping the message
         status($("act-panel").querySelector('[data-act="status"]'), done);

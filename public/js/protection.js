@@ -152,7 +152,7 @@
                 openBonds
                   ? esc(
                       `${openBonds} open bond${openBonds === 1 ? "" : "s"} · ${fmt(bondSum.locked, dec, 4)} locked · ${fmt(bondSum.unlocked, dec, 4)} ready to release` +
-                        (bondSum.nextUnlock ? ` · next unlock ${new Date(bondSum.nextUnlock * 1000).toLocaleDateString("en-US", { dateStyle: "medium" })}` : ""),
+                        (bondSum.nextUnlock ? ` · next unlock ${window.Site.when(bondSum.nextUnlock * 1000, "date")}` : ""),
                     )
                   : "",
               )
@@ -189,7 +189,7 @@
         sum.dataset.state = "warn";
         sum.innerHTML = `<strong>The identity is registered, but nothing is held under it yet.</strong> A vault deposit${bondLive ? " or a bond" : ""} moves assets under the ML-DSA-44 key.`;
       }
-      $("read-at").innerHTML = `<a href="${esc(explorerUrl("address", wallet))}" target="_blank" rel="noreferrer">${esc(short(wallet))}</a> · read ${esc(new Date().toLocaleTimeString("en-US", { timeStyle: "short" }))}`;
+      $("read-at").innerHTML = `<a href="${esc(explorerUrl("address", wallet))}" target="_blank" rel="noreferrer">${esc(short(wallet))}</a> · read ${esc(window.Site.when(Date.now(), "time"))}`;
       $("report").hidden = false;
       shown = wallet;
 

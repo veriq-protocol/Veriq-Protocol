@@ -253,19 +253,37 @@ export async function waitForReceipt(hash, { signal, timeout = 120e3, onPoll } =
 
 // Scans recent blocks for a contract's events (the public RPC allows 10M-block windows when an
 // address is given). Returns decoded-enough logs, newest first.
-export async function logs(address, eventSignature, filters = [], { windows = 2, signal } = {}) {
+// The chain's clock (the latest block's timestamp), which contracts compare deadlines and expiries
+// with; a device whose clock is wrong would otherwise sign something already expired. Falls back
+// to this device's clock only if the chain cannot be read.
+export async function chainTime(signal) {
+  try {
+    const block = await rpc("eth_getBlockByNumber", ["latest", false], signal);
+    const t = Number.parseInt(block?.timestamp ?? "", 16);
+    if (Number.isFinite(t) && t > 0) return t;
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+  }
+  return Math.floor(Date.now() / 1000);
+}
+
+// With fromBlock (a contract's deployment block), every window down to that block is read, so no
+// event is missed however old it is; a fromBlock above the chain's height (a local chain with the
+// same chain ID) is ignored.
+export async function logs(address, eventSignature, filters = [], { windows = 2, fromBlock = null, signal } = {}) {
   const latest = Number.parseInt(await rpc("eth_blockNumber", [], signal), 16);
   const span = 9_999_000;
+  const floor = Number.isInteger(fromBlock) && fromBlock <= latest ? fromBlock : null;
   const out = [];
-  for (let w = 0, to = latest; w < windows && to > 0; w++, to -= span + 1) {
-    const from = Math.max(0, to - span);
+  for (let w = 0, to = latest; to >= (floor ?? 0) && (floor !== null || w < windows); w++, to -= span + 1) {
+    const from = Math.max(floor ?? 0, to - span);
     const list = await rpc(
       "eth_getLogs",
       [{ address, fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16), topics: [topic(eventSignature), ...filters] }],
       signal,
     );
     out.push(...list.reverse());
-    if (from === 0) break;
+    if (from === (floor ?? 0)) break;
   }
   return out;
 }
@@ -485,6 +503,12 @@ async function rawCall(to, data, signal) {
   if (!out || out === "0x") throw new Error("The contract returned no data.");
   return fromHex(out);
 }
+// The block each network's agent launchpad (version 2) was deployed in: its history is read from there.
+const AGENTS_FROM = { 4663: 142780692 };
+const agentLogs = (event, filters, signal) => {
+  const fromBlock = AGENTS_FROM[globalThis.window?.Site?.EVM?.chainId];
+  return logs(A(), event, filters, fromBlock ? { signal, fromBlock } : { signal });
+};
 export const agents = {
   get address() {
     return A();
@@ -595,29 +619,36 @@ export const agents = {
   },
   // The agent's signed acts from the chain's logs, newest first. Each carries the digest its key signed.
   async posts(id, signal) {
-    const list = await logs(A(), EVENTS.AgentPost, [topicUint(id)], { signal });
+    const list = await agentLogs(EVENTS.AgentPost, [topicUint(id)], signal);
     return list.map((l) => {
       const [nonce, digest, text] = decode(["uint256", "bytes32", "string"], l.data);
       return { nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
     });
   },
   async trades(id, signal) {
-    const list = await logs(A(), EVENTS.Trade, [topicUint(id)], { signal });
+    const list = await agentLogs(EVENTS.Trade, [topicUint(id)], signal);
     return list.map((l) => {
       // eth: what the buyer paid (tax included) or the seller received (tax deducted); fee: the tax.
       const [isBuy, eth, tokens, fee, ethReserve, tokenReserve] = decode(["bool", "uint256", "uint256", "uint256", "uint256", "uint256"], l.data);
       return { trader: "0x" + l.topics[2].slice(26), buy: isBuy, eth, tokens, fee, ethReserve, tokenReserve, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
     });
   },
+  async profiles(id, signal) {
+    const list = await agentLogs(EVENTS.ProfileUpdated, [topicUint(id)], signal);
+    return list.map((l) => {
+      const [nonce, digest, text] = decode(["uint256", "bytes32", "string"], l.data);
+      return { nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+    });
+  },
   async keyChanges(id, signal) {
-    const list = await logs(A(), EVENTS.KeyRotated, [topicUint(id)], { signal });
+    const list = await agentLogs(EVENTS.KeyRotated, [topicUint(id)], signal);
     return list.map((l) => {
       const [nonce, digest, previous, next] = decode(["uint256", "bytes32", "bytes32", "bytes32"], l.data);
       return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
     });
   },
   async feeToChanges(id, signal) {
-    const list = await logs(A(), EVENTS.FeeToChanged, [topicUint(id)], { signal });
+    const list = await agentLogs(EVENTS.FeeToChanged, [topicUint(id)], signal);
     return list.map((l) => {
       const [nonce, digest, previous, next] = decode(["uint256", "bytes32", "address", "address"], l.data);
       return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
@@ -625,7 +656,7 @@ export const agents = {
   },
   // Picture changes; nonce is null for the picture set at launch.
   async imageChanges(id, signal) {
-    const list = await logs(A(), EVENTS.ImageUpdated, [topicUint(id)], { signal });
+    const list = await agentLogs(EVENTS.ImageUpdated, [topicUint(id)], signal);
     return list.map((l) => {
       const [nonce, digest, image, imageHash] = decode(["uint256", "bytes32", "address", "bytes32"], l.data);
       return { nonce: nonce === 2n ** 256n - 1n ? null : Number(nonce), digest, image, imageHash, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
@@ -633,7 +664,7 @@ export const agents = {
   },
   // Tax payouts; to is the zero address when the tax went to the agent's treasury under `identity`.
   async feePayouts(id, signal) {
-    const list = await logs(A(), EVENTS.FeesCollected, [topicUint(id)], { signal });
+    const list = await agentLogs(EVENTS.FeesCollected, [topicUint(id)], signal);
     return list.map((l) => {
       const [identity, amount] = decode(["bytes32", "uint256"], l.data);
       return { to: "0x" + l.topics[2].slice(26), identity, amount, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
@@ -760,9 +791,18 @@ export const erc20 = {
   approveData: (spender, amount) => calldata("approve(address,uint256)", ["address", "uint256"], [spender, amount]),
 };
 
+// Accepts "1.25", thousands groups ("1,234.5") and, for phone keypads whose decimal key is a comma,
+// "1,25" or "0,500". A single comma before exactly three digits ("1,000") could mean either, so it is refused.
+export function normalizeDecimal(text) {
+  let s = String(text ?? "").trim().replace(/[\s\u00a0_]/g, "");
+  if (/^[1-9]\d{0,2},\d{3}$/.test(s)) throw new Error("Use a dot for decimals, such as 1.5, and no comma for thousands, such as 1000.");
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
+  else if (/^\d+,\d+$/.test(s)) s = s.replace(",", ".");
+  return s;
+}
 // Parses a decimal string ("1.25") into base units, refusing more decimals than the asset has.
 export function parseUnits(text, decimals = 18) {
-  const s = String(text).trim();
+  const s = normalizeDecimal(text);
   if (!/^\d+(\.\d+)?$/.test(s)) throw new Error("Enter an amount such as 0.5.");
   const [whole, frac = ""] = s.split(".");
   if (frac.length > decimals) throw new Error(`Use at most ${decimals} decimal places.`);
