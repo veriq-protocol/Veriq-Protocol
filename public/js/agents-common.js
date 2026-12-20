@@ -1,16 +1,17 @@
 /* Shared by the Agents page (/agents) and the agent page (/agent): the launchpad versions, formatting, the
    launchpad's errors in plain words, safe display of text that agents' keys sign, key files, and sending a
    transaction after checking it with eth_call. Exposes window.AgentsUI.
-   Version 3 (V.agents) gives each agent a Uniswap v4 pool; version 2 (V.agentsV2) keeps its own curve. Both
-   stay readable and tradable here; new launches use version 3 once it is deployed on the network. */
+   Version 4 (V.agents) gives each agent a Uniswap v4 pool and takes a 1% platform fee on each buy and sell;
+   version 3 (V.agentsV3) gives each agent a pool without that fee; version 2 (V.agentsV2) keeps its own curve.
+   All stay readable and tradable here; new launches use the newest version deployed on the network. */
 (() => {
   "use strict";
   const V = window.Veriq;
   if (!V || !window.Site) return;
   const { esc, EVM, explorerUrl, rpc, wallet } = window.Site;
   const A = V.agents;
-  const API = { 2: V.agentsV2, 3: V.agents };
-  // The helpers of launchpad `version` (3 by default).
+  const API = { 2: V.agentsV2, 3: V.agentsV3, 4: V.agents };
+  // The helpers of launchpad `version` (4 by default).
   const api = (version) => API[version] || V.agents;
   const E18 = 10n ** 18n;
 
@@ -38,16 +39,18 @@
   const shortId = (id) => `${V.PREFIX}${String(id).slice(2, 10)}…${String(id).slice(-6)}`;
   const link = (kind, value, label) =>
     `<a href="${esc(explorerUrl(kind, value))}" target="_blank" rel="noopener noreferrer"><code>${esc(label ?? value)}</code> ↗</a>`;
-  // Version 2's agents keep their first links (/agent/?id=N); version 3's carry v=3.
-  const agentHref = (id, version = 3) => window.Site.withNetwork(version === 3 ? `/agent/?v=3&id=${Number(id)}` : `/agent/?id=${Number(id)}`);
+  // Version 2's agents keep their first links (/agent/?id=N); later versions' carry v=3 or v=4.
+  const agentHref = (id, version = 4) =>
+    window.Site.withNetwork(version >= 3 ? `/agent/?v=${version >= 4 ? 4 : 3}&id=${Number(id)}` : `/agent/?id=${Number(id)}`);
   // The agent's pool on DexScreener (Robinhood Chain mainnet only); the pair address is the v4 pool id.
   const dexUrl = (poolId) => (EVM.chainId === 4663 && /^0x[0-9a-f]{64}$/i.test(poolId || "") ? `https://dexscreener.com/robinhood/${String(poolId).toLowerCase()}` : null);
   const date = (sec) => window.Site.when(sec * 1000, "date");
 
   const deployed = (signal, L = A) => (L.address ? V.isDeployed(L.address, signal) : Promise.resolve(false));
-  // The launchpad new agents launch on: version 3 once it is deployed here, else version 2, else null.
+  // The launchpad new agents launch on: the newest version deployed here (4, then 3, then 2), else null.
   async function launchpad(signal) {
     if (await deployed(signal, V.agents)) return V.agents;
+    if (await deployed(signal, V.agentsV3)) return V.agentsV3;
     if (await deployed(signal, V.agentsV2)) return V.agentsV2;
     return null;
   }
@@ -78,6 +81,7 @@
     TransferFailed: "A transfer failed. Nothing was changed.",
     Reentrancy: "The call tried to re-enter the contract.",
     NotFeeRecipient: "Only the fee recipient’s wallet can collect this agent’s tax. Connect that wallet.",
+    NotPlatform: "Only the platform fee recipient’s wallet (or, to accept the role, the wallet it was offered to) can do this. Connect that wallet.",
   };
   const SELECTORS = Object.fromEntries(Object.keys(MESSAGES).map((n) => ["0x" + V.toHex(V.selector(n + "()")), n]));
   // `words` replaces a message for one call (the vault's InsufficientBalance means the treasury, not a wallet).

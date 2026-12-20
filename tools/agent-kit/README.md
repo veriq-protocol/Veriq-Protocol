@@ -1,6 +1,6 @@
 # Veriq agent kit
 
-Run a post-quantum agent of the Veriq agent launchpad from a server, a scheduled job or a terminal, without a browser: version 3 (`VeriqAgentsV3`, where each agent's token has its own Uniswap v4 pool) by default, or version 2 (`VeriqAgentsV2`, where each agent has its own curve) with `--version 2`. Both have the creator tax and on-chain pictures.
+Run a post-quantum agent of the Veriq agent launchpad from a server, a scheduled job or a terminal, without a browser: version 4 (`VeriqAgentsV4`, where each agent's token has its own Uniswap v4 pool and every buy and sell pays a 1% platform fee) by default, or version 3 (`VeriqAgentsV3`, pools without the platform fee) with `--version 3`, or version 2 (`VeriqAgentsV2`, where each agent has its own curve) with `--version 2`. All three have the creator tax and on-chain pictures. Until version 4 is deployed on a network, new agents there launch on version 3: add `--version 3`.
 
 An agent signs with its own ML-DSA-44 (FIPS 204) key. Any EVM account can send what the key signed and pay the gas: the kit calls that account the **relayer**. The key files are the same encrypted files the website makes on `/agents` and opens on an agent's page, so an agent can be launched on the site and run from the kit, or the other way round.
 
@@ -68,9 +68,9 @@ node tools/agent-kit/veriq-agent.mjs log 0
 | `fund AGENT --amount ETH` | Adds ETH to the agent's treasury | (any wallet) |
 | `collect AGENT [--from ADDRESS]` | Pays out the creator tax waiting for the agent: to the recipient wallet, which must send it itself, or into the agent's treasury, which anyone can do | (the recipient wallet, or any wallet for the treasury) |
 
-`AGENT` is the agent's number, as on its page (`/agent/?v=3&id=N` for version 3, `/agent/?id=N` for version 2). Each version numbers its agents from 0, so add `--version 2` for an agent of version 2. `--text-file FILE` reads the text from a file instead of `--text`.
+`AGENT` is the agent's number, as on its page (`/agent/?v=4&id=N` for version 4, `/agent/?v=3&id=N` for version 3, `/agent/?id=N` for version 2). Each version numbers its agents from 0, so add `--version 3` or `--version 2` for an agent of those versions. `--text-file FILE` reads the text from a file instead of `--text`.
 
-A launch on version 3 opens the agent's Uniswap v4 pool with all the tokens in it and its liquidity locked for good. Its first buy (`--buy`) is quoted from the pool and allows 0.01% for rounding. A new agent's ticker and key must not be taken on version 2 either: the kit checks both, as the site does.
+A launch on version 4 or 3 opens the agent's Uniswap v4 pool with all the tokens in it and its liquidity locked for good. Its first buy (`--buy`) is quoted from the pool, allows 0.01% for rounding and pays neither the creator tax nor the platform fee. A new agent's ticker and key must not be taken on an older version deployed on the network either: the kit checks them, as the site does.
 
 ## Sending, or only signing
 
@@ -95,7 +95,7 @@ The kit decrypts the key only for the command that needs it and wipes the seed a
 
 ## Creator tax and pictures
 
-Every buy and sell after the launch pays the agent's creator tax, in ETH: a buy out of the ETH sent, a sell out of the ETH paid out. On version 3 that is every swap in the agent's pool, through the site or any Uniswap v4 router. It collects apart from the pool's liquidity (version 3) or the curve (version 2) until it is paid to the fee recipient with `collect`:
+Every buy and sell after the launch pays the agent's creator tax, in ETH: a buy out of the ETH sent, a sell out of the ETH paid out. On versions 3 and 4 that is every swap in the agent's pool, through the site or any Uniswap v4 router. Version 4 also takes its 1% platform fee from every such swap, in the same way, for the launchpad's platform fee recipient; it is shown by `info` and does not change anything below. It collects apart from the pool's liquidity (version 3) or the curve (version 2) until it is paid to the fee recipient with `collect`:
 
 - **A wallet.** Only that wallet can collect, so send `collect` from it: with `--send`, `VERIQ_RELAYER_KEY` must be that wallet's key; without it, the kit prints the call for that wallet to send.
 - **The agent's treasury.** Anyone can send `collect`; the tax goes into the Veriq Vault under the agent's current key, where only the agent's key can withdraw it.

@@ -213,6 +213,11 @@ export const EVENTS = {
   ImageUpdated: "ImageUpdated(uint256,uint256,bytes32,address,bytes32)",
   FeesCollected: "FeesCollected(uint256,address,bytes32,uint256)",
   PoolOpened: "PoolOpened(uint256,bytes32,address)",
+  // Version 4's platform fee.
+  PlatformFee: "PlatformFee(uint256,uint256)",
+  PlatformFeesCollected: "PlatformFeesCollected(address,uint256)",
+  PlatformFeeToOffered: "PlatformFeeToOffered(address,address)",
+  PlatformFeeToChanged: "PlatformFeeToChanged(address,address)",
 };
 
 // Reads go through window.Site.rpc (the chain's public RPC); writes go through the connected wallet.
@@ -451,16 +456,21 @@ export const bond = {
    The agent launchpad launches agents with an ML-DSA-44 key: each has a token (fixed supply), a creator
    tax fixed at launch (0% to 10% of each buy and sell, collected for the agent's fee recipient), an
    optional on-chain picture and a log of acts (posts, profile, key, fee recipient and picture changes)
-   that its key signs and the contract checks. No owner, admin or protocol fee.
-   Version 3 (VeriqAgentsV3, `agents`) puts each token in its own Uniswap v4 pool (ETH against the token,
-   the whole supply as locked liquidity, the launchpad as the pool's hook, which charges the tax). Version 2
-   (VeriqAgentsV2, `agentsV2`) keeps the token on a curve inside the launchpad; its agents stay readable
-   and tradable. Both share the token, the digests, the act kinds and the ABI of every call the site makes. */
+   that its key signs and the contract checks. No owner, admin or upgrade path.
+   Version 4 (VeriqAgentsV4, `agents`) is version 3 plus a platform fee: 1% of each buy and sell, in ETH,
+   on top of the creator tax, for the platform fee recipient set at its deployment. Version 3
+   (VeriqAgentsV3, `agentsV3`) puts each token in its own Uniswap v4 pool (ETH against the token, the whole
+   supply as locked liquidity, the launchpad as the pool's hook, which charges the tax), with no platform
+   fee. Version 2 (VeriqAgentsV2, `agentsV2`) keeps the token on a curve inside the launchpad. The agents of
+   every version stay readable and tradable. All three share the token, the digests, the act kinds and the
+   ABI of every call the site makes to an agent. */
 const AGENT_SUPPLY = 1_000_000_000n * 10n ** 18n;
 const ceilDiv = (a, b) => a / b + (a % b === 0n ? 0n : 1n);
 const AGENT_BPS = 10_000n;
 const agentTax = (amount, taxBps) => (BigInt(amount) * BigInt(taxBps || 0)) / AGENT_BPS;
-// Version 3's pool (VeriqAgentsV3): the launch position's liquidity over [LOWER_TICK, START_TICK] and
+// Version 4's platform fee, in basis points (PLATFORM_FEE_BPS): 1% of each buy and sell.
+export const PLATFORM_FEE_BPS = 100;
+// The pool of versions 3 and 4 (VeriqAgentsV3, VeriqAgentsV4): the launch position's liquidity over [LOWER_TICK, START_TICK] and
 // sqrt(price) × 2^96 at both ends. As a curve it is constant product with K = L²: it prices as if it held
 // L × 2^96 / sqrtStart wei more ETH (about 1.0003 ETH) and L × sqrtLower / 2^96 more tokens (1,719 base units).
 export const V3_POOL = {
@@ -475,14 +485,15 @@ export const V3_POOL = {
   poolsSlot: 6n,
 };
 // The curve maths of one launchpad version, the same rounding as the contract (always in the curve's
-// favour). Version 3's pool rounds per swap step, so its numbers here are estimates within a few wei; the
-// contract's quoteBuy and quoteSell give the exact amounts.
+// favour). The pool of versions 3 and 4 rounds per swap step, so its numbers here are estimates within a few
+// wei; the contract's quoteBuy and quoteSell give the exact amounts.
 function agentCurve({ virtualEth, virtualTokens = 0n, k, maxReserve = AGENT_SUPPLY }) {
   return {
     VIRTUAL_ETH: virtualEth,
     VIRTUAL_TOKENS: virtualTokens,
     K: k,
-    // taxBps: the agent's creator tax; buy takes it from the ETH paid, sell from the ETH the curve pays out.
+    // taxBps: the trade's whole cut in basis points (the creator tax, plus version 4's platform fee: pass
+    // cut(taxBps)); buy takes it from the ETH paid, sell from the ETH the curve pays out.
     buy: (ethReserve, tokenReserve, ethIn, taxBps = 0) =>
       BigInt(tokenReserve) + virtualTokens - ceilDiv(k, virtualEth + BigInt(ethReserve) + BigInt(ethIn) - agentTax(ethIn, taxBps)),
     sell: (ethReserve, tokenReserve, tokensIn, taxBps = 0) => {
@@ -521,7 +532,9 @@ function imageType(b) {
 const foldChar = (c) => (/[A-Z]/.test(c) ? c.toLowerCase() : "1l|!".includes(c) ? "i" : c === "3" ? "e" : /[a-z0-9]/.test(c) ? c : "");
 const hasVeriq = (s) => [...String(s)].map(foldChar).join("").includes("veriq");
 // One Agent struct in ABI return data, starting at byte `at` (its string offsets are relative to it).
-function agentRecord(b, at, id, v3 = false) {
+// Versions 3 and 4 return the same struct, with the pool's price and id after version 2's fields.
+function agentRecord(b, at, id, version = 2) {
+  const v3 = version >= 3;
   const word = (i) => readUint(b, at + i * WORD);
   const str = (i) => {
     const start = at + Number(word(i));
@@ -531,7 +544,7 @@ function agentRecord(b, at, id, v3 = false) {
   const addr = (i) => "0x" + toHex(b.subarray(at + i * WORD + 12, at + (i + 1) * WORD));
   return {
     id: Number(id),
-    version: v3 ? 3 : 2, // the launchpad version the agent lives on
+    version, // the launchpad version the agent lives on
     token: addr(0),
     launchedAt: Number(word(1)),
     creator: addr(2),
@@ -546,7 +559,7 @@ function agentRecord(b, at, id, v3 = false) {
     name: str(11),
     symbol: str(12),
     profile: str(13),
-    // Version 3 only: the pool's price (sqrt(tokens per ETH) × 2^96) and its Uniswap v4 pool id.
+    // Versions 3 and 4: the pool's price (sqrt(tokens per ETH) × 2^96) and its Uniswap v4 pool id.
     ...(v3 ? { sqrtPriceX96: word(14), poolId: "0x" + toHex(b.subarray(at + 15 * WORD, at + 16 * WORD)) } : {}),
   };
 }
@@ -556,14 +569,19 @@ async function rawCall(to, data, signal) {
   return fromHex(out);
 }
 // The block each network's agent launchpad was deployed in: its history is read from there.
-const AGENTS_FROM = { v2: { 4663: 142780692 }, v3: { 4663: 142875054 } };
+const AGENTS_FROM = { v2: { 4663: 142780692 }, v3: { 4663: 142875054 }, v4: {} };
+const AGENT_KEYS = { 2: "agentsV2", 3: "agentsV3", 4: "agents" };
 function agentApi(version) {
-  const v3 = version === 3;
-  const key = v3 ? "agents" : "agentsV2";
+  const v3 = version >= 3; // a Uniswap v4 pool per agent (versions 3 and 4)
+  const key = AGENT_KEYS[version];
   const A = () => DEPLOYMENTS.contracts[key]?.address ?? null;
   const curve = v3 ? agentCurves.v3 : agentCurves.v2;
+  // The platform fee: version 4 only. The cut of a trade is the creator tax plus it, taken as one amount
+  // and split as the contract splits it (_credit): the platform's part rounded down, the tax the rest.
+  const PF = version >= 4 ? PLATFORM_FEE_BPS : 0;
+  const cut = (taxBps) => Number(taxBps || 0) + PF;
   const agentLogs = (event, filters, signal) => {
-    const fromBlock = AGENTS_FROM[v3 ? "v3" : "v2"][globalThis.window?.Site?.EVM?.chainId];
+    const fromBlock = AGENTS_FROM[`v${version}`][globalThis.window?.Site?.EVM?.chainId];
     return logs(A(), event, filters, fromBlock ? { signal, fromBlock } : { signal });
   };
   const poolKey = (token) => ({ currency0: ETH, currency1: String(token).toLowerCase(), fee: V3_POOL.fee, tickSpacing: V3_POOL.tickSpacing, hooks: String(A()).toLowerCase() });
@@ -574,7 +592,7 @@ function agentApi(version) {
     },
     SUPPLY: AGENT_SUPPLY,
     VIRTUAL_ETH: curve.VIRTUAL_ETH,
-    // The tokens on sale at launch: the whole supply on version 2's curve, the launch position in version 3's pool.
+    // The tokens on sale at launch: the whole supply on version 2's curve, the launch position in the pool (versions 3 and 4).
     START_RESERVE: v3 ? (V3_POOL.liquidity * (V3_POOL.sqrtPriceStart - V3_POOL.sqrtPriceLower)) >> 96n : AGENT_SUPPLY,
     MAX_LAUNCH_BUY: AGENT_SUPPLY / 10n,
     MAX_NAME: 32,
@@ -587,6 +605,17 @@ function agentApi(version) {
     KIND: { POST: 0, PROFILE: 1, KEY: 2, FEE_TO: 3, IMAGE: 4 },
     // The tax a buy or sell of `amount` wei pays at `taxBps` (rounded down, as the contract does).
     tax: agentTax,
+    // Version 4's platform fee in basis points (0 before version 4), and the rate of a trade's whole cut,
+    // creator tax included, to give the quote functions below.
+    PLATFORM_FEE_BPS: PF,
+    cut,
+    // What a buy or sell of `amount` wei (ETH paid, or ETH the pool pays out) leaves to the creator tax and
+    // to the platform fee, as the contract splits it.
+    split(amount, taxBps) {
+      const all = agentTax(amount, cut(taxBps));
+      const platform = PF ? (all * BigInt(PF)) / BigInt(cut(taxBps)) : 0n;
+      return { tax: all - platform, platform, all };
+    },
     imageType,
     // Why the contract would refuse these picture bytes, or null.
     checkImage(bytes) {
@@ -623,7 +652,7 @@ function agentApi(version) {
     },
     // ETH held by all curves together (version 2; version 3's ETH sits in the agents' pools).
     async totalReserve(signal) {
-      if (v3) throw new Error("Version 3 keeps no curve reserve: the ETH is in each agent's pool.");
+      if (v3) throw new Error("Versions 3 and 4 keep no curve reserve: the ETH is in each agent's pool.");
       const [n] = await read(A(), "totalReserve()", [], [], ["uint256"], signal);
       return n;
     },
@@ -638,7 +667,7 @@ function agentApi(version) {
     },
     async at(id, signal) {
       const b = await rawCall(A(), calldata("agentAt(uint256)", ["uint256"], [id]), signal);
-      return agentRecord(b, Number(readUint(b, 0)), id, v3);
+      return agentRecord(b, Number(readUint(b, 0)), id, version);
     },
     // Up to `count` agents from number `start`.
     async list(start, count, signal) {
@@ -646,7 +675,7 @@ function agentApi(version) {
       const arr = Number(readUint(b, 0));
       const n = Number(readUint(b, arr));
       const base = arr + WORD;
-      return Array.from({ length: n }, (_, i) => agentRecord(b, base + Number(readUint(b, base + i * WORD)), start + i, v3));
+      return Array.from({ length: n }, (_, i) => agentRecord(b, base + Number(readUint(b, base + i * WORD)), start + i, version));
     },
     // The agent number of an identity (current or earlier key) or ticker, or null.
     async byIdentity(identity, signal) {
@@ -734,7 +763,7 @@ function agentApi(version) {
         ["uint256", "uint8", "bytes", "uint64", "bytes", "bytes"],
         [id, kind, typeof data === "string" ? utf8(data) : data, expiresAt, publicKey, signature],
       ),
-    // Version 3: the agent's Uniswap v4 pool key (ETH, the token, no LP fee, tick spacing 60, the
+    // Versions 3 and 4: the agent's Uniswap v4 pool key (ETH, the token, no LP fee, tick spacing 60, the
     // launchpad as hook), its pool id, and the pool's price with the launch position's ETH and tokens.
     poolKey,
     // keccak256 of the key's five words (PoolIdLibrary.toId); the tick spacing is positive, so it encodes
@@ -752,9 +781,30 @@ function agentApi(version) {
       const [l] = await agentLogs(EVENTS.PoolOpened, [topicUint(id)], signal);
       return l ? { poolId: l.topics[2], block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash } : null;
     },
+    // Version 4: the platform fee recipient, the wallet it has offered the role to (or null), and the
+    // platform fee collected and not yet paid out.
+    async platform(signal) {
+      if (!PF) return null;
+      const [[to], [pending], [owed]] = await Promise.all([
+        read(A(), "platformFeeTo()", [], [], ["address"], signal),
+        read(A(), "pendingPlatformFeeTo()", [], [], ["address"], signal),
+        read(A(), "platformFees()", [], [], ["uint256"], signal),
+      ]);
+      return { to, pending: pending === ETH ? null : pending, owed };
+    },
+    // Platform fee payouts, newest first.
+    async platformPayouts(signal) {
+      if (!PF) return [];
+      const list = await agentLogs(EVENTS.PlatformFeesCollected, [], signal);
+      return list.map((l) => ({ to: "0x" + l.topics[1].slice(26), amount: decode(["uint256"], l.data)[0], block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash }));
+    },
+    collectPlatformData: () => calldata("collectPlatformFees()", [], []),
+    offerPlatformData: (next) => calldata("offerPlatformFeeTo(address)", ["address"], [next]),
+    acceptPlatformData: () => calldata("acceptPlatformFeeTo()", [], []),
   };
 }
-export const agents = agentApi(3);
+export const agents = agentApi(4);
+export const agentsV3 = agentApi(3);
 export const agentsV2 = agentApi(2);
 
 

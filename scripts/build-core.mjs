@@ -20,12 +20,13 @@ function create2(initcode, salt = SALT) {
   return "0x" + hex(keccak_256(data)).slice(24);
 }
 
-// The Uniswap v4 PoolManager on Robinhood Chain (the same address and code on the testnet). Version 3 of
-// the agent launchpad opens each agent's pool in it.
+// The Uniswap v4 PoolManager on Robinhood Chain (the same address and code on the testnet). Versions 3
+// and 4 of the agent launchpad open each agent's pool in it.
 export const POOL_MANAGER = "0x8366a39cc670b4001a1121b8f6a443a643e40951";
-// A Uniswap v4 hook's lowest 14 address bits say which hook calls the pool manager makes. Version 3's
-// salt is the first one from the project salt upward (SALT + n) that gives an address with exactly its
-// flags there; the search is the same on every build, so the address depends only on the init code.
+// A Uniswap v4 hook's lowest 14 address bits say which hook calls the pool manager makes. The salt of
+// versions 3 and 4 is the first one from the project salt upward (SALT + n) that gives an address with
+// exactly their flags there; the search is the same on every build, so the address depends only on the
+// init code.
 export function hookSalt(initcode, flags) {
   const hash = keccak_256(Buffer.from(initcode.replace(/^0x/, ""), "hex"));
   const data = Buffer.concat([Buffer.from("ff", "hex"), Buffer.from(FACTORY.slice(2), "hex"), Buffer.alloc(32), Buffer.from(hash)]);
@@ -38,7 +39,20 @@ export function hookSalt(initcode, flags) {
   }
   throw new Error("No salt found for the hook flags.");
 }
-const V3_HOOK_FLAGS = 0x20cc;
+const HOOK_FLAGS = 0x20cc; // versions 3 and 4
+
+// Version 4's platform fee recipient: site.config.json "platformFeeTo", a public address that goes into
+// the launchpad's init code (so into its address). VERIQ_PLATFORM_FEE_TO overrides it for local test
+// chains only; a build for the site must use the configured one.
+export function platformFeeTo(root) {
+  const env = String(process.env.VERIQ_PLATFORM_FEE_TO || "").trim();
+  const value = env || String(readJson(join(root, "site.config.json"))?.platformFeeTo || "").trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(value) || /^0x0{40}$/.test(value))
+    throw new Error(
+      'site.config.json "platformFeeTo" is not set to an address. Version 4 of the agent launchpad needs it: the platform fee recipient is part of its init code and address.',
+    );
+  return { address: value.toLowerCase(), override: !!env };
+}
 
 const readJson = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null);
 
@@ -72,15 +86,26 @@ export function deployments(root, chainId) {
       const initcode = bond.bytecode + word(v.address) + word(registry.address) + word(ca); // constructor(verifier, registry, token)
       list.push({ key: "bond", name: "Token bond", contract: "VeriqBond", initcode, address: create2(initcode), settings: bond.settings, token: ca, mainnetOnly: true });
     }
-    // The agent launchpad, version 3: constructor(verifier, vault, pool manager), the same address on every
-    // network. Each agent's token trades in its own Uniswap v4 pool, with the launchpad as the pool's hook,
-    // so its address must carry the hook flags: it has a salt of its own (hookSalt).
+    // The agent launchpad, version 4: constructor(verifier, vault, pool manager, platform fee recipient),
+    // the same address on every network. Each agent's token trades in its own Uniswap v4 pool, with the
+    // launchpad as the pool's hook, so its address must carry the hook flags: it has a salt of its own
+    // (hookSalt). The platform fee recipient is in the init code, so whoever deploys it, the fee goes there.
     const vault = list.find((c) => c.key === "vault");
+    const agents4 = art("VeriqAgentsV4");
+    if (agents4 && vault) {
+      const fee = platformFeeTo(root).address;
+      const initcode = agents4.bytecode + word(v.address) + word(vault.address) + word(POOL_MANAGER) + word(fee);
+      const { salt, address } = hookSalt(initcode, HOOK_FLAGS);
+      list.push({ key: "agents", name: "Agent launchpad", contract: "VeriqAgentsV4", initcode, address, salt, settings: agents4.settings, poolManager: POOL_MANAGER, platformFeeTo: fee });
+    }
+    // Version 3: constructor(verifier, vault, pool manager), the same pools without the platform fee.
+    // Deployed on mainnet before version 4 replaced it for new launches; its agents keep their pools and
+    // the site still shows and trades them. Never offered for deployment again.
     const agents3 = art("VeriqAgentsV3");
     if (agents3 && vault) {
       const initcode = agents3.bytecode + word(v.address) + word(vault.address) + word(POOL_MANAGER);
-      const { salt, address } = hookSalt(initcode, V3_HOOK_FLAGS);
-      list.push({ key: "agents", name: "Agent launchpad", contract: "VeriqAgentsV3", initcode, address, salt, settings: agents3.settings, poolManager: POOL_MANAGER });
+      const { salt, address } = hookSalt(initcode, HOOK_FLAGS);
+      list.push({ key: "agentsV3", name: "Agent launchpad, version 3", contract: "VeriqAgentsV3", initcode, address, salt, settings: agents3.settings, poolManager: POOL_MANAGER, retired: true });
     }
     // Version 2: constructor(verifier, vault). Deployed on mainnet before version 3 replaced it for new
     // launches; its agents keep their curve and the site still shows and trades them. Never offered for
@@ -107,6 +132,7 @@ export function deployments(root, chainId) {
         contract: c.contract,
         ...(c.token ? { token: c.token, mainnetOnly: true } : {}),
         ...(c.poolManager ? { poolManager: c.poolManager } : {}),
+        ...(c.platformFeeTo ? { platformFeeTo: c.platformFeeTo } : {}),
         ...(c.retired ? { retired: true } : {}),
       },
     ]),
@@ -121,7 +147,7 @@ function checkPinned(root, d) {
   if (!existsSync(file)) return;
   const pinned = JSON.parse(readFileSync(file, "utf8")).networks || {};
   for (const [chain, net] of Object.entries(pinned)) {
-    for (const key of ["verifier", "registry", "vault", "bond", "agents", "agentsV2", "agentsV1"]) {
+    for (const key of ["verifier", "registry", "vault", "bond", "agents", "agentsV3", "agentsV2", "agentsV1"]) {
       const want = String(net[key] || "").toLowerCase();
       const got = String(d.contracts[key]?.address || "").toLowerCase();
       if (want && got !== want)
@@ -153,7 +179,7 @@ export async function buildCore(root, dist, chainId) {
   // Init code for the /deploy page (only that page loads it).
   const data = {
     ...pub,
-    items: d.list.map(({ key, name, contract, initcode, address, salt, settings, token, poolManager, mainnetOnly, retired }) => ({
+    items: d.list.map(({ key, name, contract, initcode, address, salt, settings, token, poolManager, platformFeeTo, mainnetOnly, retired }) => ({
       key,
       name,
       contract,
@@ -163,6 +189,7 @@ export async function buildCore(root, dist, chainId) {
       ...(salt ? { salt } : {}),
       ...(token ? { token } : {}),
       ...(poolManager ? { poolManager } : {}),
+      ...(platformFeeTo ? { platformFeeTo } : {}),
       ...(mainnetOnly ? { mainnetOnly } : {}),
       ...(retired ? { retired } : {}),
     })),

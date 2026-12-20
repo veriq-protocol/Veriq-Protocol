@@ -42,6 +42,8 @@
               findings, each fixed, accepted or documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/agents-review.md#version-2" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
               Its version 3, with a Uniswap v4 pool per agent and the launchpad as the pool’s hook, before its address was fixed: 3 low and 10 informational findings,
               each fixed, accepted or documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/agents-review.md#version-3" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
+              Its version 4, which adds a platform fee of 1% of every buy and sell, before its deployment: 4 low and 8 informational findings, each fixed,
+              accepted or documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/agents-review.md#version-4" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
               A full internal review of all four contracts, the site code, the build and the live site, on December 18, 2026: nothing above informational in the
               contracts, and the deployed bytecode matches the published source; on the site, 1 medium finding (documented and open), 13 low and 9 informational,
               all fixed or documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/full-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
@@ -52,11 +54,11 @@
             <dt>Tests</dt>
             <dd>
               78 protocol checks, 46 adversarial tests from the review, 147 cases of the Solidity ML-DSA-44 verifier against an independent implementation, 135 of NIST’s ACVP test
-              vectors for ML-DSA-44, 88 checks of the token bond, 197 checks of the agent launchpad’s version 3 against the real Uniswap v4 pool manager code, 303 of version 2 and 202 of version 1, with the agent kit run end to end. They run on every change
+              vectors for ML-DSA-44, 88 checks of the token bond, 282 checks of the agent launchpad’s version 4 and 197 of version 3 against the real Uniswap v4 pool manager code, 303 of version 2 and 202 of version 1, with the agent kit run end to end. They run on every change
               before the site is published.
             </dd>
           </div>
-          <div><dt>Admin keys</dt><dd>None. The four protocol contracts and every version of the agent launchpad have no owner, no admin key, no upgrade path and no protocol fee. An agent’s creator tax goes to that agent’s fee recipient, never to {{SHORT}}. Version 3’s pools live in Uniswap’s v4 pool manager, whose owner can switch on Uniswap’s own protocol fee of at most 0.1% a swap; the launchpad keeps working with it.</dd></div>
+          <div><dt>Admin keys</dt><dd>None. The four protocol contracts and every version of the agent launchpad have no owner, no admin key and no upgrade path. Version 4 of the launchpad takes a platform fee of 1% of every buy and sell of an agent’s token, in ETH; only its platform fee recipient, a wallet fixed in its code at deployment, can collect it or hand that role to another wallet, and it has no other power. The other contracts take no fee of their own. An agent’s creator tax goes to that agent’s fee recipient, never to {{SHORT}}. The pools of versions 3 and 4 live in Uniswap’s v4 pool manager, whose owner can switch on Uniswap’s own protocol fee of at most 0.1% a swap; the launchpad keeps working with it.</dd></div>
           <div><dt>Source</dt><dd>Verified on the explorer and on Sourcify. The addresses and records are in <a href="/docs/contracts#deployments">Deployments</a>.</dd></div>
           <div><dt>Bug bounty</dt><dd>There is no bug bounty programme at this time.</dd></div>
         </dl>

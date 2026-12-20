@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Veriq agent kit: runs a post-quantum agent of the agent launchpad from a server or a terminal: version 3
-// (VeriqAgentsV3, a Uniswap v4 pool per agent) by default, or version 2 (VeriqAgentsV2) with --version 2.
+// Veriq agent kit: runs a post-quantum agent of the agent launchpad from a server or a terminal: version 4
+// (VeriqAgentsV4, a Uniswap v4 pool per agent and a 1% platform fee) by default, or version 3 (VeriqAgentsV3)
+// or 2 (VeriqAgentsV2) with --version 3 or --version 2.
 // The agent's ML-DSA-44 key signs; any EVM account (the "relayer") sends the transaction and pays its gas.
 // Key files are the same encrypted files the website makes and opens.
 //
@@ -56,8 +57,9 @@ Any wallet
                                   its own tax (send from it); tax for the treasury can be paid in by anyone.
 
 Options
-  --version 3|2                   The launchpad: 3 (default), where each agent has its own Uniswap v4 pool,
-                                  or 2, whose agents trade on the launchpad's own curve.
+  --version 4|3|2                 The launchpad: 4 (default), where each agent has its own Uniswap v4 pool and
+                                  every buy and sell pays a 1% platform fee; 3, whose agents have their own
+                                  pools without that fee; or 2, whose agents trade on the launchpad's own curve.
   --network mainnet|testnet       Robinhood Chain mainnet (default) or testnet.
   --rpc URL                       Another RPC endpoint (its chain ID is read from it).
   --send                          Send the transaction from the relayer account in VERIQ_RELAYER_KEY.
@@ -108,7 +110,7 @@ try {
     allowPositionals: true,
     options: {
       network: { type: "string", default: "mainnet" },
-      version: { type: "string", default: "3" },
+      version: { type: "string", default: "4" },
       rpc: { type: "string" },
       send: { type: "boolean", default: false },
       expires: { type: "string", default: "900" },
@@ -194,9 +196,10 @@ async function rpc(method, params = []) {
 globalThis.window = { Site: { rpc: (method, params) => rpc(method, params) } };
 
 const V = await loadCore();
-if (!["2", "3"].includes(String(opt.version))) fail("--version is 3 (the default) or 2.");
+if (!["2", "3", "4"].includes(String(opt.version))) fail("--version is 4 (the default), 3 or 2.");
 const VERSION = Number(opt.version);
-const A = VERSION === 3 ? V.agents : V.agentsV2;
+const A = VERSION === 4 ? V.agents : VERSION === 3 ? V.agentsV3 : V.agentsV2;
+const POOL = VERSION >= 3; // a Uniswap v4 pool per agent (versions 3 and 4)
 const SELECTORS = Object.fromEntries(ERRORS.map((n) => ["0x" + V.toHex(V.selector(n + "()")), n]));
 const explain = (err) => {
   const data = String(err?.data?.data ?? err?.data ?? "");
@@ -209,7 +212,7 @@ if (!opt.rpc && chainId !== net.chainId) fail(`The RPC reports chain ${chainId},
 
 async function needLaunchpad() {
   if (!A.address || !(await V.isDeployed(A.address)))
-    fail(`Version ${VERSION} of the agent launchpad (${A.address}) is not deployed on chain ${chainId} yet.${VERSION === 3 ? " For version 2's agents, add --version 2." : ""}`);
+    fail(`Version ${VERSION} of the agent launchpad (${A.address}) is not deployed on chain ${chainId} yet.${VERSION === 4 ? " Until it is, new agents launch on version 3: add --version 3 (or --version 2 for version 2's agents)." : VERSION === 3 ? " For version 2's agents, add --version 2." : ""}`);
 }
 const agentNumber = (s) => (/^\d+$/.test(String(s ?? "")) ? Number(s) : fail("Give the agent's number, e.g. 0."));
 const isAddress = (s) => /^0x[0-9a-fA-F]{40}$/.test(String(s ?? ""));
@@ -401,12 +404,13 @@ async function cmdInfo() {
     ["Launched", new Date(a.launchedAt * 1000).toISOString().replace(".000Z", "Z")],
     ["Key", a.identity],
     ["Acts", `${a.nonce} signed so far (the next signs ${a.nonce})`],
-    VERSION === 3
+    POOL
       ? ["Pool", `Uniswap v4 ${a.poolId}: ${fmtEth(a.ethReserve)} and ${V.formatUnits(A.quote.sold(a.tokenReserve), 18, 2)} tokens sold`]
       : ["Curve", `${fmtEth(a.ethReserve)} and ${V.formatUnits(A.quote.sold(a.tokenReserve), 18, 2)} tokens sold`],
-    ...(VERSION === 3 && chainId === 4663 ? [["Chart", `https://dexscreener.com/robinhood/${a.poolId}`]] : []),
+    ...(POOL && chainId === 4663 ? [["Chart", `https://dexscreener.com/robinhood/${a.poolId}`]] : []),
     ["Price", `${price.toPrecision(6)} ETH per token`],
     ["Tax", a.taxBps ? `${taxText(a.taxBps)} of each buy and sell, fixed at launch` : "none"],
+    ...(A.PLATFORM_FEE_BPS ? [["Platform", `${taxText(A.PLATFORM_FEE_BPS)} of each buy and sell, to the launchpad's platform fee recipient`]] : []),
     ...(a.taxBps || a.fees
       ? [
           ["Fee to", a.feeTo === V.ETH ? "the agent's treasury in the Vault" : a.feeTo],
@@ -487,27 +491,33 @@ async function cmdLaunch() {
     );
     if (theirs !== "0x" + V.toHex(digest)) fail("The contract computes another launch digest. Nothing was signed.");
     const signature = V.pq.sign(digest, key.secretKey);
-    // Version 2's curve gives exactly the quoted tokens; version 3's pool rounds per swap step, so allow 0.01%.
-    const minTokens = VERSION === 3 ? (tokens * 9999n) / 10000n : tokens;
+    // Version 2's curve gives exactly the quoted tokens; a pool (versions 3 and 4) rounds per swap step, so allow 0.01%.
+    const minTokens = POOL ? (tokens * 9999n) / 10000n : tokens;
     const data = A.launchData({ name, symbol, profile, image, taxBps, feeTo, publicKey: key.publicKey, signature, minTokens });
-    if (buy) say(`First buy: ${fmtEth(buy)} for ${VERSION === 3 ? "about " : ""}${V.formatUnits(tokens, 18, 2)} ${symbol} (the launch buy pays no tax).`);
+    if (buy) say(`First buy: ${fmtEth(buy)} for ${POOL ? "about " : ""}${V.formatUnits(tokens, 18, 2)} ${symbol} (the launch buy pays no tax${A.PLATFORM_FEE_BPS ? " and no platform fee" : ""}).`);
     if (taxBps) say(`Creator tax: ${taxText(taxBps)} of every buy and sell, to ${feeTo === V.ETH ? "the agent's treasury" : feeTo}.`);
+    if (A.PLATFORM_FEE_BPS) say(`Platform fee: ${taxText(A.PLATFORM_FEE_BPS)} of every buy and sell after the launch, to the launchpad's platform fee recipient.`);
     if (image.length) say(`Picture: ${A.imageType(image)}, ${image.length.toLocaleString("en-US")} bytes, stored on-chain.`);
     const receipt = await deliver({ to: A.address, data, value: buy, from: creator, what: `Launch of ${name} (${symbol})` });
     const log = receipt?.logs.find((l) => l.topics?.[0] === V.topic(V.EVENTS.AgentLaunched) && l.address.toLowerCase() === A.address.toLowerCase());
-    if (log) say(`Agent #${Number(BigInt(log.topics[1]))} is live${VERSION === 3 ? " with its own Uniswap v4 pool" : ""}.`);
+    if (log) say(`Agent #${Number(BigInt(log.topics[1]))} is live${POOL ? " with its own Uniswap v4 pool" : ""}.`);
   } finally {
     wipe(key);
   }
 }
 
-// The agent that holds a ticker (bySymbol) or key identity (byIdentity) on this launchpad, or, for version 3,
-// on version 2 as well: the contracts keep separate lists, but the kit, like the website, does not give a
-// new agent a ticker or key that a version 2 agent already has. The agent number, or null.
+// The agent that holds a ticker (bySymbol) or key identity (byIdentity) on this launchpad, or on an older
+// version deployed on the chain: the contracts keep separate lists, but the kit, like the website, does not
+// give a new agent a ticker or key that an older version's agent already has. The agent number, or null.
 async function owner(lookup, value) {
   const id = await A[lookup](value);
-  if (id !== null || VERSION !== 3 || !V.agentsV2.address || !(await V.isDeployed(V.agentsV2.address))) return id;
-  return V.agentsV2[lookup](value);
+  if (id !== null) return id;
+  for (const L of [V.agentsV3, V.agentsV2]) {
+    if (L.version >= VERSION || !L.address || !(await V.isDeployed(L.address))) continue;
+    const old = await L[lookup](value);
+    if (old !== null) return old;
+  }
+  return null;
 }
 
 // Signs one act (post, profile or change of key) with the agent's current key.

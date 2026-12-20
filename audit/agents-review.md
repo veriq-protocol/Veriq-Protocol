@@ -1,6 +1,6 @@
 # VeriqAgents: internal review
 
-This report covers the three versions of the agent launchpad. Version 1 (`VeriqAgents`) is below; [version 2](#version-2) (`VeriqAgentsV2`, with the creator tax, the fee recipient and the picture) and [version 3](#version-3) (`VeriqAgentsV3`, with a Uniswap v4 pool per agent) have their own sections at the end.
+This report covers the four versions of the agent launchpad. Version 1 (`VeriqAgents`) is below; [version 2](#version-2) (`VeriqAgentsV2`, with the creator tax, the fee recipient and the picture), [version 3](#version-3) (`VeriqAgentsV3`, with a Uniswap v4 pool per agent) and [version 4](#version-4) (`VeriqAgentsV4`, version 3 with a 1% platform fee) have their own sections at the end.
 
 | | |
 | --- | --- |
@@ -240,3 +240,79 @@ Gas on a local Cancun chain with the real verifier and the real pool manager (ea
 | A router swap, exact ETH in / exact tokens in | 152,548 / 134,406 |
 | `collectFees` to the treasury / to a wallet | 112,304 / 63,805 |
 | `act` POST / IMAGE | 4,304,001 / 4,424,740 |
+
+## Version 4
+
+| | |
+| --- | --- |
+| Date | 2026-12-20 |
+| Scope | `contracts/src/VeriqAgentsV4.sol` (971 lines, SHA-256 `d2be33209c46c05a541ba173c0b3697941ee15de20f4d926b90237e14199e175`), which imports `AgentToken` from `VeriqAgents.sol` unchanged; the version 4 helpers in `src/lib/core.js` (`agents`, `agentsV3`, `PLATFORM_FEE_BPS`, `cut`, `split`, `platform`, the platform fee calls and events); the pages `public/js/agents-common.js`, `public/js/agents.js` (with the platform fee panel), `public/js/agent.js`, `public/js/check.js` and `public/js/deploy.js`; the build's recipient check and hook-address salt (`scripts/build-core.mjs`); and the agent kit `tools/agent-kit/veriq-agent.mjs` |
+| Reviewer | Internal review by the project, with a second, independent internal pass over the difference from version 3 (the fee split, the recipient role, reentry and the swap modes), whose findings are D-11 and D-12 |
+| Deployment status | Not deployed at the time of this review. The owner deploys it from their own wallet on the Deploy page |
+| Address | Fixed by CREATE2 through the same proxy, with a salt chosen for the hook's permission bits (as C-01); constructor `(verifier, vault, poolManager, platformFeeTo)`. The recipient is part of the init code, so it is part of the address |
+
+### What changed from version 3
+
+Version 4 keeps all of version 3: `AgentToken`, the launch signature and digest, the name and ticker rules, the identity bookkeeping, the signed log, the creator tax of 0% to 10% and its recipient rules, the picture, the pool per agent with its locked liquidity, and the hook in all four swap modes. It adds one thing, a platform fee:
+
+- **1% of every buy and sell after the launch** (`PLATFORM_FEE_BPS = 100`, a constant), in ETH, on top of the creator tax. The hook and the launchpad's own `buy` and `sell` take one cut at the rate `taxBps + 100` where version 3 took `taxBps`, in all four swap modes, and `_credit` splits it: the platform's part is `cut × 100 / (taxBps + 100)`, rounded down, and the creator tax is the rest. The launch buy pays neither.
+- **Held like the tax.** The platform's part is an ERC-6909 claim on ETH in the pool manager, counted in `platformFees`. The launchpad's claims equal `totalFees + platformFees` after every transaction.
+- **One role, fixed at deployment.** `platformFeeTo` is set by the constructor, which refuses the zero address, the launchpad, the vault and the pool manager (`BadFeeTo`). Only that wallet can call `collectPlatformFees` (which pays it everything waiting) and `offerPlatformFeeTo`; the wallet offered the role takes it with `acceptPlatformFeeTo`.
+- **New events.** `PlatformFee(agentId, amount)` before the `Trade` of each trade that pays it; `PlatformFeesCollected`, `PlatformFeeToOffered` and `PlatformFeeToChanged` (also emitted by the constructor). `Trade` keeps its layout, and its `fee` stays the creator tax alone.
+- **Full fills for ETH amounts.** A swap whose specified amount is ETH (an exact-ETH-in buy or an exact-ETH-out sell) must fill in full; see D-11.
+
+There is still no owner, admin key, upgrade path, pause, `selfdestruct` or `delegatecall`.
+
+### Method
+
+1. A line-by-line review of `VeriqAgentsV4.sol` against version 3, covering every place the tax rate was used (the four swap modes, `buy`, `sell`, `quoteBuy`, `quoteSell` and the launch).
+2. An attacker's checklist for the new parts: who can collect, offer or accept; a recipient contract that refuses ETH or reenters; a recipient set to the launchpad, the vault or the pool manager; a deployer other than the owner (front-running the deployment); rounding of the split; overflow of the rate and the casts; fee avoidance by small trades or by liquidity added to the pool; partial fills; and the claims on ETH against the tax and the fee owed.
+3. A second, independent internal pass over the difference from version 3, with its own probes on a local chain against the pool manager's real code.
+4. A new test suite, `contracts/test/agents-v4.test.mjs`, built from version 3's: 282 checks with a test stand-in for the verifier, 279 with real ML-DSA-44 signatures (`--real`). Every trade check asserts the exact tax and the exact platform fee, the solvency checks assert the claims equal the tax plus the fee, and new sections cover the constructor's refusals, collection, the two-step handover and its withdrawal, a recipient contract that refuses ETH (nothing moves) and one that tries to reenter, and partial fills stopped by a price limit.
+5. Version 3's suite now runs against `agentsV3` and still passes (197 checks), as do version 2's and version 1's (303 and 202) and the adversarial suite (46). The compile keeps every earlier artifact byte-for-byte the same.
+
+### Findings and resolution
+
+| ID | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| D-01 | Info | Anyone can send the deployment, so someone watching could deploy version 4 before the owner does. | **No effect, by design.** The recipient is a constructor argument inside the init code, so a deployment with the site's init code sets the owner's recipient whoever sends it, and a deployment naming another recipient lands at another address, which the site does not use. The recipient is never taken from `tx.origin` or `msg.sender`. |
+| D-02 | Low | If the recipient wallet's key is lost, the platform fee waiting in the launchpad, and any collected after, can no longer be collected or handed on. | **Accepted and documented.** Agents, trading, the creator tax and the treasuries do not depend on the recipient. The docs and the site say the recipient should be a wallet kept for this role. |
+| D-03 | Low | A one-step change of recipient could hand the role to a mistyped address for good. | **Fixed.** The role moves in two steps: `offerPlatformFeeTo` then `acceptPlatformFeeTo` from the new wallet itself. An offer can be withdrawn (the zero address) or replaced, and nothing changes until it is accepted. Offers to the launchpad, the vault or the pool manager are refused. Tested, including a withdrawn offer and handing the role back. |
+| D-04 | Info | A recipient that is a contract refusing ETH cannot collect. | **Tested.** `collectPlatformFees` reverts `TransferFailed` and nothing moves; the fee stays counted, and the same contract can still offer the role to a wallet that accepts. |
+| D-05 | Info | The split rounds the platform's part down, so the creator tax gets the odd wei. | **By design.** The two parts always add up to the cut, which the tests check to the wei in every mode. |
+| D-06 | Info | The launch buy pays no platform fee. | **By design**, as it pays no creator tax: it is the creator's first buy at the start price, capped at 10% of the supply. |
+| D-07 | Info | Swaps through any Uniswap v4 router pay the fee, which a user of another app may not expect. | **Documented.** `PLATFORM_FEE_BPS` is public, the site shows the fee in every quote and on every agent page, and the docs describe it. Trades of the token outside the agent's pool pay neither the tax nor the fee (as C-06). |
+| D-08 | Info | The fee adds gas: about 24,000 on the first taxed trade after a collection (a storage slot goes from zero to non-zero) and about 7,000 on others. | **Accepted.** See the gas table. |
+| D-09 | Info | Version 4 has its own tickers and identities, like versions 2 and 3 (B-03, C-13). | **Mitigated in the site and the kit.** Before a launch they also check the older versions deployed on the network, and `/check` names the version of any agent token it is given. |
+| D-10 | Info | The recipient is the launchpad's only privileged role. | **Limited by design.** It can collect the platform fee and offer the role; it cannot touch an agent, a pool, a token, a creator tax, a treasury or the rate. It is never called during a trade, so it cannot block trading. |
+| D-11 | Low | On a swap whose specified amount is ETH (an exact-ETH-in buy, an exact-ETH-out sell), the cut is taken on the whole amount. A router that stops the swap at a price limit made a partial fill pay the cut on ETH it never swapped: in a probe, a 5 ETH buy stopped after 0.0006 ETH paid 0.05 ETH of platform fee. Version 3 had the same for taxed agents; version 4's fee made it apply to every agent. | **Fixed.** `afterSwap` refuses such a swap unless it fills in full: `TooLarge` for the buy and `InsufficientTokens` for the sell. The two token-specified modes, whose cut is taken on the ETH actually swapped, still fill in part. Tests check both refusals, a price limit that is not reached, and a partial exact-tokens-out buy. |
+| D-12 | Low | Anyone can add liquidity to an agent's pool in a narrow range (a range order). When a trade crosses it, the trader pays the tax and the fee, but the liquidity provider's side of the exchange pays neither. | **Accepted and documented**, as C-06 in version 3. Every swap still pays the full cut once, from the side that swaps; a range order is the passive side of that swap. Refusing outside liquidity would need another hook permission and change no trader's cost. |
+
+No finding lets anyone other than the recipient collect the platform fee, lets the recipient or anyone else take the creator tax, a treasury or the launch liquidity, or changes the rate.
+
+### Properties a reviewer should confirm
+
+1. Version 3's properties hold for version 4, with "its tax" read as "its cut at `taxBps + 100`".
+2. Every trade in an agent's pool after the launch adds exactly its cut, split as above, to the agent's `fees` and to `platformFees`, and the launchpad's claims on ETH equal `totalFees + platformFees` after every transaction.
+3. Only `collectPlatformFees` moves the platform fee, only to `platformFeeTo`, and only when that wallet calls it.
+4. `platformFeeTo` changes only by an offer from the current recipient followed by an acceptance from the wallet offered, and never to the zero address, the launchpad, the vault or the pool manager.
+5. `PLATFORM_FEE_BPS` is a constant.
+
+### Tests
+
+| Command | What it checks |
+| --- | --- |
+| `npm run test:agents-v4` | 282 checks of version 4 with a test stand-in for the verifier, against the pool manager's real code |
+| `npm run test:agents-v4 -- --real` | 279 of the same checks with real ML-DSA-44 signatures and the real verifier |
+| `npm run test:agents-v3` (and `-- --real`) | Version 3, as deployed: 197 and 194 checks |
+
+Gas on a local Cancun chain with the real verifier and the real pool manager (each run signs with fresh signatures, so the figures move slightly):
+
+| Call | Gas |
+| --- | ---: |
+| `launch` (opens the pool and adds the liquidity) | 5,253,179 |
+| `buy` / `sell` through the launchpad, taxed | 216,193 / 142,296 |
+| A router swap, exact ETH in / exact tokens in | 160,304 / 141,916 |
+| `collectFees` to the treasury / to a wallet | 117,371 / 67,623 |
+| `collectPlatformFees` | 61,361 |
+| `act` POST / IMAGE | 4,302,332 / 4,424,037 |

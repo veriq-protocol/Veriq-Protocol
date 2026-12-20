@@ -783,7 +783,7 @@
 "href":"/docs/contracts#the-contracts",
 "page":"Contracts overview",
 "title":"The contracts",
-"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract VeriqBond $VERIQ locked under an identity until a chosen date. On Robinhood Chain only. Bond contract VeriqAgentsV3 The agent launchpad: post-quantum agents, each with an ML-DSA-44 identity, its own token in its own Uniswap v4 pool, an optional creator tax, an on-chain picture and a signed log. Version 2, VeriqAgentsV2, keeps its agents on its own curve; version 1, VeriqAgents, stays on-chain unused. Agent launchpad No contract has an owner, an admin, an upgrade path or a protocol fee. (An agent's creator can set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to {{SHORT}}.) The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the $VERIQ contract the same way, so it exists only where that token does: on Robinhood Chain, not on the testnet. The agent launchpad takes the verifier and the vault, and version 3 also Uniswap v4's pool manager. Unaudited. The contracts have not had an external audit."
+"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract VeriqBond $VERIQ locked under an identity until a chosen date. On Robinhood Chain only. Bond contract VeriqAgentsV4 The agent launchpad: post-quantum agents, each with an ML-DSA-44 identity, its own token in its own Uniswap v4 pool, an optional creator tax, a platform fee of 1% of every buy and sell, an on-chain picture and a signed log. Version 3, VeriqAgentsV3, keeps its agents in their pools without the platform fee; version 2, VeriqAgentsV2, keeps its agents on its own curve; version 1, VeriqAgents, stays on-chain unused. Agent launchpad No contract has an owner, an admin or an upgrade path. One contract takes a fee of its own: version 4 of the agent launchpad, 1% of every buy and sell of an agent's token, in ETH, which only its platform fee recipient, a wallet fixed in its code at deployment, can collect; that wallet can hand the role to another wallet and has no other power. (An agent's creator can also set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to {{SHORT}}.) The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the $VERIQ contract the same way, so it exists only where that token does: on Robinhood Chain, not on the testnet. The agent launchpad takes the verifier and the vault, versions 3 and 4 also Uniswap v4's pool manager, and version 4 its platform fee recipient. Unaudited. The contracts have not had an external audit."
 },
 {
 "href":"/docs/contracts#deterministic-deployment",
@@ -951,13 +951,19 @@
 "href":"/docs/contracts/agents",
 "page":"Agent launchpad",
 "title":"Agent launchpad",
-"text":"VeriqAgentsV3: launches post-quantum agents, each an ML-DSA-44 identity with its own token in its own Uniswap v4 pool, an optional creator tax, an on-chain picture and a log only its key can sign. Version 2, VeriqAgentsV2, kept each token on a curve."
+"text":"VeriqAgentsV4: launches post-quantum agents, each an ML-DSA-44 identity with its own token in its own Uniswap v4 pool, an optional creator tax, a platform fee of 1% of every buy and sell, an on-chain picture and a log only its key can sign. Version 3, VeriqAgentsV3, has the same pools without the platform fee; version 2, VeriqAgentsV2, kept each token on a curve."
 },
 {
 "href":"/docs/contracts/agents#overview",
 "page":"Agent launchpad",
 "title":"Overview",
-"text":"An agent is an identity, an ERC-20 token with its whole supply in the agent's market (version 3: its own Uniswap v4 pool; version 2: a curve), and a counter of signed acts. The launch is signed by the agent's key. Version 2 adds a creator tax of 0% to 10% on every buy and sell, paid in ETH to a fee recipient, and a picture stored on-chain. No owner, no admin, no upgrade path and no protocol fee. Constructor: the verifier and the vault. The agent kit launches, posts, changes the picture, the fee recipient or the key, and collects the tax from the command line."
+"text":"An agent is an identity, an ERC-20 token with its whole supply in the agent's market (versions 3 and 4: its own Uniswap v4 pool; version 2: a curve), and a counter of signed acts. The launch is signed by the agent's key. Version 2 adds a creator tax of 0% to 10% on every buy and sell, paid in ETH to a fee recipient, and a picture stored on-chain. Version 4 adds a platform fee of 1% of every buy and sell for one recipient wallet. No owner, no admin, no upgrade path. Constructor: the verifier and the vault (versions 3 and 4 also the pool manager, version 4 the platform fee recipient). The agent kit launches, posts, changes the picture, the fee recipient or the key, and collects the tax from the command line."
+},
+{
+"href":"/docs/contracts/agents#version-4",
+"page":"Agent launchpad",
+"title":"Version 4: the platform fee",
+"text":"VeriqAgentsV4: version 3 plus a platform fee. PLATFORM_FEE_BPS 100: 1% of every buy and sell after the launch, in ETH, on top of the creator tax, in all four swap modes and through any router; the launch buy pays neither. One cut of taxBps + 100 basis points, split: the platform part rounded down, the creator tax the rest. Held as an ERC-6909 claim apart from the pools and the creator tax. platformFees platformFeeTo pendingPlatformFeeTo collectPlatformFees offerPlatformFeeTo acceptPlatformFeeTo PlatformFee PlatformFeesCollected PlatformFeeToOffered PlatformFeeToChanged NotPlatform BadFeeTo. Constructor (verifier, vault, poolManager, platformFeeTo): the recipient is part of the address. Trade.fee is the creator tax only. A swap whose specified amount is ETH must fill in full."
 },
 {
 "href":"/docs/contracts/agents#version-3",
@@ -1017,7 +1023,7 @@
 "href":"/docs/contracts/agents#errors",
 "page":"Agent launchpad",
 "title":"Errors",
-"text":"BadName BadSymbol TooLong BadTax BadFeeTo BadImage NotFeeRecipient SymbolTaken IdentityInUse InvalidSignature LaunchBuyTooLarge UnknownAgent ZeroAmount Slippage InsufficientTokens Expired BadWindow WrongKey BadData UnknownKind TransferFailed Reentrancy NoCode"
+"text":"BadName BadSymbol TooLong BadTax BadFeeTo BadImage NotFeeRecipient NotPlatform SymbolTaken IdentityInUse InvalidSignature LaunchBuyTooLarge UnknownAgent ZeroAmount Slippage InsufficientTokens Expired BadWindow WrongKey BadData UnknownKind TransferFailed Reentrancy NoCode"
 },
 {
 "href":"/docs/contracts/agents#trust",

@@ -4,6 +4,18 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Agent launchpad, version 4: a 1% platform fee
+
+- **`VeriqAgentsV4`**: version 4 of the agent launchpad. It keeps all of version 3 (the pool per agent with its liquidity locked for good, the hook, the creator tax, the signed log, the picture and the token) and adds a **platform fee of 1%** of every buy and sell after the launch, in ETH, on top of the creator tax, in all four of Uniswap v4's swap modes, so trades through any app or router pay it too. The launch buy pays neither.
+- **One recipient wallet, fixed at deployment**: the constructor takes `(verifier, vault, poolManager, platformFeeTo)`, so the recipient is part of the launchpad's address. Only that wallet can collect the fee (`collectPlatformFees`) or offer the role to another wallet, which takes it by accepting (`offerPlatformFeeTo`, `acceptPlatformFeeTo`). It has no other power: it cannot touch agents, pools, taxes, treasuries or tokens. The build reads it from `site.config.json` (`platformFeeTo`).
+- **Held apart**: the fee is an ERC-6909 claim in the pool manager, counted in `platformFees`, apart from the pools' liquidity and the creator tax. Each trade logs `PlatformFee`; `Trade.fee` stays the creator tax alone.
+- **Full fills**: a swap whose specified amount is ETH must fill in full, so a price limit can never leave a cut on ETH that was not swapped.
+- **Versions 2 and 3 keep working**: their agents keep their curves and pools, without the platform fee, at `/agent/?id=N` and `/agent/?v=3&id=N`, and the site lists them, marked **v2** and **v3**. Version 4's agents are at `/agent/?v=4&id=N`. New agents launch on version 4 once it is deployed, and on version 3 until then.
+- `/agents` and `/agent` show the platform fee in the launch summary, the facts and every quote; `/agents` has a **Platform fee** panel where the recipient collects it and hands the role on. `/deploy` names the recipient; `/check`, `/press` and the docs name all three versions.
+- Agent kit: `--version 4|3|2` (version 4 by default); `info` and `launch` show the platform fee.
+- `npm run test:agents-v4`: 282 checks against the real Uniswap v4 pool manager code from mainnet (279 with real ML-DSA-44 signatures), asserting the exact creator tax and platform fee of every trade in every swap mode, the recipient role, solvency, and partial fills. CI runs both modes. The agent kit tests (54 checks), the browser test of the Agents pages (101 steps, with a version 2 and a version 3 agent beside a version 4 one, and the recipient collecting the fee and handing the role on) and the browser test of `/deploy` (15 checks) pass.
+- `audit/agents-review.md`: the internal review of version 4: 4 low and 8 informational findings, each fixed, accepted or documented before its deployment. Next: an external audit.
+
 ### Agent launchpad, version 3: a Uniswap v4 pool per agent
 
 - **`VeriqAgentsV3`**: version 3 of the agent launchpad, with no owner, admin, Veriq fee or upgrade path. It keeps version 2's launch signature, name and ticker rules, signed acts, creator tax, fee recipient, picture and token, and gives each agent's token its own **Uniswap v4 pool** against ETH, in Robinhood Chain's Uniswap v4 pool manager (`0x8366a39CC670B4001A1121B8F6A443A643e40951`).

@@ -932,7 +932,7 @@ await test("", "core.js digests equal the contracts' at type boundaries (uint64 
 
 await test("", "core.js EVENTS and calldata builders match the compiled ABIs", async (check) => {
   const events = new Set(
-    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...(P.VeriqAgentsV2?.abi || []), ...(P.VeriqAgentsV3?.abi || [])]
+    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...(P.VeriqAgentsV2?.abi || []), ...(P.VeriqAgentsV3?.abi || []), ...(P.VeriqAgentsV4?.abi || [])]
       .filter((e) => e.type === "event")
       .map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`),
   );
@@ -953,10 +953,18 @@ await test("", "core.js EVENTS and calldata builders match the compiled ABIs", a
           ["bond", V.bond.releaseData({ id: 0, to: alice, expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqBond.methods],
         ]
       : []),
-    // core.js speaks to the launchpad's versions 3 (V.agents) and 2 (V.agentsV2) with the same builders; version 1
-    // keeps its own tests (agents-v1.test.mjs).
+    // core.js speaks to the launchpad's versions 4 (V.agents), 3 (V.agentsV3) and 2 (V.agentsV2) with the same
+    // builders; version 1 keeps its own tests (agents-v1.test.mjs).
+    ...(V.agents && P.VeriqAgentsV4
+      ? [
+          ["agents (version 4)", V.agents.collectPlatformData(), P.VeriqAgentsV4.methods],
+          ["agents (version 4)", V.agents.offerPlatformData(alice), P.VeriqAgentsV4.methods],
+          ["agents (version 4)", V.agents.acceptPlatformData(), P.VeriqAgentsV4.methods],
+        ]
+      : []),
     ...[
-      ["agents (version 3)", V.agents, P.VeriqAgentsV3],
+      ["agents (version 4)", V.agents, P.VeriqAgentsV4],
+      ["agents (version 3)", V.agentsV3, P.VeriqAgentsV3],
       ["agents (version 2)", V.agentsV2, P.VeriqAgentsV2],
     ].flatMap(([where, A, C]) =>
       A && C

@@ -1,4 +1,4 @@
-// VeriqAgentsV3 (version 3 of the agent launchpad, the one the site launches with) on a local anvil chain
+// VeriqAgentsV3 (version 3 of the agent launchpad; the site still shows and trades its agents) on a local anvil chain
 // with the real Uniswap v4 PoolManager: its code, read from Robinhood Chain, is installed at its real
 // address (contracts/test/vectors/uniswap-v4-pool-manager.json), and the launchpad is deployed through the
 // deployment proxy with the salt the build mines, so it carries its hook flags.
@@ -7,7 +7,7 @@
 // Trades are made both through the launchpad (buy, sell) and directly in the pool through a test router,
 // in all four swap modes (exact ETH in, exact tokens out, exact tokens in, exact ETH out), and the creator
 // tax is checked in each. The browser bundle's digests, pool constants and ABI code (src/lib/core.js,
-// `agents`) are checked against the contract.
+// `agentsV3`) are checked against the contract.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -163,7 +163,7 @@ const newAgents = async () => {
 };
 const AG = await newAgents();
 globalThis.window = { Site: { rpc: (method, params) => c.rpc(method, params) } };
-V.deployments.contracts.agents = { address: AG };
+V.deployments.contracts.agentsV3 = { address: AG };
 const ROUTER_ADDR = await deployCode(extra.Router + word(PM) + word(AG));
 const chainId = 4663;
 const DAY = 86400;
@@ -234,7 +234,7 @@ const ethBal = async (a) => BigInt(await c.rpc("eth_getBalance", [a, "latest"]))
 const bal = async (t, a) => (await callDecode(t, "balanceOf(address)", ["address"], [a], ["uint256"]))[0];
 const fee = (r) => BigInt(r.gasUsed) * BigInt(r.effectiveGasPrice);
 const claims = async () => (await callDecode(PM, "balanceOf(address,uint256)", ["address", "uint256"], [AG, 0], ["uint256"]))[0];
-const totalFees = async () => V.agents.totalFees();
+const totalFees = async () => V.agentsV3.totalFees();
 // The pool's slot0 and liquidity, read from the pool manager's storage (StateLibrary).
 async function poolState(poolId) {
   const slot = V.keccak(V.concat(V.fromHex(poolId), V.fromHex(word(6))));
@@ -257,14 +257,14 @@ const NONE = new Uint8Array();
 const launchSig = (S, creator, name, symbol, profile, at = AG, { taxBps = 0, feeTo = V.ETH, image = NONE } = {}) =>
   S.sign(V.digests.agentLaunch({ chainId, agents: at, creator, identity: S.id, name, symbol, profile, taxBps, feeTo, image }));
 const launchCall = (S, creator, { name, symbol, profile = "", minTokens = 0n, signer: K2 = S, at = AG, taxBps = 0, feeTo = V.ETH, image = NONE }) =>
-  V.agents.launchData({
+  V.agentsV3.launchData({
     name, symbol, profile, image, taxBps, feeTo, publicKey: S.publicKey, minTokens,
     signature: launchSig(K2, creator, name, symbol, profile, at, { taxBps, feeTo, image }),
   });
 const actCall = async (S, id, kind, data, expiresAt, { key = S, nonce, identity, at = AG } = {}) => {
-  const a = await V.agents.at(id);
+  const a = await V.agentsV3.at(id);
   const digest = V.digests.agentAct({ chainId, agents: at, agentId: id, identity: identity ?? a.identity, kind, data, nonce: nonce ?? a.nonce, expiresAt });
-  return V.agents.actData({ id, kind, data, expiresAt, publicKey: key.publicKey, signature: S.sign(digest) });
+  return V.agentsV3.actData({ id, kind, data, expiresAt, publicKey: key.publicKey, signature: S.sign(digest) });
 };
 const deadline = async () => (await now()) + 600;
 const tradeLog = (r) => {
@@ -276,7 +276,7 @@ const tradeLog = (r) => {
 // Solvency: the launchpad holds no ETH between transactions, its claims on ETH in the pool manager are
 // exactly the uncollected tax, and the pool manager holds that plus the ETH of every agent's position.
 async function solvent(label, ids) {
-  const list = await Promise.all(ids.map((i) => V.agents.at(i)));
+  const list = await Promise.all(ids.map((i) => V.agentsV3.at(i)));
   const tf = await totalFees();
   const sumFees = list.reduce((s, a) => s + a.fees, 0n);
   const sumEth = list.reduce((s, a) => s + a.ethReserve, 0n);
@@ -290,13 +290,13 @@ console.log(`Agent launchpad version 3 tests (${REAL ? "real ML-DSA-44 verifier"
 /* ----- constants, pool maths and digests: browser == contract ----- */
 {
   const u = async (sig, t = "uint256") => (await callDecode(AG, sig, [], [], [t]))[0];
-  ok((await u("SUPPLY()")) === V.agents.SUPPLY && V.agents.SUPPLY === SUPPLY, "SUPPLY matches core.js");
-  ok((await u("MAX_LAUNCH_BUY()")) === V.agents.MAX_LAUNCH_BUY, "MAX_LAUNCH_BUY matches core.js");
+  ok((await u("SUPPLY()")) === V.agentsV3.SUPPLY && V.agentsV3.SUPPLY === SUPPLY, "SUPPLY matches core.js");
+  ok((await u("MAX_LAUNCH_BUY()")) === V.agentsV3.MAX_LAUNCH_BUY, "MAX_LAUNCH_BUY matches core.js");
   for (const [sig, key] of [["MAX_NAME()", "MAX_NAME"], ["MAX_SYMBOL()", "MAX_SYMBOL"], ["MAX_PROFILE()", "MAX_PROFILE"], ["MAX_POST()", "MAX_POST"], ["MAX_WINDOW()", "MAX_WINDOW"]])
     ok(Number(await u(sig)) === V.agents[key], `${key} matches core.js`);
   for (const [sig, kind] of [["POST()", "POST"], ["PROFILE()", "PROFILE"], ["KEY()", "KEY"], ["FEE_TO()", "FEE_TO"], ["IMAGE()", "IMAGE"]])
-    ok(Number(await u(sig)) === V.agents.KIND[kind], `${kind} kind matches core.js`);
-  ok(Number(await u("MAX_TAX_BPS()")) === 1000 && Number(await u("MAX_IMAGE()")) === V.agents.MAX_IMAGE && (await u("BPS()")) === 10000n, "MAX_TAX_BPS, MAX_IMAGE and BPS");
+    ok(Number(await u(sig)) === V.agentsV3.KIND[kind], `${kind} kind matches core.js`);
+  ok(Number(await u("MAX_TAX_BPS()")) === 1000 && Number(await u("MAX_IMAGE()")) === V.agentsV3.MAX_IMAGE && (await u("BPS()")) === 10000n, "MAX_TAX_BPS, MAX_IMAGE and BPS");
   // The pool constants.
   const int = (v) => (v >= 1n << 255n ? v - (1n << 256n) : v);
   ok(Number(await u("HOOK_FLAGS()")) === P.hookFlags && P.hookFlags === (1 << 13) + (1 << 7) + (1 << 6) + (1 << 3) + (1 << 2), "HOOK_FLAGS: beforeInitialize, beforeSwap, afterSwap and both swap deltas");
@@ -322,7 +322,7 @@ console.log(`Agent launchpad version 3 tests (${REAL ? "real ML-DSA-44 verifier"
   const pic = V.concat(V.fromHex("89504e470d0a1a0a"), new Uint8Array(40).fill(7));
   const [d] = await callDecode(AG, LD, LT, [bob, A.id, "Atlas", "ATLAS", "", 250, carol, V.keccak(pic)], ["bytes32"]);
   ok(d === "0x" + V.toHex(V.digests.agentLaunch({ chainId, agents: AG, creator: bob, identity: A.id, name: "Atlas", symbol: "ATLAS", profile: "", taxBps: 250, feeTo: carol, image: pic })), "launch digest matches core.js");
-  ok((await V.agents.count()) === 0 && (await totalFees()) === 0n, "no agents and no fees at the start");
+  ok((await V.agentsV3.count()) === 0 && (await totalFees()) === 0n, "no agents and no fees at the start");
   await reverts("agentAt of an unknown agent", alice, AG, V.calldata("agentAt(uint256)", ["uint256"], [0]), "UnknownAgent");
 }
 
@@ -368,7 +368,7 @@ let poolA;
   ok(log && BigInt(log.topics[1]) === 0n && log.topics[2] === A.id && "0x" + log.topics[3].slice(26) === alice, "AgentLaunched: id 0, identity, creator");
   [tokenA] = V.decode(["address"], log.data);
   const opened = r.logs.find((l) => l.topics[0] === V.topic(V.EVENTS.PoolOpened));
-  poolA = V.agents.poolId(tokenA);
+  poolA = V.agentsV3.poolId(tokenA);
   ok(opened && BigInt(opened.topics[1]) === 0n && opened.topics[2] === poolA && V.decode(["address"], opened.data)[0] === tokenA, "PoolOpened: agent 0, its pool id (= core.js poolId), its token");
   const init = r.logs.find((l) => l.address.toLowerCase() === PM && l.topics[1] === poolA);
   ok(!!init, "the pool manager logged the pool's Initialize under the same id");
@@ -378,16 +378,16 @@ let poolA;
   const s = await poolState(poolA);
   ok(s.sqrtPriceX96 === P.sqrtPriceStart && s.tick === P.startTick && s.liquidity === 0n, `the pool starts at the start price, tick ${s.tick}, no liquidity in range yet`);
   ok((await bal(tokenA, PM)) === DEPOSIT && (await bal(tokenA, AG)) === SUPPLY - DEPOSIT, "the pool manager holds the position's tokens; 21,584 base units stay in the launchpad");
-  const a = await V.agents.at(0);
+  const a = await V.agentsV3.at(0);
   ok(a.token === tokenA && a.creator === alice && a.identity === A.id && a.nonce === 0 && a.name === "Atlas Agent" && a.symbol === "ATLAS" && a.profile === PROFILE, "agentAt(0) fields");
   ok(a.ethReserve === 0n && a.tokenReserve === START_RESERVE && a.sqrtPriceX96 === P.sqrtPriceStart && a.poolId === poolA, "agentAt(0) pool: 0 ETH, the whole position, the start price, the pool id");
   ok(a.taxBps === 0 && a.feeTo === V.ETH && a.image === V.ETH && a.fees === 0n, "agentAt(0): no tax, no picture, no fees");
-  const p = await V.agents.pool(0);
+  const p = await V.agentsV3.pool(0);
   ok(p.sqrtPriceX96 === P.sqrtPriceStart && p.ethReserve === 0n && p.tokenReserve === START_RESERVE, "poolOf(0)");
   const meta = await V.erc20.meta(tokenA);
   ok(meta.name === "Atlas Agent" && meta.symbol === "ATLAS" && meta.decimals === 18, "token name, ticker and 18 decimals");
   ok((await callDecode(tokenA, "agents()", [], [], ["address"]))[0] === AG, "token.agents() is the launchpad");
-  ok((await V.agents.poolOpened(0))?.poolId === poolA, "core.js poolOpened() reads the PoolOpened log");
+  ok((await V.agentsV3.poolOpened(0))?.poolId === poolA, "core.js poolOpened() reads the PoolOpened log");
   await reverts("launch the ticker ATLAS again", bob, AG, launchCall(B, bob, { name: "Other", symbol: "ATLAS" }), "SymbolTaken");
   await reverts("launch a second agent with the same key", alice, AG, launchCall(A, alice, { name: "Atlas Two", symbol: "ATLAS2" }), "IdentityInUse");
 }
@@ -419,7 +419,7 @@ let poolA;
   const est = V.agentCurves.v3.buy(0n, START_RESERVE, ethIn);
   const r = await succeeds("launch Beacon (5% tax, fees to the treasury) with a 0.111 ETH buy", bob, AG, launchCall(B, bob, { name: "Beacon", symbol: "BCN", taxBps: 500, minTokens: (est * 999n) / 1000n }), ethIn);
   GAS["launch with a buy"] = Number.parseInt(r.gasUsed, 16);
-  const b = await V.agents.at(1);
+  const b = await V.agentsV3.at(1);
   const got = await bal(b.token, bob);
   const t = tradeLog(r);
   ok(t && t.id === 1 && t.buy && t.trader === bob && t.eth === ethIn && t.tokens === got && t.fee === 0n, "Trade event: the launch buy, no tax");
@@ -436,39 +436,39 @@ let poolA;
 {
   const dl = await deadline();
   const id = 1;
-  const b0 = await V.agents.at(id);
-  await reverts("buy with no ETH", carol, AG, V.agents.buyData(id, 0, dl), "ZeroAmount");
-  await reverts("buy of an unknown agent", carol, AG, V.agents.buyData(9, 0, dl), "UnknownAgent", E18);
-  await reverts("buy after the deadline", carol, AG, V.agents.buyData(id, 0, (await now()) - 1), "Expired", E18);
-  const q = await V.agents.quoteBuy(id, E18);
-  const est = V.agents.quote.buy(b0.ethReserve, b0.tokenReserve, E18, 500);
+  const b0 = await V.agentsV3.at(id);
+  await reverts("buy with no ETH", carol, AG, V.agentsV3.buyData(id, 0, dl), "ZeroAmount");
+  await reverts("buy of an unknown agent", carol, AG, V.agentsV3.buyData(9, 0, dl), "UnknownAgent", E18);
+  await reverts("buy after the deadline", carol, AG, V.agentsV3.buyData(id, 0, (await now()) - 1), "Expired", E18);
+  const q = await V.agentsV3.quoteBuy(id, E18);
+  const est = V.agentsV3.quote.buy(b0.ethReserve, b0.tokenReserve, E18, 500);
   ok(q > 0n && near(q, est), `quoteBuy (${q}) is the swap; core.js estimates it (${est})`);
-  await reverts("buy with a minimum above the quote", carol, AG, V.agents.buyData(id, q + 1n, dl), "Slippage", E18);
+  await reverts("buy with a minimum above the quote", carol, AG, V.agentsV3.buyData(id, q + 1n, dl), "Slippage", E18);
   const before = await ethBal(carol);
-  const r = await succeeds("carol buys Beacon with 1 ETH (5% tax)", carol, AG, V.agents.buyData(id, q, dl), E18);
+  const r = await succeeds("carol buys Beacon with 1 ETH (5% tax)", carol, AG, V.agentsV3.buyData(id, q, dl), E18);
   GAS["taxed buy"] = Number.parseInt(r.gasUsed, 16);
   ok((await bal(b0.token, carol)) === q, "carol received exactly the quote");
   ok(before - (await ethBal(carol)) - fee(r) === E18, "carol paid 1 ETH");
   const t = tradeLog(r);
   ok(t && t.buy && t.trader === carol && t.eth === E18 && t.tokens === q && t.fee === E18 / 20n, "Trade event: 1 ETH paid, 0.05 ETH of it tax");
-  const b1 = await V.agents.at(id);
+  const b1 = await V.agentsV3.at(id);
   ok(b1.fees === E18 / 20n && (await totalFees()) === E18 / 20n && (await claims()) === E18 / 20n, "the tax is owed to Beacon and held as a claim on ETH in the pool manager");
   ok(b1.ethReserve - b0.ethReserve >= (E18 * 95n) / 100n - 10n && b1.ethReserve - b0.ethReserve <= (E18 * 95n) / 100n, "0.95 ETH went into the position");
   ok(t.ethReserve === b1.ethReserve && t.tokenReserve === b1.tokenReserve, "the Trade event carries the position after the trade");
   // Selling.
   const held = await bal(b0.token, carol);
   const half = held / 2n;
-  await reverts("sell of zero", carol, AG, V.agents.sellData(id, 0, 0, dl), "ZeroAmount");
-  await reverts("sell after the deadline", carol, AG, V.agents.sellData(id, half, 0, (await now()) - 1), "Expired");
-  const qs = await V.agents.quoteSell(id, half);
-  const ests = V.agents.quote.sell(b1.ethReserve, b1.tokenReserve, half, 500);
+  await reverts("sell of zero", carol, AG, V.agentsV3.sellData(id, 0, 0, dl), "ZeroAmount");
+  await reverts("sell after the deadline", carol, AG, V.agentsV3.sellData(id, half, 0, (await now()) - 1), "Expired");
+  const qs = await V.agentsV3.quoteSell(id, half);
+  const ests = V.agentsV3.quote.sell(b1.ethReserve, b1.tokenReserve, half, 500);
   ok(qs > 0n && near(qs, ests), `quoteSell (${qs}) is the swap after tax; core.js estimates it (${ests})`);
-  await reverts("sell with a minimum above the quote", carol, AG, V.agents.sellData(id, half, qs + 1n, dl), "Slippage");
-  await reverts("sell more than the pool has sold", carol, AG, V.agents.sellData(id, START_RESERVE, 0, dl), "InsufficientTokens");
+  await reverts("sell with a minimum above the quote", carol, AG, V.agentsV3.sellData(id, half, qs + 1n, dl), "Slippage");
+  await reverts("sell more than the pool has sold", carol, AG, V.agentsV3.sellData(id, START_RESERVE, 0, dl), "InsufficientTokens");
   await reverts("quoteSell above what the pool has sold", carol, AG, V.calldata("quoteSell(uint256,uint256)", ["uint256", "uint256"], [id, START_RESERVE]), "InsufficientTokens");
-  await reverts("sell by a wallet with no tokens (cannot take carol's)", dave, AG, V.agents.sellData(id, half, 0, dl), "InsufficientBalance");
+  await reverts("sell by a wallet with no tokens (cannot take carol's)", dave, AG, V.agentsV3.sellData(id, half, 0, dl), "InsufficientBalance");
   const eb = await ethBal(carol);
-  const rs = await succeeds("carol sells half her Beacon, no approval", carol, AG, V.agents.sellData(id, half, qs, dl));
+  const rs = await succeeds("carol sells half her Beacon, no approval", carol, AG, V.agentsV3.sellData(id, half, qs, dl));
   GAS["taxed sell"] = Number.parseInt(rs.gasUsed, 16);
   ok((await ethBal(carol)) - eb + fee(rs) === qs, "carol received exactly the quote");
   const ts = tradeLog(rs);
@@ -477,12 +477,12 @@ let poolA;
   ok((await claims()) === (await totalFees()) && (await totalFees()) === E18 / 20n + ts.fee, "both taxes are owed and held as claims");
   // Round trip: buying and selling straight back never returns more ETH than was paid.
   const e0 = await bal(b0.token, erin);
-  await succeeds("erin buys 0.3 ETH of Atlas (no tax)", erin, AG, V.agents.buyData(0, 0, dl), (3n * E18) / 10n);
+  await succeeds("erin buys 0.3 ETH of Atlas (no tax)", erin, AG, V.agentsV3.buyData(0, 0, dl), (3n * E18) / 10n);
   const got = (await bal(tokenA, erin)) - e0;
-  const back = await V.agents.quoteSell(0, got);
+  const back = await V.agentsV3.quoteSell(0, got);
   ok(back <= (3n * E18) / 10n && back > (3n * E18) / 10n - 1000n, `round trip returns the ETH paid less rounding (${(3n * E18) / 10n - back} wei)`);
-  await succeeds("erin sells it all back", erin, AG, V.agents.sellData(0, got, back, dl));
-  const a0 = await V.agents.at(0);
+  await succeeds("erin sells it all back", erin, AG, V.agentsV3.sellData(0, got, back, dl));
+  const a0 = await V.agentsV3.at(0);
   ok(START_RESERVE - a0.tokenReserve < 10n ** 9n && a0.ethReserve < 1000n, `Atlas is back at the start: ${START_RESERVE - a0.tokenReserve} base units of tokens and ${a0.ethReserve} wei from it`);
   await solvent("after trades through the launchpad", [0, 1]);
 }
@@ -490,13 +490,13 @@ let poolA;
 /* ----- trading directly in the pool (any router): the hook charges the tax in all four swap modes ----- */
 {
   const id = 1;
-  const tok = (await V.agents.at(id)).token;
+  const tok = (await V.agentsV3.at(id)).token;
   await approveRouter(dave, tok);
   const T = 500n;
   // 1. Exact ETH in (a buy): the tax is t of the ETH paid; the pool swaps the rest. Same tokens as quoteBuy.
   {
     const X = (7n * E18) / 10n;
-    const q = await V.agents.quoteBuy(id, X);
+    const q = await V.agentsV3.quoteBuy(id, X);
     const f0 = await totalFees();
     const eb = await ethBal(dave);
     const tb = await bal(tok, dave);
@@ -529,7 +529,7 @@ let poolA;
   // 3. Exact tokens in (a sell): the tax is t of the ETH the pool pays out. Same ETH as quoteSell.
   {
     const G = (await bal(tok, dave)) / 3n;
-    const q = await V.agents.quoteSell(id, G);
+    const q = await V.agentsV3.quoteSell(id, G);
     const f0 = await totalFees();
     const eb = await ethBal(dave);
     const tb = await bal(tok, dave);
@@ -569,7 +569,7 @@ let poolA;
   // A sell for exact ETH that the pool cannot pay (nothing sold yet) reverts instead of charging the tax.
   {
     await succeeds("launch Cobalt (10% tax, no buy)", erin, AG, launchCall(C, erin, { name: "Cobalt", symbol: "COB", taxBps: 1000 }));
-    const cob = (await V.agents.at(2)).token;
+    const cob = (await V.agentsV3.at(2)).token;
     const err = await revertData(dave, ROUTER_ADDR, V.calldata("swap(address,bool,uint256)", ["address", "bool", "uint256"], [cob, false, E18]).replace(V.toHex(V.selector("swap(address,bool,uint256)")), V.toHex(V.selector("swap(address,bool,int256)"))));
     ok(err !== null && err.includes(sel("InsufficientTokens")), "an exact-ETH-out sell the pool cannot fill reverts (the hook's InsufficientTokens)");
   }
@@ -578,26 +578,26 @@ let poolA;
 /* ----- collecting the tax ----- */
 {
   // Beacon: no recipient wallet → anyone pays its tax into its treasury in the vault.
-  const owed = (await V.agents.at(1)).fees;
+  const owed = (await V.agentsV3.at(1)).fees;
   const vb = await ethBal(VAULT);
   const cl = await claims();
-  const r = await succeeds("anyone collects Beacon's tax into its treasury", relayer, AG, V.agents.collectData(1));
+  const r = await succeeds("anyone collects Beacon's tax into its treasury", relayer, AG, V.agentsV3.collectData(1));
   GAS["collect to the treasury"] = Number.parseInt(r.gasUsed, 16);
-  ok((await ethBal(VAULT)) - vb === owed && cl - (await claims()) === owed && (await V.agents.at(1)).fees === 0n, "the vault received it and the claim was burned");
+  ok((await ethBal(VAULT)) - vb === owed && cl - (await claims()) === owed && (await V.agentsV3.at(1)).fees === 0n, "the vault received it and the claim was burned");
   const [bal1] = await callDecode(VAULT, "balanceOf(bytes32,address)", ["bytes32", "address"], [B.id, V.ETH], ["uint256"]);
   ok(bal1 === owed, "the treasury is Beacon's identity");
-  await reverts("collect with nothing owed", relayer, AG, V.agents.collectData(1), "ZeroAmount");
+  await reverts("collect with nothing owed", relayer, AG, V.agentsV3.collectData(1), "ZeroAmount");
   // An agent with a recipient wallet: only that wallet collects, and it gets the ETH.
   await succeeds("launch Drift (2.5% tax, fees to carol)", erin, AG, launchCall(D, erin, { name: "Drift", symbol: "DRIFT", taxBps: 250, feeTo: carol }));
-  await succeeds("bob buys Drift", bob, AG, V.agents.buyData(3, 0, await deadline()), E18);
-  const due = (await V.agents.at(3)).fees;
+  await succeeds("bob buys Drift", bob, AG, V.agentsV3.buyData(3, 0, await deadline()), E18);
+  const due = (await V.agentsV3.at(3)).fees;
   ok(due === (E18 * 250n) / BPS, "Drift owes 2.5% of 1 ETH");
-  await reverts("someone else collects Drift's tax", bob, AG, V.agents.collectData(3), "NotFeeRecipient");
+  await reverts("someone else collects Drift's tax", bob, AG, V.agentsV3.collectData(3), "NotFeeRecipient");
   const cb = await ethBal(carol);
-  const rc = await succeeds("carol collects Drift's tax", carol, AG, V.agents.collectData(3));
+  const rc = await succeeds("carol collects Drift's tax", carol, AG, V.agentsV3.collectData(3));
   GAS["collect to a wallet"] = Number.parseInt(rc.gasUsed, 16);
   ok((await ethBal(carol)) - cb + fee(rc) === due, "carol received it");
-  const payouts = await V.agents.feePayouts(3);
+  const payouts = await V.agentsV3.feePayouts(3);
   ok(payouts.length === 1 && payouts[0].to === carol && payouts[0].amount === due, "core.js feePayouts() reads it");
   await solvent("after collecting", [0, 1, 2, 3]);
 }
@@ -605,7 +605,7 @@ let poolA;
 /* ----- signed acts (the same as version 2) ----- */
 {
   const t0 = await now();
-  const Pk = V.agents.KIND.POST;
+  const Pk = V.agentsV3.KIND.POST;
   const text = "Daily summary from the pool. Signed with ML-DSA-44.";
   await reverts("post by Atlas with Beacon's key", relayer, AG, await actCall(B, 0, Pk, text, t0 + 600), "WrongKey");
   await reverts("post with an expired signature", relayer, AG, await actCall(A, 0, Pk, text, t0 - 1), "Expired");
@@ -614,41 +614,41 @@ let poolA;
   const call = await actCall(A, 0, Pk, text, t0 + 600);
   const r = await succeeds("a relayer submits Atlas's signed post", relayer, AG, call);
   GAS.post = Number.parseInt(r.gasUsed, 16);
-  const posts = await V.agents.posts(0);
+  const posts = await V.agentsV3.posts(0);
   ok(posts.length === 1 && posts[0].text === text && posts[0].nonce === 0, "core.js posts() reads the post");
   await reverts("the same post again", relayer, AG, call, "InvalidSignature");
-  await succeeds("Atlas changes its profile", relayer, AG, await actCall(A, 0, V.agents.KIND.PROFILE, "New profile.", t0 + 600));
-  ok((await V.agents.at(0)).profile === "New profile.", "the profile changed");
-  await reverts("key change to an identity another agent uses", relayer, AG, await actCall(A, 0, V.agents.KIND.KEY, V.fromHex(B.id), t0 + 600), "IdentityInUse");
-  await succeeds("Atlas moves to key E", relayer, AG, await actCall(A, 0, V.agents.KIND.KEY, V.fromHex(E.id), t0 + 600));
-  ok((await V.agents.at(0)).identity === E.id && (await V.agents.byIdentity(A.id)) === 0, "the new and the earlier identity both point to Atlas");
+  await succeeds("Atlas changes its profile", relayer, AG, await actCall(A, 0, V.agentsV3.KIND.PROFILE, "New profile.", t0 + 600));
+  ok((await V.agentsV3.at(0)).profile === "New profile.", "the profile changed");
+  await reverts("key change to an identity another agent uses", relayer, AG, await actCall(A, 0, V.agentsV3.KIND.KEY, V.fromHex(B.id), t0 + 600), "IdentityInUse");
+  await succeeds("Atlas moves to key E", relayer, AG, await actCall(A, 0, V.agentsV3.KIND.KEY, V.fromHex(E.id), t0 + 600));
+  ok((await V.agentsV3.at(0)).identity === E.id && (await V.agentsV3.byIdentity(A.id)) === 0, "the new and the earlier identity both point to Atlas");
   await reverts("the old key cannot post any more", relayer, AG, await actCall(A, 0, Pk, "old key", t0 + 600, { identity: A.id }), "WrongKey");
   // Fee recipient: Drift's key moves its tax from carol to its treasury; tax not yet collected follows.
-  await succeeds("bob buys Drift again", bob, AG, V.agents.buyData(3, 0, await deadline()), E18);
-  await reverts("fee recipient change to the pool manager", relayer, AG, await actCall(D, 3, V.agents.KIND.FEE_TO, V.fromHex(PM), t0 + 600), "BadFeeTo");
-  await succeeds("Drift moves its tax to its treasury", relayer, AG, await actCall(D, 3, V.agents.KIND.FEE_TO, V.agents.feeToData(null), t0 + 600));
-  ok((await V.agents.feeToChanges(3)).length === 1 && (await V.agents.at(3)).feeTo === V.ETH, "core.js feeToChanges() and the new recipient");
+  await succeeds("bob buys Drift again", bob, AG, V.agentsV3.buyData(3, 0, await deadline()), E18);
+  await reverts("fee recipient change to the pool manager", relayer, AG, await actCall(D, 3, V.agentsV3.KIND.FEE_TO, V.fromHex(PM), t0 + 600), "BadFeeTo");
+  await succeeds("Drift moves its tax to its treasury", relayer, AG, await actCall(D, 3, V.agentsV3.KIND.FEE_TO, V.agentsV3.feeToData(null), t0 + 600));
+  ok((await V.agentsV3.feeToChanges(3)).length === 1 && (await V.agentsV3.at(3)).feeTo === V.ETH, "core.js feeToChanges() and the new recipient");
   {
-    const owed = (await V.agents.at(3)).fees;
+    const owed = (await V.agentsV3.at(3)).fees;
     const cb = await ethBal(carol);
     const vb = await ethBal(VAULT);
-    const r = await succeeds("carol calls collect for Drift: it pays Drift's treasury, not her", carol, AG, V.agents.collectData(3));
+    const r = await succeeds("carol calls collect for Drift: it pays Drift's treasury, not her", carol, AG, V.agentsV3.collectData(3));
     ok(owed > 0n && (await ethBal(VAULT)) - vb === owed && cb - (await ethBal(carol)) === fee(r), "the tax went to the vault; carol only paid gas");
   }
   // Picture.
   const png = V.concat(V.fromHex("89504e470d0a1a0a"), new Uint8Array(300).fill(9));
-  const ri = await succeeds("Atlas sets a picture", relayer, AG, await actCall(E, 0, V.agents.KIND.IMAGE, png, t0 + 600));
+  const ri = await succeeds("Atlas sets a picture", relayer, AG, await actCall(E, 0, V.agentsV3.KIND.IMAGE, png, t0 + 600));
   GAS["picture change"] = Number.parseInt(ri.gasUsed, 16);
-  ok(V.toHex((await V.agents.image(0)) || new Uint8Array()) === V.toHex(png), "imageOf returns the picture");
-  await succeeds("Atlas removes its picture", relayer, AG, await actCall(E, 0, V.agents.KIND.IMAGE, NONE, t0 + 600));
-  ok((await V.agents.image(0)) === null, "the picture is gone");
+  ok(V.toHex((await V.agentsV3.image(0)) || new Uint8Array()) === V.toHex(png), "imageOf returns the picture");
+  await succeeds("Atlas removes its picture", relayer, AG, await actCall(E, 0, V.agentsV3.KIND.IMAGE, NONE, t0 + 600));
+  ok((await V.agentsV3.image(0)) === null, "the picture is gone");
   await warp(10);
 }
 
 /* ----- re-entrancy, refusing recipients, and the hook during a payout ----- */
 {
   const trader = await deployCode(extra.AgentTrader + word(AG) + word(ROUTER_ADDR));
-  const tok = (await V.agents.at(1)).token;
+  const tok = (await V.agentsV3.at(1)).token;
   await succeeds("the trader contract is set on Beacon", alice, trader, V.calldata("setAgent(uint256,address)", ["uint256", "address"], [1, tok]));
   await succeeds("the trader contract buys Beacon", alice, trader, V.calldata("doBuy()"), E18 / 10n);
   await tx(alice, trader, "0x", E18 / 50n); // ETH for the buys it tries while it is paid
@@ -665,11 +665,11 @@ let poolA;
   const hooked = rr.logs.filter((l) => l.topics[0] === V.topic(V.EVENTS.Trade) && "0x" + l.topics[2].slice(26) === ROUTER_ADDR.toLowerCase());
   ok(routed && hooked.length === 1 && V.decode(["bool", "uint256", "uint256", "uint256"], hooked[0].data)[3] === (10n ** 15n * 500n) / BPS, "the router buy went through during the payout and the hook charged its tax");
   await succeeds("trader mode: refuse ETH", alice, trader, V.calldata("setMode(uint8)", ["uint8"], [2]));
-  const before = await V.agents.at(1);
+  const before = await V.agentsV3.at(1);
   const h2 = await bal(tok, trader);
   const r = await tx(alice, trader, V.calldata("doSell(uint256)", ["uint256"], [h2 / 4n]));
   ok(r.status === "0x0", "a sell whose recipient refuses ETH reverts");
-  const after = await V.agents.at(1);
+  const after = await V.agentsV3.at(1);
   ok(after.ethReserve === before.ethReserve && (await bal(tok, trader)) === h2 && after.fees === before.fees, "and nothing moved");
   await solvent("after the trader contract", [0, 1, 2, 3]);
 }
@@ -685,7 +685,7 @@ let poolA;
   };
   const traders = [bob, carol, dave, erin, relayer];
   const ids = [0, 1, 2, 3];
-  const tokens = await Promise.all(ids.map(async (i) => (await V.agents.at(i)).token));
+  const tokens = await Promise.all(ids.map(async (i) => (await V.agentsV3.at(i)).token));
   for (const who of traders) for (const t of tokens) await approveRouter(who, t);
   const ops = REAL ? 60 : 160;
   let failed = 0;
@@ -698,20 +698,20 @@ let poolA;
     let r = null;
     if (rand() < 0.55) {
       const eth = BigInt(Math.floor(rand() * 3e6)) * 10n ** 12n + 1n; // up to 3 ETH, odd wei amounts
-      if (!viaPool) r = await tx(who, AG, V.agents.buyData(id, 0, dl), eth);
+      if (!viaPool) r = await tx(who, AG, V.agentsV3.buyData(id, 0, dl), eth);
       else if (rand() < 0.5) r = await routerSwap(who, tokens[n], true, -eth, eth);
       else {
-        const want = await V.agents.quoteBuy(id, eth);
+        const want = await V.agentsV3.quoteBuy(id, eth);
         if (want > 1n) r = await routerSwap(who, tokens[n], true, want / 2n, eth);
       }
     } else {
       const held = await bal(tokens[n], who);
       if (!held) continue;
       const amount = rand() < 0.2 ? held : (held * BigInt(Math.floor(rand() * 1000) + 1)) / 1000n;
-      if (!viaPool) r = await tx(who, AG, V.agents.sellData(id, amount, 0, dl));
+      if (!viaPool) r = await tx(who, AG, V.agentsV3.sellData(id, amount, 0, dl));
       else if (rand() < 0.5) r = await routerSwap(who, tokens[n], false, -amount);
       else {
-        const can = await V.agents.quoteSell(id, amount);
+        const can = await V.agentsV3.quoteSell(id, amount);
         if (can > 1n) r = await routerSwap(who, tokens[n], false, can / 2n);
       }
     }
@@ -720,29 +720,29 @@ let poolA;
   }
   ok(failed === 0, `every random trade succeeded (${failed} failed)`);
   // Everyone sells everything back: every sell is paid, and each pool returns to its start price.
-  const count = (await V.agents.list(0, 10)).length;
+  const count = (await V.agentsV3.list(0, 10)).length;
   for (const [n, id] of ids.entries()) {
     for (const who of [...traders, alice]) {
       const held = await bal(tokens[n], who);
       if (held) {
-        const r = await tx(who, AG, V.agents.sellData(id, held, 0, await deadline()));
+        const r = await tx(who, AG, V.agentsV3.sellData(id, held, 0, await deadline()));
         if (r.status !== "0x1") ok(false, `final sell of agent ${id} by ${who} succeeds`);
       }
     }
   }
   await solvent("after everyone sold", ids);
-  const left = await Promise.all([0, 2, 3].map((i) => V.agents.at(i)));
+  const left = await Promise.all([0, 2, 3].map((i) => V.agentsV3.at(i)));
   ok(left.every((a) => START_RESERVE - a.tokenReserve < 10n ** 9n && a.ethReserve < 10_000n), `Atlas, Cobalt and Drift: back at the start (${left.map((a) => `${START_RESERVE - a.tokenReserve} base units, ${a.ethReserve} wei`).join("; ")})`);
   ok(count === 4, "four agents");
 }
 
 /* ----- listing ----- */
 {
-  const all = await V.agents.list(0, 10);
+  const all = await V.agentsV3.list(0, 10);
   ok(all.length === 4 && all.map((a) => a.symbol).join() === "ATLAS,BCN,COB,DRIFT" && all.map((a) => a.id).join() === "0,1,2,3", "agentsFrom lists every agent in order");
-  ok(all.every((a, i) => a.poolId === V.agents.poolId(a.token) && a.sqrtPriceX96 > 0n) && all[0].identity === E.id, "agentsFrom carries each pool id, price and current identity");
-  ok((await V.agents.list(2, 2n ** 256n - 1n)).length === 2 && (await V.agents.list(9, 5)).length === 0, "agentsFrom pages without overflow");
-  ok((await V.agents.bySymbol("COB")) === 2 && (await V.agents.bySymbol("NONE")) === null, "lookup by ticker");
+  ok(all.every((a, i) => a.poolId === V.agentsV3.poolId(a.token) && a.sqrtPriceX96 > 0n) && all[0].identity === E.id, "agentsFrom carries each pool id, price and current identity");
+  ok((await V.agentsV3.list(2, 2n ** 256n - 1n)).length === 2 && (await V.agentsV3.list(9, 5)).length === 0, "agentsFrom pages without overflow");
+  ok((await V.agentsV3.bySymbol("COB")) === 2 && (await V.agentsV3.bySymbol("NONE")) === null, "lookup by ticker");
 }
 
 /* ----- Uniswap's protocol fee switched on: trades, tax and solvency still hold ----- */
@@ -750,7 +750,7 @@ let poolA;
   // The pool manager's owner can name a protocol fee controller (storage slot 2), which may set a fee of up
   // to 0.1% per direction on any pool. The launchpad cannot stop it, so its pools must keep working with it.
   await c.rpc("anvil_setStorageAt", [PM, "0x2", "0x" + word(relayer)]);
-  const a = await V.agents.at(1); // Beacon, 5% tax
+  const a = await V.agentsV3.at(1); // Beacon, 5% tax
   const tok = a.token;
   const T = BigInt(a.taxBps);
   const keyWords = word(0) + word(tok) + word(0) + word((60).toString(16)) + word(AG);
@@ -759,7 +759,7 @@ let poolA;
   const accrued = async () => (await callDecode(PM, "protocolFeesAccrued(address)", ["address"], [V.ETH], ["uint256"]))[0];
   const accruedTok = async () => (await callDecode(PM, "protocolFeesAccrued(address)", ["address"], [tok], ["uint256"]))[0];
   const check = async (label) => {
-    const list = await Promise.all([0, 1, 2, 3].map((i) => V.agents.at(i)));
+    const list = await Promise.all([0, 1, 2, 3].map((i) => V.agentsV3.at(i)));
     const tf = await totalFees();
     const sumEth = list.reduce((s, x) => s + x.ethReserve, 0n);
     const pmEth = await ethBal(PM);
@@ -768,14 +768,14 @@ let poolA;
   };
   // Through the launchpad: the quotes include the protocol fee, and the tax is still exactly 5%.
   const X = E18 / 2n;
-  const q = await V.agents.quoteBuy(1, X);
-  const rb = await succeeds("a taxed buy with the protocol fee on", bob, AG, V.agents.buyData(1, q, await deadline()), X);
+  const q = await V.agentsV3.quoteBuy(1, X);
+  const rb = await succeeds("a taxed buy with the protocol fee on", bob, AG, V.agentsV3.buyData(1, q, await deadline()), X);
   const tb = tradeLog(rb);
   ok(tb.tokens === q && tb.fee === (X * T) / BPS, `the buy gets quoteBuy's ${q} tokens and pays the 5% tax`);
   ok((await accrued()) > 0n, "the pool manager took its protocol fee in ETH");
   const half = (await bal(tok, bob)) / 2n;
-  const qs = await V.agents.quoteSell(1, half);
-  const rs = await succeeds("a taxed sell with the protocol fee on", bob, AG, V.agents.sellData(1, half, qs, await deadline()));
+  const qs = await V.agentsV3.quoteSell(1, half);
+  const rs = await succeeds("a taxed sell with the protocol fee on", bob, AG, V.agentsV3.sellData(1, half, qs, await deadline()));
   const ts = tradeLog(rs);
   ok(ts.eth === qs && ts.fee === ((ts.eth + ts.fee) * T) / BPS, "the sell pays quoteSell's ETH and the 5% tax of the pool's payout");
   ok((await accruedTok()) > 0n, "and its protocol fee in tokens");
@@ -784,11 +784,11 @@ let poolA;
   for (const who of [dave, erin]) await approveRouter(who, tok);
   const Y = E18 / 5n;
   const r1 = await routerSwap(dave, tok, true, -Y, Y);
-  const want = (await V.agents.quoteBuy(1, Y)) / 3n;
+  const want = (await V.agentsV3.quoteBuy(1, Y)) / 3n;
   const r2 = await routerSwap(erin, tok, true, want, Y);
   const g = (await bal(tok, dave)) / 2n;
   const r3 = await routerSwap(dave, tok, false, -g);
-  const can = (await V.agents.quoteSell(1, (await bal(tok, erin)) / 2n)) / 2n;
+  const can = (await V.agentsV3.quoteSell(1, (await bal(tok, erin)) / 2n)) / 2n;
   const r4 = await routerSwap(erin, tok, false, can);
   ok([r1, r2, r3, r4].every((r) => r.status === "0x1"), "router swaps in all four modes succeed with the protocol fee on");
   const hooked = [r1, r2, r3, r4].map(tradeLog);
@@ -798,7 +798,7 @@ let poolA;
   for (const who of [bob, dave, erin, alice, carol, relayer]) {
     const held = await bal(tok, who);
     if (held) {
-      const r = await tx(who, AG, V.agents.sellData(1, held, 0, await deadline()));
+      const r = await tx(who, AG, V.agentsV3.sellData(1, held, 0, await deadline()));
       if (r.status !== "0x1") ok(false, `final sell of Beacon by ${who} succeeds`);
     }
   }

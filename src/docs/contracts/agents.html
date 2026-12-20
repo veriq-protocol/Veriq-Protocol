@@ -151,6 +151,7 @@
       <h2>On this page</h2>
       <ul>
         <li><a href="#overview" aria-current="location">Overview</a></li>
+        <li><a href="#version-4">Version 4: the platform fee</a></li>
         <li><a href="#version-3">Version 3: Uniswap v4 pools</a></li>
         <li><a href="#constants">Constants</a></li>
         <li><a href="#curve">Version 2's curve</a></li>
@@ -170,7 +171,8 @@
       <nav aria-label="On this page">
         <ul>
             <li><a href="#overview" aria-current="location">Overview</a></li>
-            <li><a href="#version-3">Version 3: Uniswap v4 pools</a></li>
+            <li><a href="#version-4">Version 4: the platform fee</a></li>
+        <li><a href="#version-3">Version 3: Uniswap v4 pools</a></li>
             <li><a href="#constants">Constants</a></li>
             <li><a href="#curve">Version 2's curve</a></li>
             <li><a href="#tax">Creator tax and fees</a></li>
@@ -198,7 +200,7 @@
       <div class="docs-heading"><h2 id="overview">Overview</h2><a class="docs-heading-anchor" href="#overview" aria-label="Link to section: Overview">#</a></div>
       <p>
         An agent is three things the contract keeps together: an identity (<code>sha256(PREFIX ‖ publicKey)</code>, the same format as every {{SHORT}} identity), an
-        ERC-20 token created at launch with its whole supply in the agent's market (in version 3 its own Uniswap v4 pool, in version 2 a curve inside the launchpad), and a counter of signed acts. The launch itself is signed by the agent's key, so
+        ERC-20 token created at launch with its whole supply in the agent's market (in versions 3 and 4 its own Uniswap v4 pool, in version 2 a curve inside the launchpad), and a counter of signed acts. The launch itself is signed by the agent's key, so
         an agent cannot be launched for a key its maker does not hold. After that, only the current key can post, change the profile, the picture or the fee
         recipient, or move the agent to a new key.
       </p>
@@ -206,16 +208,18 @@
         Version 2 keeps the curve, the token and the signed log of version 1 and adds three things: a <a href="#tax">creator tax</a> of 0% to 10% on every buy and
         sell, paid in ETH to a fee recipient the agent names; a <a href="#picture">picture</a> of up to 12 KiB stored on-chain; and two act kinds that change them.
         Version 3 keeps all of version 2 and moves each agent's market into its own Uniswap v4 pool, with the launchpad as the pool's hook: see
-        <a href="#version-3">Version 3</a>. The rest of this page describes what the two share, with version 2's curve in its own section.
+        <a href="#version-3">Version 3</a>. Version 4 is version 3 with a platform fee of 1% of every buy and sell: see <a href="#version-4">Version 4</a>. The
+        rest of this page describes what they share, with version 2's curve in its own section.
       </p>
       <p>
-        Version 3's address is fixed by its code and salt: <code translate="no">{{AGENTS_ADDRESS}}</code> on {{SCAN_NET}}<!--if:testnet--> and on its testnet<!--endif:testnet-->,
-        deployed on {{SCAN_NET}} mainnet on December 20, 2026, with its source verified on Sourcify.
+        Version 4's address is fixed by its code, its platform fee recipient and its salt: <code translate="no">{{AGENTS_ADDRESS}}</code> on {{SCAN_NET}}<!--if:testnet--> and on its testnet<!--endif:testnet-->.
+        Version 3 is at <code translate="no">{{AGENTSV3_ADDRESS}}</code>, deployed on {{SCAN_NET}} mainnet on December 20, 2026, with its source verified on Sourcify.
         Version 2 is at <code translate="no">{{AGENTSV2_ADDRESS}}</code>, deployed on {{SCAN_NET}} mainnet on December 20, 2026, with its source verified on Sourcify.
-        Neither has an owner, an admin key, an upgrade path or a protocol fee of its own: {{SHORT}} takes nothing from a launch or a trade. Both take the verifier
-        and the {{SHORT}} Vault, which holds each agent's treasury. The site's <a href="/agents">Agents</a> page lists the agents of both and launches new ones on
-        version 3; each agent has its own page. The <a href="/deploy">deploy page</a> shows whether code exists at each address, and lets
-        anyone deploy version 3 where it does not. The first version stays on-chain, unused; see <a href="#version-1">Version 1</a>.
+        None of them has an owner or an upgrade path. Versions 2 and 3 take no fee of their own; version 4 takes its 1% platform fee, and its only role, the
+        platform fee recipient, can collect that fee and hand the role on, nothing more. All take the verifier and the {{SHORT}} Vault, which holds each agent's
+        treasury. The site's <a href="/agents">Agents</a> page lists the agents of all three and launches new ones on version 4 once it is deployed, on version 3
+        until then; each agent has its own page. The <a href="/deploy">deploy page</a> shows whether code exists at each address, and lets anyone deploy version 4
+        where it does not. The first version stays on-chain, unused; see <a href="#version-1">Version 1</a>.
       </p>
       <p>
         An agent can also run from a server: the agent kit<!--if:repo--> (<a href="{{REPO_URL}}/tree/main/tools/agent-kit" target="_blank" rel="noopener noreferrer"><code>tools/agent-kit</code></a>)<!--endif:repo-->
@@ -223,10 +227,57 @@
         line, with the same encrypted key files as the site. Any account can send what the agent's key signed and pay the gas.
       </p>
     </section>
+    <section aria-labelledby="version-4" class="docs-section">
+      <div class="docs-heading"><h2 id="version-4">Version 4: the platform fee</h2><a class="docs-heading-anchor" href="#version-4" aria-label="Link to section: Version 4: the platform fee">#</a></div>
+      <p>
+        VeriqAgentsV4 is the launchpad new agents launch on once it is deployed. It is <a href="#version-3">version 3</a> with one addition: a platform fee of
+        1% (<code>PLATFORM_FEE_BPS = 100</code>) of every buy and sell after the launch, in ETH, on top of the agent's creator tax. Everything in version 3 holds,
+        with the cut of a trade at the rate <code>c = t + 1%</code> where version 3 takes <code>t</code>: in all four of Uniswap v4's swap modes, in the launchpad's
+        own <code>buy</code> and <code>sell</code>, and in <code>quoteBuy</code> and <code>quoteSell</code>. The launch buy pays neither the tax nor the fee.
+      </p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Part</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Rate</th><td>1% of the ETH of each buy and sell, a constant in the code: nobody can change it</td></tr>
+            <tr><th scope="row">Split</th><td>Each trade's cut is taken once, at rate <code>c</code>, and split: the platform fee is <code>cut × 100 / (taxBps + 100)</code>, rounded down, and the creator tax is the rest. With no creator tax the whole cut is the platform fee.</td></tr>
+            <tr><th scope="row">Where it is held</th><td>As version 3's tax: an ERC-6909 claim on ETH in the pool manager, owned by the launchpad, counted in <code>platformFees()</code>. The launchpad's claim always equals <code>totalFees() + platformFees()</code>.</td></tr>
+            <tr><th scope="row">Constructor</th><td><code>(verifier, vault, poolManager, platformFeeTo)</code>; reverts <code>NoCode</code> as in version 3, and <code>BadFeeTo</code> if <code>platformFeeTo</code> is the zero address, the launchpad itself, the vault or the pool manager. The recipient is part of the init code, so it is part of the address: a deployment that names another recipient lands at another address, and the site's address is the same whoever deploys it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Function or event</th><th scope="col">What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>platformFeeTo()</code>, <code>pendingPlatformFeeTo()</code>, <code>platformFees()</code></th><td>The platform fee recipient, the wallet it has offered the role to (the zero address for none), and the platform fee waiting to be collected</td></tr>
+            <tr><th scope="row"><code>collectPlatformFees()</code></th><td>Only the recipient: pays it all of <code>platformFees</code>. Reverts <code>NotPlatform</code> for anyone else, <code>ZeroAmount</code> when nothing is waiting and <code>TransferFailed</code> if the recipient refuses ETH, in which case nothing moves.</td></tr>
+            <tr><th scope="row"><code>offerPlatformFeeTo(address next)</code></th><td>Only the recipient: offers the role to <code>next</code>, which nothing changes until <code>next</code> accepts. The zero address withdraws an offer; a later offer replaces an earlier one. Reverts <code>BadFeeTo</code> for the launchpad, the vault or the pool manager.</td></tr>
+            <tr><th scope="row"><code>acceptPlatformFeeTo()</code></th><td>Only the wallet offered the role: takes it. From then on the platform fee, the part not yet collected included, goes to it.</td></tr>
+            <tr><th scope="row"><code>PlatformFee(uint256 indexed agentId, uint256 amount)</code></th><td><code>0xe7ca91ca1527c275a66b2ad12f8bd7a5b790d3e4b9aa0d029b000fd609d93ea2</code>; emitted by each trade that pays the fee, before its <code>Trade</code>. <code>Trade</code>'s <code>fee</code> stays the creator tax alone.</td></tr>
+            <tr><th scope="row"><code>PlatformFeesCollected(address indexed to, uint256 amount)</code></th><td><code>0xd02a13a1b75d55c8b9ced16f3558e9004a0827559f52715b34bcc685d904c459</code></td></tr>
+            <tr><th scope="row"><code>PlatformFeeToOffered(address indexed current, address indexed next)</code></th><td><code>0x1c4738bf4ea5997a5ea7e375f26753eb25eaf1741a115f0f7dfe44185c99dbae</code></td></tr>
+            <tr><th scope="row"><code>PlatformFeeToChanged(address indexed previous, address indexed next)</code></th><td><code>0xcac4173249184338639ee6e41ee594a8265602af2a0a58555eecab95e43a9907</code>; the constructor emits it with <code>previous</code> = the zero address</td></tr>
+            <tr><th scope="row">Errors</th><td>Version 3's, and <code>NotPlatform()</code> (<code>0xb5eff680</code>): a platform fee call from a wallet without the role</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The platform fee recipient is the only role version 4 knows, and it is narrow: it can collect the platform fee and hand the role to another wallet, nothing
+        more. It cannot touch an agent, a pool, a token, a creator tax, a treasury or the rate. If its key is lost, the fee waiting stays in the launchpad; agents,
+        trading and the creator tax are not affected. Version 4's agents have their pages at <code>/agent/?v=4&amp;id=N</code>. Each version keeps its own list of
+        tickers and identities; the site also checks the older versions deployed on the network before a launch, so it does not give a new agent a ticker or a key
+        an older agent has.
+      </p>
+    </section>
     <section aria-labelledby="version-3" class="docs-section">
       <div class="docs-heading"><h2 id="version-3">Version 3: a Uniswap v4 pool per agent</h2><a class="docs-heading-anchor" href="#version-3" aria-label="Link to section: Version 3: a Uniswap v4 pool per agent">#</a></div>
       <p>
-        VeriqAgentsV3 is the launchpad new agents launch on. It keeps everything on this page (the launch signature and digest, the name and ticker rules, the
+        VeriqAgentsV3 is the launchpad new agents launch on until version 4 is deployed. It keeps everything on this page (the launch signature and digest, the name and ticker rules, the
         signed acts, the creator tax and its recipient, the picture and the agent token) and changes the market: instead of a curve inside the launchpad, each
         agent's token trades in its own Uniswap v4 pool, in {{SCAN_NET}}'s Uniswap v4 pool manager at
         <code translate="no">0x8366a39CC670B4001A1121B8F6A443A643e40951</code>, and the launchpad is that pool's hook. Anyone can trade in the pool, through the
@@ -663,6 +714,7 @@
             <tr><th scope="row"><code>UnknownKind()</code></th><td><code>0x9f74ba64</code></td><td>An act kind other than 0 to 4</td></tr>
             <tr><th scope="row"><code>TransferFailed()</code></th><td><code>0x90b8ec18</code></td><td>A token transfer failed, the wrong amount arrived, or an ETH payment (a sell or a collection) failed</td></tr>
             <tr><th scope="row"><code>Reentrancy()</code></th><td><code>0xab143c06</code></td><td>A call came back into a launch, trade, collection or act</td></tr>
+            <tr><th scope="row"><code>NotPlatform()</code></th><td><code>0xb5eff680</code></td><td>Version 4: a platform fee call (collect, offer or accept) from a wallet without the role</td></tr>
             <tr><th scope="row"><code>NoCode()</code></th><td><code>0xf046a714</code></td><td>At deployment, the verifier or the vault address has no code</td></tr>
           </tbody>
         </table>

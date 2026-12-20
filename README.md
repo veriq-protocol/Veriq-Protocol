@@ -215,7 +215,7 @@ Names and tickers cannot spell "veriq", also not with spaces, punctuation or loo
 | [**/lab**](https://veriqprotocol.com/lab/) | Signature Lab: a throwaway ML-DSA-44 key made in the tab's memory signs any text, and the signature is checked in the browser and by the verifier contract with a free `eth_call`. Change one letter, flip one bit or swap the key, and both checks fail. Compares sizes with ECDSA; downloads and checks signed-message JSON |
 | [**/backup**](https://veriqprotocol.com/backup/) | Test your backup: opens an encrypted identity backup in memory with its passphrase, rebuilds the key, checks it against the file and the registry, signs a test message and shows what the vault and the bond hold under that identity. Nothing is imported or saved; the key is zeroed after the test |
 | [**/protection**](https://veriqprotocol.com/protection/) | Protection report: for any wallet, what its ECDSA key alone guards (ETH and `$VERIQ` at the address, and whether its public key is visible) beside what the vault and the bond hold under its ML-DSA-44 identity, with the next steps ticked from the same reads. Read-only; no prices, no totals |
-| [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the contracts on the network you pick (the token bond on mainnet only; the agent launchpad on both, version 3 with its own salt so that its address carries its Uniswap v4 hook flags), with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
+| [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the contracts on the network you pick (the token bond on mainnet only; the agent launchpad on both, version 4 with its own salt so that its address carries its Uniswap v4 hook flags, and with its platform fee recipient), with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
 | [**/press**](https://veriqprotocol.com/press/) | Press kit: the logo as SVG and PNG, name and ticker, approved descriptions, the token and protocol contract addresses, the official links, what not to claim (no external audit, no affiliation) and the link-preview images |
 | [**/roadmap**](https://veriqprotocol.com/roadmap/) | What has shipped, by date, each step with a public link that shows it (explorer, Sourcify, review report, deployment record), and what is still open, with no dates: an external audit, the token allocation and the operator details. No price targets, listings or partnerships |
 | [**/changelog**](https://veriqprotocol.com/changelog/) | This `CHANGELOG.md`, rendered as a page by the build, with a table of contents per version |
@@ -296,8 +296,8 @@ Every signature covers `keccak256(abi.encode(TYPEHASH, chainId, contract, …fie
 | Attested transfer | chainId, registry, wallet, identity, asset, to, amount, nonce, expiresAt | `VeriqRegistry.transfer` / `transferToken` |
 | Vault withdrawal | chainId, vault, identity, asset, to, amount, nonce, expiresAt | `VeriqVault.withdraw` |
 | Bond release | chainId, bond, identity, id, to, expiresAt | `VeriqBond.release` |
-| Agent launch | chainId, agents, creator, identity, keccak(name), keccak(symbol), keccak(profile), taxBps, feeTo, keccak(image) | `VeriqAgentsV3.launch` and `VeriqAgentsV2.launch` (signed by the agent's key; `creator` must send it). Version 1 signs the first seven fields only |
-| Agent act | chainId, agents, agentId, identity, kind, keccak(data), nonce, expiresAt | `VeriqAgentsV3.act` and `VeriqAgentsV2.act`: a post, a profile change, a change of key, of fee recipient or of picture |
+| Agent launch | chainId, agents, creator, identity, keccak(name), keccak(symbol), keccak(profile), taxBps, feeTo, keccak(image) | `VeriqAgentsV4.launch`, `VeriqAgentsV3.launch` and `VeriqAgentsV2.launch` (signed by the agent's key; `creator` must send it). Version 1 signs the first seven fields only |
+| Agent act | chainId, agents, agentId, identity, kind, keccak(data), nonce, expiresAt | `VeriqAgentsV4.act`, `VeriqAgentsV3.act` and `VeriqAgentsV2.act`: a post, a profile change, a change of key, of fee recipient or of picture |
 
 `asset` is `address(0)` for ETH. An expiry may be at most one day after the block time when the transaction runs. Every accepted signature uses up its nonce and nonces only go up, so no signature works twice. The browser library computes the same digests as the contracts, and the test suite checks that they match.
 
@@ -326,7 +326,8 @@ Unlocking re-derives the key pair from the seed and checks that the public key a
 | `VeriqRegistry` | Identities, proofs of possession, attested transfers | `0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a` | [Deployed, verified](https://robinhoodchain.blockscout.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a?tab=contract) |
 | `VeriqVault` | Deposits that only the ML-DSA-44 key can withdraw | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` | [Deployed, verified](https://robinhoodchain.blockscout.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) | [Deployed, verified](https://explorer.testnet.chain.robinhood.com/address/0x57f5601c7ebf1a6717e01179132fff7f057ef10b?tab=contract) |
 | `VeriqBond` | $VERIQ bonds that only the identity's ML-DSA-44 key releases | `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0` | [Deployed, verified](https://repo.sourcify.dev/4663/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0) | Mainnet only |
-| `VeriqAgentsV3` | Post-quantum agents: launch, a Uniswap v4 pool per agent with locked liquidity, creator tax on every swap, on-chain picture and signed log | `0xa0fe331db3eb28a951b4ae850e5890b0626b20cc` | [Deployed, verified](https://repo.sourcify.dev/4663/0xa0fe331db3eb28a951b4ae850e5890b0626b20cc) | Not deployed |
+| `VeriqAgentsV4` | Post-quantum agents: launch, a Uniswap v4 pool per agent with locked liquidity, creator tax and a 1% platform fee on every swap, on-chain picture and signed log | Fixed by its init code, which includes the platform fee recipient: see [/deploy](https://veriqprotocol.com/deploy/) | Not deployed yet | Not deployed |
+| `VeriqAgentsV3` | Version 3 of the agent launchpad: the same pools without the platform fee; its agents keep trading in them | `0xa0fe331db3eb28a951b4ae850e5890b0626b20cc` | [Deployed, verified](https://repo.sourcify.dev/4663/0xa0fe331db3eb28a951b4ae850e5890b0626b20cc) | Not deployed |
 | `VeriqAgentsV2` | Version 2 of the agent launchpad: token curve, creator tax, on-chain picture and signed log; its agents keep trading on their curves | `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` | [Deployed, verified](https://repo.sourcify.dev/4663/0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea) | Not deployed |
 | `VeriqAgents` | Version 1 of the agent launchpad, replaced by `VeriqAgentsV2`; stays on-chain, unused | `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` | [Deployed, verified](https://repo.sourcify.dev/4663/0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138) | Not deployed |
 
@@ -334,9 +335,9 @@ Both deployments (December 10, 2026), the token bond's mainnet deployment (Decem
 
 The addresses are fixed before deployment. The sources pin `pragma solidity 0.8.39` and `contracts/compile.mjs` pins the settings, so a rebuild gives the same bytecode and the same addresses. Every contract is created through the standard CREATE2 deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`, so each address depends only on the bytecode. The build writes them to `src/lib/deployments.gen.json`. For source verification on an explorer, `contracts/out/<Contract>.input.json` holds the exact solc standard JSON input of each contract.
 
-**No contract has an owner, an admin key, an upgrade path or a protocol fee.** (An agent's creator can set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to Veriq.)
+**No contract has an owner, an admin key or an upgrade path.** One contract takes a fee of its own: version 4 of the agent launchpad, 1% of every buy and sell of an agent's token, in ETH, which only its platform fee recipient, a wallet fixed in its code at deployment, can collect; that wallet can hand the role to another wallet and has no other power. (An agent's creator can also set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to Veriq.)
 
-The agent launchpad's version 3 is the one contract with its own salt: as a Uniswap v4 hook, its address must end in its hook flags (`0x20CC`), so the build (`scripts/build-core.mjs`) takes the first salt counting up from the project salt that gives such an address and writes it next to the init code. The address is still fixed by the proxy, the salt and the bytecode alone, and a rebuild finds the same salt.
+Versions 3 and 4 of the agent launchpad are the contracts with a salt of their own: as a Uniswap v4 hook, each address must end in its hook flags (`0x20CC`), so the build (`scripts/build-core.mjs`) takes the first salt counting up from the project salt that gives such an address and writes it next to the init code. The address is still fixed by the proxy, the salt and the bytecode alone, and a rebuild finds the same salt.
 
 ### Token bond
 
@@ -346,14 +347,22 @@ It is deployed on Robinhood Chain mainnet only, because the token exists there o
 
 ### Agent launchpad
 
-`VeriqAgentsV3` (`contracts/src/VeriqAgentsV3.sol`) is version 3 of the launchpad, added on December 20, 2026, for new agents. It keeps version 2's launch signature, name and ticker rules, signed acts, creator tax, fee recipient, picture and `AgentToken`, and changes the market: each agent's token trades in its own Uniswap v4 pool, in Robinhood Chain's Uniswap v4 pool manager (`0x8366a39CC670B4001A1121B8F6A443A643e40951`), and the launchpad is that pool's hook.
+`VeriqAgentsV4` (`contracts/src/VeriqAgentsV4.sol`) is version 4 of the launchpad, added on December 20, 2026: version 3, described below, with a platform fee. New agents launch on it once it is deployed, and on version 3 until then.
+
+- **The platform fee.** `PLATFORM_FEE_BPS` is 100: 1% of every buy and sell after the launch, in ETH, on top of the creator tax, taken by the hook in all four swap modes, so a trade through any Uniswap v4 router pays it too. The launch buy pays neither. Each trade's cut is the creator tax plus 1%, taken as one amount and split: the platform's part rounded down, the creator tax the rest. A swap whose specified amount is ETH must fill in full, so a price limit can never leave a cut on ETH that was not swapped.
+- **Held apart.** The fee is held in the pool manager as an ERC-6909 claim of the launchpad, like the creator tax, and counted in `platformFees`, apart from the pools' liquidity and every agent's tax. `PlatformFee(agentId, amount)` is logged with each trade, and `Trade.fee` stays the creator tax alone.
+- **One recipient, fixed at deployment.** The constructor takes `(verifier, vault, poolManager, platformFeeTo)`, so the recipient is part of the init code and of the address; the build reads it from `site.config.json` (`platformFeeTo`). Only that wallet can call `collectPlatformFees`, which pays it everything waiting, and `offerPlatformFeeTo`; the role moves only when the wallet offered it calls `acceptPlatformFeeTo`. It cannot touch agents, pools, taxes, treasuries or tokens. The launchpad, the vault and the pool manager cannot hold the role (`BadFeeTo`).
+
+It has had an [internal review](audit/agents-review.md#version-4) before its deployment: 4 low and 8 informational findings, each fixed, accepted or documented; next is an external audit. `npm run test:agents-v4` runs its 282 checks against the real Uniswap v4 pool manager code from mainnet (`-- --real`: 279 with real signatures). The Agents pages show the fee in every quote and have a panel where the recipient collects it and hands the role on.
+
+`VeriqAgentsV3` (`contracts/src/VeriqAgentsV3.sol`) is version 3 of the launchpad, added on December 20, 2026. It keeps version 2's launch signature, name and ticker rules, signed acts, creator tax, fee recipient, picture and `AgentToken`, and changes the market: each agent's token trades in its own Uniswap v4 pool, in Robinhood Chain's Uniswap v4 pool manager (`0x8366a39CC670B4001A1121B8F6A443A643e40951`), and the launchpad is that pool's hook.
 
 - **The pool.** Pool key (ETH, the agent token, fee 0, tick spacing 60, the launchpad as hook). The launch opens it at version 2's starting price (tick 207,240) and adds one position over ticks −887,220 to 207,240 that holds all but 21,584 base units of the supply. The position belongs to the launchpad and no function removes or changes it: the liquidity is locked for good.
 - **The tax on every swap.** The hook takes the creator tax in ETH in each of Uniswap v4's four swap modes (exact ETH in, exact tokens out, exact tokens in, exact ETH out), so a swap through any router pays the same tax as the launchpad's own `buy` and `sell`. The tax is held in the pool manager as an ERC-6909 claim of the launchpad, counted per agent, until `collectFees` pays it out as in version 2.
 - **Quotes.** `quoteBuy` and `quoteSell` simulate a trade in the pool and undo it (call them with `eth_call`); the site and the agent kit set their slippage limits from them. `poolKeyOf`, `poolIdOf` and `poolOf` read the pool. The pool id is the pair address that trackers of Uniswap v4 pools, such as DexScreener, use; each agent page links to it.
 - **What it trusts beyond version 2.** Uniswap's pool manager holds every pool's ETH and tokens and the uncollected tax. Its owner can name a protocol fee controller, which can set a Uniswap protocol fee of at most 0.1% a swap on any pool; the launchpad cannot refuse it, and the tests check that trades, the tax and payouts still work with it. Anyone can add liquidity to an agent's pool (swaps that use it still pay the tax) or trade the token in another pool, which pays no creator tax.
 
-Its constructor takes the verifier, the vault and the pool manager, and it is created through the same proxy with a salt of its own, so its address is `0xa0fe331db3eb28a951b4ae850e5890b0626b20cc` on mainnet (the testnet has the same pool manager code at the same address). It was deployed on Robinhood Chain mainnet on December 20, 2026, from [/deploy](https://veriqprotocol.com/deploy/), at [`0xa0fe331db3eb28a951b4ae850e5890b0626b20cc`](https://robinhoodchain.blockscout.com/address/0xa0fe331db3eb28a951b4ae850e5890b0626b20cc?tab=contract), and verified on [Sourcify](https://repo.sourcify.dev/4663/0xa0fe331db3eb28a951b4ae850e5890b0626b20cc) ([record](contracts/DEPLOYMENTS.md#agent-launchpad-version-3-on-robinhood-chain-4663)); new agents launch on it. It has had an [internal review](audit/agents-review.md#version-3) before its address was fixed; next is an external audit. `npm run test:agents-v3` runs its 197 checks against the real Uniswap v4 pool manager code from mainnet (`-- --real`: 194 with real signatures), and `npm run test:agent-kit -- --fork` deploys it on a local fork of Robinhood Chain mainnet, at its address, and trades in a real pool.
+Its constructor takes the verifier, the vault and the pool manager, and it is created through the same proxy with a salt of its own, so its address is `0xa0fe331db3eb28a951b4ae850e5890b0626b20cc` on mainnet (the testnet has the same pool manager code at the same address). It was deployed on Robinhood Chain mainnet on December 20, 2026, from [/deploy](https://veriqprotocol.com/deploy/), at [`0xa0fe331db3eb28a951b4ae850e5890b0626b20cc`](https://robinhoodchain.blockscout.com/address/0xa0fe331db3eb28a951b4ae850e5890b0626b20cc?tab=contract), and verified on [Sourcify](https://repo.sourcify.dev/4663/0xa0fe331db3eb28a951b4ae850e5890b0626b20cc) ([record](contracts/DEPLOYMENTS.md#agent-launchpad-version-3-on-robinhood-chain-4663)); new agents launch on it until version 4 is deployed, and its agents keep trading in their pools without the platform fee after that. It has had an [internal review](audit/agents-review.md#version-3) before its address was fixed; next is an external audit. `npm run test:agents-v3` runs its 197 checks against the real Uniswap v4 pool manager code from mainnet (`-- --real`: 194 with real signatures), and `npm run test:agent-kit -- --fork` deploys it on a local fork of Robinhood Chain mainnet, at its address, and trades in a real pool.
 
 `VeriqAgentsV2` (`contracts/src/VeriqAgentsV2.sol`) is version 2 of the launchpad, added on December 20, 2026. Its agents keep their curves, and the site lists and trades them, marked v2. It keeps version 1's curve, `AgentToken` and signed log, described below, and adds:
 
@@ -371,7 +380,7 @@ Its address is `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` on mainnet and testn
 
 | Contract | Compiler | Pipeline | Optimizer runs |
 |---|---|---|---|
-| `VeriqRegistry`, `VeriqVault`, `VeriqBond`, `VeriqAgents` (with `AgentToken`), `VeriqAgentsV2`, `VeriqAgentsV3` | solc 0.8.39, EVM Shanghai | via-IR | 200 |
+| `VeriqRegistry`, `VeriqVault`, `VeriqBond`, `VeriqAgents` (with `AgentToken`), `VeriqAgentsV2`, `VeriqAgentsV3`, `VeriqAgentsV4` | solc 0.8.39, EVM Shanghai | via-IR | 200 |
 | `MLDSA44Verifier` | solc 0.8.39, EVM Shanghai | legacy | 1,000,000 |
 
 The verifier's tables and unrolled Keccak are generated by `contracts/tools/gen-mldsa44.mjs`, which reproduces the source byte for byte. Runtime size: 14,787 bytes. The compiled artifacts are committed in `contracts/out/`.
@@ -400,6 +409,10 @@ Measured once with the real verifier on a local chain. Each run signs with new r
 | Version 3: taxed `buy` / `sell` | 191,891 / 135,087 |
 | Version 3: taxed swap through a Uniswap v4 router (buy / sell) | 152,548 / 134,406 |
 | Version 3: `collectFees` (to a wallet / to the treasury) | 63,805 / 112,304 |
+| Deploying `VeriqAgentsV4` | about 5.06 million |
+| Version 4: taxed `buy` / `sell`, with the platform fee | 216,193 / 142,296 |
+| Version 4: taxed swap through a Uniswap v4 router (buy / sell) | 160,304 / 141,916 |
+| Version 4: `collectFees` (to a wallet / to the treasury) / `collectPlatformFees` | 67,623 / 117,371 / 61,361 |
 
 At the 0.02 gwei Robinhood Chain charged on December 9, 2026, a registration costs about 0.00011 ETH. The chain also charges for posting calldata to its parent chain, so the wallet's estimate is somewhat higher.
 
@@ -414,7 +427,7 @@ The contracts are already live on Robinhood Chain and its testnet, so `/deploy` 
 1. Open [veriqprotocol.com/deploy/](https://veriqprotocol.com/deploy/) (or `/deploy` on a local build).
 2. Pick the network. Start with **Testnet**: its ETH is free from the [faucet](https://faucet.testnet.chain.robinhood.com) and has no value.
 3. Connect a wallet that holds a little ETH on that network.
-4. Deploy the verifier first, then the registry and the vault. The agent launchpad needs the verifier and the vault (version 1 needed only the verifier), and version 3 also the Uniswap v4 pool manager, which the page checks for; the token bond (mainnet only) needs the verifier and the registry.
+4. Deploy the verifier first, then the registry and the vault. The agent launchpad needs the verifier and the vault (version 1 needed only the verifier), and versions 3 and 4 also the Uniswap v4 pool manager, which the page checks for; the token bond (mainnet only) needs the verifier and the registry.
 
 Anyone can do this, and the result is the same whoever pays. The site checks `eth_getCode` at the fixed addresses and switches its on-chain features on by itself: nothing needs to be rebuilt. The addresses are the same on mainnet and on the testnet, because the deployment proxy at `0x4e59b448…4956c` exists on both, so a testnet run is a full rehearsal of the mainnet deployment. Deploying the verifier used 3,230,350 gas, the registry 2,035,538 and the vault 801,287, the same on both networks. On mainnet the three together cost 0.00012474 ETH. Both deployments went through this proxy with the same init code; see [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
@@ -519,15 +532,16 @@ This builds the site into `dist/` and serves it at http://localhost:4173.
 | `npm start` | Serve an existing `dist/` |
 | `npm run export` | Build, then write the offline HTML files to `export/` |
 | `npm run contracts` | Compile `contracts/src` into `contracts/out/` |
-| `npm test` | `test:contracts`, `test:adversarial`, `test:bond`, `test:agents-v3`, `test:agents`, then `test:agents-v1` |
+| `npm test` | `test:contracts`, `test:adversarial`, `test:bond`, `test:agents-v4`, `test:agents-v3`, `test:agents`, then `test:agents-v1` |
 | `npm run test:contracts` | Protocol tests on a local anvil chain |
 | `npm run test:adversarial` | Attack and edge-case tests from the internal review |
 | `npm run test:bond` | Token bond tests |
+| `npm run test:agents-v4` | Agent launchpad tests for version 4, against the Uniswap v4 pool manager's code from mainnet |
 | `npm run test:agents-v3` | Agent launchpad tests for version 3, against the Uniswap v4 pool manager's code from mainnet |
 | `npm run test:agents` | Agent launchpad tests for version 2, as deployed |
 | `npm run test:agents-v1` | Agent launchpad tests for version 1, as deployed |
 | `npm run test:agent-kit` | The agent kit end to end on a local chain (`-- --fork`: on a local fork of Robinhood Chain mainnet) |
-| `npm run e2e:agents` | The Agents pages in a browser against `npm run chain` (build with `node build.mjs --no-privy` first) |
+| `npm run e2e:agents` | The Agents pages in a browser against `npm run chain` (build with `node build.mjs --no-privy` first; set `VERIQ_PLATFORM_FEE_TO` to test account 3, `0x90F79bf6EB2c4f870365E785982E1f101E93b906`, for both, so the test can collect the platform fee and hand the role on) |
 | `npm run e2e:deploy` | The Deploy page in a browser against `npm run chain -- --no-deploy`: deploys every contract from the page |
 | `npm run agent` | The [agent kit](tools/agent-kit/README.md) (`npm run agent -- help`) |
 | `npm run test:mldsa` | Solidity verifier against `@noble/post-quantum` |
@@ -560,6 +574,7 @@ Everything brand-, network- and theme-specific lives in [`site.config.json`](sit
 | `x` | X profile URL, set to `https://x.com/veriqprotocol`. It adds the X button in the header and menu, an X contact on the legal pages, `twitter:site` and the `sameAs` link in the structured data. When empty, the X button shows "coming soon" |
 | `telegram` | Telegram group link, set to `https://t.me/veriqprotocolRH` (the build only accepts `https://t.me/<name>`). It adds the Telegram button in the header and menu, beside X in the home footer, a Telegram row in the official links on `/press`, a Telegram contact on the legal pages and the `sameAs` link in the structured data. When empty, none of these appear |
 | `ca` | Token contract address for the hero and the Token page. When empty, both say it is not published yet |
+| `platformFeeTo` | The platform fee recipient of the agent launchpad's version 4: a public wallet address, written into the launchpad's init code and so into its address. The build stops if it is missing or not an address; `VERIQ_PLATFORM_FEE_TO` overrides it for local tests |
 | `token` | Token page data: `name`, `ticker`, `supply`, `decimals`, `buyUrl`, `chartUrl` and `allocation` entries `{ "label": "Community", "percent": 40, "note": "optional" }`. The build warns when allocations do not add up to 100. Empty fields show "To be announced" |
 | `legal` | `entity`, `email` and `jurisdiction` for the Privacy, Terms and Disclaimer pages. Empty fields are fine: with `repo` set, the pages then say the site is run by "the maintainers of the open-source Veriq Protocol project" and give the X profile (when `x` is set), the Telegram group (when `telegram` is set), the GitHub issue tracker and the private vulnerability form as contacts (without `repo`, "the operators of Veriq Protocol" and the X profile and Telegram group, if any), and leave out the governing-law clause |
 | `theme` | Light and dark colours: `page`, `surface`, `ink`, `muted`, `border` and `signal`. Written to `css/theme.css` |
@@ -599,7 +614,7 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 
 The contract tests, the verifier test and `npm run chain` run on anvil (see [Getting started](#getting-started)). Each test run starts its own anvil on a free port (`ANVIL_PORT` picks one) and stops it at the end; `scripts/anvil.mjs` starts it and fails with install instructions when anvil is missing.
 
-The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain`, `npm run agent`, `npm run e2e:agents` and `npm run e2e:deploy` on every push and pull request, and weekly; of the `-- --real` options it runs `npm run test:bond -- --real`, `npm run test:agents-v3 -- --real`, `npm run test:agents -- --real` and `npm run test:agents-v1 -- --real`. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds. The [CodeQL](.github/workflows/codeql.yml) workflow scans the JavaScript and the workflow files for security problems on pushes to `main`, on pull requests to `main` and weekly; its results are under **Security → Code scanning**.
+The [CI](.github/workflows/ci.yml) workflow runs every command in this table except `npm run chain`, `npm run agent`, `npm run e2e:agents` and `npm run e2e:deploy` on every push and pull request, and weekly; of the `-- --real` options it runs `npm run test:bond -- --real`, `npm run test:agents-v4 -- --real`, `npm run test:agents-v3 -- --real`, `npm run test:agents -- --real` and `npm run test:agents-v1 -- --real`. It also checks that `contracts/tools/gen-mldsa44.mjs` and the pinned compiler reproduce the committed verifier source and `contracts/out/` byte for byte, and that the offline export builds. The [CodeQL](.github/workflows/codeql.yml) workflow scans the JavaScript and the workflow files for security problems on pushes to `main`, on pull requests to `main` and weekly; its results are under **Security → Code scanning**.
 
 `scripts/e2e/harness.cjs` provides Playwright helpers for end-to-end tests against the local chain: it routes the public RPC to the local node and announces a test wallet through EIP-6963. The full identity flow (create, lock and unlock, register, publish a proof, verify it, reject a tampered one) has been run end to end with it, and so has key management with the real verifier: register, revoke with the key, register again, replace the key from a second device with the previous key's approval, and revoke with the new key.
 
@@ -697,7 +712,7 @@ audit/
   README.md               audit-preparation package: scope, build, tests, known issues
   internal-review.md      internal review of the verifier, registry and vault (not an external audit)
   bond-review.md          internal review of VeriqBond
-  agents-review.md        internal review of VeriqAgents, VeriqAgentsV2, VeriqAgentsV3 and the Agents pages
+  agents-review.md        internal review of VeriqAgents, VeriqAgentsV2, VeriqAgentsV3, VeriqAgentsV4 and the Agents pages
   tools-review.md         internal review of the post-quantum browser tools
   full-review.md          full internal review of contracts, site, build and live site (2026-12-18)
 launch/
@@ -706,7 +721,7 @@ launch/
   print.css, assets/      shared print styles and cover art
   promo.html, .mp4        promo video: HTML source and the rendered MP4
 contracts/
-  src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault, VeriqBond, VeriqAgents, VeriqAgentsV2, VeriqAgentsV3 (+ interface)
+  src/                    MLDSA44Verifier, VeriqRegistry, VeriqVault, VeriqBond, VeriqAgents, VeriqAgentsV2, VeriqAgentsV3, VeriqAgentsV4 (+ interface)
   out/                    compiled artifacts (ABI + bytecode) and the solc input used to verify source
   test/                   protocol, adversarial, bond, agents and verifier tests, chain.mjs (local anvil chain),
                           *.sol.txt test contracts (mock verifier, hostile tokens and receivers)
@@ -788,6 +803,8 @@ LICENSE                   MIT license
 - [x] `VeriqAgentsV2` deployed on Robinhood Chain mainnet with source verified on Sourcify ([record](contracts/DEPLOYMENTS.md#agent-launchpad-version-2-on-robinhood-chain-4663)) (offered on [/deploy](https://veriqprotocol.com/deploy/))
 - [x] Agent launchpad version 3 (`VeriqAgentsV3`): a Uniswap v4 pool per agent with its liquidity locked for good and the creator tax on every swap, after an internal review ([report](audit/agents-review.md#version-3))
 - [x] `VeriqAgentsV3` deployed on Robinhood Chain mainnet with source verified on Sourcify ([record](contracts/DEPLOYMENTS.md#agent-launchpad-version-3-on-robinhood-chain-4663))
+- [x] Agent launchpad version 4 (`VeriqAgentsV4`): a platform fee of 1% of every buy and sell for a recipient wallet fixed at deployment, after an internal review ([report](audit/agents-review.md#version-4))
+- [ ] `VeriqAgentsV4` deployed on Robinhood Chain mainnet (offered on [/deploy](https://veriqprotocol.com/deploy/))
 - [ ] External security audit of the contracts
 - [x] Token ticker decided: `$VERIQ`
 - [x] `$VERIQ` contract address published on the [Token page](https://veriqprotocol.com/token/), with supply read from the chain

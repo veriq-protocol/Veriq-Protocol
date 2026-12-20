@@ -1,6 +1,7 @@
 /* Deploy page: deploys the verifier, registry, vault, (mainnet only) token bond and agent launchpad through the CREATE2 deployment proxy.
    Data (init code, salt, addresses) comes from dist/js/deploy-data.js, written by the build. The agent
-   launchpad (version 3) has a salt of its own: as a Uniswap v4 hook its address must carry its hook flags. */
+   launchpad (versions 3 and 4) has a salt of its own: as a Uniswap v4 hook its address must carry its hook
+   flags. Version 4's init code also carries its platform fee recipient, shown with it. */
 (() => {
   "use strict";
   const { esc, wallet, rpc, explorerUrl, formatEth, EVM } = window.Site;
@@ -31,7 +32,7 @@
       : null;
   const ready = (item) => !needs(item);
   const saltOf = (item) => item.salt || D.salt;
-  // The Uniswap v4 pool manager the agent launchpad (version 3) opens its pools in: not deployed from here.
+  // The Uniswap v4 pool manager the agent launchpad (versions 3 and 4) opens its pools in: not deployed from here.
   const poolManager = items.find((i) => i.poolManager)?.poolManager || null;
   // Per-contract settings from contracts/compile.mjs: the verifier uses the legacy pipeline, the others via-IR.
   const settingsText = (s) =>
@@ -95,7 +96,7 @@
         return (
           `<li class="deploy-item" data-done="${!!done}"><div class="deploy-item-main"><span class="deploy-index">${n + 1}</span><div><h3>${esc(i.name)}</h3><code>${esc(i.address)}</code></div>` +
           `<span class="deploy-state">${unknown ? (state.failed ? "Unknown" : "Checking") : done ? (i.retired ? "Deployed · replaced" : "Deployed") : "Not deployed"}</span></div>` +
-          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${i.salt ? `<div><dt>Salt</dt><dd><code>${esc(i.salt.slice(0, 18))}…</code> · its own, so the address ends in the Uniswap v4 hook flags</dd></div>` : ""}${i.poolManager ? `<div><dt>Pool manager</dt><dd><a href="${esc(explorerUrl("address", i.poolManager))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.poolManager)}</code></a> · Uniswap v4, fixed in the constructor${state.code.poolManager === false ? " · not found on this network" : ""}</dd></div>` : ""}${i.token ? `<div><dt>Token</dt><dd><a href="${esc(explorerUrl("address", i.token))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.token)}</code></a> · fixed in the constructor, ${esc(EVM.name)} only</dd></div>` : ""}${i.retired ? `<div><dt>Status</dt><dd>Replaced for new launches by the version above; it stays on-chain and keeps working as deployed</dd></div>` : ""}${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
+          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${i.salt ? `<div><dt>Salt</dt><dd><code>${esc(i.salt.slice(0, 18))}…</code> · its own, so the address ends in the Uniswap v4 hook flags</dd></div>` : ""}${i.poolManager ? `<div><dt>Pool manager</dt><dd><a href="${esc(explorerUrl("address", i.poolManager))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.poolManager)}</code></a> · Uniswap v4, fixed in the constructor${state.code.poolManager === false ? " · not found on this network" : ""}</dd></div>` : ""}${i.platformFeeTo ? `<div><dt>Platform fee recipient</dt><dd><a href="${esc(explorerUrl("address", i.platformFeeTo))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.platformFeeTo)}</code></a> · fixed in the constructor; collects the 1% platform fee and can hand the role to another wallet, nothing more</dd></div>` : ""}${i.token ? `<div><dt>Token</dt><dd><a href="${esc(explorerUrl("address", i.token))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.token)}</code></a> · fixed in the constructor, ${esc(EVM.name)} only</dd></div>` : ""}${i.retired ? `<div><dt>Status</dt><dd>Replaced for new launches by the version above; it stays on-chain and keeps working as deployed</dd></div>` : ""}${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
           `<div class="deploy-actions">${button}</div></li>`
         );
       })

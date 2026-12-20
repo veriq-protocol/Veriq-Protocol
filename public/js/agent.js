@@ -1,6 +1,7 @@
-/* One agent (/agent/?v=3&id=N for version 3, /agent/?id=N for version 2): its identity, picture and token,
-   its market (version 3: its own Uniswap v4 pool; version 2: the launchpad's curve), buying and selling
-   (quoted with the creator tax; version 3 takes its limits from the contract's own quotes), the creator tax it has earned and the button that sends it to the fee recipient, the
+/* One agent (/agent/?v=4&id=N for version 4, ?v=3&id=N for version 3, /agent/?id=N for version 2): its identity,
+   picture and token, its market (versions 3 and 4: its own Uniswap v4 pool; version 2: the launchpad's curve),
+   buying and selling (quoted with the creator tax and, on version 4, the platform fee; a pool takes its limits
+   from the contract's own quotes), the creator tax it has earned and the button that sends it to the fee recipient, the
    signed log (each signature can be checked again in this browser from the transaction that carried it),
    the treasury (its Vault balance) and the creator's identity, and, with the agent's key file, the
    agent's own actions: post, profile, change of key, fee recipient, picture and treasury withdrawal. */
@@ -13,9 +14,10 @@
   const { esc, wallet, EVM, openWalletDialog, rpc, tablist, validAddress } = window.Site;
   const $ = (k) => main.querySelector(`[data-agent="${k}"]`);
   const params = new URLSearchParams(window.Site.search()); // also inside the single-file bundle
-  const VER = params.get("v") === "3" ? 3 : 2; // links without v= predate version 3
+  const VER = params.get("v") === "4" ? 4 : params.get("v") === "3" ? 3 : 2; // links without v= predate version 3
   const A = U.api(VER);
-  const POOL = VER === 3;
+  const POOL = VER >= 3;
+  const PF = A.PLATFORM_FEE_BPS; // version 4's platform fee (0 before)
   const ticker = (window.SITE?.token?.ticker || "").trim().replace(/^\$/, "");
   const SHORT = window.SITE?.short || "Veriq";
   const LOCK_MS = 15 * 60e3;
@@ -51,8 +53,8 @@
   /* ---------- Head, facts, curve ---------- */
   function renderHead() {
     const a = S.agent;
-    document.title = `${U.clean(a.name)} ($${a.symbol}) · Agent #${a.id}${POOL ? "" : " (v2)"} | ${document.title.split("|").pop().trim()}`;
-    $("no").textContent = POOL ? `Agent #${a.id}` : `Version 2 agent #${a.id}`;
+    document.title = `${U.clean(a.name)} ($${a.symbol}) · Agent #${a.id}${VER === 4 ? "" : ` (v${VER})`} | ${document.title.split("|").pop().trim()}`;
+    $("no").textContent = VER === 4 ? `Agent #${a.id}` : `Version ${VER} agent #${a.id}`;
     $("name").textContent = U.clean(a.name);
     $("ticker").hidden = false;
     $("ticker").textContent = "$" + a.symbol;
@@ -66,8 +68,9 @@
       ["Identity", `<code>${esc(V.identityFromId(a.identity))}</code>`],
       ["Token", `${U.link("address", a.token)} <button type="button" class="deploy-button" data-agent="watch">Add to wallet</button>`],
       ["Creator", `${U.link("address", a.creator)} <small>sent the launch; no allocation and no control</small>`],
-      ["Creator tax", a.taxBps ? `${esc(U.taxText(a.taxBps))} of each buy and sell, in ETH, fixed at launch` : "None: buys and sells pay no tax"],
+      ["Creator tax", a.taxBps ? `${esc(U.taxText(a.taxBps))} of each buy and sell, in ETH, fixed at launch` : PF ? "None" : "None: buys and sells pay no tax"],
       ...(a.taxBps ? [["Fee recipient", feeToText(a.feeTo)]] : []),
+      ...(PF ? [["Platform fee", `${esc(U.taxText(PF))} of each buy and sell, in ETH, to the launchpad’s platform fee recipient`]] : []),
       ["Launched", esc(new Date(a.launchedAt * 1000).toUTCString().replace(" GMT", " UTC"))],
       ...(POOL
         ? [["Pool", `Uniswap v4, id <code>${esc(String(a.poolId).slice(0, 10))}…${esc(String(a.poolId).slice(-6))}</code>, liquidity locked for good${U.dexUrl(a.poolId) ? ` · <a href="${esc(U.dexUrl(a.poolId))}" target="_blank" rel="noopener noreferrer">DexScreener ↗</a>` : ""}`]]
@@ -244,20 +247,20 @@
       const v = amountWei();
       if (v !== null && v > 0n) {
         if (buy) {
-          const out = A.quote.buy(a.ethReserve, a.tokenReserve, v, a.taxBps);
+          const out = A.quote.buy(a.ethReserve, a.tokenReserve, v, A.cut(a.taxBps));
           const min = (out * (10000n - S.slip)) / 10000n;
           quote = `≈ ${U.fmtTokens(out, 2)} $${a.symbol}; at least ${U.fmtTokens(min, 2)} with the price limit.`;
-          if (a.taxBps) quote += ` Includes the ${U.taxText(a.taxBps)} creator tax: ${U.fmtEth(A.tax(v, a.taxBps), 8)} ETH.`;
+          quote += cutText(A.split(v, a.taxBps), "Includes");
           if (S.eth !== null && v > S.eth) (quote = "That is more ETH than your wallet holds."), (bad = true);
           else ok = out > 0n;
         } else {
           const sold = A.quote.sold(a.tokenReserve);
           if (v > sold) (quote = `That is more than the ${POOL ? "pool" : "curve"} has sold.`), (bad = true);
           else {
-            const out = A.quote.sell(a.ethReserve, a.tokenReserve, v, a.taxBps);
+            const out = A.quote.sell(a.ethReserve, a.tokenReserve, v, A.cut(a.taxBps));
             const min = (out * (10000n - S.slip)) / 10000n;
             quote = `≈ ${U.fmtEth(out, 8)} ETH; at least ${U.fmtEth(min, 8)} with the price limit.`;
-            if (a.taxBps) quote += ` The ${U.taxText(a.taxBps)} creator tax takes ${U.fmtEth(A.tax(A.quote.sell(a.ethReserve, a.tokenReserve, v), a.taxBps), 8)} ETH; the amount above is after it.`;
+            quote += cutText(A.split(A.quote.sell(a.ethReserve, a.tokenReserve, v), a.taxBps), "After");
             if (S.tokens !== null && v > S.tokens) (quote = `That is more $${a.symbol} than your wallet holds.`), (bad = true);
             else ok = out > 0n;
           }
@@ -275,6 +278,16 @@
     btn.textContent = S.busy ? (buy ? "Buying…" : "Selling…") : !wallet.address ? "Connect a wallet" : `${buy ? "Buy" : "Sell"} $${a.symbol}`;
     btn.disabled = S.busy || (!!wallet.address && !ok);
     main.querySelectorAll("[data-slip]").forEach((b) => b.setAttribute("aria-pressed", String(BigInt(b.dataset.slip) === S.slip)));
+  }
+  // What a trade's cut ({ tax, platform } in wei, from A.split) adds to its quote: "Includes" for a buy (the
+  // cut comes out of the ETH paid), "After" for a sell (the quoted ETH is what is left after it).
+  function cutText({ tax, platform }, how) {
+    const a = S.agent;
+    const parts = [];
+    if (a.taxBps) parts.push(`the ${U.taxText(a.taxBps)} creator tax, ${U.fmtEth(tax, 8)} ETH`);
+    if (PF) parts.push(`the ${U.taxText(PF)} platform fee, ${U.fmtEth(platform, 8)} ETH`);
+    if (!parts.length) return "";
+    return how === "Includes" ? ` Includes ${parts.join(", and ")}.` : ` The amount above is after ${parts.join(", and ")}.`;
   }
   let balanceSeq = 0;
   async function loadBalances() {
@@ -314,13 +327,13 @@
       const deadline = (await V.chainTime()) + 600;
       const a = S.agent;
       let tx;
-      // Version 3: the contract simulates the swap in the pool (other liquidity and fees included); version 2's
+      // A pool (versions 3 and 4): the contract simulates the swap (other liquidity and fees included); version 2's
       // curve maths here are exact.
       if (S.side === "buy") {
-        const out = POOL ? await A.quoteBuy(ID, v) : A.quote.buy(a.ethReserve, a.tokenReserve, v, a.taxBps);
+        const out = POOL ? await A.quoteBuy(ID, v) : A.quote.buy(a.ethReserve, a.tokenReserve, v, A.cut(a.taxBps));
         tx = { to: A.address, data: A.buyData(ID, (out * (10000n - S.slip)) / 10000n, deadline), value: v };
       } else {
-        const out = POOL ? await A.quoteSell(ID, v) : A.quote.sell(a.ethReserve, a.tokenReserve, v, a.taxBps);
+        const out = POOL ? await A.quoteSell(ID, v) : A.quote.sell(a.ethReserve, a.tokenReserve, v, A.cut(a.taxBps));
         tx = { to: A.address, data: A.sellData(ID, v, (out * (10000n - S.slip)) / 10000n, deadline) };
       }
       const { hash } = await U.send(tx, (s) => status(st, esc(s) + "…"));
@@ -835,7 +848,7 @@
       if (!(await U.deployed(undefined, A))) {
         const n = $("notice");
         n.hidden = false;
-        n.innerHTML = `${POOL ? "Version 3 of the agent launchpad" : "The agent launchpad (version 2)"} is not deployed on ${esc(EVM.name)} yet. Its address is fixed (<code>${esc(A.address || "")}</code>); anyone can deploy it from the <a href="${esc(window.Site.withNetwork("/deploy/"))}">Contracts page</a>.`;
+        n.innerHTML = `Version ${VER} of the agent launchpad is not deployed on ${esc(EVM.name)} yet. Its address is fixed (<code>${esc(A.address || "")}</code>); anyone can deploy it from the <a href="${esc(window.Site.withNetwork("/deploy/"))}">Contracts page</a>.`;
         return fail("There are no agents on this network yet.", "No launchpad here yet");
       }
       const count = await A.count();

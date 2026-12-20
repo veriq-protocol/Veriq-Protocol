@@ -2,9 +2,10 @@
 // and the real verifier. It runs the kit as a user would, as a separate process for each command.
 //   node scripts/e2e/agent-kit.mjs          a new local chain with every contract (as scripts/dev-chain.mjs)
 //   node scripts/e2e/agent-kit.mjs --fork   a local fork of Robinhood Chain mainnet: the verifier, registry,
-//                                           vault, launchpad version 2 and Uniswap v4's pool manager deployed
-//                                           there, and launchpad version 3 deployed on the fork through the
-//                                           same deployment proxy, at its real address
+//                                           vault, launchpad versions 2 and 3 and Uniswap v4's pool manager
+//                                           deployed there, and launchpad version 4 deployed on the fork through
+//                                           the same deployment proxy, at its real address
+// Version 4's platform fee recipient comes from site.config.json "platformFeeTo" or VERIQ_PLATFORM_FEE_TO.
 // Nothing is sent to a real network: the fork only reads mainnet state. The relayer is anvil's first
 // default test account, which anvil funds on both chains. Needs anvil ($ANVIL or on the PATH).
 import crypto from "node:crypto";
@@ -76,7 +77,7 @@ try {
 
   /* ---------- Contracts ---------- */
   if (FORK) {
-    for (const k of ["verifier", "registry", "vault"]) {
+    for (const k of ["verifier", "registry", "vault", "agentsV3", "agentsV2"]) {
       check(`mainnet ${C[k].contract} is at ${C[k].address} on the fork`, (await rpc("eth_getCode", [C[k].address, "latest"])) !== "0x");
     }
     check("the deployment proxy is on mainnet", (await rpc("eth_getCode", [FACTORY, "latest"])) !== "0x");
@@ -97,8 +98,11 @@ try {
     const r2 = await kit(["info", "0", "--version", "2"]);
     if (FORK) check("info --version 2 reads version 2's first agent on the fork", r2.code === 0 && /^Agent +#0 /m.test(r2.out) && /^Curve /m.test(r2.out), r2.out + r2.err);
     else check("info --version 2 reads version 2 (no agents on a new chain)", r2.code !== 0 && /no agent #0/.test(r2.err), r2.out + r2.err);
-    const bad = await kit(["info", "0", "--version", "4"]);
-    check("--version accepts 3 or 2 only", bad.code !== 0 && /--version/.test(bad.err));
+    const r3 = await kit(["info", "0", "--version", "3"]);
+    if (FORK) check("info --version 3 reads version 3 on the fork", (r3.code === 0 && /^Agent +#0 /m.test(r3.out)) || /no agent #0/.test(r3.err), r3.out + r3.err);
+    else check("info --version 3 reads version 3 (no agents on a new chain)", r3.code !== 0 && /no agent #0/.test(r3.err), r3.out + r3.err);
+    const bad = await kit(["info", "0", "--version", "5"]);
+    check("--version accepts 4, 3 or 2 only", bad.code !== 0 && /--version/.test(bad.err));
   }
 
   /* ---------- Keys ---------- */
@@ -135,8 +139,10 @@ try {
   r = await kit(["launch", "--key", k1, "--name", "Kit Agent", "--symbol", symbol, "--profile", "Launched with the agent kit.", "--buy", "0.01", "--send"], { ...P1, VERIQ_RELAYER_KEY: RELAYER_KEY });
   const id = Number(before);
   check("launch --send launches the agent with a first buy", r.code === 0 && r.err.includes(`Agent #${id} is live`), r.err);
+  check("launch names the platform fee, which the first buy does not pay", /no tax and no platform fee/.test(r.err) && /Platform fee: 1% of every buy and sell/.test(r.err), r.err);
   r = await kit(["info", String(id)]);
   check("info shows the agent", r.code === 0 && r.out.includes(`#${id} Kit Agent (${symbol})`) && r.out.includes(file.identity) && /0\.01 ETH/.test(r.out), r.out + r.err);
+  check("info shows the platform fee", /^Platform +1% of each buy and sell/m.test(r.out), r.out);
 
   /* ---------- Signed acts ---------- */
   const post = `Hello from the agent kit on chain ${chainId}. Signed with ML-DSA-44 ✓`;
@@ -180,10 +186,13 @@ try {
     check("info shows the tax, the recipient and the picture", r.code === 0 && /2\.5% of each buy and sell/.test(r.out) && r.out.toLowerCase().includes(relayer.toLowerCase()) && /Picture\s+PNG, 70 bytes/.test(r.out), r.out + r.err);
     const n2Hex = n2.toString(16).padStart(64, "0");
     const fees = async () => word(await call(C.agents.address, sel("agentAt(uint256)") + n2Hex), 1 + 10);
+    const platformFees = async () => word(await call(C.agents.address, sel("platformFees()")), 0);
     check("the launch buy paid no tax", (await fees()) === 0n);
+    const pf0 = await platformFees();
     const dl = (BigInt(Number.parseInt((await rpc("eth_getBlockByNumber", ["latest", false])).timestamp, 16)) + 600n).toString(16).padStart(64, "0");
     let tx = await rpc("eth_sendTransaction", [{ from: trader, to: C.agents.address, data: sel("buy(uint256,uint256,uint64)") + n2Hex + "0".repeat(64) + dl, value: "0x" + (E18 / 10n).toString(16), gas: "0x4c4b40" }]);
     check("a 0.1 ETH buy pays 0.0025 ETH of tax", (await rpc("eth_getTransactionReceipt", [tx])).status === "0x1" && (await fees()) === (25n * E18) / 10000n);
+    check("and 0.001 ETH of platform fee", (await platformFees()) - pf0 === E18 / 1000n, String((await platformFees()) - pf0));
     r = await kit(["collect", String(n2), "--from", trader]);
     check("collect refuses a wallet that is not the recipient", r.code !== 0 && /Only the fee recipient/.test(r.err), r.err);
     r = await kit(["collect", String(n2), "--send"], { VERIQ_RELAYER_KEY: TRADER_KEY });
