@@ -487,7 +487,7 @@
     S.lockAt = Date.now() + LOCK_MS;
     clearTimeout(S.lockTimer);
     S.lockTimer = setTimeout(() => lock("The key was locked after 15 minutes."), LOCK_MS);
-    $("lock-note").textContent = `Locks by itself at ${new Date(S.lockAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`;
+    $("lock-note").textContent = `Locks by itself at ${new Date(S.lockAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}.`;
   }
   async function unlock() {
     const st = $("unlock-status");

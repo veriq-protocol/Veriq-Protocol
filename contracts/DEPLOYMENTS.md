@@ -19,11 +19,11 @@ A fifth contract, added on December 20, 2026, after an [internal review](../audi
 
 ### Agent launchpad, version 2 (`VeriqAgentsV2`)
 
-Added on December 20, 2026, after an [internal review](../audit/agents-review.md#version-2). It keeps version 1's curve, token and signed log and adds a creator tax of 0% to 10% on every buy and sell, paid in ETH to a fee recipient the agent names, and a picture of up to 12 KiB stored on-chain. Its constructor takes the verifier and the vault (which holds each agent's treasury), so its address is the same on Robinhood Chain mainnet and testnet: `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea`, predicted from the same proxy and salt. Runtime size: 15,525 bytes. **Not deployed yet.** The [Deploy page](https://veriqprotocol.com/deploy/) offers it once the verifier and the vault are there; any wallet can send it and pays only the gas. Once it is deployed, its record goes below and its address is pinned in `contracts/deployments.json`.
+Added on December 20, 2026, after an [internal review](../audit/agents-review.md#version-2). It keeps version 1's curve, token and signed log and adds a creator tax of 0% to 10% on every buy and sell, paid in ETH to a fee recipient the agent names, and a picture of up to 12 KiB stored on-chain. Its constructor takes the verifier and the vault (which holds each agent's treasury), so its address is the same on Robinhood Chain mainnet and testnet: `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea`, predicted from the same proxy and salt. Runtime size: 15,525 bytes. It was deployed on Robinhood Chain mainnet on December 20, 2026, from the [Deploy page](https://veriqprotocol.com/deploy/), at that address; see [Agent launchpad, version 2, on Robinhood Chain](#agent-launchpad-version-2-on-robinhood-chain-4663) below. It is not deployed on the testnet. Its address is pinned in `contracts/deployments.json` (as `agents`), so the build refuses any change that would move it.
 
 ## Source
 
-The deployed source of the verifier, the registry and the vault is `contracts/src` as of commit `d8517fa` ("Fix the internal security review's findings before deployment"); those files are unchanged at `HEAD`. `VeriqBond.sol` was added, and deployed, from commit `7f378b3` (December 14, 2026), which changed no other contract file. `VeriqAgents.sol` (with `AgentToken`) was added, and deployed, from commit `f4dee74` (December 20, 2026), which changed no other contract file. `VeriqAgentsV2.sol` was added later the same day; it imports `AgentToken` from `VeriqAgents.sol` and changed no deployed contract file, and the compiler settings keep every earlier artifact byte-for-byte the same. The verification inputs are the solc standard JSON files `contracts/out/<Contract>.input.json` (added in `8dbe789`, unchanged since); the sources they contain are identical to the files in `contracts/src`.
+The deployed source of the verifier, the registry and the vault is `contracts/src` as of commit `d8517fa` ("Fix the internal security review's findings before deployment"); those files are unchanged at `HEAD`. `VeriqBond.sol` was added, and deployed, from commit `7f378b3` (December 14, 2026), which changed no other contract file. `VeriqAgents.sol` (with `AgentToken`) was added, and deployed, from commit `f4dee74` (December 20, 2026), which changed no other contract file. `VeriqAgentsV2.sol` was added, and deployed, from commit `10527a6` later the same day; it imports `AgentToken` from `VeriqAgents.sol` and changed no deployed contract file, and the compiler settings keep every earlier artifact byte-for-byte the same. The verification inputs are the solc standard JSON files `contracts/out/<Contract>.input.json` (added in `8dbe789`, unchanged since); the sources they contain are identical to the files in `contracts/src`.
 
 ## Robinhood Chain Testnet (46630)
 
@@ -165,3 +165,43 @@ No transaction was sent to the launchpad after deployment. With `eth_call`, whic
 | The same launch with one byte of the signature changed | Reverted with `InvalidSignature()` |
 
 The full launch, trade, post, profile, key-change and withdrawal path ran against a local fork of Robinhood Chain mainnet with this init code before deployment (`node scripts/e2e/agent-kit.mjs --fork`, 37 checks, with the real verifier and vault), on a local chain in `npm run test:agents` (202 checks, and 197 with real ML-DSA-44 signatures; now `npm run test:agents-v1`) and `npm run test:agent-kit` (33 checks), and in the browser in `npm run e2e:agents` (31 steps).
+
+## Agent launchpad, version 2, on Robinhood Chain (4663)
+
+Deployed on December 20, 2026 at 18:35:29 UTC, from the [Deploy page](https://veriqprotocol.com/deploy/), through the same proxy and salt, by a wallet that paid the gas and holds no rights over the contract. `VeriqAgentsV2` has no owner, admin key, protocol fee or upgrade path. Anyone sending the same init code through the proxy gets the same contract at the same address. It is not deployed on the testnet yet; anyone can deploy it there the same way.
+
+| Contract | Address | Block | Gas used | Runtime size | Code hash (keccak256) | Deployment transaction |
+|---|---|---|---|---|---|---|
+| `VeriqAgentsV2` | [`0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea`](https://robinhoodchain.blockscout.com/address/0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea?tab=contract) | 142780692 | 3,449,584 | 15,525 bytes | `0xb66f45289890b55a460cf487ccc7f2a9dc0aafb06896a69612cf9b206226f151` | [`0x25c1c554…d812a3`](https://robinhoodchain.blockscout.com/tx/0x25c1c5548a209a9b2a12730420d8ed02802abd7819175d78e382dde7acd812a3) |
+
+The transaction cost 0.0000760 ETH, at a gas price of about 0.0220 gwei.
+
+### Checks after deployment
+
+- **Init code.** The transaction's input is the salt `keccak256("veriq-protocol/v1")` followed by `bytecode` from `contracts/out/VeriqAgentsV2.json` and the constructor arguments, the verifier `0xa11dc29f…a832` and the vault `0x57f5601c…f10b`. It is byte-for-byte the init code that `scripts/build-core.mjs` derives for chain 4663.
+- **Bytecode.** The runtime code on-chain has the same length as `deployedBytecode` in `contracts/out/VeriqAgentsV2.json` and differs from it only in six 20-byte immutable slots, which the compiler leaves as zeros. The constructor filled three with the verifier and three with the vault; `verifier()` and `vault()` return those addresses.
+- **Source verification.** Verified on [Sourcify](https://repo.sourcify.dev/4663/0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea) from `contracts/out/VeriqAgentsV2.input.json` (solc 0.8.39, via-IR, 200 runs, Shanghai), with the deployment transaction: the creation code and the runtime code both match.
+- **Pinned.** `contracts/deployments.json` holds the address, so a build whose compiled launchpad would land elsewhere stops.
+
+As in version 1, each agent's `AgentToken` is created by the launchpad at launch, with CREATE2 from the launchpad's address, and each picture is a data contract the launchpad creates; neither has a deployment transaction of its own.
+
+### Checks of behaviour, without transactions
+
+No transaction was sent to the launchpad after deployment. With `eth_call`, which changes nothing and costs nothing, and a fresh ML-DSA-44 key that was never saved:
+
+| Check | Result |
+|---|---|
+| `SUPPLY()`, `MAX_LAUNCH_BUY()`, `VIRTUAL_ETH()`, `K()`, `MAX_WINDOW()` | 10^27 (1,000,000,000 tokens), 10^26 (10% of the supply), 1 ETH, 10^45, 86,400 seconds |
+| `BPS()`, `MAX_TAX_BPS()`, `MAX_IMAGE()` | 10,000, 1,000 (10%), 12,288 bytes |
+| `verifier()`, `vault()` | `0xa11dc29f…a832`, `0x57f5601c…f10b` |
+| `agentCount()`, `totalReserve()`, `totalFees()` | 0, 0, 0 |
+| `agentAt(0)`, `quoteBuy(0, 0.001 ETH)`, `imageOf(0)`, `collectFees(0)` before any launch | Reverted with `UnknownAgent()` |
+| `launchDigest` for a launch with a 2.5% tax, a fee recipient and a PNG picture | Equals the digest `src/lib/core.js` builds |
+| That launch, signed by the key for the wallet that sends it | Succeeds and returns agent #0 |
+| The same launch sent from a different wallet | Reverted with `InvalidSignature()` |
+| The same launch with one byte of the signature changed | Reverted with `InvalidSignature()` |
+| A signed launch with a 10.01% tax | Reverted with `BadTax()` |
+| A signed launch naming the vault, or the launchpad itself, as fee recipient | Reverted with `BadFeeTo()` |
+| A signed launch with a GIF picture | Reverted with `BadImage()` |
+
+Before deployment, the full path (launch with a tax, a fee recipient and a picture, trades, fee collection to a wallet and to the treasury, posts, picture and recipient changes, key change and withdrawal) ran on a local chain in `npm run test:agents` (303 checks, and 295 with real ML-DSA-44 signatures), in the browser in `npm run e2e:agents` (50 steps) and with the agent kit in `npm run test:agent-kit` (48 checks), and against a local fork of Robinhood Chain mainnet with the deployed verifier and vault (`node scripts/e2e/agent-kit.mjs --fork`, 52 checks).

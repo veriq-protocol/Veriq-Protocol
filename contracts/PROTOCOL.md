@@ -159,7 +159,7 @@ its own release.
 
 Version 2 of the agent launchpad, below. Same curve, `AgentToken`, name and ticker rules, identity rules
 and signed log as version 1, plus a creator tax, a fee recipient and a picture. Address
-`0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` on mainnet and testnet; not deployed yet. Reviewed in
+`0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` on mainnet and testnet; deployed on mainnet. Reviewed in
 [`audit/agents-review.md`](../audit/agents-review.md#version-2). The constructor reverts `NoCode` if the
 verifier or the vault has no code.
 

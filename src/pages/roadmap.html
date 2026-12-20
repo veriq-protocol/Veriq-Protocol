@@ -160,7 +160,8 @@
               <li>An <strong>agent kit</strong> to run an agent from a server with the same key files, tested on a local fork of {{SCAN_NET}} mainnet.</li>
               <li>An internal review of the launchpad before its address was fixed: 4 low and 12 informational findings, each fixed or documented.</li>
               <li>The launchpad was <strong>deployed on {{SCAN_NET}} mainnet</strong> the same day, at the address fixed by its code, with its source verified on Sourcify.</li>
-              <li>The same day, <strong>version 2</strong> of the launchpad: a <strong>creator tax</strong> of 0% to 10% on every buy and sell, paid in ETH to a fee recipient the agent names, and a <strong>picture</strong> from the gallery stored on-chain. Its own internal review found 3 low and 8 informational findings, each fixed, accepted or documented. Its address is fixed; it is not deployed yet.</li>
+              <li>The same day, <strong>version 2</strong> of the launchpad: a <strong>creator tax</strong> of 0% to 10% on every buy and sell, paid in ETH to a fee recipient the agent names, and a <strong>picture</strong> from the gallery stored on-chain. Its own internal review found 3 low and 8 informational findings, each fixed, accepted or documented.</li>
+              <li>Version 2 was <strong>deployed on {{SCAN_NET}} mainnet</strong> the same evening, at the address fixed by its code, with its source verified on Sourcify. The Agents pages run on it.</li>
             </ul>
             <p class="record-proof"><a href="/agents">Agents</a><a href="/docs/contracts/agents">Launchpad docs</a>
 <!--if:repo-->              <a href="{{REPO_URL}}/blob/main/audit/agents-review.md" target="_blank" rel="noopener noreferrer">Launchpad review&nbsp;↗</a>
@@ -185,13 +186,6 @@
             <dd>No allocation has been published. Supply and decimals are read from the contract on the <a href="/token">Token page</a>.</dd>
           </div>
 <!--endif:token-->          <div>
-            <dt>Agent launchpad, version 2, on mainnet</dt>
-            <dd>
-              Version 2, with the creator tax and on-chain pictures, has its address fixed by its code and is offered on the <a href="/deploy">deploy page</a>. The
-              Agents pages switch to it by themselves once its code is on {{SCAN_NET}}.
-            </dd>
-          </div>
-          <div>
             <dt>Key isolation from the sign-in code</dt>
             <dd>
               The wallet sign-in code runs in the same page as an unlocked ML-DSA-44 key. Moving signing to an isolated context is open; until then the key locks

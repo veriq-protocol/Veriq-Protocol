@@ -104,7 +104,7 @@ node --input-type=module -e 'import {deployments} from "./scripts/build-core.mjs
 | `VeriqVault` | `0x57f5601c7ebf1a6717e01179132fff7f057ef10b` |
 | `VeriqBond` | `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0` |
 | `VeriqAgents` | `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` (deployed on Robinhood Chain mainnet on December 20, 2026, from the Deploy page; [record](../contracts/DEPLOYMENTS.md#agent-launchpad-on-robinhood-chain-4663)) |
-| `VeriqAgentsV2` | `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` (not deployed yet) |
+| `VeriqAgentsV2` | `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` (deployed on Robinhood Chain mainnet on December 20, 2026, from the Deploy page; [record](../contracts/DEPLOYMENTS.md#agent-launchpad-version-2-on-robinhood-chain-4663)) |
 
 All four are created through the deterministic deployment proxy `0x4e59b44847b379578588920ca78fbf26c0b4956c` with the salt `keccak256("veriq-protocol/v1")`. The verifier address is a constructor argument of the registry, the vault and the bond (the bond also takes the registry and the token), so it is part of their addresses. The verifier, registry and vault addresses are the same on Robinhood Chain mainnet (chain ID 4663) and testnet (46630); the bond is on mainnet only, because its token is. The chain ID inside every digest keeps signatures on the two networks apart.
 

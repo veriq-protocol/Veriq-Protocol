@@ -7,7 +7,8 @@
       "registry": "0x0c66a3312d3db14fbffbd2d08f1a9cd487760e5a",
       "vault": "0x57f5601c7ebf1a6717e01179132fff7f057ef10b",
       "bond": "0xd47baca8c25aead7aa2c232bf3c20384183d6bc0",
-      "agentsV1": "0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138"
+      "agentsV1": "0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138",
+      "agents": "0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea"
     },
     "46630": {
       "name": "Robinhood Chain Testnet",

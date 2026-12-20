@@ -92,7 +92,7 @@ Next: an external audit.
 | Date | 2026-12-20 |
 | Scope | `contracts/src/VeriqAgentsV2.sol` (533 lines, SHA-256 `547d9e623325d4b5cc7a8b33a65acb984b47b88f2a0e6958a6cd733394c264d7`), which imports `AgentToken` from `VeriqAgents.sol` unchanged; the version 2 helpers in `src/lib/core.js` (ABI, `digests.agentLaunch`, the FEE_TO and IMAGE acts, `checkImage`); the pages `public/js/agents-common.js`, `public/js/agents.js`, `public/js/agent.js`, `public/js/check.js` and `public/js/deploy.js`; and the agent kit `tools/agent-kit/veriq-agent.mjs` |
 | Reviewer | Internal review by the project, with a second, independent internal pass over the contract that had not seen the first one's notes |
-| Deployment status | Not deployed at the time of this review. Every finding below was fixed or documented before the CREATE2 address was fixed |
+| Deployment status | Not deployed at the time of this review. Every finding below was fixed, accepted or documented before the CREATE2 address was fixed. Deployed afterwards on Robinhood Chain mainnet on December 20, 2026, from the Deploy page, at the predicted address, with source verified on Sourcify ([record](../contracts/DEPLOYMENTS.md#agent-launchpad-version-2-on-robinhood-chain-4663)) |
 | Predicted address | `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` on Robinhood Chain mainnet (4663) and testnet (46630), through the same proxy and salt; constructor `(verifier, vault)` |
 
 ### What changed from version 1
