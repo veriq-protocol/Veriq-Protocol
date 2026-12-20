@@ -812,5 +812,6 @@ export function formatUnits(value, decimals = 18, digits = 6) {
   const v = BigInt(value);
   const base = 10n ** BigInt(decimals);
   const frac = (v % base).toString().padStart(decimals, "0").slice(0, digits).replace(/0+$/, "");
+  if (v > 0n && v < base && !frac && digits > 0) return `< 0.${"0".repeat(digits - 1)}1`; // dust, not zero
   return `${(v / base).toLocaleString("en-US")}${frac ? "." + frac : ""}`;
 }

@@ -440,3 +440,9 @@
 .token-record-actions {
   margin-top: 1.2rem;
 }
+/* Phone: the 42-character contract address fits one line. */
+@media (max-width: 640px) {
+  .token-ca {
+    font-size: clamp(0.62rem, 2.9vw, 0.8rem);
+  }
+}

@@ -27,3 +27,9 @@
 .docs-heading .docs-heading-anchor{flex:none;margin-left:0}
 /* Text after a panel gets the same space as text after a table. */
 .docs-section>.docs-panel+:is(p,ul,ol,.docs-note){margin-top:18px}
+/* Phone: long code in a table (hashes, signatures) may break anywhere, so a two-column table fits
+   the screen; a wider table scrolls, and a shadow at its edge says so. */
+@media (max-width:640px){.docs-table-wrap :is(td,th),.docs-table-wrap :is(td,th) :is(a,code){overflow-wrap:anywhere}}
+.docs-table-wrap{background:linear-gradient(to right,var(--surface) 30%,#0000) left/2rem 100% no-repeat local,linear-gradient(to left,var(--surface) 30%,#0000) right/2rem 100% no-repeat local,radial-gradient(farthest-side at 0 50%,color-mix(in srgb,var(--ink) 16%,#0000),#0000) left/.75rem 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,color-mix(in srgb,var(--ink) 16%,#0000),#0000) right/.75rem 100% no-repeat scroll,var(--surface)}
+/* The search button stays at the top of the sidebar when the sidebar scrolls to the open page. */
+.docs-sidebar>.docs-search-trigger{position:sticky;top:0;z-index:2;background-color:var(--page);box-shadow:0 -4px 0 var(--page)}

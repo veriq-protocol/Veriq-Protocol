@@ -62,7 +62,7 @@ const urlPathOf = (file) => {
 };
 
 // {{NAME}} tokens, a token written with single braces by mistake ({NAME}), and build markers.
-const LEFTOVER = /\{\{[A-Z_]+\}\}|(?<![{$\w])\{[A-Z][A-Z0-9_]{2,}\}(?!\})|<!--(?:if|else|endif):[a-z]+-->/;
+const LEFTOVER = /\{\{[A-Z0-9_]+\}\}|(?<![{$\w])\{[A-Z][A-Z0-9_]{2,}\}(?!\})|<!--(?:if|else|endif):[a-z]+-->/;
 let links = 0;
 const notes = [];
 const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");

@@ -151,6 +151,11 @@
   .press-links li {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* A 42-character address fits one line on a phone, so it never leaves one character behind. */
+  .press-facts dd,
+  .press-facts code {
+    font-size: clamp(0.64rem, 3vw, 0.82rem);
+  }
 }
 @media (pointer: coarse) {
   .press-facts button {

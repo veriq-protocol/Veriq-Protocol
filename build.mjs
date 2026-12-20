@@ -569,6 +569,10 @@ function tokens(html, extra = {}) {
     CHANGELOG_TOC: CHANGELOG.toc,
     CA_ADDRESS: esc((config.ca || "").trim()),
     X_URL: esc((config.x || "").trim()),
+    // The same links as shown in text: without the scheme, so they fit a phone's width.
+    X_URL_TEXT: esc((config.x || "").trim().replace(/^https?:\/\//, "")),
+    TG_URL_TEXT: esc(String(TG || "").replace(/^https?:\/\//, "")),
+    REPO_URL_TEXT: esc(String(REPO || "").replace(/^https?:\/\//, "")),
     SITE_URL_TEXT: esc(SITE_URL.replace(/^https?:\/\//, "")),
     SITE_URL: esc(SITE_URL),
     REPO_DIR: esc(REPO.split("/").pop() || slug),
@@ -581,7 +585,7 @@ function tokens(html, extra = {}) {
     SCAN_NOTE: esc(EVM_NET ? `Read-only\u00a0· Public ${EVM_NET.name} RPC data\u00a0· No wallet connection` : `Read-only · Public ${CHAIN} data and ${config.short} registry evidence`),
     ...extra,
   };
-  return conditionals(html).replace(/\{\{([A-Z_]+)\}\}/g, (m, key) => (key in map ? map[key] : m));
+  return conditionals(html).replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, key) => (key in map ? map[key] : m));
 }
 
 const header = readFileSync(join(root, "src/partials/header.html"), "utf8");
@@ -804,7 +808,7 @@ function docsIndex() {
     SCAN_NET,
     ...Object.fromEntries(Object.entries(ADDR).map(([k, v]) => [`${k.toUpperCase()}_ADDRESS`, v])),
   };
-  const fill = (s) => conditionals(s).replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m));
+  const fill = (s) => conditionals(s).replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m));
   const entries = JSON.parse(readFileSync(join(root, "src/docs-index.json"), "utf8"));
   return entries.map((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, k === "href" ? slashPath(fill(v)) : fill(v)])));
 }

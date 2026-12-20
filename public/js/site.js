@@ -166,6 +166,7 @@
     const v = typeof wei === "bigint" ? wei : BigInt(wei || 0);
     const whole = v / 10n ** 18n;
     let frac = (v % 10n ** 18n).toString().padStart(18, "0").slice(0, digits).replace(/0+$/, "");
+    if (v > 0n && whole === 0n && !frac) return `< 0.${"0".repeat(Math.max(0, digits - 1))}1`; // dust, not zero
     return `${whole.toLocaleString("en-US")}${frac ? "." + frac : ""}`;
   }
 
