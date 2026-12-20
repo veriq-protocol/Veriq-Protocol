@@ -400,23 +400,51 @@
       if (!this.provider) return Promise.reject(new Error("Connect a wallet first."));
       return this.provider.request(params === undefined ? { method } : { method, params });
     },
+    async readChain() {
+      this.chainId = Number.parseInt(await this.request("eth_chainId"), 16);
+      return this.chainId;
+    },
     // Ask the wallet to use the configured chain, adding it to the wallet when it is unknown.
     async ensureChain() {
       if (!this.provider) throw new Error("Connect a wallet first.");
       if (this.onChain) return;
+      // The wallet may have changed networks without telling the page: ask it again first.
+      await this.readChain().catch(() => {});
+      if (this.onChain) return this.emit();
+      // A wallet signed in through Privy (a wallet app linked to this browser among them) moves through
+      // Privy, which then gives a provider that knows the new chain.
+      if (this.id === PRIVY_ID && privyLoad) {
+        try {
+          const ctl = await privyLoad;
+          const fresh = (await ctl.switchChain(Number(EVM.chainId)).catch(async (err) => {
+            if (err?.code === 4001 || /user (rejected|denied)|rejected by user|cancel/i.test(String(err?.message || ""))) throw err;
+            return await ctl.freshProvider();
+          })) || null;
+          if (fresh && fresh !== this.provider) useProvider(fresh);
+          await this.readChain();
+          if (this.onChain) return this.emit();
+        } catch (err) {
+          if (err?.code === 4001 || /user (rejected|denied)|rejected by user|cancel/i.test(String(err?.message || ""))) throw friendly(err, "");
+        }
+      }
       try {
         await this.request("wallet_switchEthereumChain", [{ chainId: CHAIN_HEX }]);
       } catch (err) {
         const code = err?.code ?? err?.data?.originalError?.code;
-        if (code !== 4902 && !/unrecognized|not been added|unknown chain/i.test(err?.message || "")) throw friendly(err, `Switch your wallet to ${EVM.name} to continue.`);
+        if (code !== 4902 && !/unrecognized|not been added|unknown chain|unsupported|not approved/i.test(err?.message || "")) throw friendly(err, chainHelp(this.chainId));
         await this.request("wallet_addEthereumChain", [
           { chainId: CHAIN_HEX, chainName: EVM.name, nativeCurrency: { name: "Ether", symbol: EVM.currency, decimals: 18 }, rpcUrls: [EVM.rpc], blockExplorerUrls: [EVM.explorer] },
         ]).catch((e) => {
           throw friendly(e, `Add ${EVM.name} to your wallet to continue.`);
         });
       }
-      this.chainId = Number.parseInt(await this.request("eth_chainId"), 16);
-      if (!this.onChain) throw new Error(`Switch your wallet to ${EVM.name} to continue.`);
+      // Some wallets answer first and change networks a moment later.
+      for (let i = 0; i < 12; i++) {
+        await this.readChain().catch(() => {});
+        if (this.onChain) break;
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      if (!this.onChain) throw new Error(chainHelp(this.chainId));
       this.emit();
     },
     // EIP-191 personal_sign of a UTF-8 message; returns the 65-byte signature as hex.
@@ -436,8 +464,8 @@
       await this.ensureChain();
       // The cached chain ID only changes through chainChanged events, so read it again right before
       // sending: the contracts have the same addresses on every network.
-      this.chainId = Number.parseInt(await this.request("eth_chainId"), 16);
-      if (!this.onChain) throw new Error(`Switch your wallet to ${EVM.name} to continue.`);
+      await this.readChain();
+      if (!this.onChain) throw new Error(chainHelp(this.chainId));
       const clean = { from: this.address, chainId: CHAIN_HEX, ...tx };
       if (typeof clean.value === "bigint") clean.value = "0x" + clean.value.toString(16);
       if (typeof clean.gas === "bigint") clean.gas = "0x" + clean.gas.toString(16);
@@ -446,6 +474,17 @@
       });
     },
   };
+  // What to do when the wallet still reports another chain, naming the chain it reports.
+  function chainHelp(id) {
+    const now = Number.isFinite(id) ? `Your wallet reports chain ${id}, not ${EVM.name} (chain ${Number(EVM.chainId)}). ` : "";
+    return `${now}Switch your wallet to ${EVM.name}. If it already shows ${EVM.name}, disconnect here and connect again, or open this page in your wallet app’s own browser.`;
+  }
+  // Takes a new provider for the connected wallet, such as Privy's after a change of network.
+  function useProvider(p) {
+    unbindProvider();
+    wallet.provider = p;
+    bindProvider(p);
+  }
   function friendly(err, fallback) {
     const code = err?.code;
     const text = String(err?.message || "");

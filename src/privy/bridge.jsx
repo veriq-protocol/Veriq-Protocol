@@ -45,6 +45,7 @@ function Bridge({ ctl }) {
     if (!authenticated) return ctl.emit({ status: "signed-out" });
     if (!walletsReady) return;
     const w = pickWallet(wallets, user);
+    ctl.wallet = w;
     if (!w) return ctl.emit({ status: "waiting-wallet" });
     let live = true;
     w.getEthereumProvider()
@@ -81,6 +82,20 @@ export function mount(opts) {
     listeners: new Set(),
     login: null,
     logout: null,
+    wallet: null,
+    /* Asks the wallet to move to `chainId` through Privy, which knows how each kind of wallet does it
+       (a wallet app linked by WalletConnect included), and returns a new provider: Privy's providers keep
+       the chain they were made on, so the old one would still report the old chain. */
+    async switchChain(chainId) {
+      const w = ctl.wallet;
+      if (!w) throw new Error("Connect a wallet first.");
+      await w.switchChain(chainId);
+      return await w.getEthereumProvider();
+    },
+    // A provider made now, for when the wallet changed networks by itself.
+    async freshProvider() {
+      return ctl.wallet ? await ctl.wallet.getEthereumProvider() : null;
+    },
     emit(state) {
       ctl.state = state;
       ctl.listeners.forEach((fn) => fn(state));

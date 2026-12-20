@@ -124,13 +124,76 @@
   const readFile = (input) =>
     new Promise((resolve, reject) => {
       const f = input.files?.[0];
-      if (!f) return reject(new Error("Choose the agent's key file."));
+      if (!f) return reject(new Error("Choose the agent's key file, or paste its text."));
       if (f.size > 1e4) return reject(new Error("This file is too large to be an agent key."));
       const r = new FileReader();
       r.onload = () => resolve(String(r.result));
       r.onerror = () => reject(new Error("The file could not be read."));
       r.readAsText(f);
     });
+
+  /* Some wallet apps' browsers cannot open files at all, so a key file can also come in as pasted text,
+     copied from a browser that can open it. Returns the parsed file (still encrypted) and where it came from. */
+  async function keyFile(input, area) {
+    const text = (area?.value || "").trim();
+    if (!text) return { file: V.agentKey.parse(await readFile(input)), pasted: false };
+    try {
+      return { file: V.agentKey.parse(text), pasted: true };
+    } catch {
+      throw new Error("The pasted text is not a whole Veriq agent key file. Copy all of it again and paste it here.");
+    }
+  }
+  // A chosen file and pasted text never both wait: choosing one clears the other.
+  function pairKeyInputs(input, area) {
+    input?.addEventListener("change", () => {
+      if (input.files?.length && area) area.value = "";
+    });
+    area?.addEventListener("input", () => {
+      if (area.value.trim() && input?.files?.length) {
+        input.value = "";
+        window.Site.syncFile?.(input);
+      }
+    });
+  }
+  // The key file as one line of text: encrypted like the file, for pasting where a file cannot be opened.
+  const keyFileText = (file) => JSON.stringify(file);
+  // Copies text; resolves to true when the browser took it.
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+    const t = document.createElement("textarea");
+    t.value = text;
+    t.setAttribute("readonly", "");
+    t.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+    document.body.append(t);
+    t.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {}
+    t.remove();
+    return ok;
+  }
+  /* Copies a key file's text and says so in `status`; when the browser will not copy, the text is shown in
+     `box` (a read-only textarea), selected, to copy by hand. */
+  async function copyKeyFile(file, status, box) {
+    const text = keyFileText(file);
+    const ok = await copyText(text);
+    status.dataset.error = "false";
+    if (box) {
+      box.hidden = ok;
+      box.value = ok ? "" : text;
+    }
+    if (ok) {
+      status.textContent = "Copied. Paste it where this page asks for the key file’s text, or keep it with your notes as a second copy. It is encrypted with the passphrase, like the file.";
+    } else {
+      status.textContent = "This browser would not copy it. Select all the text below and copy it by hand.";
+      box?.focus();
+      box?.select();
+    }
+  }
 
   /* ---------- Creator tax and pictures ---------- */
   // 500 → "5%", 125 → "1.25%", 0 → "0%".
@@ -249,6 +312,10 @@
     newKeyFile,
     wipe,
     readFile,
+    keyFile,
+    pairKeyInputs,
+    keyFileText,
+    copyKeyFile,
     taxText,
     parseTax,
     imageUrl,

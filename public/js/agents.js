@@ -22,6 +22,7 @@
     loaded: [],
     next: 0,
     key: null, // { seed, publicKey, secretKey, identity } of the agent being launched
+    keyFile: null, // its key file (encrypted), for copying as text
     keyTaken: null, // agent number already using this key, or null
     fresh: false, // the key was made here (its file was just downloaded)
     symbolState: null, // null | "checking" | "free" | "taken" | "unchecked" (the check failed; the launch checks again)
@@ -224,6 +225,7 @@
         (S.keyTaken !== null ? `<span>This key is tied to <a href="${esc(U.agentHref(S.keyTaken))}">agent #${S.keyTaken}</a>, now or from before a change of key. Make a new key to launch another agent.</span>` : "");
     }
     $("saved-wrap").hidden = !(S.key && S.fresh);
+    $("copy-wrap").hidden = !(S.key && S.keyFile);
     // Summary.
     const rows = [
       ["Network", `${esc(EVM.name)} · chain ${EVM.chainId}`],
@@ -285,11 +287,14 @@
       } catch {}
     }
   }
-  function setKey(key, fresh) {
+  function setKey(key, fresh, file = null) {
     U.wipe(S.key);
     S.key = key;
+    S.keyFile = file;
     S.fresh = fresh;
     $("saved").checked = false;
+    $("copy-box").hidden = true;
+    $("copy-box").value = "";
   }
   async function makeKey() {
     const st = $("key-status");
@@ -302,10 +307,10 @@
     st.textContent = "Making the key and encrypting its file…";
     try {
       const sym = value("symbol").trim();
-      const { key } = await U.newKeyFile(p1, { name: value("name").trim() || undefined, symbol: !A.checkSymbol(sym) ? sym : undefined });
-      setKey(key, true);
+      const { key, file } = await U.newKeyFile(p1, { name: value("name").trim() || undefined, symbol: !A.checkSymbol(sym) ? sym : undefined });
+      setKey(key, true, file);
       $("pass").value = $("pass2").value = "";
-      st.textContent = `Key made. Its encrypted file (${U.keyFileName(key.identity, !A.checkSymbol(sym) ? sym : "")}) was downloaded: move it somewhere safe.`;
+      st.textContent = `Key made. Its encrypted file (${U.keyFileName(key.identity, !A.checkSymbol(sym) ? sym : "")}) was downloaded: move it somewhere safe. If this browser saved no file, press “Copy the key file’s text” and keep that text instead.`;
       await keyInUse();
     } catch (err) {
       st.dataset.error = "true";
@@ -318,10 +323,11 @@
     st.dataset.error = "false";
     st.textContent = "Opening the key file…";
     try {
-      const file = V.agentKey.parse(await U.readFile($("file")));
+      const { file } = await U.keyFile($("file"), $("file-text"));
       const key = await V.agentKey.decrypt(file, value("file-pass"));
-      setKey(key, false);
+      setKey(key, false, file);
       $("file-pass").value = "";
+      $("file-text").value = "";
       await keyInUse();
       st.textContent = S.keyTaken === null ? "Key file opened. This key has no agent yet." : "Key file opened.";
     } catch (err) {
@@ -371,6 +377,7 @@
       const id = log ? Number(BigInt(log.topics[1])) : null;
       U.wipe(S.key);
       S.key = null;
+      S.keyFile = null;
       S.fresh = false;
       S.note =
         id === null
@@ -434,6 +441,7 @@
     else if (k === "mode-file") mode("file");
     else if (k === "make-key") makeKey();
     else if (k === "open-key") openKey();
+    else if (k === "copy-file" && S.keyFile) U.copyKeyFile(S.keyFile, $("key-status"), $("copy-box"));
     else if (k === "launch") launch();
     else if (k === "more") more().catch((err) => ($("net").textContent = err.message));
     else if (k === "retry") loadList();
@@ -485,10 +493,14 @@
     // The key never outlives the page: coming back (from the browser's cache) asks for the file again.
     U.wipe(S.key);
     S.key = null;
+    S.keyFile = null;
     S.fresh = false;
     S.keyTaken = null;
+    $("copy-box").value = "";
+    $("copy-box").hidden = true;
     render();
   });
+  U.pairKeyInputs($("file"), $("file-text"));
   if ($("image").files?.length) pickImage(); // a picture kept by the browser after going back
   render();
   loadList();

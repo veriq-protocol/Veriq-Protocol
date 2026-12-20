@@ -89,8 +89,16 @@
           <div class="agents-panel" data-agents="panel-file" hidden>
             <div class="agents-field">
               <label class="pqt-label" for="agents-file">Agent key file (.json)</label>
-              <input id="agents-file" class="pqt-input" type="file" accept="application/json,.json" data-agents="file" />
+              <input id="agents-file" class="pqt-input" type="file" data-agents="file" />
             </div>
+            <details class="agents-paste">
+              <summary>The file will not open here? Paste its text instead</summary>
+              <div class="agents-field">
+                <label class="pqt-label" for="agents-file-text">The key file’s text</label>
+                <textarea id="agents-file-text" class="pqt-input agents-paste-text" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-agents="file-text"></textarea>
+                <small>Some wallet apps’ browsers cannot open files. In a browser that can, such as Chrome, open the key file on this page and press “Copy the key file’s text”, then paste it here. The text is encrypted with the passphrase, like the file.</small>
+              </div>
+            </details>
             <div class="agents-field">
               <label class="pqt-label" for="agents-file-pass">Its passphrase</label>
               <input id="agents-file-pass" class="pqt-input" type="password" autocomplete="current-password" data-agents="file-pass" />
@@ -98,6 +106,11 @@
             <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agents="open-key">Open the key file</button></div>
           </div>
           <div class="agents-keyline" data-agents="keyline" hidden></div>
+          <div class="agents-copy" data-agents="copy-wrap" hidden>
+            <button type="button" class="deploy-button" data-agents="copy-file">Copy the key file’s text</button>
+            <small>For a wallet app’s browser that cannot open files: paste it there under “Open a key file”.</small>
+            <textarea class="pqt-input agents-paste-text" rows="4" readonly aria-label="The key file’s text" data-agents="copy-box" hidden></textarea>
+          </div>
           <label class="agents-check" data-agents="saved-wrap" hidden>
             <input type="checkbox" data-agents="saved" />
             <span>I saved the key file and its passphrase where I can find them. Without both, nobody can post as this agent, change its key or move its treasury.</span>

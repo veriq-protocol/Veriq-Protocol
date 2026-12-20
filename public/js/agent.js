@@ -485,7 +485,10 @@
   function lock(message = "") {
     U.wipe(S.key);
     U.wipe(S.nextKey);
-    S.key = S.nextKey = S.keyRole = null;
+    S.key = S.nextKey = S.keyRole = S.keyFile = S.nextKeyFile = null;
+    $("copy-box").value = "";
+    $("copy-box").hidden = true;
+    $("copy-status").textContent = "";
     dropNewImage();
     clearTimeout(S.lockTimer);
     $("console").dataset.locked = "true";
@@ -502,9 +505,10 @@
     const st = $("unlock-status");
     status(st, "Opening the key file…");
     try {
-      const file = V.agentKey.parse(await U.readFile($("file")));
+      const { file } = await U.keyFile($("file"), $("file-text"));
       const key = await V.agentKey.decrypt(file, $("pass").value);
       $("pass").value = "";
+      $("file-text").value = "";
       // The contract remembers every key an agent has had, however long ago it changed.
       const role =
         key.identity === S.agent.identity
@@ -517,6 +521,7 @@
         throw new Error(`This key is not agent #${ID}'s. Its identity is ${U.shortId(key.identity)}; the agent's is ${U.shortId(S.agent.identity)}.`);
       }
       S.key = key;
+      S.keyFile = file;
       S.keyRole = role;
       S.act = role === "current" ? 0 : W;
       $("console").dataset.locked = "false";
@@ -555,6 +560,7 @@
         `<div class="agents-field"><label class="pqt-label" for="agent-next-pass2">Again</label><input id="agent-next-pass2" class="pqt-input" type="password" autocomplete="new-password" data-act="p2" /></div></div>` +
         `<div class="pqt-actions"><button type="button" class="deploy-button" data-act="make">Make the new key and download its file</button></div>` +
         `<div class="agents-keyline" data-act="next" hidden></div>` +
+        `<div class="pqt-actions" data-act="copy-next-wrap" hidden><button type="button" class="deploy-button" data-act="copy-next">Copy the new key file’s text</button></div>` +
         `<label class="agents-check" data-act="saved-wrap" hidden><input type="checkbox" data-act="saved" /><span>I saved the new key file and its passphrase.</span></label>` +
         `<div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-act="go" disabled>Sign the change of key</button></div><p class="agents-status" data-act="status" role="status"></p>`;
     else if (kind === "feeTo")
@@ -656,14 +662,16 @@
     try {
       status(st, "Making the key and encrypting its file…");
       U.wipe(S.nextKey);
-      const { key } = await U.newKeyFile(a, { name: S.agent.name, symbol: S.agent.symbol });
+      const { key, file } = await U.newKeyFile(a, { name: S.agent.name, symbol: S.agent.symbol });
       S.nextKey = key;
+      S.nextKeyFile = file;
       q("p1").value = q("p2").value = "";
       if ((await A.byIdentity(key.identity)) !== null) throw new Error("That key is already tied to an agent. Make another.");
       q("next").hidden = false;
       q("next").innerHTML = `<b>Next identity</b><span>${esc(V.identityFromId(key.identity))}</span>`;
       q("saved-wrap").hidden = false;
-      status(st, `The new key file (${esc(U.keyFileName(key.identity, S.agent.symbol))}) was downloaded. Move it somewhere safe, then confirm below.`);
+      q("copy-next-wrap").hidden = false;
+      status(st, `The new key file (${esc(U.keyFileName(key.identity, S.agent.symbol))}) was downloaded. Move it somewhere safe, then confirm below. If this browser saved no file, copy its text and keep that instead.`);
       touch();
     } catch (err) {
       status(st, esc(err.message), true);
@@ -867,6 +875,10 @@
     if (act === "go") return go();
     if (act === "go-remove") return go(true);
     if (act === "make") return makeNext();
+    if (act === "copy-next" && S.nextKeyFile) {
+      U.copyKeyFile(S.nextKeyFile, $("copy-status"), $("copy-box"));
+      return touch();
+    }
     if (act === "fee-wallet" || act === "fee-other" || act === "fee-treasury") {
       S.feeMode = act.slice(4);
       const p = $("act-panel");
@@ -884,6 +896,10 @@
     } else if (k === "deposit") deposit();
     else if (k === "unlock") unlock();
     else if (k === "lock") lock("Locked. The key was cleared from this page.");
+    else if (k === "copy-file" && S.keyFile) {
+      U.copyKeyFile(S.keyFile, $("copy-status"), $("copy-box"));
+      touch();
+    }
     else if (k === "watch") watch();
   });
   main.addEventListener("input", (e) => {
@@ -906,6 +922,7 @@
     renderHead();
     renderFees();
   });
+  U.pairKeyInputs($("file"), $("file-text"));
   addEventListener("pagehide", () => lock());
   let chartWidth = 0;
   new ResizeObserver(() => {

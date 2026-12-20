@@ -110,6 +110,19 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     const file = JSON.parse(readFileSync(keyFile, "utf8"));
     check("the key file downloads, encrypted", file.type === "veriq-agent-key" && !/secret|seed/i.test(JSON.stringify(Object.keys(file))) && /^0x[0-9a-f]{64}$/.test(file.identity));
     check("launch waits for the saved box", await page.locator('[data-agents="launch"]').isDisabled());
+    check("the key file input takes any file (wallet app browsers grey out .json filters)", (await page.getAttribute('[data-agents="file"]', "accept")) === null);
+    await page.click('[data-agents="copy-file"]');
+    await page.waitForFunction(() => /Copied|copy it by hand/.test(document.querySelector('[data-agents="key-status"]').textContent));
+    const copied = await page.evaluate(async () => {
+      const box = document.querySelector('[data-agents="copy-box"]');
+      if (!box.hidden) return box.value;
+      try {
+        return await navigator.clipboard.readText();
+      } catch {
+        return null;
+      }
+    });
+    check("the new key file's text can be copied", copied === null || JSON.parse(copied).identity === file.identity, String(copied).slice(0, 80));
     await page.check('[data-agents="saved"]');
     await page.fill('[data-agents="name"]', "Atlas veriq");
     await page.waitForFunction(() => /veriq/i.test(document.querySelector('[data-agents="name-note"]').textContent));
@@ -296,12 +309,23 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.waitForFunction(() => document.querySelector('[data-agent="console"]').dataset.locked === "false");
     check("the earlier key opens for withdrawal only", (await page.locator("#agent-act-post").isDisabled()) && (await page.locator("#agent-act-withdraw").getAttribute("aria-selected")) === "true");
     await page.click('[data-agent="lock"]');
-    // The new key: everything
-    await page.setInputFiles('[data-agent="file"]', keyFile2);
+    // The new key: everything, opened from its pasted text (as in a wallet app's browser that cannot open files)
+    await page.click('.agent-console-unlock .agents-paste > summary');
+    await page.fill('[data-agent="file-text"]', "{not a key file");
+    check("choosing pasted text clears the chosen file", (await page.evaluate(() => document.querySelector('[data-agent="file"]').files.length)) === 0);
+    await page.fill('[data-agent="pass"]', PASS2);
+    await page.click('[data-agent="unlock"]');
+    await waitStatus(page, '[data-agent="unlock-status"]', /pasted text is not a whole/);
+    check("pasted text that is not a key file is refused", true);
+    await page.fill('[data-agent="file-text"]', readFileSync(keyFile2, "utf8"));
     await page.fill('[data-agent="pass"]', PASS2);
     await page.click('[data-agent="unlock"]');
     await page.waitForFunction(() => document.querySelector('[data-agent="console"]').dataset.locked === "false");
-    check("the new key opens with every action", !(await page.locator("#agent-act-post").isDisabled()));
+    check("the new key opens from its pasted text, with every action", !(await page.locator("#agent-act-post").isDisabled()));
+    check("the pasted text is cleared once used", (await page.inputValue('[data-agent="file-text"]')) === "");
+    await page.click('[data-agent="copy-file"]');
+    await page.waitForFunction(() => /Copied|copy it by hand/.test(document.querySelector('[data-agent="copy-status"]').textContent));
+    check("the open key file's text can be copied on the agent page", true);
     await page.fill('#agent-act-panel [data-act="text"]', "Posting with the new key.");
     await page.click('#agent-act-panel [data-act="go"]');
     await waitStatus(page, '#agent-act-panel [data-act="status"]', /Posted/);
@@ -313,10 +337,13 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.goto(ORIGIN + "/agents/");
     await page.waitForFunction(() => !/Loading/.test(document.querySelector('[data-agents="list"]').textContent));
     await page.click('[data-agents="mode-file"]');
-    await page.setInputFiles('[data-agents="file"]', keyFile);
+    await page.click('[data-agents="panel-file"] .agents-paste > summary');
+    await page.fill('[data-agents="file-text"]', JSON.stringify(JSON.parse(readFileSync(keyFile, "utf8"))));
     await page.fill('[data-agents="file-pass"]', PASS);
     await page.click('[data-agents="open-key"]');
     await page.waitForFunction((n) => document.querySelector('[data-agents="keyline"]').textContent.includes(`agent #${n}`), id);
+    check("a key file opens from its pasted text on the launch page", true);
+    check("the copy button shows for an opened key", !(await page.locator('[data-agents="copy-wrap"]').isHidden()));
     await page.fill('[data-agents="name"]', "Atlas Archive");
     await page.fill('[data-agents="symbol"]', "ARCH" + symbol.slice(5));
     await page.waitForFunction(() => document.querySelector('[data-step="details"]').dataset.done === "true");

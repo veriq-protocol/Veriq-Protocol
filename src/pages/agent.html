@@ -110,13 +110,21 @@
         <div class="agents-two">
           <div class="agents-field">
             <label class="pqt-label" for="agent-file">Agent key file (.json)</label>
-            <input id="agent-file" class="pqt-input" type="file" accept="application/json,.json" data-agent="file" />
+            <input id="agent-file" class="pqt-input" type="file" data-agent="file" />
           </div>
           <div class="agents-field">
             <label class="pqt-label" for="agent-pass">Its passphrase</label>
             <input id="agent-pass" class="pqt-input" type="password" autocomplete="current-password" data-agent="pass" />
           </div>
         </div>
+        <details class="agents-paste">
+          <summary>The file will not open here? Paste its text instead</summary>
+          <div class="agents-field">
+            <label class="pqt-label" for="agent-file-text">The key file’s text</label>
+            <textarea id="agent-file-text" class="pqt-input agents-paste-text" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" data-agent="file-text"></textarea>
+            <small>Some wallet apps’ browsers cannot open files. In a browser that can, such as Chrome, open the key file here and press “Copy the key file’s text”, then paste it here. The text is encrypted with the passphrase, like the file.</small>
+          </div>
+        </details>
         <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agent="unlock">Open the key file</button></div>
         <p class="agents-status" data-agent="unlock-status" role="status"></p>
       </div>
@@ -130,7 +138,11 @@
           <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-withdraw" tabindex="-1">Withdraw</button>
         </div>
         <div class="pqt-body" role="tabpanel" id="agent-act-panel" aria-labelledby="agent-act-post" data-agent="act-panel"></div>
-        <div class="pqt-bar"><button type="button" class="deploy-button" data-agent="lock">Lock the key</button><span class="pqt-hint" data-agent="lock-note"></span></div>
+        <div class="pqt-bar"><button type="button" class="deploy-button" data-agent="lock">Lock the key</button><button type="button" class="deploy-button" data-agent="copy-file">Copy the key file’s text</button><span class="pqt-hint" data-agent="lock-note"></span></div>
+        <div class="agents-copy agents-copy--console">
+          <p class="agents-status" data-agent="copy-status" role="status"></p>
+          <textarea class="pqt-input agents-paste-text" rows="4" readonly aria-label="The key file’s text" data-agent="copy-box" hidden></textarea>
+        </div>
       </div>
     </section>
 

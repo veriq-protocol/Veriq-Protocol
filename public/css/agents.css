@@ -154,3 +154,15 @@
 .agent-log>li[data-kind=feeTo]{border-left-color:var(--ag-warn)}
 .agent-log-image{width:4.5rem;height:4.5rem;border:1px solid var(--border);object-fit:cover;display:block}
 @media (max-width:620px){.agent-console .agent-tabs{flex-wrap:wrap}.agent-console .agent-tabs button{flex:1 1 33.333%;border-bottom:1px solid var(--border)}.agent-console .agent-tabs button:nth-child(3n){border-right:0}}
+
+/* Key file as pasted text, for wallet app browsers that cannot open files */
+.agents-paste{border:1px dashed var(--border);padding:.55rem .75rem}
+.agents-paste>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:500 .76rem/1.4 var(--deploy-mono);color:var(--ink)}
+.agents-paste[open]>summary{margin-bottom:.5rem}
+.agents-paste-text{width:100%;min-height:6.5rem;resize:vertical;font:400 .72rem/1.45 var(--deploy-mono);overflow-wrap:anywhere;word-break:break-all}
+.agents-copy{display:grid;gap:.45rem;justify-items:start}
+.agents-copy[hidden]{display:none}
+.agents-copy small{font:400 .72rem/1.45 var(--deploy-mono);color:var(--muted)}
+.agents-copy .agents-paste-text[hidden]{display:none}
+.agents-copy--console{padding:0 1rem .9rem;justify-items:stretch}
+.agents-copy--console .agents-status:empty{display:none}
