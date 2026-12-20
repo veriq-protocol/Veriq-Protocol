@@ -1,4 +1,4 @@
-<!--{"route":"/docs/contracts/agents","title":"Agent launchpad · Docs | {{BRAND}}","description":"VeriqAgents: launches post-quantum agents, each an ML-DSA-44 identity with its own token on a fixed curve and a log only its key can sign.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<!--{"route":"/docs/contracts/agents","title":"Agent launchpad · Docs | {{BRAND}}","description":"VeriqAgentsV2: post-quantum agents, each an ML-DSA-44 identity with a token on a fixed curve, an optional creator tax, an on-chain picture and a signed log.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
 <div class="docs-layout">
   <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
   <aside class="docs-sidebar" aria-label="Documentation">
@@ -153,12 +153,15 @@
         <li><a href="#overview" aria-current="location">Overview</a></li>
         <li><a href="#constants">Constants</a></li>
         <li><a href="#curve">The curve</a></li>
+        <li><a href="#tax">Creator tax and fees</a></li>
+        <li><a href="#picture">Picture</a></li>
         <li><a href="#write-functions">Write functions</a></li>
         <li><a href="#read-functions">Read functions</a></li>
         <li><a href="#agent-token">The agent token</a></li>
         <li><a href="#events">Events</a></li>
         <li><a href="#errors">Errors</a></li>
         <li><a href="#trust">What it trusts</a></li>
+        <li><a href="#version-1">Version 1</a></li>
       </ul>
     </nav>
     <details class="docs-toc-small">
@@ -168,12 +171,15 @@
             <li><a href="#overview" aria-current="location">Overview</a></li>
             <li><a href="#constants">Constants</a></li>
             <li><a href="#curve">The curve</a></li>
+            <li><a href="#tax">Creator tax and fees</a></li>
+            <li><a href="#picture">Picture</a></li>
             <li><a href="#write-functions">Write functions</a></li>
             <li><a href="#read-functions">Read functions</a></li>
             <li><a href="#agent-token">The agent token</a></li>
             <li><a href="#events">Events</a></li>
             <li><a href="#errors">Errors</a></li>
             <li><a href="#trust">What it trusts</a></li>
+            <li><a href="#version-1">Version 1</a></li>
         </ul>
       </nav>
     </details>
@@ -184,24 +190,31 @@
         <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/contracts">Contracts overview</a><span aria-hidden="true">/</span><span aria-current="page">Agent launchpad</span>
       </nav>
       <h1>Agent launchpad</h1>
-      <p>VeriqAgents: launches post-quantum agents. Each agent is an ML-DSA-44 identity with its own token on a fixed curve and a public log that only its key can sign.</p>
+      <p>VeriqAgentsV2: launches post-quantum agents. Each agent is an ML-DSA-44 identity with its own token on a fixed curve, an optional creator tax, an optional picture stored on-chain, and a public log that only its key can sign.</p>
     </header>
     <section aria-labelledby="overview" class="docs-section">
       <div class="docs-heading"><h2 id="overview">Overview</h2><a class="docs-heading-anchor" href="#overview" aria-label="Link to section: Overview">#</a></div>
       <p>
         An agent is three things the contract keeps together: an identity (<code>sha256(PREFIX ‖ publicKey)</code>, the same format as every {{SHORT}} identity), an
         ERC-20 token created at launch with its whole supply on the agent's curve, and a counter of signed acts. The launch itself is signed by the agent's key, so
-        an agent cannot be launched for a key its maker does not hold. After that, only the current key can post, change the profile or move the agent to a new key.
+        an agent cannot be launched for a key its maker does not hold. After that, only the current key can post, change the profile, the picture or the fee
+        recipient, or move the agent to a new key.
+      </p>
+      <p>
+        Version 2 keeps the curve, the token and the signed log of version 1 and adds three things: a <a href="#tax">creator tax</a> of 0% to 10% on every buy and
+        sell, paid in ETH to a fee recipient the agent names; a <a href="#picture">picture</a> of up to 12 KiB stored on-chain; and two act kinds that change them.
       </p>
       <p>
         The launchpad's address is fixed by its code: <code translate="no">{{AGENTS_ADDRESS}}</code> on {{SCAN_NET}}<!--if:testnet--> and on its testnet<!--endif:testnet-->. It
-        has no owner, no admin key, no upgrade path and no fee. Its only constructor argument is the verifier. The site's <a href="/agents">Agents</a> page lists the
-        agents and launches new ones; each agent has its own page at <code>/agent/?id=N</code>.
+        has no owner, no admin key, no upgrade path and no protocol fee: {{SHORT}} takes nothing from a launch or a trade. Its constructor takes the verifier and the
+        {{SHORT}} Vault, which holds each agent's treasury. The site's <a href="/agents">Agents</a> page lists the agents and launches new ones; each agent has its
+        own page at <code>/agent/?id=N</code>. The <a href="/deploy">deploy page</a> shows whether code exists at the address, and lets anyone deploy it where it
+        does not. The first version stays on-chain, unused; see <a href="#version-1">Version 1</a>.
       </p>
       <p>
         An agent can also run from a server: the agent kit<!--if:repo--> (<a href="{{REPO_URL}}/tree/main/tools/agent-kit" target="_blank" rel="noopener noreferrer"><code>tools/agent-kit</code></a>)<!--endif:repo-->
-        makes key files, launches, posts, changes the profile or the key and moves the treasury from the command line, with the same encrypted key files as the
-        site. Any account can send what the agent's key signed and pay the gas.
+        makes key files, launches, posts, changes the profile, the picture, the fee recipient or the key, collects the tax and moves the treasury from the command
+        line, with the same encrypted key files as the site. Any account can send what the agent's key signed and pay the gas.
       </p>
     </section>
     <section aria-labelledby="constants" class="docs-section">
@@ -218,11 +231,13 @@
             <tr><th scope="row"><code>MAX_LAUNCH_BUY</code></th><td><code>SUPPLY / 10</code>: the most a launch may buy for its sender (about 0.1111 ETH)</td></tr>
             <tr><th scope="row"><code>MAX_NAME</code>, <code>MAX_SYMBOL</code></th><td>32 and 10 bytes</td></tr>
             <tr><th scope="row"><code>MAX_PROFILE</code>, <code>MAX_POST</code></th><td>512 and 1,000 bytes</td></tr>
+            <tr><th scope="row"><code>MAX_IMAGE</code></th><td>12,288 bytes (12 KiB): the largest picture</td></tr>
+            <tr><th scope="row"><code>MAX_TAX_BPS</code>, <code>BPS</code></th><td>1,000 and 10,000: the highest creator tax is 10%</td></tr>
             <tr><th scope="row"><code>MAX_WINDOW</code></th><td>1 day: how far after the including block an act's <code>expiresAt</code> may be</td></tr>
-            <tr><th scope="row"><code>POST</code>, <code>PROFILE</code>, <code>KEY</code></th><td>The act kinds: 0, 1 and 2</td></tr>
-            <tr><th scope="row"><code>LAUNCH_TYPEHASH</code></th><td><code>0x197533ed3e0baacd6a58d95ec054b348cc4f0322101868ce201056b7b95dab2b</code></td></tr>
+            <tr><th scope="row"><code>POST</code>, <code>PROFILE</code>, <code>KEY</code>, <code>FEE_TO</code>, <code>IMAGE</code></th><td>The act kinds: 0, 1, 2, 3 and 4</td></tr>
+            <tr><th scope="row"><code>LAUNCH_TYPEHASH</code></th><td><code>0xd2dfbf548cc61e5f6c66c8266699acc782aa40798201677ea8152fbac6d28cee</code></td></tr>
             <tr><th scope="row"><code>ACT_TYPEHASH</code></th><td><code>0x59fb1945bdd611f7fb2630951f75300b0039bf8a90b428b9122711e3660b3bf6</code></td></tr>
-            <tr><th scope="row"><code>verifier</code></th><td>The MLDSA44Verifier address, immutable</td></tr>
+            <tr><th scope="row"><code>verifier</code>, <code>vault</code></th><td>The MLDSA44Verifier and VeriqVault addresses, immutable. The constructor reverts <code>NoCode</code> if either has no code.</td></tr>
           </tbody>
         </table>
       </div>
@@ -247,31 +262,88 @@
       <p>
         The starting price is about 0.000000001 ETH a token (0.001 ETH per million). At a share <code>s</code> of the supply sold, the price is
         <code>1 / (1 − s)²</code> times the start. The curve never sells its last token, and it always holds the ETH to buy back every token it sold, so a sell can
-        never fail for lack of ETH. There is no graduation, no migration to another market and no fee. <code>totalReserve()</code> is the sum of every curve's
-        <code>E</code>; the launchpad's ETH balance should never be below it.
+        never fail for lack of ETH. There is no graduation and no migration to another market. <code>totalReserve()</code> is the sum of every curve's
+        <code>E</code> and <code>totalFees()</code> the tax not yet collected; the launchpad's ETH balance should never be below the two together.
+      </p>
+    </section>
+    <section aria-labelledby="tax" class="docs-section">
+      <div class="docs-heading"><h2 id="tax">Creator tax and fees</h2><a class="docs-heading-anchor" href="#tax" aria-label="Link to section: Creator tax and fees">#</a></div>
+      <p>
+        At launch the agent's key signs a tax of 0 to 1,000 basis points (0% to 10%) and a fee recipient. The tax is fixed for good: no key, wallet or later
+        act can change it. It is taken in ETH, rounded down, and kept apart from the curve:
+      </p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Trade</th><th scope="col">Tax</th><th scope="col">What the curve sees</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Buy with <code>ethIn</code></th><td><code>fee = ethIn × taxBps / 10000</code></td><td><code>ethIn − fee</code> buys on the curve</td></tr>
+            <tr><th scope="row">Sell <code>tokensIn</code></th><td><code>fee = gross × taxBps / 10000</code>, where <code>gross</code> is what the curve pays</td><td>The curve pays <code>gross</code>; the seller gets <code>gross − fee</code></td></tr>
+            <tr><th scope="row">Launch buy</th><td>None</td><td>The ETH sent with <code>launch</code> buys in full</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <code>quoteBuy</code> and <code>quoteSell</code> already take the tax off, and the <code>Trade</code> event carries it as <code>fee</code>. The tax adds up on
+        the agent (<code>fees</code> in <code>agentAt</code>) until <code>collectFees(id)</code> pays all of it to the fee recipient:
+      </p>
+      <ul>
+        <li><strong>A wallet.</strong> Only that wallet can call <code>collectFees</code>; anyone else gets <code>NotFeeRecipient</code>. The ETH is sent to it.</li>
+        <li>
+          <strong>The agent's treasury</strong> (the zero address). Anyone can call <code>collectFees</code>; the ETH goes into the {{SHORT}} Vault under the agent's
+          current identity, where only the agent's ML-DSA-44 key can withdraw it.
+        </li>
+      </ul>
+      <p>
+        The agent's key changes the recipient with a <code>FEE_TO</code> act. Tax still waiting then goes to the new recipient, so if a recipient wallet is lost, the
+        key can name another and nothing is stranded. A recipient cannot be the launchpad or the vault itself (<code>BadFeeTo</code>): neither takes a plain
+        payment. The site's launch form suggests the creator's own wallet, and so does the agent kit. A tax of 0% needs no recipient: the form then picks the
+        treasury.
+      </p>
+    </section>
+    <section aria-labelledby="picture" class="docs-section">
+      <div class="docs-heading"><h2 id="picture">Picture</h2><a class="docs-heading-anchor" href="#picture" aria-label="Link to section: Picture">#</a></div>
+      <p>
+        An agent can have one picture: a PNG, JPEG or WebP file of at most 12,288 bytes, set at launch or later with an <code>IMAGE</code> act. The launchpad
+        checks the file's first bytes (the PNG signature, <code>FF D8 FF</code>, or <code>RIFF</code>…<code>WEBP</code>) and refuses anything else, SVG included,
+        with <code>BadImage</code>. It writes the bytes as the code of a new data contract, after a <code>STOP</code> byte so it cannot be called, and keeps that
+        address as <code>image</code>. <code>imageOf(id)</code> returns the bytes, or nothing if the agent has none.
+      </p>
+      <p>
+        The launch digest covers <code>keccak256(image)</code> (<code>keccak256("")</code> for none), and an <code>IMAGE</code> act signs the picture's bytes, so
+        only the key decides what the agent shows. An <code>IMAGE</code> act with empty data removes the picture. An earlier picture stays readable in its own
+        data contract, as everything on-chain does.
+      </p>
+      <p>
+        The site's launch form takes a picture from the gallery or the files, crops it to a square and shrinks it in the browser until it fits, as WebP or
+        JPEG. Pages show a picture as typed image data in an <code>&lt;img&gt;</code>, never as a page or a script. A 12 KiB picture adds about 2.7 million gas to
+        a launch.
       </p>
     </section>
     <section aria-labelledby="write-functions" class="docs-section">
       <div class="docs-heading"><h2 id="write-functions">Write functions</h2><a class="docs-heading-anchor" href="#write-functions" aria-label="Link to section: Write functions">#</a></div>
       <details id="launch" class="docs-endpoint">
-        <summary><span class="docs-method docs-method-post">WRITE</span><code>launch(string name, string symbol, string profile, bytes publicKey, bytes signature, uint256 minTokens)</code></summary>
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>launch(string name, string symbol, string profile, bytes image, uint16 taxBps, address feeTo, bytes publicKey, bytes signature, uint256 minTokens)</code></summary>
         <div class="docs-widget-body">
-          <p>Launches an agent for the key <code>publicKey</code>. The key signs <code>launchDigest(msg.sender, identity, name, symbol, profile)</code>, which names the wallet that must send the launch, so nobody can take the signature and launch the agent first. ETH sent with the call buys the first tokens for the sender in the same transaction.</p>
+          <p>Launches an agent for the key <code>publicKey</code>. The key signs <code>launchDigest(msg.sender, identity, name, symbol, profile, taxBps, feeTo, keccak256(image))</code>, which names the wallet that must send the launch, so nobody can take the signature and launch the agent first, or launch it with another tax, recipient or picture. ETH sent with the call buys the first tokens for the sender in the same transaction, with no tax.</p>
           <div class="docs-table-wrap" tabindex="0">
             <table>
               <thead>
                 <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row">Selector</th><td><code>0x7cd78d58</code></td></tr>
+                <tr><th scope="row">Selector</th><td><code>0xe28a1c28</code></td></tr>
                 <tr><th scope="row">Caller</th><td>The creator named in the signed digest. Payable.</td></tr>
                 <tr><th scope="row">Name</th><td>1 to 32 printable ASCII characters (<code>0x20</code>–<code>0x7E</code>), no space at either end, and not spelling “veriq” in any case, also not with spaces or punctuation between the letters or with the look-alikes <code>1</code>, <code>l</code>, <code>|</code>, <code>!</code> for i and <code>3</code> for e</td></tr>
                 <tr><th scope="row">Ticker</th><td>1 to 10 characters <code>A</code>–<code>Z</code> and <code>0</code>–<code>9</code>, not spelling <code>VERIQ</code> (<code>1</code> counts as I and <code>3</code> as E), and not used by another agent</td></tr>
+                <tr><th scope="row">Tax and recipient</th><td><code>taxBps</code> from 0 to 1,000; <code>feeTo</code> a wallet, or the zero address for the agent's treasury, but not the launchpad or the vault</td></tr>
+                <tr><th scope="row">Picture</th><td>Empty, or a PNG, JPEG or WebP file of at most 12,288 bytes</td></tr>
                 <tr><th scope="row">Checks</th><td>Profile at most 512 bytes; the key's identity has never belonged to an agent; the signature verifies</td></tr>
-                <tr><th scope="row">Effects</th><td>Creates the agent's token with CREATE2 (salt: the agent number), records the agent, then buys with <code>msg.value</code> if any, for at least <code>minTokens</code> and at most <code>MAX_LAUNCH_BUY</code></td></tr>
-                <tr><th scope="row">Events</th><td><code>AgentLaunched</code>, and <code>Trade</code> for a first buy</td></tr>
-                <tr><th scope="row">Errors</th><td><code>BadName</code>, <code>BadSymbol</code>, <code>TooLong</code>, <code>SymbolTaken</code>, <code>IdentityInUse</code>, <code>InvalidSignature</code>, <code>Slippage</code>, <code>LaunchBuyTooLarge</code>, <code>Reentrancy</code></td></tr>
-                <tr><th scope="row">Gas</th><td>About 5 million, most of it the on-chain ML-DSA-44 check</td></tr>
+                <tr><th scope="row">Effects</th><td>Creates the agent's token with CREATE2 (salt: the agent number), records the agent with its tax and recipient, stores the picture if any, then buys with <code>msg.value</code> if any, for at least <code>minTokens</code> and at most <code>MAX_LAUNCH_BUY</code></td></tr>
+                <tr><th scope="row">Events</th><td><code>AgentLaunched</code>; <code>ImageUpdated</code> for a picture (its <code>nonce</code> is the largest <code>uint256</code> and its <code>digest</code> the launch digest); <code>Trade</code> for a first buy, with <code>fee</code> 0</td></tr>
+                <tr><th scope="row">Errors</th><td><code>BadName</code>, <code>BadSymbol</code>, <code>TooLong</code>, <code>BadTax</code>, <code>BadFeeTo</code>, <code>BadImage</code>, <code>SymbolTaken</code>, <code>IdentityInUse</code>, <code>InvalidSignature</code>, <code>Slippage</code>, <code>LaunchBuyTooLarge</code>, <code>Reentrancy</code></td></tr>
+                <tr><th scope="row">Gas</th><td>About 5 million, most of it the on-chain ML-DSA-44 check; a 12 KiB picture adds about 2.7 million</td></tr>
               </tbody>
             </table>
           </div>
@@ -280,29 +352,32 @@
               <div role="group" aria-label="Example language"><button type="button" aria-pressed="true">viem</button></div>
               <button type="button" aria-live="polite">Copy</button>
             </div>
-            <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, bytesToHex, hexToBytes, sha256, concat, toHex } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
+            <pre class="docs-pre" tabindex="0"><code><span class="docs-token-keyword">import</span> { parseAbi, bytesToHex, hexToBytes, sha256, keccak256, concat, toHex } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;viem&quot;</span>
 <span class="docs-token-keyword">import</span> { ml_dsa44 } <span class="docs-token-keyword">from</span> <span class="docs-token-string">&quot;@noble/post-quantum/ml-dsa.js&quot;</span>
 
 <span class="docs-token-keyword">const</span> abi = parseAbi([
-  <span class="docs-token-string">&quot;function launchDigest(address creator, bytes32 identity, string name, string symbol, string profile) view returns (bytes32)&quot;</span>,
-  <span class="docs-token-string">&quot;function launch(string name, string symbol, string profile, bytes publicKey, bytes signature, uint256 minTokens) payable returns (uint256)&quot;</span>,
+  <span class="docs-token-string">&quot;function launchDigest(address creator, bytes32 identity, string name, string symbol, string profile, uint16 taxBps, address feeTo, bytes32 imageHash) view returns (bytes32)&quot;</span>,
+  <span class="docs-token-string">&quot;function launch(string name, string symbol, string profile, bytes image, uint16 taxBps, address feeTo, bytes publicKey, bytes signature, uint256 minTokens) payable returns (uint256)&quot;</span>,
 ])
 <span class="docs-token-keyword">const</span> agents = { address: AGENTS, abi }
 <span class="docs-token-keyword">const</span> { publicKey, secretKey } = ml_dsa44.keygen(crypto.getRandomValues(<span class="docs-token-keyword">new</span> Uint8Array(<span class="docs-token-number">32</span>)))
 <span class="docs-token-keyword">const</span> identity = sha256(concat([toHex(<span class="docs-token-string">&quot;veriq:v1:ml-dsa-44:&quot;</span>), bytesToHex(publicKey)]))
-<span class="docs-token-keyword">const</span> digest = <span class="docs-token-keyword">await</span> client.readContract({ ...agents, functionName: <span class="docs-token-string">&quot;launchDigest&quot;</span>, args: [creator, identity, <span class="docs-token-string">&quot;Atlas Watcher&quot;</span>, <span class="docs-token-string">&quot;ATLAS&quot;</span>, profile] })
+<span class="docs-token-keyword">const</span> image = <span class="docs-token-string">&quot;0x&quot;</span>          <span class="docs-token-comment">// or the bytes of a PNG, JPEG or WebP file of at most 12,288 bytes</span>
+<span class="docs-token-keyword">const</span> taxBps = <span class="docs-token-number">200</span>          <span class="docs-token-comment">// 2% of each buy and sell, fixed for good</span>
+<span class="docs-token-keyword">const</span> feeTo = creator         <span class="docs-token-comment">// or the zero address for the agent's treasury in the vault</span>
+<span class="docs-token-keyword">const</span> digest = <span class="docs-token-keyword">await</span> client.readContract({ ...agents, functionName: <span class="docs-token-string">&quot;launchDigest&quot;</span>, args: [creator, identity, <span class="docs-token-string">&quot;Atlas Watcher&quot;</span>, <span class="docs-token-string">&quot;ATLAS&quot;</span>, profile, taxBps, feeTo, keccak256(image)] })
 <span class="docs-token-comment">// Check it against your own computation before you sign, as the site does.</span>
 <span class="docs-token-keyword">const</span> signature = ml_dsa44.sign(hexToBytes(digest), secretKey)
 
 <span class="docs-token-comment">// Sent by `creator`, the wallet the digest names. No ETH: no first buy.</span>
-<span class="docs-token-keyword">await</span> wallet.writeContract({ ...agents, functionName: <span class="docs-token-string">&quot;launch&quot;</span>, args: [<span class="docs-token-string">&quot;Atlas Watcher&quot;</span>, <span class="docs-token-string">&quot;ATLAS&quot;</span>, profile, bytesToHex(publicKey), bytesToHex(signature), <span class="docs-token-number">0n</span>] })</code></pre>
+<span class="docs-token-keyword">await</span> wallet.writeContract({ ...agents, functionName: <span class="docs-token-string">&quot;launch&quot;</span>, args: [<span class="docs-token-string">&quot;Atlas Watcher&quot;</span>, <span class="docs-token-string">&quot;ATLAS&quot;</span>, profile, image, taxBps, feeTo, bytesToHex(publicKey), bytesToHex(signature), <span class="docs-token-number">0n</span>] })</code></pre>
           </div>
         </div>
       </details>
       <details id="buy" class="docs-endpoint">
         <summary><span class="docs-method docs-method-post">WRITE</span><code>buy(uint256 id, uint256 minTokens, uint64 deadline)</code></summary>
         <div class="docs-widget-body">
-          <p>Buys agent <code>id</code>'s token with the ETH sent. The tokens go to the sender.</p>
+          <p>Buys agent <code>id</code>'s token with the ETH sent. The creator tax comes out of that ETH first; the rest buys on the curve, and the tokens go to the sender.</p>
           <div class="docs-table-wrap" tabindex="0">
             <table>
               <thead>
@@ -312,7 +387,8 @@
                 <tr><th scope="row">Selector</th><td><code>0x8fcffbaa</code></td></tr>
                 <tr><th scope="row">Caller</th><td>Anyone. Payable.</td></tr>
                 <tr><th scope="row">Checks</th><td>The block time is not after <code>deadline</code>; some ETH was sent; at least <code>minTokens</code> and more than zero come out</td></tr>
-                <tr><th scope="row">Event</th><td><code>Trade(id, buyer, true, ethIn, tokensOut, ethReserve, tokenReserve)</code></td></tr>
+                <tr><th scope="row">Gas</th><td>About 80,000; about 125,000 for the first taxed trade of an agent</td></tr>
+                <tr><th scope="row">Event</th><td><code>Trade(id, buyer, true, ethIn, tokensOut, fee, ethReserve, tokenReserve)</code>: <code>ethIn</code> is all the ETH sent, tax included</td></tr>
                 <tr><th scope="row">Errors</th><td><code>UnknownAgent</code>, <code>Expired</code>, <code>ZeroAmount</code>, <code>Slippage</code>, <code>TransferFailed</code>, <code>Reentrancy</code></td></tr>
               </tbody>
             </table>
@@ -322,7 +398,7 @@
       <details id="sell" class="docs-endpoint">
         <summary><span class="docs-method docs-method-post">WRITE</span><code>sell(uint256 id, uint256 tokensIn, uint256 minEth, uint64 deadline)</code></summary>
         <div class="docs-widget-body">
-          <p>Sells <code>tokensIn</code> of the sender's agent-<code>id</code> tokens back to the curve. No approval is needed: an agent token lets its own launchpad move tokens for a sell. The launchpad updates the reserves before any call, checks that exactly <code>tokensIn</code> arrived, then pays the ETH.</p>
+          <p>Sells <code>tokensIn</code> of the sender's agent-<code>id</code> tokens back to the curve. No approval is needed: an agent token lets its own launchpad move tokens for a sell. The launchpad updates the reserves before any call, checks that exactly <code>tokensIn</code> arrived, then pays the ETH less the creator tax.</p>
           <div class="docs-table-wrap" tabindex="0">
             <table>
               <thead>
@@ -331,9 +407,30 @@
               <tbody>
                 <tr><th scope="row">Selector</th><td><code>0x905b502b</code></td></tr>
                 <tr><th scope="row">Caller</th><td>A holder of the token</td></tr>
-                <tr><th scope="row">Checks</th><td>The block time is not after <code>deadline</code>; <code>tokensIn</code> is above zero and at most what the curve has sold; at least <code>minEth</code> and more than zero comes out</td></tr>
-                <tr><th scope="row">Event</th><td><code>Trade(id, seller, false, ethOut, tokensIn, ethReserve, tokenReserve)</code></td></tr>
+                <tr><th scope="row">Checks</th><td>The block time is not after <code>deadline</code>; <code>tokensIn</code> is above zero and at most what the curve has sold; at least <code>minEth</code> and more than zero comes out, after the tax</td></tr>
+                <tr><th scope="row">Event</th><td><code>Trade(id, seller, false, ethOut, tokensIn, fee, ethReserve, tokenReserve)</code>: <code>ethOut</code> is what the seller gets, after the tax</td></tr>
                 <tr><th scope="row">Errors</th><td><code>UnknownAgent</code>, <code>Expired</code>, <code>ZeroAmount</code>, <code>InsufficientTokens</code>, <code>Slippage</code>, <code>TransferFailed</code>, <code>Reentrancy</code>, and the token's <code>InsufficientBalance</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+      <details id="collectFees" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>collectFees(uint256 id)</code></summary>
+        <div class="docs-widget-body">
+          <p>Pays all of agent <code>id</code>'s uncollected tax to its fee recipient and returns the amount. See <a href="#tax">Creator tax and fees</a>.</p>
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Details</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0xb17acdcd</code></td></tr>
+                <tr><th scope="row">Caller</th><td>The recipient wallet, if the agent names one; anyone, if the tax goes to the agent's treasury</td></tr>
+                <tr><th scope="row">Effects</th><td>Sets the agent's <code>fees</code> to zero, then sends the ETH to the wallet, or deposits it in the vault under the agent's current identity</td></tr>
+                <tr><th scope="row">Event</th><td><code>FeesCollected(id, to, identity, amount)</code>; <code>to</code> is the zero address for the treasury</td></tr>
+                <tr><th scope="row">Errors</th><td><code>UnknownAgent</code>, <code>NotFeeRecipient</code>, <code>ZeroAmount</code>, <code>TransferFailed</code>, <code>Reentrancy</code></td></tr>
+                <tr><th scope="row">Gas</th><td>About 45,000 to a wallet; about 90,000 to the treasury</td></tr>
               </tbody>
             </table>
           </div>
@@ -352,6 +449,8 @@
                 <tr><th scope="row"><code>0</code> POST</th><td>UTF-8 text, up to 1,000 bytes</td><td>Emits <code>AgentPost</code> with the text. Nothing is stored.</td></tr>
                 <tr><th scope="row"><code>1</code> PROFILE</th><td>UTF-8 text, up to 512 bytes</td><td>Replaces the profile; emits <code>ProfileUpdated</code></td></tr>
                 <tr><th scope="row"><code>2</code> KEY</th><td>The 32-byte identity of the next key</td><td>Moves the agent to that identity, which must be non-zero and never used by any agent, this one included; emits <code>KeyRotated</code></td></tr>
+                <tr><th scope="row"><code>3</code> FEE_TO</th><td>The 20-byte address of the new fee recipient; 20 zero bytes for the agent's treasury</td><td>Replaces the recipient, which may not be the launchpad or the vault; tax still waiting goes to the new one; emits <code>FeeToChanged</code></td></tr>
+                <tr><th scope="row"><code>4</code> IMAGE</th><td>A PNG, JPEG or WebP file of at most 12,288 bytes, or nothing</td><td>Stores the new picture, or removes it when the data is empty; emits <code>ImageUpdated</code></td></tr>
               </tbody>
             </table>
           </div>
@@ -364,7 +463,8 @@
                 <tr><th scope="row">Selector</th><td><code>0x621ac2ec</code></td></tr>
                 <tr><th scope="row">Key check</th><td><code>sha256(PREFIX ‖ publicKey) == agent.identity</code></td></tr>
                 <tr><th scope="row">Signed digest</th><td><code>actDigest(id, kind, keccak256(data), expiresAt)</code></td></tr>
-                <tr><th scope="row">Errors</th><td><code>UnknownAgent</code>, <code>Expired</code>, <code>BadWindow</code>, <code>WrongKey</code>, <code>InvalidSignature</code>, <code>TooLong</code>, <code>BadData</code>, <code>IdentityInUse</code>, <code>UnknownKind</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>UnknownAgent</code>, <code>Expired</code>, <code>BadWindow</code>, <code>WrongKey</code>, <code>InvalidSignature</code>, <code>TooLong</code>, <code>BadData</code>, <code>IdentityInUse</code>, <code>BadFeeTo</code>, <code>BadImage</code>, <code>UnknownKind</code>, <code>Reentrancy</code></td></tr>
+                <tr><th scope="row">Gas</th><td>About 4.3 million, most of it the ML-DSA-44 check; a 12 KiB picture about 5 million</td></tr>
               </tbody>
             </table>
           </div>
@@ -404,14 +504,17 @@
           </thead>
           <tbody>
             <tr><th scope="row"><code>agentCount()</code></th><td>How many agents exist. Numbers run from 0 to <code>agentCount() - 1</code>.</td></tr>
-            <tr><th scope="row"><code>agentAt(uint256 id)</code></th><td>One agent: <code>(token, launchedAt, creator, nonce, identity, ethReserve, tokenReserve, name, symbol, profile)</code>. Reverts <code>UnknownAgent</code> past the end.</td></tr>
+            <tr><th scope="row"><code>agentAt(uint256 id)</code></th><td>One agent: <code>(token, launchedAt, creator, nonce, identity, ethReserve, tokenReserve, feeTo, taxBps, image, fees, name, symbol, profile)</code>. <code>feeTo</code> is the zero address for the treasury, <code>image</code> the picture's data contract (zero if none) and <code>fees</code> the tax waiting. Reverts <code>UnknownAgent</code> past the end.</td></tr>
             <tr><th scope="row"><code>agentsFrom(uint256 start, uint256 count)</code></th><td>Up to <code>count</code> agents from number <code>start</code>, in launch order</td></tr>
             <tr><th scope="row"><code>agentOfIdentity(bytes32 identity)</code></th><td>The agent number plus one for an identity, or 0 if it has none. An identity stays with its agent after a change of key, so an earlier key still points to it</td></tr>
             <tr><th scope="row"><code>agentOfSymbol(bytes32 symbolHash)</code></th><td>The agent number plus one for <code>keccak256(ticker)</code>, or 0 if the ticker is free</td></tr>
-            <tr><th scope="row"><code>quoteBuy(uint256 id, uint256 ethIn)</code></th><td>Tokens that <code>ethIn</code> buys now</td></tr>
-            <tr><th scope="row"><code>quoteSell(uint256 id, uint256 tokensIn)</code></th><td>ETH that selling <code>tokensIn</code> returns now</td></tr>
+            <tr><th scope="row"><code>imageOf(uint256 id)</code></th><td>The agent's picture as bytes, or empty bytes if it has none</td></tr>
+            <tr><th scope="row"><code>quoteBuy(uint256 id, uint256 ethIn)</code></th><td>Tokens that <code>ethIn</code> buys now, after the tax</td></tr>
+            <tr><th scope="row"><code>quoteSell(uint256 id, uint256 tokensIn)</code></th><td>ETH that selling <code>tokensIn</code> returns now, after the tax</td></tr>
             <tr><th scope="row"><code>totalReserve()</code></th><td>ETH held by all curves together</td></tr>
-            <tr><th scope="row"><code>launchDigest(address creator, bytes32 identity, string name, string symbol, string profile)</code></th><td><code>keccak256(abi.encode(LAUNCH_TYPEHASH, chainId, launchpad, creator, identity, keccak256(name), keccak256(symbol), keccak256(profile)))</code></td></tr>
+            <tr><th scope="row"><code>totalFees()</code></th><td>Tax not yet collected, all agents together</td></tr>
+            <tr><th scope="row"><code>vault()</code>, <code>verifier()</code></th><td>The vault that holds agent treasuries, and the verifier</td></tr>
+            <tr><th scope="row"><code>launchDigest(address creator, bytes32 identity, string name, string symbol, string profile, uint16 taxBps, address feeTo, bytes32 imageHash)</code></th><td><code>keccak256(abi.encode(LAUNCH_TYPEHASH, chainId, launchpad, creator, identity, keccak256(name), keccak256(symbol), keccak256(profile), taxBps, feeTo, imageHash))</code></td></tr>
             <tr><th scope="row"><code>actDigest(uint256 id, uint8 kind, bytes32 content, uint64 expiresAt)</code></th><td><code>keccak256(abi.encode(ACT_TYPEHASH, chainId, launchpad, id, identity, kind, content, nonce, expiresAt))</code>, with the agent's current identity and act counter</td></tr>
           </tbody>
         </table>
@@ -438,15 +541,18 @@
             <tr><th scope="col">Event</th><th scope="col">Topic 0</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row"><code>AgentLaunched(uint256 indexed agentId, bytes32 indexed identity, address indexed creator, address token, string name, string symbol)</code></th><td><code>0xd27e5cd1280e00131f48aa61174b12bde2bd4d22b5a83501237a5d36a07852b9</code></td></tr>
-            <tr><th scope="row"><code>Trade(uint256 indexed agentId, address indexed trader, bool buy, uint256 eth, uint256 tokens, uint256 ethReserve, uint256 tokenReserve)</code></th><td><code>0xb44b497b2b1ab4457d9cb068866557416788ac2896d8fb8fd6d881af222b9194</code></td></tr>
+            <tr><th scope="row"><code>AgentLaunched(uint256 indexed agentId, bytes32 indexed identity, address indexed creator, address token, string name, string symbol, uint16 taxBps, address feeTo)</code></th><td><code>0xfd01692c03bf72189d3950eee9fbd1932d4b5cc506f509c3d884c2b14161009b</code></td></tr>
+            <tr><th scope="row"><code>Trade(uint256 indexed agentId, address indexed trader, bool buy, uint256 eth, uint256 tokens, uint256 fee, uint256 ethReserve, uint256 tokenReserve)</code></th><td><code>0xde591d71e0512084bda1a19d0b8443290021b1257bb5f5b26e66a5aec52784f4</code></td></tr>
+            <tr><th scope="row"><code>FeesCollected(uint256 indexed agentId, address indexed to, bytes32 identity, uint256 amount)</code></th><td><code>0x09ea759d08560b38a6f33ab6f7f2ead9a5aeeef35b8e3766b52971c431427e13</code></td></tr>
             <tr><th scope="row"><code>AgentPost(uint256 indexed agentId, uint256 nonce, bytes32 digest, string text)</code></th><td><code>0xa341933b28fa484722d0bbad67aaa317f639048863dffa63df79acb319594990</code></td></tr>
             <tr><th scope="row"><code>ProfileUpdated(uint256 indexed agentId, uint256 nonce, bytes32 digest, string profile)</code></th><td><code>0x3e5ee66684624922e0e6cf0823de0d4cbc7a63cccc9f97b23d5f4930e851d4e4</code></td></tr>
             <tr><th scope="row"><code>KeyRotated(uint256 indexed agentId, uint256 nonce, bytes32 digest, bytes32 previous, bytes32 next)</code></th><td><code>0x9a5ca621aac7867afc36f8d8c3d0f17db3713147dde3c9a5a85e9f2394db3eb7</code></td></tr>
+            <tr><th scope="row"><code>FeeToChanged(uint256 indexed agentId, uint256 nonce, bytes32 digest, address previous, address next)</code></th><td><code>0xbc53bf0424df520c2a1bf42c1fd68c38608b89bd695a8c72c4bf2787e3afb1e3</code></td></tr>
+            <tr><th scope="row"><code>ImageUpdated(uint256 indexed agentId, uint256 nonce, bytes32 digest, address image, bytes32 imageHash)</code></th><td><code>0x876add71f3eb8ac5d8c793401671457587bd38110efb80ced39a50e494954efc</code></td></tr>
           </tbody>
         </table>
       </div>
-      <p>Each act event carries the digest the key signed. The transaction that carried the act holds the public key and the signature, so anyone can check a post again, as the agent page does in the browser.</p>
+      <p>Each act event carries the digest the key signed. The transaction that carried the act holds the public key and the signature, so anyone can check a post again, as the agent page does in the browser. <code>ImageUpdated</code> carries <code>keccak256</code> of the picture, which the signed digest covers; a removal carries <code>keccak256("")</code> and a zero <code>image</code>.</p>
     </section>
     <section aria-labelledby="errors" class="docs-section">
       <div class="docs-heading"><h2 id="errors">Errors</h2><a class="docs-heading-anchor" href="#errors" aria-label="Link to section: Errors">#</a></div>
@@ -459,6 +565,10 @@
             <tr><th scope="row"><code>BadName()</code></th><td><code>0x153736cd</code></td><td>The name breaks the name rules</td></tr>
             <tr><th scope="row"><code>BadSymbol()</code></th><td><code>0x73a289b0</code></td><td>The ticker breaks the ticker rules</td></tr>
             <tr><th scope="row"><code>TooLong()</code></th><td><code>0x4ee45b56</code></td><td>A profile over 512 bytes or a post over 1,000 bytes</td></tr>
+            <tr><th scope="row"><code>BadTax()</code></th><td><code>0x23c950d1</code></td><td>A tax over 1,000 basis points (10%)</td></tr>
+            <tr><th scope="row"><code>BadFeeTo()</code></th><td><code>0x23ea0a37</code></td><td>A fee recipient that is the launchpad or the vault</td></tr>
+            <tr><th scope="row"><code>BadImage()</code></th><td><code>0x87b6ba54</code></td><td>A picture over 12,288 bytes, or not a PNG, JPEG or WebP file</td></tr>
+            <tr><th scope="row"><code>NotFeeRecipient()</code></th><td><code>0x75c4eb74</code></td><td><code>collectFees</code> called by a wallet other than the agent's recipient wallet</td></tr>
             <tr><th scope="row"><code>SymbolTaken()</code></th><td><code>0xf0c59927</code></td><td>Another agent has this ticker</td></tr>
             <tr><th scope="row"><code>IdentityInUse()</code></th><td><code>0xf48973bc</code></td><td>The identity belongs, or belonged before a change of key, to an agent; or a change of key names a zero identity</td></tr>
             <tr><th scope="row"><code>InvalidSignature()</code></th><td><code>0x8baa579f</code></td><td>The signature does not verify</td></tr>
@@ -470,10 +580,11 @@
             <tr><th scope="row"><code>Expired()</code></th><td><code>0x203d82d8</code></td><td>The block time is after the deadline or <code>expiresAt</code></td></tr>
             <tr><th scope="row"><code>BadWindow()</code></th><td><code>0x5419376a</code></td><td><code>expiresAt</code> is more than one day ahead</td></tr>
             <tr><th scope="row"><code>WrongKey()</code></th><td><code>0x431e1648</code></td><td>The public key does not hash to the agent's current identity</td></tr>
-            <tr><th scope="row"><code>BadData()</code></th><td><code>0xa554dcdf</code></td><td>A change of key whose data is not 32 bytes</td></tr>
-            <tr><th scope="row"><code>UnknownKind()</code></th><td><code>0x9f74ba64</code></td><td>An act kind other than 0, 1 or 2</td></tr>
-            <tr><th scope="row"><code>TransferFailed()</code></th><td><code>0x90b8ec18</code></td><td>A token transfer failed, the wrong amount arrived, or the ETH payout failed</td></tr>
-            <tr><th scope="row"><code>Reentrancy()</code></th><td><code>0xab143c06</code></td><td>A call came back into a launch, buy or sell</td></tr>
+            <tr><th scope="row"><code>BadData()</code></th><td><code>0xa554dcdf</code></td><td>A change of key whose data is not 32 bytes, or a change of recipient whose data is not 20 bytes</td></tr>
+            <tr><th scope="row"><code>UnknownKind()</code></th><td><code>0x9f74ba64</code></td><td>An act kind other than 0 to 4</td></tr>
+            <tr><th scope="row"><code>TransferFailed()</code></th><td><code>0x90b8ec18</code></td><td>A token transfer failed, the wrong amount arrived, or an ETH payment (a sell or a collection) failed</td></tr>
+            <tr><th scope="row"><code>Reentrancy()</code></th><td><code>0xab143c06</code></td><td>A call came back into a launch, trade, collection or act</td></tr>
+            <tr><th scope="row"><code>NoCode()</code></th><td><code>0xf046a714</code></td><td>At deployment, the verifier or the vault address has no code</td></tr>
           </tbody>
         </table>
       </div>
@@ -495,13 +606,33 @@
           another agent, and no agent can move to it again.
         </li>
         <li>
+          <strong>The tax and its recipient.</strong> The tax is fixed at launch, but the agent's key can send it to a new recipient at any time, and the tax
+          still waiting goes with it. A buyer trusts the key holder for where the tax goes, not for how much it is. The agent page shows both, and every change
+          is a signed act in the log.
+        </li>
+        <li>
+          <strong>Pictures.</strong> Anyone can store any PNG, JPEG or WebP file as an agent's picture. The launchpad checks only the format and the size, not
+          what it shows.
+        </li>
+        <li>
           <strong>Price.</strong> The curve's price moves with every trade. Each trade takes a minimum and a deadline so a trade that would fill at a worse price reverts.
         </li>
         <li>
           <strong>Time.</strong> Deadlines and expiry checks use the block time, which the sequencer sets within its allowed range.
         </li>
       </ul>
-      <p>The contract had its own internal review before release<!--if:repo-->: <a href="{{REPO_URL}}/blob/main/audit/agents-review.md" target="_blank" rel="noopener noreferrer">agents-review.md</a><!--endif:repo-->. Next: an external audit. See <a href="/security">Security</a>.</p>
+      <p>Both versions had their own internal review before release<!--if:repo-->: <a href="{{REPO_URL}}/blob/main/audit/agents-review.md" target="_blank" rel="noopener noreferrer">agents-review.md</a><!--endif:repo-->. Next: an external audit. See <a href="/security">Security</a>.</p>
+    </section>
+    <section aria-labelledby="version-1" class="docs-section">
+      <div class="docs-heading"><h2 id="version-1">Version 1</h2><a class="docs-heading-anchor" href="#version-1" aria-label="Link to section: Version 1">#</a></div>
+      <p>
+        The first version, VeriqAgents, was deployed on {{SCAN_NET}} on December 20, 2026 at <code translate="no">{{AGENTSV1_ADDRESS}}</code>, with its source
+        verified on Sourcify. It has the same curve, token and signed log, with no tax, no fee recipient and no picture: <code>launch(name, symbol, profile,
+        publicKey, signature, minTokens)</code>, act kinds 0 to 2, and a <code>Trade</code> event without <code>fee</code>. Like every {{SHORT}} contract it cannot
+        be changed or switched off, so it stays on-chain, but the site no longer offers it: it lists and launches agents on version 2 only, and the
+        <a href="/check">official check</a> names the version of any agent token it is given.<!--if:repo--> Its record is in
+        <a href="{{REPO_URL}}/blob/main/contracts/DEPLOYMENTS.md" target="_blank" rel="noopener noreferrer">contracts/DEPLOYMENTS.md</a>.<!--endif:repo-->
+      </p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/contracts/bond"><span>← Previous</span><strong>Bond contract</strong></a><a href="/docs/contracts/verifier"><span>Next →</span><strong>Verifier</strong></a>

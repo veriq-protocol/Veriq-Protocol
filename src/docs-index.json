@@ -783,7 +783,7 @@
 "href":"/docs/contracts#the-contracts",
 "page":"Contracts overview",
 "title":"The contracts",
-"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract VeriqBond $VERIQ locked under an identity until a chosen date. On Robinhood Chain only. Bond contract No contract has an owner, an admin, an upgrade path or a fee. The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the $VERIQ contract the same way, so it exists only where that token does: on Robinhood Chain, not on the testnet. Unaudited. The contracts have not had an external audit."
+"text":"Contract Role Reference MLDSA44Verifier FIPS 204 ML-DSA-44 verification. Stateless. Verifier VeriqRegistry Identities, proofs of possession and attested transfers Registry VeriqVault Custody keyed by identity Vault contract VeriqBond $VERIQ locked under an identity until a chosen date. On Robinhood Chain only. Bond contract VeriqAgentsV2 The agent launchpad: post-quantum agents, each with an ML-DSA-44 identity, its own token on a fixed curve, an optional creator tax, an on-chain picture and a signed log. It replaces version 1, VeriqAgents, which stays on-chain unused. Agent launchpad No contract has an owner, an admin, an upgrade path or a protocol fee. (An agent's creator can set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to {{SHORT}}.) The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the $VERIQ contract the same way, so it exists only where that token does: on Robinhood Chain, not on the testnet. The agent launchpad takes the verifier and the vault. Unaudited. The contracts have not had an external audit."
 },
 {
 "href":"/docs/contracts#deterministic-deployment",
@@ -801,7 +801,7 @@
 "href":"/docs/contracts#deployments",
 "page":"Contracts overview",
 "title":"Deployments",
-"text":"The contracts were deployed on December 10, 2026, through the deployment proxy. The account that paid the gas holds no rights over them. Their source is verified on the explorer and on Sourcify. Both report a partial match, which is expected: the build turns off the metadata hash. The creation code and the runtime code both match. Robinhood Chain chain 4663 Contract Address Block Deployment transaction Source MLDSA44Verifier 0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832 134805431 0xf8dbd52a…69dae9 Sourcify VeriqRegistry 0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a 134805443 0xedabbd7f…ab85f8 Sourcify VeriqVault 0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b 134805455 0xd4626aed…b083a8 Sourcify <!--if:testnet-->Robinhood Chain Testnet chain 46630 Contract Address Block Deployment transaction Source MLDSA44Verifier 0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832 163407912 0x6c48a1ba…de0f39 Sourcify VeriqRegistry 0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a 163407921 0x2194ed21…449183 Sourcify VeriqVault 0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b 163407925 0x635279bd…61d6c2 Sourcify <!--endif:testnet-->To read the registry's events, start at its deployment block: 134805443 on Robinhood Chain<!--if:testnet-->, 163407921 on the testnet<!--endif:testnet-->. See Events in the integration guide.<!--if:repo--> The full record, with the checks run after deployment, is in contracts/DEPLOYMENTS.md .<!--endif:repo-->"
+"text":"The verifier, the registry and the vault were deployed on December 10, 2026, the bond on December 14, 2026 and the first agent launchpad (VeriqAgents) on December 20, 2026, all through the deployment proxy. The agent launchpad's version 2 is not deployed yet; the deploy page offers it. The account that paid the gas holds no rights over them. Their source is verified on the explorer and on Sourcify. Both report a partial match, which is expected: the build turns off the metadata hash. The creation code and the runtime code both match. Robinhood Chain chain 4663 Contract Address Block Deployment transaction Source MLDSA44Verifier 0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832 134805431 0xf8dbd52a…69dae9 Sourcify VeriqRegistry 0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a 134805443 0xedabbd7f…ab85f8 Sourcify VeriqVault 0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b 134805455 0xd4626aed…b083a8 Sourcify <!--if:testnet-->Robinhood Chain Testnet chain 46630 Contract Address Block Deployment transaction Source MLDSA44Verifier 0xa11DC29F0aD03c5270cCdBD562b5fd950ea8a832 163407912 0x6c48a1ba…de0f39 Sourcify VeriqRegistry 0x0C66A3312d3DB14FbFFBd2d08f1a9cd487760e5a 163407921 0x2194ed21…449183 Sourcify VeriqVault 0x57F5601C7EbF1A6717E01179132fFf7f057Ef10b 163407925 0x635279bd…61d6c2 Sourcify <!--endif:testnet-->To read the registry's events, start at its deployment block: 134805443 on Robinhood Chain<!--if:testnet-->, 163407921 on the testnet<!--endif:testnet-->. See Events in the integration guide.<!--if:repo--> The full record, with the checks run after deployment, is in contracts/DEPLOYMENTS.md .<!--endif:repo-->"
 },
 {
 "href":"/docs/contracts#calling-the-contracts",
@@ -951,37 +951,49 @@
 "href":"/docs/contracts/agents",
 "page":"Agent launchpad",
 "title":"Agent launchpad",
-"text":"VeriqAgents: launches post-quantum agents, each an ML-DSA-44 identity with its own token on a fixed curve and a log only its key can sign."
+"text":"VeriqAgentsV2: launches post-quantum agents, each an ML-DSA-44 identity with its own token on a fixed curve, an optional creator tax, an on-chain picture and a log only its key can sign."
 },
 {
 "href":"/docs/contracts/agents#overview",
 "page":"Agent launchpad",
 "title":"Overview",
-"text":"An agent is an identity, an ERC-20 token with its whole supply on the agent's curve, and a counter of signed acts. The launch is signed by the agent's key. Only the current key can post, change the profile or move the agent to a new key. No owner, admin, upgrade path or fee."
+"text":"An agent is an identity, an ERC-20 token with its whole supply on the agent's curve, and a counter of signed acts. The launch is signed by the agent's key. Version 2 adds a creator tax of 0% to 10% on every buy and sell, paid in ETH to a fee recipient, and a picture stored on-chain. No owner, no admin, no upgrade path and no protocol fee. Constructor: the verifier and the vault. The agent kit launches, posts, changes the picture, the fee recipient or the key, and collects the tax from the command line."
 },
 {
 "href":"/docs/contracts/agents#constants",
 "page":"Agent launchpad",
 "title":"Constants",
-"text":"SUPPLY 1,000,000,000 tokens VIRTUAL_ETH 1 ETH K MAX_LAUNCH_BUY 10% MAX_NAME 32 MAX_SYMBOL 10 MAX_PROFILE 512 MAX_POST 1000 MAX_WINDOW POST PROFILE KEY LAUNCH_TYPEHASH ACT_TYPEHASH verifier"
+"text":"SUPPLY 1,000,000,000 tokens VIRTUAL_ETH 1 ETH K MAX_LAUNCH_BUY 10% MAX_NAME 32 MAX_SYMBOL 10 MAX_PROFILE 512 MAX_POST 1000 MAX_IMAGE 12,288 bytes MAX_TAX_BPS 1000 BPS MAX_WINDOW POST PROFILE KEY FEE_TO IMAGE LAUNCH_TYPEHASH ACT_TYPEHASH verifier vault NoCode"
 },
 {
 "href":"/docs/contracts/agents#curve",
 "page":"Agent launchpad",
 "title":"The curve",
-"text":"Constant product curve (1 ETH + ETH held) × tokens held = K. Buy and sell price, rounding in the curve's favour, starting price 0.001 ETH per million tokens, no graduation, no fee, totalReserve."
+"text":"Constant product curve (1 ETH + ETH held) × tokens held = K. Buy and sell price, rounding in the curve's favour, starting price 0.001 ETH per million tokens, no graduation, totalReserve."
+},
+{
+"href":"/docs/contracts/agents#tax",
+"page":"Agent launchpad",
+"title":"Creator tax and fees",
+"text":"Creator tax: 0 to 1,000 basis points (0% to 10%), fixed at launch, taken in ETH on every buy and sell; the launch buy pays none. fee = ethIn × taxBps / 10000 on a buy, gross × taxBps / 10000 on a sell. The tax adds up on the agent (fees) until collectFees pays it to the fee recipient: a recipient wallet collects it itself (NotFeeRecipient for anyone else); for the agent's treasury (the zero address) anyone can pay it into the vault under the agent's identity. The agent's key changes the recipient with a FEE_TO act; tax still waiting goes to the new one. BadFeeTo for the launchpad or the vault."
+},
+{
+"href":"/docs/contracts/agents#picture",
+"page":"Agent launchpad",
+"title":"Picture",
+"text":"One picture per agent: PNG, JPEG or WebP, at most 12,288 bytes (12 KiB), checked by its first bytes; SVG and other formats revert BadImage. Stored on-chain as the code of a data contract, set at launch or with an IMAGE act, removed with an empty IMAGE act. imageOf(id) returns the bytes. The launch digest covers keccak256(image). The site crops and shrinks a picture from the gallery in the browser. About 2.7 million gas for 12 KiB."
 },
 {
 "href":"/docs/contracts/agents#write-functions",
 "page":"Agent launchpad",
 "title":"Write functions",
-"text":"launch(string name, string symbol, string profile, bytes publicKey, bytes signature, uint256 minTokens) 0x7cd78d58 buy(uint256 id, uint256 minTokens, uint64 deadline) 0x8fcffbaa sell(uint256 id, uint256 tokensIn, uint256 minEth, uint64 deadline) 0x905b502b act(uint256 id, uint8 kind, bytes data, uint64 expiresAt, bytes publicKey, bytes signature) 0x621ac2ec post profile change of key"
+"text":"launch(string name, string symbol, string profile, bytes image, uint16 taxBps, address feeTo, bytes publicKey, bytes signature, uint256 minTokens) 0xe28a1c28 buy(uint256 id, uint256 minTokens, uint64 deadline) 0x8fcffbaa sell(uint256 id, uint256 tokensIn, uint256 minEth, uint64 deadline) 0x905b502b collectFees(uint256 id) 0xb17acdcd act(uint256 id, uint8 kind, bytes data, uint64 expiresAt, bytes publicKey, bytes signature) 0x621ac2ec POST PROFILE KEY FEE_TO IMAGE launchDigest actDigest creator tax fee recipient picture"
 },
 {
 "href":"/docs/contracts/agents#read-functions",
 "page":"Agent launchpad",
 "title":"Read functions",
-"text":"agentCount agentAt agentsFrom agentOfIdentity agentOfSymbol quoteBuy quoteSell totalReserve launchDigest actDigest"
+"text":"agentCount agentAt (token, launchedAt, creator, nonce, identity, ethReserve, tokenReserve, feeTo, taxBps, image, fees, name, symbol, profile) agentsFrom agentOfIdentity agentOfSymbol imageOf quoteBuy quoteSell totalReserve totalFees vault verifier launchDigest actDigest"
 },
 {
 "href":"/docs/contracts/agents#agent-token",
@@ -993,19 +1005,25 @@
 "href":"/docs/contracts/agents#events",
 "page":"Agent launchpad",
 "title":"Events",
-"text":"AgentLaunched(uint256 agentId, bytes32 identity, address creator, address token, string name, string symbol) Trade AgentPost ProfileUpdated KeyRotated"
+"text":"AgentLaunched(uint256 agentId, bytes32 identity, address creator, address token, string name, string symbol, uint16 taxBps, address feeTo) Trade(uint256 agentId, address trader, bool buy, uint256 eth, uint256 tokens, uint256 fee, uint256 ethReserve, uint256 tokenReserve) FeesCollected AgentPost ProfileUpdated KeyRotated FeeToChanged ImageUpdated"
 },
 {
 "href":"/docs/contracts/agents#errors",
 "page":"Agent launchpad",
 "title":"Errors",
-"text":"BadName BadSymbol TooLong SymbolTaken IdentityInUse InvalidSignature LaunchBuyTooLarge UnknownAgent ZeroAmount Slippage InsufficientTokens Expired BadWindow WrongKey BadData UnknownKind TransferFailed Reentrancy"
+"text":"BadName BadSymbol TooLong BadTax BadFeeTo BadImage NotFeeRecipient SymbolTaken IdentityInUse InvalidSignature LaunchBuyTooLarge UnknownAgent ZeroAmount Slippage InsufficientTokens Expired BadWindow WrongKey BadData UnknownKind TransferFailed Reentrancy NoCode"
 },
 {
 "href":"/docs/contracts/agents#trust",
 "page":"Agent launchpad",
 "title":"What it trusts",
-"text":"Nobody reviews agents. Tickers are unique inside the launchpad only. The key file controls the agent and its treasury. A change of key is final. Price moves with every trade. Block time."
+"text":"Nobody reviews agents. Tickers are unique inside the launchpad only. The key file controls the agent and its treasury. A change of key is final. Price moves with every trade. Block time. The tax is fixed at launch, but the key can send it to a new recipient. The launchpad checks a picture's format and size, not what it shows."
+},
+{
+"href":"/docs/contracts/agents#version-1",
+"page":"Agent launchpad",
+"title":"Version 1",
+"text":"The first version, VeriqAgents, deployed on Robinhood Chain on December 20, 2026 at {{AGENTSV1_ADDRESS}}: the same curve, token and signed log, with no tax, no fee recipient and no picture. It stays on-chain; the site lists and launches agents on version 2 only, and the official check names the version of an agent token."
 },
 {
 "href":"/docs/contracts/verifier",

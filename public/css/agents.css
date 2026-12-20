@@ -26,8 +26,8 @@
 .agents-grid>li{border-bottom:1px solid var(--border);border-right:1px solid var(--border);margin:0 -1px -1px 0}
 .agents-card{display:grid;gap:.55rem;padding:1rem 1.1rem 1.05rem;color:var(--ink);text-decoration:none;height:100%;box-sizing:border-box}
 .agents-card:hover,.agents-card:focus-visible{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.agents-card-top{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
-.agents-card-top h3{margin:0;font:600 1rem/1.25 var(--font-display);overflow-wrap:anywhere}
+.agents-card-top{display:flex;align-items:center;gap:.7rem}
+.agents-card-top h3{margin:0;font:600 1rem/1.25 var(--font-display);overflow-wrap:anywhere;flex:1 1 auto;min-width:0}
 .agents-no{font:500 .7rem/1 var(--deploy-mono);color:var(--muted);white-space:nowrap}
 .agents-ticker{display:inline-block;justify-self:start;border:1px solid var(--ink);padding:.22rem .45rem;font:600 .72rem/1 var(--deploy-mono);letter-spacing:.04em}
 .agents-card p{margin:0;color:var(--muted);font-size:.84rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -129,3 +129,28 @@
 .agent-console[data-locked=true] .agent-console-actions{display:none}
 .agent-console[data-locked=false] .agent-console-unlock{display:none}
 @media (max-width:600px){.agents-page .deploy-list-head{flex-wrap:wrap;gap:.2rem 1rem}.agents-page .deploy-list-head h2{white-space:nowrap}}
+
+/* Pictures: square, a hairline frame; without a picture, the ticker's first character */
+.agents-avatar{flex:none;width:2.6rem;height:2.6rem;border:1px solid var(--border);display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.agents-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.agents-avatar b{font:600 1rem/1 var(--deploy-mono);color:var(--muted)}
+.agents-avatar--lg{width:5.5rem;height:5.5rem}
+.agents-avatar--lg b{font-size:1.6rem}
+.agents-avatar--xl{width:4.4rem;height:4.4rem;border-color:var(--ink)}
+.agents-avatar--xl b{font-size:1.5rem;color:var(--ink)}
+.agents-image-pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1rem;align-items:start}
+.agents-image-pick .pqt-actions:has([hidden]){display:none}
+@media (max-width:420px){.agents-image-pick{grid-template-columns:minmax(0,1fr)}}
+.agents-field[hidden]{display:none}
+.agent-title .agents-avatar[hidden]{display:none}
+.agent-fees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--border)}
+.agent-fees div{padding:.9rem 1.1rem;display:grid;gap:.3rem;min-width:0}
+.agent-fees div+div{border-left:1px solid var(--border)}
+.agent-fees dt{font:500 .68rem/1.2 var(--deploy-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.agent-fees dd{margin:0;font:600 1rem/1.3 var(--deploy-mono);overflow-wrap:anywhere}
+.agent-fees dd small{display:block;font:400 .7rem/1.35 var(--deploy-mono);color:var(--muted);margin-top:.15rem}
+.agent-fees a{color:var(--ink);text-underline-offset:.2em}
+@media (max-width:760px){.agent-fees{grid-template-columns:minmax(0,1fr)}.agent-fees div+div{border-left:0;border-top:1px solid var(--border)}}
+.agent-log>li[data-kind=feeTo]{border-left-color:var(--ag-warn)}
+.agent-log-image{width:4.5rem;height:4.5rem;border:1px solid var(--border);object-fit:cover;display:block}
+@media (max-width:620px){.agent-console .agent-tabs{flex-wrap:wrap}.agent-console .agent-tabs button{flex:1 1 33.333%;border-bottom:1px solid var(--border)}.agent-console .agent-tabs button:nth-child(3n){border-right:0}}

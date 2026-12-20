@@ -150,7 +150,8 @@ const T = {
   withdraw:
     "Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)",
   release: "Veriq.Release(uint256 chainId,address bond,bytes32 identity,uint256 id,address to,uint64 expiresAt)",
-  agentLaunch: "Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile)",
+  agentLaunch:
+    "Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile,uint16 taxBps,address feeTo,bytes32 image)",
   agentAct: "Veriq.AgentAct(uint256 chainId,address agents,uint256 agentId,bytes32 identity,uint8 kind,bytes32 content,uint256 nonce,uint64 expiresAt)",
 };
 const typed = (kind, types, values) => keccak(encode(["bytes32", ...types], [typehash(T[kind]), ...values]));
@@ -175,14 +176,17 @@ export const digests = {
     typed("withdraw", ["uint256", "address", "bytes32", "address", "address", "uint256", "uint256", "uint64"], [chainId, vault, identity, asset, to, amount, nonce, expiresAt]),
   release: ({ chainId, bond, identity, id, to, expiresAt }) =>
     typed("release", ["uint256", "address", "bytes32", "uint256", "address", "uint64"], [chainId, bond, identity, id, to, expiresAt]),
-  // Signed by the agent's key; creator = the wallet that will send launch().
-  agentLaunch: ({ chainId, agents, creator, identity, name, symbol, profile }) =>
+  // Signed by the agent's key; creator = the wallet that will send launch(). taxBps: the creator tax (0 to
+  // 1,000); feeTo: where the tax goes (the zero address for the agent's treasury); image: the picture's bytes
+  // (empty for none).
+  agentLaunch: ({ chainId, agents, creator, identity, name, symbol, profile, taxBps = 0, feeTo = ETH, image = new Uint8Array() }) =>
     typed(
       "agentLaunch",
-      ["uint256", "address", "address", "bytes32", "bytes32", "bytes32", "bytes32"],
-      [chainId, agents, creator, identity, keccak(name), keccak(symbol), keccak(profile)],
+      ["uint256", "address", "address", "bytes32", "bytes32", "bytes32", "bytes32", "uint16", "address", "bytes32"],
+      [chainId, agents, creator, identity, keccak(name), keccak(symbol), keccak(profile), taxBps, feeTo, keccak(image)],
     ),
-  // Signed by the agent's current key. data: the post text or profile (strings) or the next identity (bytes).
+  // Signed by the agent's current key. data: the post text or profile (strings), or bytes: the next identity
+  // (KEY), the 20-byte fee recipient (FEE_TO) or the picture (IMAGE).
   agentAct: ({ chainId, agents, agentId, identity, kind, data, nonce, expiresAt }) =>
     typed(
       "agentAct",
@@ -200,11 +204,14 @@ export const EVENTS = {
   Withdrawn: "Withdrawn(bytes32,address,address,uint256,uint256,bytes32)",
   Bonded: "Bonded(bytes32,uint256,address,uint256,uint64)",
   Released: "Released(bytes32,uint256,address,uint256,bytes32)",
-  AgentLaunched: "AgentLaunched(uint256,bytes32,address,address,string,string)",
-  Trade: "Trade(uint256,address,bool,uint256,uint256,uint256,uint256)",
+  AgentLaunched: "AgentLaunched(uint256,bytes32,address,address,string,string,uint16,address)",
+  Trade: "Trade(uint256,address,bool,uint256,uint256,uint256,uint256,uint256)",
   AgentPost: "AgentPost(uint256,uint256,bytes32,string)",
   ProfileUpdated: "ProfileUpdated(uint256,uint256,bytes32,string)",
   KeyRotated: "KeyRotated(uint256,uint256,bytes32,bytes32,bytes32)",
+  FeeToChanged: "FeeToChanged(uint256,uint256,bytes32,address,address)",
+  ImageUpdated: "ImageUpdated(uint256,uint256,bytes32,address,bytes32)",
+  FeesCollected: "FeesCollected(uint256,address,bytes32,uint256)",
 };
 
 // Reads go through window.Site.rpc (the chain's public RPC); writes go through the connected wallet.
@@ -422,14 +429,26 @@ export const bond = {
 };
 
 /* ---------- Agents ----------
-   VeriqAgents launches agents with an ML-DSA-44 key: each has a token (fixed supply, all of it on the
-   agent's constant-product curve, bought and sold for ETH) and a log of acts (posts, profile changes,
-   key changes) that its key signs and the contract checks. No owner, admin or fee. */
+   VeriqAgentsV2 launches agents with an ML-DSA-44 key: each has a token (fixed supply, all of it on the
+   agent's constant-product curve, bought and sold for ETH), a creator tax fixed at launch (0% to 10% of
+   each buy and sell, collected for the agent's fee recipient), an optional on-chain picture and a log of
+   acts (posts, profile, key, fee recipient and picture changes) that its key signs and the contract
+   checks. No owner, admin or protocol fee. */
 const A = () => DEPLOYMENTS.contracts.agents?.address ?? null;
 const AGENT_SUPPLY = 1_000_000_000n * 10n ** 18n;
 const AGENT_VIRTUAL_ETH = 10n ** 18n;
 const AGENT_K = AGENT_SUPPLY * AGENT_VIRTUAL_ETH;
 const ceilDiv = (a, b) => a / b + (a % b === 0n ? 0n : 1n);
+const AGENT_BPS = 10_000n;
+const agentTax = (amount, taxBps) => (BigInt(amount) * BigInt(taxBps || 0)) / AGENT_BPS;
+// The picture formats the contract accepts, by their first bytes. Anything else (SVG included) is refused.
+function imageType(b) {
+  if (!b || !b.length) return null;
+  if (b.length >= 8 && toHex(b.subarray(0, 8)) === "89504e470d0a1a0a") return "image/png";
+  if (b.length >= 3 && toHex(b.subarray(0, 3)) === "ffd8ff") return "image/jpeg";
+  if (b.length >= 12 && toHex(b.subarray(0, 4)) === "52494646" && toHex(b.subarray(8, 12)) === "57454250") return "image/webp";
+  return null;
+}
 // The contract's rule (_hasVeriq): "veriq" once letters are lower case, 1 l | ! read as i and 3 as e,
 // and spaces and punctuation are skipped.
 const foldChar = (c) => (/[A-Z]/.test(c) ? c.toLowerCase() : "1l|!".includes(c) ? "i" : c === "3" ? "e" : /[a-z0-9]/.test(c) ? c : "");
@@ -452,9 +471,13 @@ function agentRecord(b, at, id) {
     identity: "0x" + toHex(b.subarray(at + 4 * WORD, at + 5 * WORD)),
     ethReserve: word(5),
     tokenReserve: word(6),
-    name: str(7),
-    symbol: str(8),
-    profile: str(9),
+    feeTo: addr(7), // the zero address: the agent's treasury in the vault
+    taxBps: Number(word(8)),
+    image: addr(9), // the data contract that holds the picture; the zero address if none
+    fees: word(10), // tax earned and not yet collected
+    name: str(11),
+    symbol: str(12),
+    profile: str(13),
   };
 }
 async function rawCall(to, data, signal) {
@@ -474,7 +497,20 @@ export const agents = {
   MAX_PROFILE: 512,
   MAX_POST: 1000,
   MAX_WINDOW: 86400,
-  KIND: { POST: 0, PROFILE: 1, KEY: 2 },
+  MAX_TAX_BPS: 1000,
+  MAX_IMAGE: 12288,
+  KIND: { POST: 0, PROFILE: 1, KEY: 2, FEE_TO: 3, IMAGE: 4 },
+  // The tax a buy or sell of `amount` wei pays at `taxBps` (rounded down, as the contract does).
+  tax: agentTax,
+  imageType,
+  // Why the contract would refuse these picture bytes, or null.
+  checkImage(bytes) {
+    if (!bytes || !bytes.length) return null;
+    if (bytes.length > 12288) return `${bytes.length.toLocaleString("en-US")} bytes; the limit is 12,288.`;
+    return imageType(bytes) ? null : "Use a PNG, JPEG or WebP picture.";
+  },
+  // FEE_TO act data: the 20 bytes of the recipient, or 20 zero bytes for the agent's treasury.
+  feeToData: (address) => (address ? fromHex(address) : new Uint8Array(20)),
   // The same rules the contract applies, so a form can explain a problem before anything is signed.
   checkName(name) {
     const s = String(name);
@@ -494,13 +530,16 @@ export const agents = {
     const n = utf8(String(text)).length;
     return n > max ? `${n.toLocaleString("en-US")} bytes; the limit is ${max.toLocaleString("en-US")}.` : null;
   },
-  // Curve maths, the same rounding as the contract (always in the curve's favour).
+  // Curve maths, the same rounding as the contract (always in the curve's favour). taxBps: the agent's
+  // creator tax; buy takes it from the ETH paid, sell from the ETH the curve pays out.
   quote: {
-    buy: (ethReserve, tokenReserve, ethIn) => BigInt(tokenReserve) - ceilDiv(AGENT_K, AGENT_VIRTUAL_ETH + BigInt(ethReserve) + BigInt(ethIn)),
-    sell: (ethReserve, tokenReserve, tokensIn) => {
+    buy: (ethReserve, tokenReserve, ethIn, taxBps = 0) =>
+      BigInt(tokenReserve) - ceilDiv(AGENT_K, AGENT_VIRTUAL_ETH + BigInt(ethReserve) + BigInt(ethIn) - agentTax(ethIn, taxBps)),
+    sell: (ethReserve, tokenReserve, tokensIn, taxBps = 0) => {
       const t = BigInt(tokenReserve) + BigInt(tokensIn);
       if (t > AGENT_SUPPLY) throw new Error("More tokens than the curve has sold.");
-      return AGENT_VIRTUAL_ETH + BigInt(ethReserve) - ceilDiv(AGENT_K, t);
+      const gross = AGENT_VIRTUAL_ETH + BigInt(ethReserve) - ceilDiv(AGENT_K, t);
+      return gross - agentTax(gross, taxBps);
     },
     // ETH per whole token at the curve's current point, as a number (for display only).
     price: (ethReserve, tokenReserve) => Number(AGENT_VIRTUAL_ETH + BigInt(ethReserve)) / Number(BigInt(tokenReserve)),
@@ -515,6 +554,15 @@ export const agents = {
   async totalReserve(signal) {
     const [n] = await read(A(), "totalReserve()", [], [], ["uint256"], signal);
     return n;
+  },
+  async totalFees(signal) {
+    const [n] = await read(A(), "totalFees()", [], [], ["uint256"], signal);
+    return n;
+  },
+  // The agent's picture as bytes, or null if it has none.
+  async image(id, signal) {
+    const [b] = await read(A(), "imageOf(uint256)", ["uint256"], [id], ["bytes"], signal);
+    return b.length ? b : null;
   },
   async at(id, signal) {
     const b = await rawCall(A(), calldata("agentAt(uint256)", ["uint256"], [id]), signal);
@@ -556,8 +604,9 @@ export const agents = {
   async trades(id, signal) {
     const list = await logs(A(), EVENTS.Trade, [topicUint(id)], { signal });
     return list.map((l) => {
-      const [isBuy, eth, tokens, ethReserve, tokenReserve] = decode(["bool", "uint256", "uint256", "uint256", "uint256"], l.data);
-      return { trader: "0x" + l.topics[2].slice(26), buy: isBuy, eth, tokens, ethReserve, tokenReserve, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+      // eth: what the buyer paid (tax included) or the seller received (tax deducted); fee: the tax.
+      const [isBuy, eth, tokens, fee, ethReserve, tokenReserve] = decode(["bool", "uint256", "uint256", "uint256", "uint256", "uint256"], l.data);
+      return { trader: "0x" + l.topics[2].slice(26), buy: isBuy, eth, tokens, fee, ethReserve, tokenReserve, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
     });
   },
   async keyChanges(id, signal) {
@@ -567,12 +616,36 @@ export const agents = {
       return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
     });
   },
-  launchData: ({ name, symbol, profile, publicKey, signature, minTokens = 0n }) =>
+  async feeToChanges(id, signal) {
+    const list = await logs(A(), EVENTS.FeeToChanged, [topicUint(id)], { signal });
+    return list.map((l) => {
+      const [nonce, digest, previous, next] = decode(["uint256", "bytes32", "address", "address"], l.data);
+      return { nonce: Number(nonce), digest, previous, next, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+    });
+  },
+  // Picture changes; nonce is null for the picture set at launch.
+  async imageChanges(id, signal) {
+    const list = await logs(A(), EVENTS.ImageUpdated, [topicUint(id)], { signal });
+    return list.map((l) => {
+      const [nonce, digest, image, imageHash] = decode(["uint256", "bytes32", "address", "bytes32"], l.data);
+      return { nonce: nonce === 2n ** 256n - 1n ? null : Number(nonce), digest, image, imageHash, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+    });
+  },
+  // Tax payouts; to is the zero address when the tax went to the agent's treasury under `identity`.
+  async feePayouts(id, signal) {
+    const list = await logs(A(), EVENTS.FeesCollected, [topicUint(id)], { signal });
+    return list.map((l) => {
+      const [identity, amount] = decode(["bytes32", "uint256"], l.data);
+      return { to: "0x" + l.topics[2].slice(26), identity, amount, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
+    });
+  },
+  launchData: ({ name, symbol, profile, image = new Uint8Array(), taxBps = 0, feeTo = ETH, publicKey, signature, minTokens = 0n }) =>
     calldata(
-      "launch(string,string,string,bytes,bytes,uint256)",
-      ["string", "string", "string", "bytes", "bytes", "uint256"],
-      [name, symbol, profile, publicKey, signature, minTokens],
+      "launch(string,string,string,bytes,uint16,address,bytes,bytes,uint256)",
+      ["string", "string", "string", "bytes", "uint16", "address", "bytes", "bytes", "uint256"],
+      [name, symbol, profile, image, taxBps, feeTo, publicKey, signature, minTokens],
     ),
+  collectData: (id) => calldata("collectFees(uint256)", ["uint256"], [id]),
   buyData: (id, minTokens, deadline) => calldata("buy(uint256,uint256,uint64)", ["uint256", "uint256", "uint64"], [id, minTokens, deadline]),
   sellData: (id, tokensIn, minEth, deadline) =>
     calldata("sell(uint256,uint256,uint256,uint64)", ["uint256", "uint256", "uint256", "uint64"], [id, tokensIn, minEth, deadline]),

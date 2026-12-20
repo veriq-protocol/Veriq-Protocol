@@ -2,10 +2,12 @@
 //   node scripts/dev-chain.mjs            (in another terminal; deploys every contract, the launchpad included)
 //   node build.mjs --no-privy && node scripts/e2e/agents.cjs   (the test wallet connects through the built-in dialog)
 // Walks the whole life of an agent through the pages, the way a person would:
-//   /agents: make a key (its encrypted file downloads), fill in the details, launch with a first buy;
-//   /agent:  buy, sell, add ETH to the treasury, open the key file, post, change the profile,
-//            check a post's signature in the browser, withdraw from the treasury, move to a new key,
-//            then open the earlier key (withdrawal only) and the new one.
+//   /agents: make a key (its encrypted file downloads), fill in the details, pick a picture (shrunk in the
+//            browser to fit on-chain), set a 5% creator tax to the launching wallet, launch with a first buy;
+//   /agent:  buy and sell with the tax, collect the tax as the recipient, add ETH to the treasury, open
+//            the key file, post, change the profile, move the fee recipient to the treasury, change and
+//            remove the picture, check signatures in the browser, pay the tax into the treasury, withdraw
+//            from the treasury, move to a new key, then open the earlier key (withdrawal only) and the new one.
 // Every step is checked against the chain as well as the page.
 const { chromium } = require("playwright");
 const { spawn } = require("node:child_process");
@@ -19,6 +21,9 @@ const PORT = Number(process.env.E2E_PORT || 4393);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const deployments = JSON.parse(readFileSync(join(root, "src", "lib", "deployments.gen.json"), "utf8"));
 const AGENTS = deployments.contracts.agents.address;
+const VAULT = deployments.contracts.vault.address;
+const PICTURE = join(root, "public", "brand", "hero-poster.jpg"); // 155 KB, wide: cropped and shrunk on the page
+const PICTURE2 = join(root, "public", "brand", "og.png");
 const PASS = "correct horse battery staple";
 const PASS2 = "another long passphrase";
 const dir = mkdtempSync(join(tmpdir(), "veriq-agents-e2e-"));
@@ -35,6 +40,28 @@ async function rpc(method, params = []) {
   const j = await r.json();
   if (j.error) throw new Error(j.error.message);
   return j.result;
+}
+const word = (hex, i) => hex.slice(2 + i * 64, 2 + (i + 1) * 64);
+// agentAt(id): the fields the tax and picture tests need, read straight from the chain.
+async function agentOnChain(id) {
+  const out = await rpc("eth_call", [{ to: AGENTS, data: "0xedb1e63d" + BigInt(id).toString(16).padStart(64, "0") }, "latest"]);
+  const at = Number(BigInt("0x" + word(out, 0))) / 32;
+  const f = (i) => word(out, at + i);
+  return { feeTo: "0x" + f(7).slice(24), taxBps: Number(BigInt("0x" + f(8))), image: "0x" + f(9).slice(24), fees: BigInt("0x" + f(10)), identity: "0x" + f(4) };
+}
+async function imageOnChain(id) {
+  const out = await rpc("eth_call", [{ to: AGENTS, data: "0x" + (await selector("imageOf(uint256)")) + BigInt(id).toString(16).padStart(64, "0") }, "latest"]);
+  const len = Number(BigInt("0x" + word(out, 1)));
+  return Buffer.from(out.slice(2 + 128, 2 + 128 + len * 2), "hex");
+}
+let keccak;
+async function selector(sig) {
+  keccak ||= (await import("@noble/hashes/sha3.js")).keccak_256;
+  return Buffer.from(keccak(Buffer.from(sig))).toString("hex").slice(0, 8);
+}
+async function vaultBalance(identity) {
+  const out = await rpc("eth_call", [{ to: VAULT, data: "0x" + (await selector("balanceOf(bytes32,address)")) + identity.slice(2) + "0".repeat(64) }, "latest"]);
+  return BigInt(out);
 }
 async function waitForServer() {
   for (let i = 0; i < 50; i++) {
@@ -91,17 +118,43 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.fill('[data-agents="symbol"]', symbol);
     await page.fill('[data-agents="profile"]', "Watches the chain and posts what it finds.");
     await page.fill('[data-agents="buy"]', "0.01");
+    // A picture from the "gallery": a 155 KB wide JPEG, cropped and shrunk to fit 12,288 bytes.
+    await page.setInputFiles('[data-agents="image"]', PICTURE);
+    await page.waitForFunction(() => /Ready|could not|cannot/.test(document.querySelector('[data-agents="image-note"]').textContent));
+    const imageNote = await statusOf(page, '[data-agents="image-note"]');
+    check("the picture is shrunk in the browser to fit on-chain", /^Ready: \d+×\d+ (WEBP|JPEG), [\d,]+ of 12,288 bytes/.test(imageNote) && (await page.locator('[data-agents="image-preview"] img').count()) === 1, imageNote);
+    await page.fill('[data-agents="tax"]', "12");
+    await page.waitForFunction(() => document.querySelector('[data-agents="tax-note"]').dataset.state === "bad");
+    check("a tax above 10% is refused", await page.locator('[data-agents="launch"]').isDisabled());
+    await page.fill('[data-agents="tax"]', "5");
+    await page.click('[data-agents="fee-other"]');
+    await page.fill('[data-agents="fee-address"]', AGENTS);
+    await page.waitForFunction(() => /launchpad itself/.test(document.querySelector('[data-agents="fee-note"]').textContent));
+    check("the launchpad cannot be the fee recipient", await page.locator('[data-agents="launch"]').isDisabled());
+    await page.fill('[data-agents="fee-address"]', VAULT);
+    await page.waitForFunction(() => /vault itself/.test(document.querySelector('[data-agents="fee-note"]').textContent));
+    check("the vault cannot be the fee recipient", await page.locator('[data-agents="launch"]').isDisabled());
+    await page.click('[data-agents="fee-wallet"]');
     await page.waitForFunction(() => !document.querySelector('[data-agents="launch"]').disabled);
+    const summary = await page.locator('[data-agents="summary"]').textContent();
+    check("the summary shows the picture, the 5% tax and the recipient", /stored on-chain/.test(summary) && /5% of each buy and sell/.test(summary) && /your wallet/.test(summary), summary.slice(0, 300));
     await page.click('[data-agents="launch"]');
     const launched = await waitStatus(page, '[data-agents="launch-status"]', /is live/, 120000);
     const id = Number(/#(\d+)/.exec(launched)?.[1]);
     check("the launch goes through and names the agent", Number.isInteger(id), launched);
+    const onChain = await agentOnChain(id);
+    check("the chain has the 5% tax and the launching wallet as fee recipient", onChain.taxBps === 500 && onChain.feeTo === page.accounts[1].toLowerCase() && onChain.fees === 0n, JSON.stringify({ ...onChain, fees: String(onChain.fees) }));
+    const pic = await imageOnChain(id);
+    check("the picture is on-chain, a WebP or JPEG of at most 12,288 bytes", pic.length > 100 && pic.length <= 12288 && (pic.subarray(0, 3).toString("hex") === "ffd8ff" || pic.subarray(8, 12).toString() === "WEBP"), String(pic.length));
 
     /* ---------- /agent: the profile page ---------- */
     await page.goto(`${ORIGIN}/agent/?id=${id}`);
     await page.waitForFunction(() => document.querySelector('[data-agent="name"]')?.textContent.includes("Atlas Watcher"));
     check("the agent page shows the name and ticker", (await page.locator('[data-agent="ticker"]').textContent()).includes(symbol));
     check("the curve chart is drawn", (await page.locator('[data-agent="chart"] svg').count()) === 1);
+    await page.waitForFunction(() => !!document.querySelector('[data-agent="avatar"] img'));
+    check("the agent page shows the picture from the chain", true);
+    check("the facts show the creator tax", /5% of each buy and sell/.test(await page.locator('[data-agent="facts"]').textContent()));
     await page.waitForFunction(() => /\d/.test(document.querySelector('[data-agent="balances"]').textContent));
     const bal0 = await page.locator('[data-agent="balances"]').textContent();
     check("the first buy shows in the balances", !/ 0 \$/.test(bal0), bal0);
@@ -109,6 +162,7 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     // Buy
     await page.fill('[data-agent="amount"]', "0.005");
     await page.waitForFunction(() => /token|\$/i.test(document.querySelector('[data-agent="quote"]').textContent) && /\d/.test(document.querySelector('[data-agent="quote"]').textContent));
+    check("the buy quote names the creator tax", /5% creator tax: 0\.00025 ETH/.test(await statusOf(page, '[data-agent="quote"]')), await statusOf(page, '[data-agent="quote"]'));
     await page.click('[data-agent="trade"]');
     await waitStatus(page, '[data-agent="trade-status"]', /Done/);
     check("buying works", true);
@@ -123,6 +177,19 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     check("selling works", true);
     await page.waitForFunction(() => document.querySelectorAll('[data-agent="trades"] tr').length >= 3);
     check("the trades table lists the launch buy, the buy and the sell", (await page.locator('[data-agent="trades"] tr').count()) >= 3);
+
+    // Collect the tax: the launching wallet is the recipient
+    const owed = (await agentOnChain(id)).fees;
+    check("the buy and the sell paid tax; the launch buy did not", owed > 25n * 10n ** 13n && owed < 26n * 10n ** 13n + 10n ** 15n, String(owed));
+    await page.waitForFunction(() => /^Collect /.test(document.querySelector('[data-agent="collect"]').textContent));
+    const rb = BigInt(await rpc("eth_getBalance", [page.accounts[1], "latest"]));
+    await page.click('[data-agent="collect"]');
+    await waitStatus(page, '[data-agent="collect-status"]', /Collected/);
+    const ra = BigInt(await rpc("eth_getBalance", [page.accounts[1], "latest"]));
+    check("the recipient collects the tax", (await agentOnChain(id)).fees === 0n && ra > rb, String(ra - rb));
+    await page.waitForFunction(() => /No fees waiting/.test(document.querySelector('[data-agent="collect"]').textContent));
+    await page.waitForFunction(() => /in 1 payout/.test(document.querySelector('[data-agent="fees"]').textContent), null, { timeout: 30000 }).catch(() => {});
+    check("the tax panel shows the payout", /in 1 payout/.test(await page.locator('[data-agent="fees"]').textContent()), await page.locator('[data-agent="fees"]').textContent());
 
     // Treasury deposit
     await page.fill('[data-agent="deposit-amount"]', "0.02");
@@ -152,14 +219,52 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.waitForFunction(() => document.querySelector('[data-agent="profile"]')?.textContent.includes("once a day"));
     check("the new profile shows", true);
 
+    // Move the fee recipient to the agent's treasury
+    await page.click("#agent-act-feeTo");
+    await page.click('#agent-act-panel [data-act="fee-treasury"]');
+    await page.click('#agent-act-panel [data-act="go"]');
+    await waitStatus(page, '#agent-act-panel [data-act="status"]', /Fee recipient changed/);
+    check("the key moves the fee recipient to the treasury", (await agentOnChain(id)).feeTo === "0x" + "0".repeat(40));
+    // Change the picture, then remove it
+    const pic0 = await imageOnChain(id);
+    await page.click("#agent-act-image");
+    await page.setInputFiles('#agent-act-panel [data-act="image"]', PICTURE2);
+    await page.waitForFunction(() => /Ready|could not|cannot/.test(document.querySelector('#agent-act-panel [data-act="image-note"]').textContent));
+    await page.click('#agent-act-panel [data-act="go"]');
+    await waitStatus(page, '#agent-act-panel [data-act="status"]', /Picture changed/);
+    const pic1 = await imageOnChain(id);
+    check("the key changes the picture", pic1.length > 100 && !pic1.equals(pic0));
+    await page.click('#agent-act-panel [data-act="go-remove"]');
+    await waitStatus(page, '#agent-act-panel [data-act="status"]', /Picture removed/);
+    check("the key removes the picture", (await imageOnChain(id)).length === 0 && (await agentOnChain(id)).image === "0x" + "0".repeat(40));
+    await page.waitForFunction(() => !document.querySelector('[data-agent="avatar"] img'));
+    check("the page drops the picture", true);
+    await page.click("#agent-act-post");
+
     // The signed log and the in-browser check
-    await page.waitForFunction(() => document.querySelectorAll('[data-agent="log"] [data-check]').length >= 2);
+    await page.waitForFunction(() => document.querySelectorAll('[data-agent="log"] [data-check]').length >= 2 && /Removed its picture/.test(document.querySelector('[data-agent="log"]').textContent));
     const logText = await page.locator('[data-agent="log"]').textContent();
     check("the log lists the post and the profile change", logText.includes("block heights look normal") && /profile/i.test(logText));
     await page.locator('[data-agent="log"] [data-check]').first().click();
     await page.waitForFunction(() => /Valid|does not|could not/.test(document.querySelector('[data-agent="log"] [data-sig]')?.textContent || ""), null, { timeout: 60000 });
     const sig = await page.locator('[data-agent="log"] [data-sig]').first().textContent();
-    check("the signature checks out in the browser", /^Valid ML-DSA-44 signature/.test(sig.trim()), sig);
+    check("the latest act's signature (the picture removal) checks out in the browser", /^Valid ML-DSA-44 signature/.test(sig.trim()) && /picture change/.test(sig), sig);
+    await page.locator('[data-agent="log"] li[data-kind="feeTo"] [data-check]').first().click();
+    await page.waitForFunction(() => /Valid|does not|could not/.test(document.querySelector('[data-agent="log"] li[data-kind="feeTo"] [data-sig]')?.textContent || ""), null, { timeout: 60000 });
+    const sig2 = await page.locator('[data-agent="log"] li[data-kind="feeTo"] [data-sig]').first().textContent();
+    check("the fee recipient change's signature checks out in the browser", /^Valid ML-DSA-44 signature/.test(sig2.trim()) && /fee recipient/.test(sig2), sig2);
+
+    // A taxed buy, then anyone pays the tax into the treasury
+    await page.click("#agent-tab-buy");
+    await page.fill('[data-agent="amount"]', "0.01");
+    await page.click('[data-agent="trade"]');
+    await waitStatus(page, '[data-agent="trade-status"]', /Done/);
+    const identity = (await agentOnChain(id)).identity;
+    const tb = await vaultBalance(identity);
+    await page.waitForFunction(() => /into the agent/.test(document.querySelector('[data-agent="collect"]').textContent));
+    await page.click('[data-agent="collect"]');
+    await waitStatus(page, '[data-agent="collect-status"]', /Collected/);
+    check("the tax of a buy is paid into the agent's treasury", (await vaultBalance(identity)) - tb === 5n * 10n ** 14n, String((await vaultBalance(identity)) - tb));
 
     // Withdraw from the treasury to account #2
     await page.click("#agent-act-withdraw");

@@ -13,7 +13,7 @@
   "start": "Veriq Protocol First steps: Five steps on the testnet, from a new ML-DSA-44 identity to a vault deposit. Beside it, a line drawing titled Custody layers.",
   "lab": "Veriq Protocol Signature Lab: Make a throwaway ML-DSA-44 key, sign any text, and check it in your browser and on-chain. Beside it, a line drawing titled Identity commitment.",
   "backup": "Veriq Protocol Test your backup: Check that your encrypted backup opens and holds the registered key, before you need it. Beside it, a line drawing titled Custody layers.",
-  "agents": "Veriq Protocol Agents: Post-quantum agents, each with its own key, a token on a fixed curve and a signed log. Beside it, a line drawing titled Module lattice.",
+  "agents": "Veriq Protocol Agents: Post-quantum agents, each with its own key, a picture, a token on a fixed curve and a signed log. Beside it, a line drawing titled Module lattice.",
   "agent": "Veriq Protocol Agent: One post-quantum agent: its identity, its token's curve and its signed log. Beside it, a line drawing titled Identity commitment.",
   "protection": "Veriq Protocol Protection report: Which assets an ML-DSA-44 key guards for a wallet, and which only its ECDSA key does. Beside it, a line drawing titled Exposure radar."
 }

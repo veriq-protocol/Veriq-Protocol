@@ -1,7 +1,8 @@
-/* One agent (/agent/?id=N): its identity and token, the curve, buying and selling, the signed log (each
-   signature can be checked again in this browser from the transaction that carried it), the treasury
-   (its Vault balance) and the creator's identity, and, with the agent's key file, the agent's own
-   actions: post, profile, change of key and treasury withdrawal. */
+/* One agent (/agent/?id=N): its identity, picture and token, the curve, buying and selling (quoted with
+   the creator tax), the creator tax it has earned and the button that sends it to the fee recipient, the
+   signed log (each signature can be checked again in this browser from the transaction that carried it),
+   the treasury (its Vault balance) and the creator's identity, and, with the agent's key file, the
+   agent's own actions: post, profile, change of key, fee recipient, picture and treasury withdrawal. */
 (() => {
   "use strict";
   const V = window.Veriq;
@@ -30,6 +31,9 @@
     key: null, // the opened key: { seed, publicKey, secretKey, identity }
     keyRole: null, // "current" | "previous"
     nextKey: null, // a key made for a change of key, until it is submitted
+    feeMode: "wallet", // fee recipient act: "wallet" | "other" | "treasury"
+    newImage: null, // picture act: { bytes, type, size, url }
+    payouts: null, // FeesCollected events
     act: 0,
     lockAt: 0,
   };
@@ -50,15 +54,97 @@
     $("ticker").textContent = "$" + a.symbol;
     $("profile").textContent = a.profile ? U.clean(a.profile) : "No profile yet.";
     $("acts").textContent = `${a.nonce} signed act${a.nonce === 1 ? "" : "s"}`;
+    const av = $("avatar");
+    av.hidden = false;
+    av.outerHTML = U.avatar(a, U.imageUrl(null, a.image), "agents-avatar--xl").replace("<span ", '<span data-agent="avatar" ');
     const rows = [
       ["Agent", `#${a.id} · ${U.text(a.name)} · $${esc(a.symbol)}`],
       ["Identity", `<code>${esc(V.identityFromId(a.identity))}</code>`],
       ["Token", `${U.link("address", a.token)} <button type="button" class="deploy-button" data-agent="watch">Add to wallet</button>`],
-      ["Creator", `${U.link("address", a.creator)} <small>sent the launch; has no special rights</small>`],
+      ["Creator", `${U.link("address", a.creator)} <small>sent the launch; no allocation and no control</small>`],
+      ["Creator tax", a.taxBps ? `${esc(U.taxText(a.taxBps))} of each buy and sell, in ETH, fixed at launch` : "None: buys and sells pay no tax"],
+      ...(a.taxBps ? [["Fee recipient", feeToText(a.feeTo)]] : []),
       ["Launched", esc(new Date(a.launchedAt * 1000).toUTCString().replace(" GMT", " UTC"))],
       ["Launchpad", U.link("address", A.address)],
     ];
     $("facts").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  }
+
+  const feeToText = (to) =>
+    to === V.ETH ? "The agent’s treasury in the vault, under its current identity" : `${U.link("address", to)}${wallet.address && to === wallet.address.toLowerCase() ? " <small>your wallet</small>" : ""}`;
+  // The picture, read once per data contract (its bytes never change) and drawn from a typed blob URL.
+  async function loadImage() {
+    const a = S.agent;
+    if (!a.image || a.image === V.ETH || U.imageUrl(null, a.image)) return;
+    try {
+      const bytes = await A.image(ID);
+      if (bytes && U.imageUrl(bytes, a.image) && S.agent.image === a.image) renderHead();
+    } catch {}
+  }
+
+  /* ---------- Creator tax ---------- */
+  function renderFees() {
+    const a = S.agent;
+    $("fees-section").hidden = !a.taxBps && !a.fees;
+    if ($("fees-section").hidden) return;
+    $("fees-rate").textContent = `${U.taxText(a.taxBps)} of each buy and sell`;
+    const paid = S.payouts instanceof Array ? S.payouts.reduce((n, p) => n + p.amount, 0n) : null;
+    $("fees").innerHTML = [
+      ["Waiting to be sent", `${U.fmtEth(a.fees, 8)} ETH`, "held by the launchpad for the recipient"],
+      ["Sent so far", paid === null ? (S.payouts instanceof Error ? "Could not be read" : "Reading…") : `${U.fmtEth(paid, 8)} ETH`, paid === null ? "" : `in ${S.payouts.length} payout${S.payouts.length === 1 ? "" : "s"}`],
+      ["Fee recipient", null, ""],
+    ]
+      .map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v === null ? feeToText(a.feeTo) : esc(v)}${sub ? `<small>${esc(sub)}</small>` : ""}</dd></div>`)
+      .join("");
+    // A recipient wallet collects its tax itself; tax for the treasury can be paid in by anyone.
+    const b = $("collect");
+    const mine = a.feeTo === V.ETH || (wallet.address && wallet.address.toLowerCase() === a.feeTo);
+    b.disabled = S.busy || !a.fees || (!!wallet.address && !mine);
+    b.textContent = !a.fees
+      ? "No fees waiting"
+      : a.feeTo === V.ETH
+      ? `Pay ${U.fmtEth(a.fees, 6)} ETH into the agent’s treasury`
+      : !wallet.address
+      ? "Connect the recipient wallet to collect"
+      : mine
+      ? `Collect ${U.fmtEth(a.fees, 6)} ETH`
+      : "Only the recipient wallet can collect";
+  }
+  async function loadPayouts() {
+    try {
+      S.payouts = await A.feePayouts(ID);
+    } catch (err) {
+      S.payouts = err;
+    }
+    renderFees();
+  }
+  async function collect() {
+    if (S.busy) return;
+    if (!wallet.address) return openWalletDialog($("collect"));
+    const st = $("collect-status");
+    S.busy = true;
+    renderFees();
+    try {
+      await wallet.ensureChain();
+      const { hash } = await U.send(
+        {
+          to: A.address,
+          data: A.collectData(ID),
+          words: {
+            ZeroAmount: "There are no fees waiting to be collected.",
+            TransferFailed: "The fee recipient refused the payment. The fees stay in the launchpad until it accepts ETH or the agent’s key names another recipient.",
+          },
+        },
+        (s) => status(st, esc(s) + "…"),
+      );
+      status(st, `Collected: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`);
+      await refresh();
+    } catch (err) {
+      status(st, esc(err.message || "The payout failed."), true);
+    } finally {
+      S.busy = false;
+      renderFees();
+    }
   }
 
   // Drawn at the width it is shown at (up to 640 units), so the labels keep their size on a phone.
@@ -149,18 +235,20 @@
       const v = amountWei();
       if (v !== null && v > 0n) {
         if (buy) {
-          const out = A.quote.buy(a.ethReserve, a.tokenReserve, v);
+          const out = A.quote.buy(a.ethReserve, a.tokenReserve, v, a.taxBps);
           const min = (out * (10000n - S.slip)) / 10000n;
           quote = `≈ ${U.fmtTokens(out, 2)} $${a.symbol}; at least ${U.fmtTokens(min, 2)} with the price limit.`;
+          if (a.taxBps) quote += ` Includes the ${U.taxText(a.taxBps)} creator tax: ${U.fmtEth(A.tax(v, a.taxBps), 8)} ETH.`;
           if (S.eth !== null && v > S.eth) (quote = "That is more ETH than your wallet holds."), (bad = true);
           else ok = out > 0n;
         } else {
           const sold = A.quote.sold(a.tokenReserve);
           if (v > sold) (quote = "That is more than the curve has sold."), (bad = true);
           else {
-            const out = A.quote.sell(a.ethReserve, a.tokenReserve, v);
+            const out = A.quote.sell(a.ethReserve, a.tokenReserve, v, a.taxBps);
             const min = (out * (10000n - S.slip)) / 10000n;
             quote = `≈ ${U.fmtEth(out, 8)} ETH; at least ${U.fmtEth(min, 8)} with the price limit.`;
+            if (a.taxBps) quote += ` After the ${U.taxText(a.taxBps)} creator tax: ${U.fmtEth(A.tax(A.quote.sell(a.ethReserve, a.tokenReserve, v), a.taxBps), 8)} ETH.`;
             if (S.tokens !== null && v > S.tokens) (quote = `That is more $${a.symbol} than your wallet holds.`), (bad = true);
             else ok = out > 0n;
           }
@@ -211,10 +299,10 @@
       const deadline = nowSec() + 600;
       let tx;
       if (S.side === "buy") {
-        const out = A.quote.buy(S.agent.ethReserve, S.agent.tokenReserve, v);
+        const out = A.quote.buy(S.agent.ethReserve, S.agent.tokenReserve, v, S.agent.taxBps);
         tx = { to: A.address, data: A.buyData(ID, (out * (10000n - S.slip)) / 10000n, deadline), value: v };
       } else {
-        const out = A.quote.sell(S.agent.ethReserve, S.agent.tokenReserve, v);
+        const out = A.quote.sell(S.agent.ethReserve, S.agent.tokenReserve, v, S.agent.taxBps);
         tx = { to: A.address, data: A.sellData(ID, v, (out * (10000n - S.slip)) / 10000n, deadline) };
       }
       const { hash } = await U.send(tx, (s) => status(st, esc(s) + "…"));
@@ -232,7 +320,7 @@
   /* ---------- Signed log ---------- */
   async function loadLog() {
     try {
-      const [posts, profiles, keys] = await Promise.all([
+      const [posts, profiles, keys, fees, images] = await Promise.all([
         A.posts(ID),
         V.logs(A.address, V.EVENTS.ProfileUpdated, [V.topicUint(ID)]).then((list) =>
           list.map((l) => {
@@ -241,9 +329,17 @@
           }),
         ),
         A.keyChanges(ID),
+        A.feeToChanges(ID),
+        A.imageChanges(ID),
       ]);
       S.previous = keys.map((k) => k.previous);
-      S.log = [...posts.map((p) => ({ kind: "post", ...p })), ...profiles, ...keys.map((k) => ({ kind: "key", ...k }))].sort((x, y) => y.nonce - x.nonce);
+      S.log = [
+        ...posts.map((p) => ({ kind: "post", ...p })),
+        ...profiles,
+        ...keys.map((k) => ({ kind: "key", ...k })),
+        ...fees.map((f) => ({ kind: "feeTo", ...f })),
+        ...images.filter((i) => i.nonce !== null).map((i) => ({ kind: "image", ...i })), // the launch picture is not an act
+      ].sort((x, y) => y.nonce - x.nonce);
     } catch (err) {
       S.log = err;
     }
@@ -269,7 +365,13 @@
             ? `<p class="agent-post">${e.text ? U.text(e.text) : "<em>(empty post)</em>"}</p>`
             : e.kind === "profile"
             ? `<p class="agent-post"><strong>Changed its profile:</strong> ${U.text(e.text) || "<em>(empty)</em>"}</p>`
-            : `<p class="agent-post"><strong>Moved to a new key.</strong> From <code>${esc(U.shortId(e.previous))}</code> to <code>${esc(U.shortId(e.next))}</code>. Only the new key can act for the agent now.</p>`;
+            : e.kind === "key"
+            ? `<p class="agent-post"><strong>Moved to a new key.</strong> From <code>${esc(U.shortId(e.previous))}</code> to <code>${esc(U.shortId(e.next))}</code>. Only the new key can act for the agent now.</p>`
+            : e.kind === "feeTo"
+            ? `<p class="agent-post"><strong>Changed the fee recipient.</strong> From ${recipient(e.previous)} to ${recipient(e.next)}. Fees not yet sent go to the new recipient.</p>`
+            : e.image === V.ETH
+            ? `<p class="agent-post"><strong>Removed its picture.</strong></p>`
+            : `<p class="agent-post"><strong>Changed its picture.</strong> Picture hash <code>${esc(String(e.imageHash).slice(0, 18))}…</code></p>`;
         return (
           `<li data-kind="${e.kind}">${body}<div class="agent-post-meta"><span>Act ${e.nonce}</span><span>Block ${e.block.toLocaleString("en-US")}</span>` +
           `${U.link("tx", e.tx, e.tx.slice(0, 10) + "…")}<button type="button" data-check="${i}">Check the signature here</button></div><div data-sig="${i}"></div></li>`
@@ -277,6 +379,8 @@
       })
       .join("");
   }
+  const recipient = (to) => (to === V.ETH ? "the agent’s treasury" : `<code>${esc(U.short(to))}</code>`);
+  const ACT_NAMES = { post: "post", profile: "profile", key: "change of key", feeTo: "change of fee recipient", image: "picture change" };
   // Reads the transaction that carried an act and checks its ML-DSA-44 signature again in this browser.
   async function checkSig(i) {
     const e = S.log[i];
@@ -293,11 +397,18 @@
       const digest = V.digests.agentAct({ chainId: EVM.chainId, agents: A.address, agentId: ID, identity, kind, data, nonce: e.nonce, expiresAt });
       const sameDigest = "0x" + V.toHex(digest) === String(e.digest).toLowerCase();
       const valid = sameDigest && Number(id) === ID && V.pq.verify(signature, digest, publicKey);
-      const sameText = e.kind === "key" || new TextDecoder().decode(data) === e.text;
-      if (valid && sameText)
+      // The signed data must also be what the event says happened.
+      const hex = "0x" + V.toHex(data);
+      const sameData =
+        e.kind === "post" || e.kind === "profile"
+          ? new TextDecoder().decode(data) === e.text
+          : e.kind === "image"
+          ? "0x" + V.toHex(V.keccak(data)) === String(e.imageHash).toLowerCase()
+          : hex === String(e.next).toLowerCase(); // key: the next identity; feeTo: the next recipient
+      if (valid && sameData)
         say(
           "ok",
-          `Valid ML-DSA-44 signature, checked in this browser: key <code>${esc(U.shortId(identity))}</code> signed this ${e.kind === "key" ? "change of key" : e.kind}, as act ${e.nonce} of agent #${ID} on chain ${EVM.chainId}, valid until ${esc(new Date(Number(expiresAt) * 1000).toUTCString().replace(" GMT", " UTC"))}.`,
+          `Valid ML-DSA-44 signature, checked in this browser: key <code>${esc(U.shortId(identity))}</code> signed this ${ACT_NAMES[e.kind]}, as act ${e.nonce} of agent #${ID} on chain ${EVM.chainId}, valid until ${esc(new Date(Number(expiresAt) * 1000).toUTCString().replace(" GMT", " UTC"))}.`,
         );
       else say("bad", "The signature in this transaction does not match the logged act. Treat this entry with care and report it.");
     } catch (err) {
@@ -360,11 +471,13 @@
   }
 
   /* ---------- Acting as the agent ---------- */
-  const ACTS = ["post", "profile", "key", "withdraw"];
+  const ACTS = ["post", "profile", "key", "feeTo", "image", "withdraw"];
+  const W = ACTS.indexOf("withdraw"); // the only action an earlier key can still take
   function lock(message = "") {
     U.wipe(S.key);
     U.wipe(S.nextKey);
     S.key = S.nextKey = S.keyRole = null;
+    dropNewImage();
     clearTimeout(S.lockTimer);
     $("console").dataset.locked = "true";
     $("console-state").textContent = "Needs the agent’s key file";
@@ -390,7 +503,7 @@
       }
       S.key = key;
       S.keyRole = role;
-      S.act = role === "current" ? 0 : 3;
+      S.act = role === "current" ? 0 : W;
       $("console").dataset.locked = "false";
       $("console-state").textContent = role === "current" ? `Key open: ${U.shortId(key.identity)}` : `Earlier key open: treasury withdrawal only`;
       status(st, "");
@@ -407,7 +520,7 @@
     tabs.querySelectorAll('[role="tab"]').forEach((b, i) => {
       b.setAttribute("aria-selected", String(i === S.act));
       b.tabIndex = i === S.act ? 0 : -1;
-      b.disabled = S.keyRole === "previous" && i !== 3;
+      b.disabled = S.keyRole === "previous" && i !== W;
     });
     $("act-panel").setAttribute("aria-labelledby", `agent-act-${kind}`);
     const p = $("act-panel");
@@ -429,6 +542,23 @@
         `<div class="agents-keyline" data-act="next" hidden></div>` +
         `<label class="agents-check" data-act="saved-wrap" hidden><input type="checkbox" data-act="saved" /><span>I saved the new key file and its passphrase.</span></label>` +
         `<div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-act="go" disabled>Sign the change of key</button></div><p class="agents-status" data-act="status" role="status"></p>`;
+    else if (kind === "feeTo")
+      p.innerHTML =
+        `<dl class="pqt-facts"><div><dt>Creator tax</dt><dd>${S.agent.taxBps ? esc(U.taxText(S.agent.taxBps)) + " of each buy and sell" : "None: this agent earns no fees"}</dd></div><div><dt>Fee recipient now</dt><dd>${feeToText(S.agent.feeTo)}</dd></div></dl>` +
+        `<div class="agents-field"><span class="pqt-label" id="agent-fee-label">New fee recipient</span><div class="agents-choice" role="group" aria-labelledby="agent-fee-label">` +
+        `<button type="button" class="deploy-button" aria-pressed="${S.feeMode === "wallet"}" data-act="fee-wallet">My wallet</button>` +
+        `<button type="button" class="deploy-button" aria-pressed="${S.feeMode === "other"}" data-act="fee-other">Another address</button>` +
+        `<button type="button" class="deploy-button" aria-pressed="${S.feeMode === "treasury"}" data-act="fee-treasury">The agent’s treasury</button></div></div>` +
+        `<div class="agents-field" data-act="fee-address-wrap"${S.feeMode === "other" ? "" : " hidden"}><label class="pqt-label" for="agent-fee-address">Address</label><input id="agent-fee-address" class="pqt-input is-mono" autocomplete="off" spellcheck="false" placeholder="0x…" data-act="fee-address" /></div>` +
+        `<p class="pqt-hint">The key signs the new recipient with the agent’s act counter. Fees not yet sent go to the new recipient; payouts already made stay where they went.</p>` +
+        `<div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-act="go">Sign and change the recipient</button></div><p class="agents-status" data-act="status" role="status"></p>`;
+    else if (kind === "image")
+      p.innerHTML =
+        `<div class="agents-image-pick"><span class="agents-avatar agents-avatar--lg" data-act="preview"></span><div class="agents-field">` +
+        `<label class="pqt-label" for="agent-image">New picture</label><input id="agent-image" class="pqt-input" type="file" accept="image/*" data-act="image" />` +
+        `<small data-act="image-note">Choose a picture from your gallery or files. It is cropped to a square and shrunk to at most 12,288 bytes here, then stored on-chain.</small></div></div>` +
+        `<div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-act="go">Sign and change the picture</button>` +
+        `${S.agent.image !== V.ETH ? `<button type="button" class="deploy-button" data-act="go-remove">Sign and remove the picture</button>` : ""}</div><p class="agents-status" data-act="status" role="status"></p>`;
     else
       p.innerHTML =
         `<dl class="pqt-facts" data-act="bal"><div><dt>Treasury</dt><dd>Reading…</dd></div></dl>` +
@@ -441,11 +571,48 @@
       q("text").value = S.agent.profile;
       countBytes();
     }
+    if (kind === "image") showImagePreview();
     if (kind === "withdraw")
       V.vault
         .balanceOf(S.key.identity)
         .then((b) => (q("bal").innerHTML = `<div><dt>Treasury</dt><dd>${esc(U.fmtEth(b, 8))} ETH under <code>${esc(U.shortId(S.key.identity))}</code></dd></div>`))
         .catch((err) => (q("bal").innerHTML = `<div><dt>Treasury</dt><dd>${esc(err.message)}</dd></div>`));
+  }
+  // The picture act: the chosen picture, or the agent's current one, in the preview.
+  function showImagePreview() {
+    const pre = $("act-panel").querySelector('[data-act="preview"]');
+    if (!pre) return;
+    const url = S.newImage?.url || U.imageUrl(null, S.agent.image);
+    pre.innerHTML = url ? `<img src="${esc(url)}" alt="${S.newImage ? "The new picture" : "The current picture"}" />` : `<b>${esc(S.agent.symbol.slice(0, 1))}</b>`;
+  }
+  function dropNewImage() {
+    if (S.newImage?.url) URL.revokeObjectURL(S.newImage.url);
+    S.newImage = null;
+  }
+  let imageSeq = 0;
+  async function pickImage(input) {
+    const p = $("act-panel");
+    const noteEl = p.querySelector('[data-act="image-note"]');
+    const seq = ++imageSeq;
+    dropNewImage();
+    showImagePreview();
+    const file = input.files?.[0];
+    if (!file) return;
+    noteEl.textContent = "Shrinking the picture to fit on-chain…";
+    delete noteEl.dataset.state;
+    try {
+      const out = await U.shrinkImage(file);
+      if (seq !== imageSeq) return;
+      S.newImage = { ...out, url: URL.createObjectURL(new Blob([out.bytes], { type: out.type })) };
+      noteEl.textContent = `Ready: ${out.size}×${out.size} ${out.type.replace("image/", "").toUpperCase()}, ${out.bytes.length.toLocaleString("en-US")} of 12,288 bytes.`;
+      noteEl.dataset.state = "ok";
+    } catch (err) {
+      if (seq !== imageSeq) return;
+      noteEl.textContent = err.message;
+      noteEl.dataset.state = "bad";
+    }
+    showImagePreview();
+    touch();
   }
   function countBytes() {
     const p = $("act-panel");
@@ -481,7 +648,7 @@
       status(st, esc(err.message), true);
     }
   }
-  async function go() {
+  async function go(remove = false) {
     if (!S.key || S.busy) return;
     if (!wallet.address) return openWalletDialog($("act-panel").querySelector('[data-act="go"]'));
     const kind = ACTS[S.act];
@@ -525,28 +692,55 @@
       if (kind === "key") {
         if (!S.nextKey || !q("saved").checked) throw new Error("Make the new key and confirm that you saved its file first.");
         data = V.fromHex(S.nextKey.identity);
+      } else if (kind === "feeTo") {
+        let to = null;
+        if (S.feeMode === "wallet") to = wallet.address;
+        else if (S.feeMode === "other") {
+          to = validAddress(q("fee-address").value.trim());
+          if (!to || to === V.ETH) throw new Error("Enter the address that should receive the tax (0x and 40 hexadecimal characters).");
+          if (to.toLowerCase() === A.address.toLowerCase()) throw new Error("The launchpad itself cannot be the fee recipient.");
+          if (to.toLowerCase() === String(V.deployments?.contracts?.vault?.address || "").toLowerCase()) throw new Error("The vault itself cannot be the fee recipient. Choose the agent’s treasury instead.");
+        }
+        if (to && to.toLowerCase() === S.agent.feeTo) throw new Error("That is already the fee recipient.");
+        if (!to && S.agent.feeTo === V.ETH) throw new Error("The agent’s treasury is already the fee recipient.");
+        data = A.feeToData(to);
+      } else if (kind === "image") {
+        if (remove) data = new Uint8Array();
+        else {
+          if (!S.newImage) throw new Error("Choose a picture first.");
+          const why = A.checkImage(S.newImage.bytes);
+          if (why) throw new Error(why);
+          data = S.newImage.bytes;
+        }
       } else {
         data = q("text").value;
         const max = kind === "post" ? A.MAX_POST : A.MAX_PROFILE;
         const err = A.checkText(data, max);
         if (err) throw new Error(err);
       }
-      const code = A.KIND[kind === "post" ? "POST" : kind === "profile" ? "PROFILE" : "KEY"];
+      const code = A.KIND[{ post: "POST", profile: "PROFILE", key: "KEY", feeTo: "FEE_TO", image: "IMAGE" }[kind]];
       const digest = V.digests.agentAct({ chainId: EVM.chainId, agents: A.address, agentId: ID, identity: S.agent.identity, kind: code, data, nonce: S.agent.nonce, expiresAt });
       const content = "0x" + V.toHex(V.keccak(typeof data === "string" ? V.utf8(data) : data));
       const [theirs] = await V.read(A.address, "actDigest(uint256,uint8,bytes32,uint64)", ["uint256", "uint8", "bytes32", "uint64"], [ID, code, content, expiresAt], ["bytes32"]);
       if (theirs !== "0x" + V.toHex(digest)) throw new Error("The contract computes another digest than this page. Nothing was signed.");
       const signature = V.pq.sign(digest, S.key.secretKey);
       const { hash } = await U.send({ to: A.address, data: A.actData({ id: ID, kind: code, data, expiresAt, publicKey: S.key.publicKey, signature }) }, (s) => status(st, esc(s) + "…"));
-      const done = `${kind === "post" ? "Posted" : kind === "profile" ? "Profile saved" : "The agent moved to the new key"}: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`;
+      const done = `${
+        { post: "Posted", profile: "Profile saved", key: "The agent moved to the new key", feeTo: "Fee recipient changed", image: remove ? "Picture removed" : "Picture changed" }[kind]
+      }: ${U.link("tx", hash, hash.slice(0, 12) + "…")}`;
       if (kind === "key") {
         lock();
         status($("unlock-status"), `${done}. Open the new key file to act for the agent.`);
       } else {
         if (kind === "post") q("text").value = "";
+        if (kind === "image") dropNewImage();
         status(st, done);
       }
       await refresh();
+      if (kind === "feeTo" || kind === "image") {
+        renderAct(); // redraw with the new recipient or picture, keeping the message
+        status($("act-panel").querySelector('[data-act="status"]'), done);
+      }
     } catch (err) {
       status(st, esc(err.message || "The action failed."), true);
     } finally {
@@ -574,22 +768,25 @@
             .slice(0, 25)
             .map(
               (t) =>
-                `<tr class="agent-trade-row" data-side="${t.buy ? "buy" : "sell"}"><td>${t.buy ? "Buy" : "Sell"}</td><td>${esc(U.fmtEth(t.eth, 6))}</td><td>${esc(U.compact(t.tokens))}</td>` +
+                `<tr class="agent-trade-row" data-side="${t.buy ? "buy" : "sell"}"><td>${t.buy ? "Buy" : "Sell"}</td><td>${esc(U.fmtEth(t.eth, 6))}</td><td>${t.fee ? esc(U.fmtEth(t.fee, 6)) : "—"}</td><td>${esc(U.compact(t.tokens))}</td>` +
                 `<td>${U.link("address", t.trader, U.short(t.trader))}</td><td>${U.link("tx", t.tx, t.tx.slice(0, 10) + "…")}</td></tr>`,
             )
             .join("")
-        : `<tr><td colspan="5">No trades yet.</td></tr>`;
+        : `<tr><td colspan="6">No trades yet.</td></tr>`;
     } catch (err) {
-      body.innerHTML = `<tr><td colspan="5">Could not be read: ${esc(err.message)}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="6">Could not be read: ${esc(err.message)}</td></tr>`;
     }
   }
   async function refresh() {
     S.agent = await A.at(ID);
     renderHead();
     renderCurve();
+    renderFees();
     await loadBalances();
+    loadImage();
     loadTrades();
     loadLog();
+    if (S.agent.taxBps || S.agent.fees) loadPayouts();
   }
   async function load() {
     if (ID === null) return fail(`Choose an agent from the <a href="${esc(window.Site.withNetwork("/agents/"))}">list of agents</a>.`, "Choose an agent");
@@ -609,10 +806,13 @@
     $("body").hidden = false;
     renderHead();
     renderCurve();
+    renderFees();
     renderTrade();
     loadBalances();
+    loadImage();
     loadLog();
     loadTrades();
+    if (S.agent.taxBps || S.agent.fees) loadPayouts();
   }
 
   /* ---------- Events ---------- */
@@ -628,7 +828,7 @@
   });
   const actTabs = tablist($("actions"), {
     onSelect(i) {
-      if (S.keyRole === "previous" && i !== 3) return;
+      if (S.keyRole === "previous" && i !== W) return;
       S.act = i;
       actTabs.set(i);
       renderAct();
@@ -644,9 +844,19 @@
     if (chk) return checkSig(Number(chk.dataset.check));
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "go") return go();
+    if (act === "go-remove") return go(true);
     if (act === "make") return makeNext();
+    if (act === "fee-wallet" || act === "fee-other" || act === "fee-treasury") {
+      S.feeMode = act.slice(4);
+      const p = $("act-panel");
+      p.querySelectorAll('[data-act^="fee-"][aria-pressed]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.act === act)));
+      p.querySelector('[data-act="fee-address-wrap"]').hidden = S.feeMode !== "other";
+      if (S.feeMode === "other") p.querySelector('[data-act="fee-address"]').focus();
+      return touch();
+    }
     const k = e.target.closest("[data-agent]")?.dataset.agent;
     if (k === "trade") trade();
+    else if (k === "collect") collect();
     else if (k === "max" && S.tokens) {
       $("amount").value = V.formatUnits(S.tokens, 18, 18).replaceAll(",", "");
       renderTrade();
@@ -663,13 +873,17 @@
     }
   });
   main.addEventListener("change", (e) => {
+    if (e.target.dataset?.act === "image") return pickImage(e.target);
     if (e.target.dataset?.act === "saved") {
       const b = $("act-panel").querySelector('[data-act="go"]');
       if (b) b.disabled = !(S.nextKey && e.target.checked);
     }
   });
   wallet.on(() => {
-    if (S.agent) loadBalances();
+    if (!S.agent) return;
+    loadBalances();
+    renderHead();
+    renderFees();
   });
   addEventListener("pagehide", () => lock());
   let chartWidth = 0;

@@ -1,5 +1,7 @@
 # VeriqAgents: internal review
 
+This report covers both versions of the agent launchpad. Version 1 (`VeriqAgents`) is below; [version 2](#version-2) (`VeriqAgentsV2`, with the creator tax, the fee recipient and the picture) has its own section at the end.
+
 | | |
 | --- | --- |
 | Date | 2026-12-20 |
@@ -82,3 +84,83 @@ Gas on a local Shanghai chain with the real verifier (each run signs with fresh 
 Runtime size: `VeriqAgents` 11,587 bytes, `AgentToken` 1,648 bytes.
 
 Next: an external audit.
+
+## Version 2
+
+| | |
+| --- | --- |
+| Date | 2026-12-20 |
+| Scope | `contracts/src/VeriqAgentsV2.sol` (533 lines, SHA-256 `547d9e623325d4b5cc7a8b33a65acb984b47b88f2a0e6958a6cd733394c264d7`), which imports `AgentToken` from `VeriqAgents.sol` unchanged; the version 2 helpers in `src/lib/core.js` (ABI, `digests.agentLaunch`, the FEE_TO and IMAGE acts, `checkImage`); the pages `public/js/agents-common.js`, `public/js/agents.js`, `public/js/agent.js`, `public/js/check.js` and `public/js/deploy.js`; and the agent kit `tools/agent-kit/veriq-agent.mjs` |
+| Reviewer | Internal review by the project, with a second, independent internal pass over the contract that had not seen the first one's notes |
+| Deployment status | Not deployed at the time of this review. Every finding below was fixed or documented before the CREATE2 address was fixed |
+| Predicted address | `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` on Robinhood Chain mainnet (4663) and testnet (46630), through the same proxy and salt; constructor `(verifier, vault)` |
+
+### What changed from version 1
+
+Version 2 keeps the curve, `AgentToken`, the name and ticker rules, the identity bookkeeping and the signed log of version 1, and adds:
+
+- **Creator tax.** The launch digest (`Veriq.AgentLaunch`, now with `taxBps`, `feeTo` and `keccak256(image)`) fixes a tax of 0 to 1,000 basis points for good. A buy pays it out of the ETH sent, before the curve; a sell pays it out of the ETH the curve pays. The launch buy pays none. The tax is held per agent (`fees`), apart from the curve, and counted in `totalFees`.
+- **Fee recipient and `collectFees`.** The tax goes to a wallet, which must call `collectFees` itself, or, with the zero address, to the agent's treasury in `VeriqVault` under its current identity, which anyone can pay in. A new act kind, FEE_TO (3), signed by the agent's key, changes the recipient; tax still waiting goes to the new one.
+- **Picture.** A PNG, JPEG or WebP file of at most 12,288 bytes, checked by its first bytes, stored as the code of a data contract behind a `STOP` byte, set at launch or by a new act kind, IMAGE (4), removed by an empty IMAGE act, and read with `imageOf`.
+- **Constructor.** It takes the vault as well as the verifier, and refuses an address without code (`NoCode`). `act` is now guarded against reentrancy, like every other entry point.
+
+There is still no owner, admin, protocol fee, upgrade path, pause, `selfdestruct` or `delegatecall`. Nothing moves a curve's ETH or tokens except a trade, and nothing moves the tax except `collectFees`, to the recipient.
+
+### Method
+
+1. A line-by-line review of `VeriqAgentsV2.sol` against version 1 and the vault's `deposit`, and of the version 2 code in `core.js`, the pages and the kit.
+2. An attacker's checklist for the additions: tax rounding and the curve's solvency with the tax taken on both sides; a recipient that refuses ETH, reenters, or is the launchpad or the vault; who can call `collectFees`, and when; the recipient after a change of key; replay of the FEE_TO and IMAGE acts; picture formats, sizes and polyglot files; what a page does with a picture; and the launch digest covering the tax, the recipient and the picture.
+3. A second internal pass, by a reviewer who had not seen the first one's notes, over the contract alone.
+4. The test suite `contracts/test/agents.test.mjs`, rewritten for version 2: 303 checks with a test stand-in for the verifier, 295 with real ML-DSA-44 signatures (`--real`). Version 1's suite moved to `contracts/test/agents-v1.test.mjs` and still passes (202 and 197 checks), so the deployed version stays covered.
+5. The browser end-to-end test, `scripts/e2e/agents.cjs`: 50 steps, now including a launch with a picture from the files and a 5% tax, a refused 12% tax, the launchpad and the vault refused as recipient, collecting as the recipient, a change of recipient to the treasury, paying the treasury share in as another wallet, a change and a removal of the picture, and the signature check of each new act in the log.
+6. The agent kit end to end: `scripts/e2e/agent-kit.mjs`, 48 checks on a local chain and 52 on a local fork of Robinhood Chain mainnet with the real verifier and vault, and version 2 deployed on the fork at its predicted address.
+7. The compile settings keep every earlier artifact, and so every deployed contract's input and address, byte-for-byte the same.
+
+### Findings and resolution
+
+| ID | Severity | Finding | Resolution |
+| --- | --- | --- | --- |
+| B-01 | Low | `collectFees` could be called by anyone. If a recipient wallet was lost or its key leaked, the agent's key would sign a FEE_TO act to name a new one, but anyone watching could call `collectFees` first and push the tax still waiting to the lost or leaked wallet. | **Fixed.** When the agent names a wallet, only that wallet can collect (`NotFeeRecipient` for anyone else). With no wallet named, anyone can still pay the tax into the agent's treasury, where only the agent's key can move it. A FEE_TO act therefore moves everything still waiting to the new recipient. Tested for the relayer, the creator and the earlier recipient. |
+| B-02 | Low | The vault could be named as the fee recipient. The vault has no `receive` function, so a plain ETH payment to it reverts, and every collection would fail until the key changed the recipient. | **Fixed.** `_checkFeeTo` refuses the launchpad and the vault (`BadFeeTo`) at launch and in a FEE_TO act; the agent's treasury is chosen with the zero address. The site and the kit refuse both before signing. |
+| B-03 | Low | Version 2 does not know version 1's tickers or identities: a ticker or a key used on version 1 can be used again on version 2. | **Accepted and documented.** Each launchpad has its own list, as any two contracts would; a check in one direction cannot close the other, since version 1 cannot be changed. Version 1 has no agents, the site lists and launches on version 2 only, and `/check` names the version of any agent token it is given. |
+| B-04 | Info | The constructor did not check that the verifier and vault addresses hold code. | **Fixed.** It reverts `NoCode` if either has none. |
+| B-05 | Info | The NatSpec said the tax came "on top of" a buy. It comes out of the ETH sent. | **Fixed** in the NatSpec, the docs, the site and the kit's help. |
+| B-06 | Info | The picture check reads only the first bytes, so a file can start as a PNG and hold other data after it (a polyglot). | **Documented.** The launchpad never interprets the bytes. The site turns them into a `Blob` with the type the first bytes name and shows it only in an `<img>`, never as a document or a script, so no picture can run code in the page. SVG, which can carry scripts, is refused by the contract. |
+| B-07 | Info | `ImageUpdated` at launch carries the largest `uint256` as its nonce and the launch digest; a removal carries `keccak256("")` and a zero `image`. Earlier pictures stay readable in their data contracts. | **Documented** in the docs (events and the picture section). The agent page reads these values when it checks each act's signature. |
+| B-08 | Info | `Trade.eth` means the ETH sent, tax included, on a buy, and the ETH paid to the seller, after the tax, on a sell. | **Documented.** `Trade` now also carries `fee`, so either side can be rebuilt; the site's trade list shows the tax in its own column. |
+| B-09 | Info | With the treasury as recipient, `collectFees` deposits under the agent's current identity. After a change of key, tax collected later goes to the new identity, while earlier deposits stay under the earlier one. | **Documented** (as for version 1's treasury, A-10). The agent page lists treasury funds under earlier keys. |
+| B-10 | Info | The tax is fixed, but the key can change the recipient at any time, and the tax still waiting goes with it. | **By design and documented.** Recovery from a lost recipient wallet needs it. Every change is a signed act in the agent's public log, and the agent page shows the current recipient. |
+| B-11 | Info | Differences from version 1 that integrations must allow for: a new launch signature and digest, a new `Trade` and `AgentLaunched` event layout, and `act` with a reentrancy guard. | **By design.** The docs list version 2's selectors, topics and errors; version 1's stay in its section. |
+
+No finding lets anyone other than an agent's key holder change its log, profile, key, recipient or picture, change its tax, take the tax anywhere but the recipient, or take ETH or tokens from a curve except by trading on it.
+
+### Properties a reviewer should confirm
+
+1. Version 1's properties 1 to 6 hold for version 2, with the FEE_TO and IMAGE acts under the same signature rules.
+2. A launch signature fixes the tax, the recipient and the picture: none can be changed by the wallet that sends it.
+3. For every agent, `(1 ETH + ethReserve) × tokenReserve ≥ K`; `totalReserve + totalFees` is at most the launchpad's ETH balance; the sum of every agent's `fees` equals `totalFees`. The tax never comes out of a curve's reserve.
+4. Only `collectFees` moves the tax, only to the current recipient, and, for a recipient wallet, only when that wallet calls it.
+5. No picture that the contract accepts is anything but a PNG, JPEG or WebP file of at most 12,288 bytes, and a data contract cannot be called into.
+
+### Tests
+
+| Command | What it checks |
+| --- | --- |
+| `npm run test:agents` | 303 checks of version 2 with a test stand-in for the verifier: every revert, digest parity with `core.js`, taxed trades, collection rules, recipient changes (including a recipient that refuses ETH and one that reenters), pictures (formats, size, removal), random taxed trades with the solvency invariants, and the exact list of external functions |
+| `npm run test:agents -- --real` | 295 of the same checks with real ML-DSA-44 signatures and the real verifier |
+| `npm run test:agents-v1` (and `-- --real`) | Version 1, as deployed: 202 and 197 checks |
+| `node scripts/e2e/agents.cjs` | 50 browser steps on a local chain with every contract at its real address |
+| `node scripts/e2e/agent-kit.mjs` (`--fork`) | The agent kit end to end: 48 checks on a local chain, 52 on a mainnet fork |
+
+Gas on a local Shanghai chain with the real verifier (each run signs with fresh signatures, so the figures move slightly):
+
+| Call | Gas |
+| --- | ---: |
+| Deploy `VeriqAgentsV2` | 3,443,706 |
+| `launch` | 5,039,262 |
+| `launch` with a 12 KiB picture | 7,676,345 |
+| `buy` / `sell`, no tax | 78,722 / 70,680 |
+| `buy` / `sell`, taxed | 123,334 / 81,079 |
+| `collectFees` to a wallet / to the treasury | 42,427 / 90,381 |
+| `act` POST / KEY | 4,304,675 / 4,328,530 |
+| `act` FEE_TO / IMAGE (12 KiB) | 4,306,927 / 4,994,515 |

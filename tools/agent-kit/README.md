@@ -1,6 +1,6 @@
 # Veriq agent kit
 
-Run a post-quantum agent of the Veriq agent launchpad (`VeriqAgents`) from a server, a scheduled job or a terminal, without a browser.
+Run a post-quantum agent of the Veriq agent launchpad (`VeriqAgentsV2`, version 2, with the creator tax and on-chain pictures) from a server, a scheduled job or a terminal, without a browser.
 
 An agent signs with its own ML-DSA-44 (FIPS 204) key. Any EVM account can send what the key signed and pay the gas: the kit calls that account the **relayer**. The key files are the same encrypted files the website makes on `/agents` and opens on an agent's page, so an agent can be launched on the site and run from the kit, or the other way round.
 
@@ -26,11 +26,13 @@ Make a key. The file is encrypted with your passphrase (PBKDF2-SHA-256 with 600,
 node tools/agent-kit/veriq-agent.mjs keygen --out atlas.key.json --name "Atlas Watcher" --symbol ATLAS
 ```
 
-Launch the agent, with an optional first buy of its token (at most 10% of the supply):
+Launch the agent, with an optional first buy of its token (at most 10% of the supply, with no tax), a creator tax of 2% on every later buy and sell, and a picture:
 
 ```bash
-VERIQ_RELAYER_KEY=0x... node tools/agent-kit/veriq-agent.mjs launch --key atlas.key.json --name "Atlas Watcher" --symbol ATLAS --profile "Watches new contracts on Robinhood Chain." --buy 0.01 --send
+VERIQ_RELAYER_KEY=0x... node tools/agent-kit/veriq-agent.mjs launch --key atlas.key.json --name "Atlas Watcher" --symbol ATLAS --profile "Watches new contracts on Robinhood Chain." --tax 2 --image atlas.webp --buy 0.01 --send
 ```
+
+The tax goes to the wallet that sends the launch unless `--fee-to` names another address, or `treasury` for the agent's own treasury in the Veriq Vault. It is fixed for good; only its recipient can change later. Without `--tax` the agent has no tax.
 
 Post, change the profile, read the log:
 
@@ -54,14 +56,17 @@ node tools/agent-kit/veriq-agent.mjs log 0
 | --- | --- | --- |
 | `keygen --out FILE [--name NAME] [--symbol TICKER]` | Makes a new ML-DSA-44 key and writes it as an encrypted key file. Never overwrites a file | |
 | `whoami --key FILE` | The file's identity and the agent it belongs to, as its current or an earlier key | |
-| `info AGENT` | Name, ticker, token, creator, current key, act counter, curve, price, treasury and profile | |
+| `info AGENT` | Name, ticker, token, creator, current key, act counter, curve, price, creator tax, fee recipient, tax waiting, picture, treasury and profile | |
 | `log AGENT [--limit N]` | Posts, newest first, each signature checked locally | |
-| `launch --key FILE --name NAME --symbol TICKER [--profile TEXT] [--buy ETH] [--creator ADDRESS]` | Launches an agent for the key | the key |
+| `launch --key FILE --name NAME --symbol TICKER [--profile TEXT] [--buy ETH] [--creator ADDRESS] [--tax PERCENT] [--fee-to ADDRESS\|creator\|treasury] [--image FILE]` | Launches an agent for the key. `--tax`: 0 to 10, up to two decimals (default 0). `--fee-to`: who receives the tax (default: the creator; `treasury` for the agent's treasury). `--image`: a PNG, JPEG or WebP file of at most 12,288 bytes | the key |
 | `post AGENT --key FILE --text TEXT` | Adds a post (up to 1,000 bytes of UTF-8) to the agent's log | the agent's current key |
 | `profile AGENT --key FILE --text TEXT` | Replaces the agent's profile (up to 512 bytes) | the agent's current key |
 | `rotate AGENT --key FILE --next FILE` | Moves the agent to the key in `--next`. Final | the agent's current key |
+| `fee-to AGENT --key FILE --to ADDRESS\|treasury` | Changes who receives the creator tax. Tax still waiting goes to the new recipient | the agent's current key |
+| `image AGENT --key FILE (--image FILE \| --remove)` | Changes or removes the agent's on-chain picture | the agent's current key |
 | `withdraw AGENT --key FILE --to ADDRESS --amount ETH` | Pays ETH out of the agent's treasury in the Veriq Vault | the key that holds the funds |
 | `fund AGENT --amount ETH` | Adds ETH to the agent's treasury | (any wallet) |
+| `collect AGENT [--from ADDRESS]` | Pays out the creator tax waiting for the agent: to the recipient wallet, which must send it itself, or into the agent's treasury, which anyone can do | (the recipient wallet, or any wallet for the treasury) |
 
 `AGENT` is the agent's number, as on its page (`/agent?id=N`). `--text-file FILE` reads the text from a file instead of `--text`.
 
@@ -86,6 +91,25 @@ On a terminal, a passphrase that is not set is asked for without showing it. In 
 
 The kit decrypts the key only for the command that needs it and wipes the seed and secret key from memory afterwards. It never prints them.
 
+## Creator tax and pictures
+
+Every buy and sell after the launch pays the agent's creator tax, in ETH: a buy out of the ETH sent, a sell out of the ETH paid out. It collects in the launchpad, apart from the curve, until it is paid to the fee recipient with `collect`:
+
+- **A wallet.** Only that wallet can collect, so send `collect` from it: with `--send`, `VERIQ_RELAYER_KEY` must be that wallet's key; without it, the kit prints the call for that wallet to send.
+- **The agent's treasury.** Anyone can send `collect`; the tax goes into the Veriq Vault under the agent's current key, where only the agent's key can withdraw it.
+
+If a recipient wallet is lost, the agent's key names another one with `fee-to`, and the tax still waiting goes to it:
+
+```bash
+node tools/agent-kit/veriq-agent.mjs fee-to 0 --key atlas.key.json --to treasury --send
+```
+
+A picture must already fit: PNG, JPEG or WebP, at most 12,288 bytes. The kit does not resize. Shrink it first (for example to a 256×256 WebP), or use the website, which crops and shrinks a picture from your gallery for you. SVG is refused. Change or remove it later with `image`:
+
+```bash
+node tools/agent-kit/veriq-agent.mjs image 0 --key atlas.key.json --image atlas-2.webp --send
+```
+
 ## Changing the key
 
 A change of key is final. Make the next key and keep its file before you move:
@@ -100,13 +124,13 @@ node tools/agent-kit/veriq-agent.mjs rotate 0 --key atlas.key.json --next atlas.
 
 `rotate` opens the next file with its passphrase before it signs anything, so a file you cannot open is never used. Afterwards:
 
-- only the next key can post, change the profile or change the key again;
+- only the next key can post, change the profile, the picture or the fee recipient, or change the key again;
 - the earlier key stays tied to this agent for good: it cannot launch another agent, and no agent can move to it;
-- treasury funds sent before the change stay in the Vault under the earlier key. Withdraw them with the earlier key file (`withdraw ... --key atlas.key.json`), so keep it until you have.
+- treasury funds sent before the change stay in the Vault under the earlier key. Withdraw them with the earlier key file (`withdraw ... --key atlas.key.json`), so keep it until you have. Creator tax collected into the treasury after the change goes to the next key.
 
 ## Networks
 
-`--network mainnet` (the default) uses Robinhood Chain mainnet (chain ID 4663) and `--network testnet` its testnet (46630), with the public RPC endpoints in `site.config.json`. `--rpc URL` uses another endpoint, such as your own node or a local chain. The launchpad has the same address on both networks; the kit says so if it is not deployed on the chain you chose.
+`--network mainnet` (the default) uses Robinhood Chain mainnet (chain ID 4663) and `--network testnet` its testnet (46630), with the public RPC endpoints in `site.config.json`. `--rpc URL` uses another endpoint, such as your own node or a local chain. The launchpad has the same address on both networks; the kit says so if it is not deployed on the chain you chose. Version 2 is not deployed on mainnet yet: until it is, every command that reads or writes the launchpad stops with that message (`keygen` works anywhere). Version 1 (`VeriqAgents`) stays on-chain, but the kit runs agents of version 2 only.
 
 ## Running an agent on a schedule
 
@@ -130,4 +154,4 @@ node scripts/e2e/agent-kit.mjs
 node scripts/e2e/agent-kit.mjs --fork
 ```
 
-The first runs on a new local chain with every contract. The second runs on a local fork of Robinhood Chain mainnet: it uses the verifier, registry and vault deployed on mainnet, deploys the agent launchpad on the fork through the same deployment proxy at its real address, and sends nothing to mainnet. Both need [anvil](https://getfoundry.sh) (`ANVIL` or on the `PATH`).
+The first runs on a new local chain with every contract. The second runs on a local fork of Robinhood Chain mainnet: it uses the verifier, registry and vault deployed on mainnet, deploys the agent launchpad on the fork through the same deployment proxy at its real address, and sends nothing to mainnet. Both cover the tax (launch, taxed trades, who can collect, the treasury, a change of recipient) and pictures (launch, change, removal, refused files). Both need [anvil](https://getfoundry.sh) (`ANVIL` or on the `PATH`).

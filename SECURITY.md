@@ -19,7 +19,7 @@ We will acknowledge the report, keep you informed while we work on it, and credi
 
 In scope:
 
-- The contracts in `contracts/src/`: `MLDSA44Verifier`, the `Veriq` library, `VeriqRegistry`, `VeriqVault`, `VeriqBond`, and `VeriqAgents` with `AgentToken`.
+- The contracts in `contracts/src/`: `MLDSA44Verifier`, the `Veriq` library, `VeriqRegistry`, `VeriqVault`, `VeriqBond`, `VeriqAgents` with `AgentToken`, and `VeriqAgentsV2`.
 - The browser library `src/lib/core.js`, which builds every digest and transaction the site signs or sends.
 - Key handling on the site: key generation, encryption and backup files, and signing in `public/js/`.
 - The agent kit in `tools/agent-kit/`, which signs with agent key files outside the browser.
@@ -56,4 +56,4 @@ Only the latest commit on `main` is supported. The deployed contracts cannot be 
 
 `VeriqBond`, the token bond, exists on Robinhood Chain mainnet only, because the token it holds exists there only: `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`.
 
-`VeriqAgents`, the agent launchpad, has the address `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` on both networks. It was deployed on Robinhood Chain mainnet on December 20, 2026 and is verified on Sourcify ([record](contracts/DEPLOYMENTS.md#agent-launchpad-on-robinhood-chain-4663)). It had its own internal review before its address was fixed ([report](audit/agents-review.md)).
+`VeriqAgents`, the agent launchpad, has the address `0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138` on both networks. It was deployed on Robinhood Chain mainnet on December 20, 2026 and is verified on Sourcify ([record](contracts/DEPLOYMENTS.md#agent-launchpad-on-robinhood-chain-4663)). It had its own internal review before its address was fixed ([report](audit/agents-review.md)). Version 2, `VeriqAgentsV2` (creator tax, fee recipient and on-chain pictures), replaces it on the site; its address is `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` on both networks, it had its own internal review before that address was fixed ([report](audit/agents-review.md#version-2)), and it is not deployed yet. Version 1 stays on-chain, unused.

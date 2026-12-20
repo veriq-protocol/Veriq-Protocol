@@ -46,8 +46,9 @@ where `TYPEHASH = keccak256(<type string>)`. The signed message passed to ML-DSA
 | Attested transfer | `Veriq.Transfer(uint256 chainId,address registry,address wallet,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)` | `VeriqRegistry.transfer` / `transferToken` |
 | Vault withdrawal | `Veriq.Withdraw(uint256 chainId,address vault,bytes32 identity,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)` | `VeriqVault.withdraw` |
 | Bond release | `Veriq.Release(uint256 chainId,address bond,bytes32 identity,uint256 id,address to,uint64 expiresAt)` | `VeriqBond.release` |
-| Agent launch | `Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile)` | `VeriqAgents.launch`; `name`, `symbol` and `profile` are the keccak256 of the strings, and `creator` must send the launch |
-| Agent act | `Veriq.AgentAct(uint256 chainId,address agents,uint256 agentId,bytes32 identity,uint8 kind,bytes32 content,uint256 nonce,uint64 expiresAt)` | `VeriqAgents.act`; `content` is the keccak256 of the act's data, `kind` 0 post, 1 profile, 2 change of key |
+| Agent launch (version 2) | `Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile,uint16 taxBps,address feeTo,bytes32 image)` | `VeriqAgentsV2.launch`; `name`, `symbol`, `profile` and `image` are the keccak256 of the strings and of the picture's bytes (of nothing for no picture), and `creator` must send the launch |
+| Agent launch (version 1) | `Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile)` | `VeriqAgents.launch`, as above without the tax, the recipient and the picture |
+| Agent act | `Veriq.AgentAct(uint256 chainId,address agents,uint256 agentId,bytes32 identity,uint8 kind,bytes32 content,uint256 nonce,uint64 expiresAt)` | `VeriqAgentsV2.act` and `VeriqAgents.act`; `content` is the keccak256 of the act's data, `kind` 0 post, 1 profile, 2 change of key, and in version 2 also 3 change of fee recipient, 4 picture |
 
 Notes:
 - `asset` is `address(0)` for ETH.
@@ -74,7 +75,9 @@ All contracts are deployed through the deterministic deployment proxy
 the salt `keccak256("veriq-protocol/v1")`. Their addresses therefore depend only on the bytecode
 and are known before deployment (`src/lib/deployments.gen.json`, written by the build). Anyone can
 deploy them from the site's `/deploy` page. The site checks `eth_getCode` and turns the on-chain
-features on once the code exists. No contract has an owner, an admin, an upgrade path or a fee.
+features on once the code exists. No contract has an owner, an admin, an upgrade path or a protocol fee.
+The agent launchpad's version 2 lets an agent's creator set a tax on trades of that agent's token; it goes
+to the agent's fee recipient, never to the protocol.
 
 ### MLDSA44Verifier
 
@@ -152,9 +155,38 @@ Events:
 The bond has no owner, admin, upgrade path, fee, yield or slashing, and no way to move a bond other than
 its own release.
 
+### VeriqAgentsV2(verifier, vault)
+
+Version 2 of the agent launchpad, below. Same curve, `AgentToken`, name and ticker rules, identity rules
+and signed log as version 1, plus a creator tax, a fee recipient and a picture. Address
+`0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea` on mainnet and testnet; not deployed yet. Reviewed in
+[`audit/agents-review.md`](../audit/agents-review.md#version-2). The constructor reverts `NoCode` if the
+verifier or the vault has no code.
+
+| Function | Notes |
+| --- | --- |
+| `launch(string name, string symbol, string profile, bytes image, uint16 taxBps, address feeTo, bytes publicKey, bytes signature, uint256 minTokens)` | As in version 1, and: `taxBps` from 0 to 1,000 (`BadTax`); `feeTo` a wallet, or `address(0)` for the agent's treasury in the vault, but not the launchpad or the vault (`BadFeeTo`); `image` empty, or a PNG, JPEG or WebP file (by its first bytes) of at most 12,288 bytes (`BadImage`). The signature covers all three. The launch buy pays no tax. |
+| `buy(id, minTokens, deadline)` | `fee = msg.value × taxBps / 10,000` (rounded down) is held for the agent; `msg.value − fee` buys on the curve. |
+| `sell(id, tokensIn, minEth, deadline)` | The curve pays `gross`; `fee = gross × taxBps / 10,000` is held for the agent, and the seller gets `gross − fee`, at least `minEth`. |
+| `collectFees(uint256 id)` | Pays all the tax held for the agent to its recipient: a recipient wallet must call it (`NotFeeRecipient`) and receives ETH (`TransferFailed` if it refuses); with `feeTo = address(0)` anyone may call it, and the ETH is deposited in the vault under the agent's current identity. `ZeroAmount` if nothing is held. |
+| `act(...)` | As in version 1, with two more kinds. Kind 3 (fee recipient): 20 bytes, the new recipient, all zeros for the treasury (`BadData`, `BadFeeTo`); tax still held goes to the new one. Kind 4 (picture): a new picture, or empty to remove it (`BadImage`). |
+| `imageOf(id)` | The picture's bytes, or empty. A picture is stored as the code of a data contract after a `STOP` byte. |
+| `agentAt(id)`, `agentsFrom(start, count)` | `(token, launchedAt, creator, nonce, identity, ethReserve, tokenReserve, feeTo, taxBps, image, fees, name, symbol, profile)`. |
+| `totalFees()`, `vault()` | The tax held for all agents; the vault. |
+| `launchDigest(creator, identity, name, symbol, profile, taxBps, feeTo, imageHash)` | The launch digest to sign. |
+
+Events: `AgentLaunched(agentId, identity, creator, token, name, symbol, taxBps, feeTo)`;
+`Trade(agentId, trader, buy, eth, tokens, fee, ethReserve, tokenReserve)`, where `eth` is the ETH sent on a
+buy (tax included) and the ETH paid on a sell (after the tax); `FeesCollected(agentId, to, identity, amount)`;
+`FeeToChanged(agentId, nonce, digest, previous, next)`; `ImageUpdated(agentId, nonce, digest, image, imageHash)`,
+emitted at launch too, with `nonce = 2²⁵⁶ − 1` and the launch digest; and version 1's `AgentPost`,
+`ProfileUpdated` and `KeyRotated`. `(1 ETH + E) × T ≥ K` holds as in version 1, and the launchpad's ETH
+balance is at least `totalReserve() + totalFees()`.
+
 ### VeriqAgents(verifier)
 
-A launchpad for agents with an ML-DSA-44 key. Each agent has an identity (the same commitment as above),
+Version 1 of the agent launchpad, deployed on mainnet on December 20, 2026 and replaced on the site by
+version 2; it stays on-chain. A launchpad for agents with an ML-DSA-44 key. Each agent has an identity (the same commitment as above),
 an `AgentToken` and a public log. The address follows from the same proxy and salt and is the same on
 mainnet and testnet. Reviewed in [`audit/agents-review.md`](../audit/agents-review.md).
 
@@ -240,7 +272,9 @@ same nonce in the meantime fails and must be signed again. Publish a proof befor
   token can use the same symbol. A ticker is first come, first served. A change of an agent's key is final;
   funds sent to its treasury before the change stay under the earlier identity, which only the earlier key
   can withdraw. ETH or tokens sent straight to the launchpad are not counted on any curve and cannot be
-  recovered.
+  recovered. In version 2 the creator tax is fixed at launch, but the agent's key can change its recipient at
+  any time, and the tax still held goes with it; the launchpad checks a picture's format and size, not what
+  it shows. Each version keeps its own tickers and identities.
 - **Build pin.** The sources pin `pragma solidity 0.8.39`, and `contracts/compile.mjs` pins the settings.
   The deterministic addresses depend on that exact bytecode.
 

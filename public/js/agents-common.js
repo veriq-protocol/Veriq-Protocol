@@ -48,7 +48,10 @@
     WrongKey: "That key is not the agent's current key.",
     UnknownAgent: "There is no agent with that number.",
     UnknownKind: "Unknown action.",
-    BadData: "The next key's identity must be 32 bytes.",
+    BadData: "The action's data has the wrong length.",
+    BadTax: "The creator tax must be between 0% and 10%.",
+    BadFeeTo: "The fee recipient cannot be the launchpad or the vault itself. For the vault, choose the agent’s treasury.",
+    BadImage: "The picture is not allowed: a PNG, JPEG or WebP of at most 12,288 bytes.",
     InsufficientTokens: "The curve has not sold that many tokens.",
     InsufficientBalance: "Your wallet does not hold that many tokens.",
     ZeroAmount: "Enter an amount above zero.",
@@ -58,6 +61,7 @@
     LaunchBuyTooLarge: "The first buy would take more than 10% of the supply.",
     TransferFailed: "A transfer failed. Nothing was changed.",
     Reentrancy: "The call tried to re-enter the contract.",
+    NotFeeRecipient: "Only the fee recipient’s wallet can collect this agent’s tax. Connect that wallet.",
   };
   const SELECTORS = Object.fromEntries(Object.keys(MESSAGES).map((n) => ["0x" + V.toHex(V.selector(n + "()")), n]));
   // `words` replaces a message for one call (the vault's InsufficientBalance means the treasury, not a wallet).
@@ -126,6 +130,101 @@
       r.readAsText(f);
     });
 
+  /* ---------- Creator tax and pictures ---------- */
+  // 500 → "5%", 125 → "1.25%", 0 → "0%".
+  const taxText = (bps) => `${(Number(bps) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+  // "2.5" (percent, up to two decimals) → 250 basis points; throws with a plain reason.
+  function parseTax(text) {
+    const t = String(text ?? "").trim().replace(/%$/, "").trim();
+    if (!t) return 0;
+    if (!/^\d{1,2}(\.\d{0,2})?$/.test(t)) throw new Error("Enter a percentage from 0 to 10, with at most two decimals.");
+    const [whole, frac = ""] = t.split(".");
+    const bps = Number(whole) * 100 + Number((frac + "00").slice(0, 2));
+    if (bps > A.MAX_TAX_BPS) throw new Error("The tax can be at most 10%.");
+    return bps;
+  }
+
+  // A picture's bytes as an object URL, typed by its first bytes (PNG, JPEG or WebP only; never SVG or
+  // HTML), so it can only ever be drawn as an image. Cached by the data contract that holds it.
+  const urls = new Map();
+  function imageUrl(bytes, key) {
+    if (key && urls.has(key)) return urls.get(key);
+    const type = bytes && A.imageType(bytes);
+    const url = type ? URL.createObjectURL(new Blob([bytes], { type })) : null;
+    if (key && url) urls.set(key, url);
+    return url;
+  }
+  // The pictures of several agents, read a few at a time (each is one call), cached by data contract.
+  async function pictures(agents, onEach, signal) {
+    const todo = agents.filter((a) => a.image && a.image !== V.ETH);
+    let next = 0;
+    const worker = async () => {
+      while (next < todo.length && !signal?.aborted) {
+        const a = todo[next++];
+        try {
+          const url = urls.get(a.image) || imageUrl(await A.image(a.id, signal), a.image);
+          if (url) onEach(a, url);
+        } catch {}
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+  }
+  // A square picture or, without one, the ticker's first character, for cards and headings.
+  const avatar = (a, url, cls = "") =>
+    url
+      ? `<span class="agents-avatar ${cls}"><img src="${esc(url)}" alt="" decoding="async" /></span>`
+      : `<span class="agents-avatar ${cls}" data-image="${esc(a.image || "")}"><b>${esc(String(a.symbol || "?").slice(0, 1))}</b></span>`;
+
+  // A picture from the gallery or files, cropped to a square and shrunk until it fits the contract's
+  // 12,288 bytes: WebP first, then JPEG, at smaller sizes and lower quality until it fits. The bytes
+  // are checked with the contract's own rule before they are used.
+  async function shrinkImage(file) {
+    if (!file) throw new Error("Choose a picture.");
+    if (file.size > 40e6) throw new Error("This file is too large to open here (over 40 MB).");
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      bitmap = await new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => (URL.revokeObjectURL(url), resolve(img));
+        img.onerror = () => (URL.revokeObjectURL(url), reject(new Error("This browser cannot open that picture. Try a PNG, JPEG or WebP.")));
+        img.src = url;
+      });
+    }
+    const w = bitmap.width;
+    const h = bitmap.height;
+    if (!w || !h) throw new Error("The picture is empty.");
+    const side = Math.min(w, h);
+    const sx = (w - side) / 2;
+    const sy = (h - side) / 2;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const encode = (type, q) => new Promise((resolve) => canvas.toBlob(resolve, type, q));
+    for (const size of [256, 224, 192, 160, 128, 112, 96, 80, 64]) {
+      const px = Math.min(size, side);
+      canvas.width = canvas.height = px;
+      ctx.fillStyle = "#ffffff"; // JPEG has no transparency: transparent parts become white
+      ctx.fillRect(0, 0, px, px);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, px, px);
+      for (const type of ["image/webp", "image/jpeg"]) {
+        for (const q of [0.86, 0.78, 0.7, 0.6, 0.5, 0.42]) {
+          const blob = await encode(type, q);
+          if (!blob || blob.size > A.MAX_IMAGE) continue;
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          if (A.checkImage(bytes) === null) {
+            bitmap.close?.();
+            return { bytes, type: A.imageType(bytes), size: px };
+          }
+        }
+      }
+    }
+    bitmap.close?.();
+    throw new Error("This picture could not be made small enough. Try a simpler one.");
+  }
+
   window.AgentsUI = {
     E18,
     clean,
@@ -148,5 +247,11 @@
     newKeyFile,
     wipe,
     readFile,
+    taxText,
+    parseTax,
+    imageUrl,
+    pictures,
+    avatar,
+    shrinkImage,
   };
 })();

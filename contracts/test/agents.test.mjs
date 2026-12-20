@@ -1,4 +1,5 @@
-// VeriqAgents + AgentToken tests on a local anvil chain (chain.mjs starts it; anvil must be installed).
+// VeriqAgentsV2 (the agent launchpad the site uses) + AgentToken tests on a local anvil chain (chain.mjs
+// starts it; anvil must be installed). Version 1, deployed earlier, has its own file: agents-v1.test.mjs.
 //   node contracts/test/agents.test.mjs          → mock verifier (fast, logic only)
 //   node contracts/test/agents.test.mjs --real   → MLDSA44Verifier with real ML-DSA-44 signatures
 // The contracts come from contracts/out (written by contracts/compile.mjs); the browser bundle's digests,
@@ -35,6 +36,7 @@ const TRADER = `
 interface IAgentsLike {
     function buy(uint256 id, uint256 minTokens, uint64 deadline) external payable returns (uint256);
     function sell(uint256 id, uint256 tokensIn, uint256 minEth, uint64 deadline) external returns (uint256);
+    function collectFees(uint256 id) external returns (uint256);
 }
 contract AgentTrader {
     IAgentsLike public agents; uint256 public id; uint8 public mode;
@@ -43,6 +45,8 @@ contract AgentTrader {
     function setMode(uint8 m) external { mode = m; }
     function doBuy(uint256 id_) external payable { id = id_; agents.buy{value: msg.value}(id_, 0, type(uint64).max); }
     function doSell(uint256 amount) external { agents.sell(id, amount, 0, type(uint64).max); }
+    function setId(uint256 id_) external { id = id_; }
+    function doCollect(uint256 id_) external { agents.collectFees(id_); }
     receive() external payable {
         if (mode == 2) revert("refused");
         if (mode == 1) {
@@ -80,7 +84,8 @@ const deployCode = async (code, from = alice) => {
   return r.contractAddress;
 };
 const verifier = REAL ? await c.deploy("MLDSA44Verifier") : await deployCode(extra.MockVerifier);
-const newAgents = () => deployCode(artifact("VeriqAgents").bytecode + word(verifier));
+const VAULT = await deployCode(artifact("VeriqVault").bytecode + word(verifier));
+const newAgents = () => deployCode(artifact("VeriqAgentsV2").bytecode + word(verifier) + word(VAULT));
 const AG = await newAgents();
 globalThis.window = { Site: { rpc: (method, params) => c.rpc(method, params) } };
 V.deployments.contracts.agents = { address: AG };
@@ -137,10 +142,14 @@ const bal = async (t, a) => (await callDecode(t, "balanceOf(address)", ["address
 const fee = (r) => BigInt(r.gasUsed) * BigInt(r.effectiveGasPrice);
 const ceilDiv = (a, b) => a / b + (a % b === 0n ? 0n : 1n);
 
-const launchSig = (S, creator, name, symbol, profile, at = AG) =>
-  S.sign(V.digests.agentLaunch({ chainId, agents: at, creator, identity: S.id, name, symbol, profile }));
-const launchCall = (S, creator, { name, symbol, profile = "", minTokens = 0n, signer: K2 = S, at = AG }) =>
-  V.agents.launchData({ name, symbol, profile, publicKey: S.publicKey, signature: launchSig(K2, creator, name, symbol, profile, at), minTokens });
+const NONE = new Uint8Array();
+const launchSig = (S, creator, name, symbol, profile, at = AG, { taxBps = 0, feeTo = V.ETH, image = NONE } = {}) =>
+  S.sign(V.digests.agentLaunch({ chainId, agents: at, creator, identity: S.id, name, symbol, profile, taxBps, feeTo, image }));
+const launchCall = (S, creator, { name, symbol, profile = "", minTokens = 0n, signer: K2 = S, at = AG, taxBps = 0, feeTo = V.ETH, image = NONE, signed = {} }) =>
+  V.agents.launchData({
+    name, symbol, profile, image, taxBps, feeTo, publicKey: S.publicKey, minTokens,
+    signature: launchSig(K2, creator, name, symbol, profile, at, { taxBps, feeTo, image, ...signed }),
+  });
 const actCall = async (S, id, kind, data, expiresAt, { key = S, nonce, identity, at = AG } = {}) => {
   const a = await V.agents.at(id);
   const digest = V.digests.agentAct({ chainId, agents: at, agentId: id, identity: identity ?? a.identity, kind, data, nonce: nonce ?? a.nonce, expiresAt });
@@ -159,16 +168,26 @@ console.log(`Agent launchpad tests (${REAL ? "real ML-DSA-44 verifier" : "mock v
   ok((await u("MAX_LAUNCH_BUY()")) === V.agents.MAX_LAUNCH_BUY, "MAX_LAUNCH_BUY matches core.js");
   for (const [sig, key] of [["MAX_NAME()", "MAX_NAME"], ["MAX_SYMBOL()", "MAX_SYMBOL"], ["MAX_PROFILE()", "MAX_PROFILE"], ["MAX_POST()", "MAX_POST"], ["MAX_WINDOW()", "MAX_WINDOW"]])
     ok(Number(await u(sig)) === V.agents[key], `${key} matches core.js`);
-  for (const [sig, kind] of [["POST()", "POST"], ["PROFILE()", "PROFILE"], ["KEY()", "KEY"]]) ok(Number(await u(sig)) === V.agents.KIND[kind], `${kind} kind matches core.js`);
+  for (const [sig, kind] of [["POST()", "POST"], ["PROFILE()", "PROFILE"], ["KEY()", "KEY"], ["FEE_TO()", "FEE_TO"], ["IMAGE()", "IMAGE"]])
+    ok(Number(await u(sig)) === V.agents.KIND[kind], `${kind} kind matches core.js`);
+  ok(Number(await u("MAX_TAX_BPS()")) === V.agents.MAX_TAX_BPS && V.agents.MAX_TAX_BPS === 1000, "MAX_TAX_BPS is 10% and matches core.js");
+  ok(Number(await u("MAX_IMAGE()")) === V.agents.MAX_IMAGE && Number(await u("BPS()")) === 10000, "MAX_IMAGE and BPS match core.js");
+  const [vt] = await callDecode(AG, "vault()", [], [], ["address"]);
+  ok(vt === VAULT, "vault is the constructor's");
   const [lt] = await callDecode(AG, "LAUNCH_TYPEHASH()", [], [], ["bytes32"]);
   const [at] = await callDecode(AG, "ACT_TYPEHASH()", [], [], ["bytes32"]);
   ok(lt === "0x" + V.toHex(V.keccak(V.digests.types.agentLaunch)), "launch typehash matches core.js");
   ok(at === "0x" + V.toHex(V.keccak(V.digests.types.agentAct)), "act typehash matches core.js");
-  const [d] = await callDecode(AG, "launchDigest(address,bytes32,string,string,string)", ["address", "bytes32", "string", "string", "string"], [bob, A.id, "Atlas", "ATLAS", "A profile ✓"], ["bytes32"]);
-  ok(d === "0x" + V.toHex(V.digests.agentLaunch({ chainId, agents: AG, creator: bob, identity: A.id, name: "Atlas", symbol: "ATLAS", profile: "A profile ✓" })), "launch digest matches core.js (UTF-8 profile)");
+  const LD = "launchDigest(address,bytes32,string,string,string,uint16,address,bytes32)";
+  const LT = ["address", "bytes32", "string", "string", "string", "uint16", "address", "bytes32"];
+  const [d] = await callDecode(AG, LD, LT, [bob, A.id, "Atlas", "ATLAS", "A profile ✓", 0, V.ETH, V.keccak(NONE)], ["bytes32"]);
+  ok(d === "0x" + V.toHex(V.digests.agentLaunch({ chainId, agents: AG, creator: bob, identity: A.id, name: "Atlas", symbol: "ATLAS", profile: "A profile ✓" })), "launch digest matches core.js (UTF-8 profile, no tax, no picture)");
+  const pic = V.concat(V.fromHex("89504e470d0a1a0a"), new Uint8Array(40).fill(7));
+  const [d2] = await callDecode(AG, LD, LT, [bob, A.id, "Atlas", "ATLAS", "", 250, carol, V.keccak(pic)], ["bytes32"]);
+  ok(d2 === "0x" + V.toHex(V.digests.agentLaunch({ chainId, agents: AG, creator: bob, identity: A.id, name: "Atlas", symbol: "ATLAS", profile: "", taxBps: 250, feeTo: carol, image: pic })), "launch digest matches core.js (tax, fee recipient and picture)");
   const [v] = await callDecode(AG, "verifier()", [], [], ["address"]);
   ok(v === verifier, "verifier is the constructor's");
-  ok((await V.agents.count()) === 0 && (await V.agents.totalReserve()) === 0n, "no agents and no ETH at the start");
+  ok((await V.agents.count()) === 0 && (await V.agents.totalReserve()) === 0n && (await V.agents.totalFees()) === 0n, "no agents, no ETH and no fees at the start");
   await reverts("agentAt of an unknown agent", alice, AG, V.calldata("agentAt(uint256)", ["uint256"], [0]), "UnknownAgent");
 }
 
@@ -236,12 +255,13 @@ let tokenA;
   GAS.launch = Number.parseInt(r.gasUsed, 16);
   const log = r.logs.find((l) => l.topics[0] === V.topic(V.EVENTS.AgentLaunched));
   ok(log && BigInt(log.topics[1]) === 0n && log.topics[2] === A.id && "0x" + log.topics[3].slice(26) === alice, "AgentLaunched: id 0, identity, creator");
-  const [tok, name, symbol] = V.decode(["address", "string", "string"], log.data);
+  const [tok, name, symbol, taxBps, feeTo] = V.decode(["address", "string", "string", "uint256", "address"], log.data);
   tokenA = tok;
-  ok(name === "Atlas Agent" && symbol === "ATLAS", "AgentLaunched: name and ticker");
+  ok(name === "Atlas Agent" && symbol === "ATLAS" && taxBps === 0n && feeTo === V.ETH, "AgentLaunched: name, ticker, no tax, treasury as fee recipient");
   const a = await V.agents.at(0);
   ok(a.token === tokenA && a.creator === alice && a.identity === A.id && a.nonce === 0 && a.name === "Atlas Agent" && a.symbol === "ATLAS" && a.profile === PROFILE, "agentAt(0) fields");
   ok(a.ethReserve === 0n && a.tokenReserve === SUPPLY && a.launchedAt === (await now()), "agentAt(0) curve: 0 ETH, the whole supply");
+  ok(a.taxBps === 0 && a.feeTo === V.ETH && a.image === V.ETH && a.fees === 0n && (await V.agents.image(0)) === null, "agentAt(0): no tax, no picture, no fees");
   ok((await V.agents.count()) === 1, "agentCount = 1");
   ok((await V.agents.byIdentity(A.id)) === 0 && (await V.agents.bySymbol("ATLAS")) === 0 && (await V.agents.bySymbol("NONE")) === null && (await V.agents.byIdentity(B.id)) === null, "lookups by identity and ticker");
   // The token: fixed supply on the curve, standard reads.
@@ -434,7 +454,7 @@ let tokenA;
   await reverts("post with an expired signature", relayer, AG, await actCall(A, 0, P, text, t0 - 1), "Expired");
   await reverts("post with a 2-day window", relayer, AG, await actCall(A, 0, P, text, t0 + 2 * DAY), "BadWindow");
   await reverts("post of 1,001 bytes", relayer, AG, await actCall(A, 0, P, "x".repeat(1001), t0 + 600), "TooLong");
-  await reverts("act of an unknown kind", relayer, AG, await actCall(A, 0, 3, "x", t0 + 600), "UnknownKind");
+  await reverts("act of an unknown kind", relayer, AG, await actCall(A, 0, 5, "x", t0 + 600), "UnknownKind");
   await reverts("post signed with the wrong nonce", relayer, AG, await actCall(A, 0, P, text, t0 + 600, { nonce: 1 }), "InvalidSignature");
   await reverts("post signed for agent 1, sent as agent 0", relayer, AG, V.agents.actData({ id: 0, kind: P, data: text, expiresAt: t0 + 600, publicKey: A.publicKey, signature: A.sign(V.digests.agentAct({ chainId, agents: AG, agentId: 1, identity: A.id, kind: P, data: text, nonce: 0, expiresAt: t0 + 600 })) }), "InvalidSignature");
   {
@@ -528,17 +548,276 @@ let tokenA;
   await reverts("sell Archive tokens as Atlas", dave, AG, V.agents.sellData(0, E18, 0, await deadline()), "InsufficientBalance");
 }
 
+/* ----- version 2: creator tax, fee recipient and picture ----- */
+const F = signer(6);
+const G = signer(7);
+const H = signer(8);
+const enc = (t) => new TextEncoder().encode(t);
+const png = (n) => V.concat(V.fromHex("89504e470d0a1a0a"), new Uint8Array(n - 8).map((_, i) => (i * 7) & 255));
+const jpeg = (n) => V.concat(V.fromHex("ffd8ffe0"), new Uint8Array(n - 4).fill(1));
+const webp = (n) => {
+  const b = new Uint8Array(n);
+  b.set(enc("RIFF"));
+  b.set(enc("WEBP"), 8);
+  return b;
+};
+// A wallet that sends no other transaction here (anvil sends as it without its key).
+const PAYEE = "0x" + "5e".repeat(20);
+await c.rpc("anvil_impersonateAccount", [PAYEE]);
+await c.rpc("anvil_setBalance", [PAYEE, "0x" + (10n ** 18n).toString(16)]);
+const vaultBal = async (identity) => (await callDecode(VAULT, "balanceOf(bytes32,address)", ["bytes32", "address"], [identity, V.ETH], ["uint256"]))[0];
+const PIC = png(12288);
+let TOLL;
+let GATE;
+{
+  const bad = (label, opts, error) => reverts(label, alice, AG, launchCall(F, alice, { name: "Toll", symbol: "TOLL", ...opts }), error);
+  await bad("launch with a 10.01% tax", { taxBps: 1001 }, "BadTax");
+  await bad("launch naming the launchpad as fee recipient", { feeTo: AG }, "BadFeeTo");
+  await bad("launch naming the vault as fee recipient", { feeTo: VAULT }, "BadFeeTo");
+  {
+    const code = artifact("VeriqAgentsV2").bytecode;
+    const r1 = await c.send({ from: alice, data: code + word("0x" + "77".repeat(20)) + word(VAULT) });
+    const r2 = await c.send({ from: alice, data: code + word(verifier) + word(carol) });
+    ok(r1.status !== "0x1" && r2.status !== "0x1", "the constructor refuses a verifier or a vault with no code");
+  }
+  await bad("launch with an SVG picture", { image: enc('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>') }, "BadImage");
+  await bad("launch with a GIF picture", { image: V.concat(enc("GIF89a"), new Uint8Array(40)) }, "BadImage");
+  await bad("launch with a picture one byte over 12 KiB", { image: png(12289) }, "BadImage");
+  await bad("launch with a cut-off PNG header", { image: png(8).slice(0, 7) }, "BadImage");
+  await bad("launch with RIFF but not WEBP", { image: V.concat(enc("RIFF0000WAVE"), new Uint8Array(8)) }, "BadImage");
+  // The key signs the tax, the fee recipient and the picture: none can be swapped after signing.
+  await bad("launch with another tax than signed", { taxBps: 500, signed: { taxBps: 100 } }, "InvalidSignature");
+  await bad("launch with another fee recipient than signed", { feeTo: carol, signed: { feeTo: dave } }, "InvalidSignature");
+  await bad("launch with another picture than signed", { image: png(64), signed: { image: png(65) } }, "InvalidSignature");
+  ok(V.agents.checkImage(png(12289)) && V.agents.checkImage(enc("<svg/>")) && !V.agents.checkImage(png(12288)) && !V.agents.checkImage(jpeg(100)) && !V.agents.checkImage(webp(100)) && !V.agents.checkImage(NONE), "core.js checkImage agrees");
+  ok(V.agents.imageType(png(20)) === "image/png" && V.agents.imageType(jpeg(20)) === "image/jpeg" && V.agents.imageType(webp(20)) === "image/webp" && V.agents.imageType(new Uint8Array(20)) === null, "core.js imageType reads the first bytes");
+  ok(V.agents.tax(10n ** 18n, 500) === 5n * 10n ** 16n && V.agents.tax(19999n, 1) === 1n && V.agents.tax(9999n, 1) === 0n, "core.js tax rounds down like the contract");
+
+  TOLL = await V.agents.count();
+  const r = await succeeds("launch with a picture", bob, AG, launchCall(F, bob, { name: "Toll Agent", symbol: "TOLL", taxBps: 500, feeTo: PAYEE, image: PIC }));
+  const a = await V.agents.at(TOLL);
+  ok(a.taxBps === 500 && a.feeTo === PAYEE && a.fees === 0n, "Toll: 5% tax, the payee as fee recipient, no fees yet");
+  const img = await V.agents.image(TOLL);
+  ok(a.image !== V.ETH && img && V.toHex(img) === V.toHex(PIC), "imageOf returns the 12,288-byte picture as launched");
+  ok((await c.rpc("eth_getCode", [a.image, "latest"])) === "0x00" + V.toHex(PIC), "the picture contract's code is a STOP byte, then the picture");
+  const ch = await V.agents.imageChanges(TOLL);
+  ok(ch.length === 1 && ch[0].nonce === null && ch[0].image === a.image && ch[0].imageHash === "0x" + V.toHex(V.keccak(PIC)), "ImageUpdated at launch: no act number, the picture contract and its hash");
+  const log = r.logs.find((l) => l.topics[0] === V.topic(V.EVENTS.AgentLaunched));
+  const [, , , tb, ft] = V.decode(["address", "string", "string", "uint256", "address"], log.data);
+  ok(tb === 500n && ft === PAYEE, "AgentLaunched carries the tax and the fee recipient");
+  ok((await V.agents.list(TOLL, 1))[0].taxBps === 500, "agentsFrom carries the tax");
+
+  // The launch buy pays no tax, even at the 10% maximum.
+  GATE = await V.agents.count();
+  const ethIn = E18 / 20n;
+  const expect = V.agents.quote.buy(0n, SUPPLY, ethIn);
+  await succeeds("launch Gate (10% tax, the treasury as recipient) with a 0.05 ETH buy", dave, AG, launchCall(G, dave, { name: "Gate", symbol: "GATE", taxBps: 1000, minTokens: expect }), ethIn);
+  const g = await V.agents.at(GATE);
+  ok((await bal(g.token, dave)) === expect && g.fees === 0n && g.ethReserve === ethIn && g.feeTo === V.ETH, "the launch buy pays no tax: all of it goes on the curve");
+}
+
+/* ----- taxed trades ----- */
+let tokT;
+{
+  const dl = await deadline();
+  const a = await V.agents.at(TOLL);
+  tokT = a.token;
+  const ethIn = E18;
+  const tax = (ethIn * 500n) / 10000n;
+  const q = await V.agents.quoteBuy(TOLL, ethIn);
+  ok(q === V.agents.quote.buy(a.ethReserve, a.tokenReserve, ethIn, 500) && q === V.agents.quote.buy(a.ethReserve, a.tokenReserve, ethIn - tax), "quoteBuy takes the 5% tax first (view = core.js)");
+  await reverts("taxed buy with a minimum above the quote", carol, AG, V.agents.buyData(TOLL, q + 1n, dl), "Slippage", ethIn);
+  const before = await ethBal(AG);
+  await succeeds("taxed buy", carol, AG, V.agents.buyData(TOLL, q, dl), ethIn);
+  const after = await V.agents.at(TOLL);
+  ok((await bal(tokT, carol)) === q, "carol received the quoted tokens");
+  ok(after.ethReserve === ethIn - tax && after.fees === tax && (await V.agents.totalFees()) === tax && (await V.agents.totalReserve()) >= after.ethReserve, "0.95 ETH went on the curve, 0.05 ETH is held as Toll's fees");
+  ok((await ethBal(AG)) - before === ethIn, "the launchpad received the whole 1 ETH");
+  const t = (await V.agents.trades(TOLL))[0];
+  ok(t.buy && t.eth === ethIn && t.fee === tax && t.tokens === q && t.ethReserve === after.ethReserve, "Trade event: 1 ETH paid, 0.05 ETH tax, the tokens");
+}
+{
+  const dl = await deadline();
+  const half = (await bal(tokT, carol)) / 2n;
+  const a = await V.agents.at(TOLL);
+  const gross = V.agents.quote.sell(a.ethReserve, a.tokenReserve, half);
+  const tax = (gross * 500n) / 10000n;
+  const q = await V.agents.quoteSell(TOLL, half);
+  ok(q === gross - tax && q === V.agents.quote.sell(a.ethReserve, a.tokenReserve, half, 500), "quoteSell takes 5% off what the curve pays (view = core.js)");
+  await reverts("taxed sell with a minimum above the quote", carol, AG, V.agents.sellData(TOLL, half, q + 1n, dl), "Slippage");
+  const before = await ethBal(carol);
+  const r = await succeeds("taxed sell", carol, AG, V.agents.sellData(TOLL, half, q, dl));
+  ok((await ethBal(carol)) - before + fee(r) === q, "carol received the curve's payout less the tax");
+  const after = await V.agents.at(TOLL);
+  ok(after.ethReserve === a.ethReserve - gross && after.fees === a.fees + tax, "the curve paid out the full amount; the tax joined Toll's fees");
+  const t = (await V.agents.trades(TOLL))[0];
+  ok(!t.buy && t.eth === q && t.fee === tax && t.tokens === half, "Trade event: what the seller received and the tax");
+  // A round trip on a taxed agent loses the tax twice, never more.
+  const b0 = await bal(tokT, erin);
+  await succeeds("erin buys 0.2 ETH of Toll", erin, AG, V.agents.buyData(TOLL, 0, dl), E18 / 5n);
+  const got = (await bal(tokT, erin)) - b0;
+  const back = await V.agents.quoteSell(TOLL, got);
+  const net = E18 / 5n - (E18 / 5n) * 500n / 10000n;
+  ok(back <= net - (net * 500n) / 10000n && back > net - (net * 500n) / 10000n - 10n ** 6n, "a taxed round trip returns the ETH paid less the two taxes");
+}
+
+/* ----- collecting fees ----- */
+{
+  const owed = (await V.agents.at(TOLL)).fees;
+  await reverts("collect fees of an unknown agent", relayer, AG, V.agents.collectData(99), "UnknownAgent");
+  await reverts("collect fees of an agent with none", relayer, AG, V.agents.collectData(0), "ZeroAmount");
+  await reverts("collect to a wallet by another wallet", relayer, AG, V.agents.collectData(TOLL), "NotFeeRecipient");
+  await reverts("collect to a wallet by the creator", bob, AG, V.agents.collectData(TOLL), "NotFeeRecipient");
+  const before = await ethBal(PAYEE);
+  const totalBefore = await V.agents.totalFees();
+  const rc = await succeeds("collect to a wallet", PAYEE, AG, V.agents.collectData(TOLL));
+  ok((await ethBal(PAYEE)) - before + fee(rc) === owed, "the recipient collected exactly Toll's fees");
+  ok((await V.agents.at(TOLL)).fees === 0n && (await V.agents.totalFees()) === totalBefore - owed, "Toll's fees and totalFees went down by the payout");
+  const p = await V.agents.feePayouts(TOLL);
+  ok(p.length === 1 && p[0].to === PAYEE && p[0].amount === owed && p[0].identity === F.id, "FeesCollected event: recipient, identity and amount");
+  await reverts("collect again", PAYEE, AG, V.agents.collectData(TOLL), "ZeroAmount");
+}
+
+/* ----- changing the fee recipient; refusing and re-entering recipients; the treasury ----- */
+{
+  const t0 = await now();
+  const FT = V.agents.KIND.FEE_TO;
+  ok(V.toHex(V.agents.feeToData(carol)) === carol.slice(2) && V.agents.feeToData(null).length === 20, "core.js feeToData: 20 bytes");
+  await reverts("fee recipient change with 19 bytes", relayer, AG, await actCall(F, TOLL, FT, new Uint8Array(19), t0 + 600), "BadData");
+  await reverts("fee recipient change with 32 bytes", relayer, AG, await actCall(F, TOLL, FT, V.fromHex(word(dave)), t0 + 600), "BadData");
+  await reverts("fee recipient change to the launchpad", relayer, AG, await actCall(F, TOLL, FT, V.agents.feeToData(AG), t0 + 600), "BadFeeTo");
+  await reverts("fee recipient change to the vault", relayer, AG, await actCall(F, TOLL, FT, V.agents.feeToData(VAULT), t0 + 600), "BadFeeTo");
+  await reverts("fee recipient change signed by another key", relayer, AG, await actCall(G, TOLL, FT, V.agents.feeToData(dave), t0 + 600, { key: F }), "InvalidSignature");
+  const refuser = await deployCode(extra.AgentTrader + word(AG));
+  await tx(alice, refuser, "0x", E18 / 100n); // ETH to try a buy while it is paid (mode 0 accepts it)
+  await succeeds("recipient contract: set agent", alice, refuser, V.calldata("setId(uint256)", ["uint256"], [TOLL]));
+  await succeeds("recipient contract: refuse ETH", alice, refuser, V.calldata("setMode(uint8)", ["uint8"], [2]));
+  await succeeds("fee recipient change", relayer, AG, await actCall(F, TOLL, FT, V.agents.feeToData(refuser), t0 + 600));
+  const ch = await V.agents.feeToChanges(TOLL);
+  ok(ch.length === 1 && ch[0].previous === PAYEE && ch[0].next === refuser && ch[0].nonce === 0 && (await V.agents.at(TOLL)).feeTo === refuser, "FeeToChanged: act number, previous and next recipient");
+  await succeeds("dave buys Toll (taxed)", dave, AG, V.agents.buyData(TOLL, 0, await deadline()), E18 / 10n);
+  const owed = (await V.agents.at(TOLL)).fees;
+  ok(owed === ((E18 / 10n) * 500n) / 10000n, "the tax of the buy is held for Toll");
+  // The earlier recipient (say its wallet was lost) can no longer collect: the waiting tax follows the change.
+  await reverts("collect by the earlier recipient", PAYEE, AG, V.agents.collectData(TOLL), "NotFeeRecipient");
+  const collect = V.calldata("doCollect(uint256)", ["uint256"], [TOLL]);
+  await reverts("collect to a recipient that refuses ETH", alice, refuser, collect, "TransferFailed");
+  ok((await V.agents.at(TOLL)).fees === owed, "the fees stay until the recipient accepts or the key names another");
+  // A recipient that trades while it is paid is refused; the payout itself goes through.
+  await succeeds("recipient contract: re-enter", alice, refuser, V.calldata("setMode(uint8)", ["uint8"], [1]));
+  const rb = await ethBal(refuser);
+  await succeeds("collect while the recipient tries to re-enter", alice, refuser, collect);
+  const [tried] = await callDecode(refuser, "tried()", [], [], ["bool"]);
+  const [rs] = await callDecode(refuser, "reenteredSell()", [], [], ["bool"]);
+  const [rbuy] = await callDecode(refuser, "reenteredBuy()", [], [], ["bool"]);
+  ok(tried && !rs && !rbuy, "buy() and sell() during a fee payout are refused");
+  ok((await ethBal(refuser)) - rb === owed, "and the recipient received the fees");
+  // The agent's own treasury in the vault.
+  await succeeds("fee recipient change to the agent's treasury", relayer, AG, await actCall(F, TOLL, FT, V.agents.feeToData(null), t0 + 600));
+  ok((await V.agents.at(TOLL)).feeTo === V.ETH, "the treasury is written as the zero address");
+  await succeeds("erin buys more Toll", erin, AG, V.agents.buyData(TOLL, 0, await deadline()), E18 / 5n);
+  const owed2 = (await V.agents.at(TOLL)).fees;
+  const vb = await vaultBal(F.id);
+  const r = await succeeds("collect to the treasury", relayer, AG, V.agents.collectData(TOLL)); // anyone can pay into the treasury
+  ok((await vaultBal(F.id)) - vb === owed2, "the tax went into the vault under Toll's identity");
+  ok(r.logs.some((l) => l.address.toLowerCase() === VAULT.toLowerCase() && l.topics[0] === V.topic(V.EVENTS.Deposited)), "the vault logged the deposit");
+  const p = (await V.agents.feePayouts(TOLL))[0];
+  ok(p.to === V.ETH && p.identity === F.id && p.amount === owed2, "FeesCollected: the treasury and Toll's identity");
+  // After a change of key, the treasury is the agent's current identity.
+  await succeeds("Toll moves to key H", relayer, AG, await actCall(F, TOLL, V.agents.KIND.KEY, V.fromHex(H.id), t0 + 600));
+  await succeeds("erin sells some Toll", erin, AG, V.agents.sellData(TOLL, (await bal(tokT, erin)) / 3n, 0, await deadline()));
+  const owed3 = (await V.agents.at(TOLL)).fees;
+  const hb = await vaultBal(H.id);
+  await succeeds("collect after a change of key", relayer, AG, V.agents.collectData(TOLL));
+  ok(owed3 > 0n && (await vaultBal(H.id)) - hb === owed3, "the tax goes to the treasury of the agent's current key");
+  await reverts("the earlier key cannot change the fee recipient", relayer, AG, await actCall(F, TOLL, FT, V.agents.feeToData(alice), t0 + 600, { identity: F.id }), "WrongKey");
+}
+
+/* ----- changing the picture ----- */
+{
+  const t0 = await now();
+  const IM = V.agents.KIND.IMAGE;
+  await reverts("picture change to an SVG", relayer, AG, await actCall(H, TOLL, IM, enc("<svg/>"), t0 + 600), "BadImage");
+  await reverts("picture change over 12 KiB", relayer, AG, await actCall(H, TOLL, IM, jpeg(12289), t0 + 600), "BadImage");
+  const J = jpeg(3000);
+  const nonce = (await V.agents.at(TOLL)).nonce;
+  await succeeds("picture change", relayer, AG, await actCall(H, TOLL, IM, J, t0 + 600));
+  ok(V.toHex(await V.agents.image(TOLL)) === V.toHex(J), "imageOf returns the new JPEG");
+  const ch = (await V.agents.imageChanges(TOLL))[0];
+  ok(ch.nonce === nonce && ch.imageHash === "0x" + V.toHex(V.keccak(J)) && ch.image === (await V.agents.at(TOLL)).image, "ImageUpdated: act number, picture contract and hash");
+  await succeeds("Atlas, which had no picture, adds a WebP", relayer, AG, await actCall(D, 0, IM, webp(500), t0 + 600));
+  ok(V.agents.imageType(await V.agents.image(0)) === "image/webp", "Atlas now has a WebP picture");
+  await succeeds("picture removed", relayer, AG, await actCall(H, TOLL, IM, NONE, t0 + 600));
+  ok((await V.agents.image(TOLL)) === null && (await V.agents.at(TOLL)).image === V.ETH, "imageOf is empty after the picture is removed");
+}
+
+/* ----- solvency with taxes: random trades on taxed agents ----- */
+{
+  let seed = 0x2545f491;
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const traders = [bob, carol, dave, erin, relayer];
+  const ids = [TOLL, GATE];
+  const tokens = await Promise.all(ids.map(async (i) => (await V.agents.at(i)).token));
+  const check = async (label) => {
+    const n = await V.agents.count();
+    const list = await V.agents.list(0, n);
+    const reserve = await V.agents.totalReserve();
+    const fees = await V.agents.totalFees();
+    let good = reserve === list.reduce((s, a) => s + a.ethReserve, 0n) && fees === list.reduce((s, a) => s + a.fees, 0n) && (await ethBal(AG)) >= reserve + fees;
+    for (const a of list) good &&= (E18 + a.ethReserve) * a.tokenReserve >= K && a.tokenReserve <= SUPPLY;
+    ok(good, `invariants hold with taxes (${label}): balance ≥ reserves + fees`);
+  };
+  const ops = REAL ? 40 : 120;
+  for (let i = 0; i < ops; i++) {
+    const who = traders[Math.floor(rand() * traders.length)];
+    const n = Math.floor(rand() * ids.length);
+    const dl = await deadline();
+    if (rand() < 0.55) {
+      const eth = BigInt(Math.floor(rand() * 2e6)) * 10n ** 12n + 1n;
+      const r = await tx(who, AG, V.agents.buyData(ids[n], 0, dl), eth);
+      if (r.status !== "0x1") ok(false, `random taxed buy ${i} succeeds`);
+    } else {
+      const held = await bal(tokens[n], who);
+      if (!held) continue;
+      const amount = rand() < 0.2 ? held : (held * BigInt(Math.floor(rand() * 1000) + 1)) / 1000n;
+      const q = await V.agents.quoteSell(ids[n], amount);
+      if (q === 0n) continue;
+      const r = await tx(who, AG, V.agents.sellData(ids[n], amount, 0, dl));
+      if (r.status !== "0x1") ok(false, `random taxed sell ${i} succeeds`);
+    }
+    if (i % 30 === 29) await check(`after ${i + 1} random trades`);
+  }
+  for (const [n, id] of ids.entries()) {
+    for (const who of [...traders, alice]) {
+      const held = await bal(tokens[n], who);
+      if (held && (await V.agents.quoteSell(id, held)) > 0n) {
+        const r = await tx(who, AG, V.agents.sellData(id, held, 0, await deadline()));
+        if (r.status !== "0x1") ok(false, `final taxed sell of agent ${id} by ${who} succeeds`);
+      }
+    }
+  }
+  await check("after everyone sold");
+  for (const id of ids) if ((await V.agents.at(id)).fees > 0n) await tx(relayer, AG, V.agents.collectData(id));
+  ok((await V.agents.at(TOLL)).fees === 0n && (await V.agents.at(GATE)).fees === 0n && (await ethBal(AG)) >= (await V.agents.totalReserve()) + (await V.agents.totalFees()), "after every payout the curves are still fully backed");
+}
+
 /* ----- the deployed bytecode has no owner functions ----- */
 {
-  const ids = Object.keys(artifact("VeriqAgents").methodIdentifiers).sort();
+  const ids = Object.keys(artifact("VeriqAgentsV2").methodIdentifiers).sort();
   const expected = [
-    "ACT_TYPEHASH()", "K()", "KEY()", "LAUNCH_TYPEHASH()", "MAX_LAUNCH_BUY()", "MAX_NAME()", "MAX_POST()", "MAX_PROFILE()", "MAX_SYMBOL()", "MAX_WINDOW()",
-    "POST()", "PROFILE()", "SUPPLY()", "VIRTUAL_ETH()", "act(uint256,uint8,bytes,uint64,bytes,bytes)", "actDigest(uint256,uint8,bytes32,uint64)", "agentAt(uint256)",
-    "agentCount()", "agentOfIdentity(bytes32)", "agentOfSymbol(bytes32)", "agentsFrom(uint256,uint256)", "buy(uint256,uint256,uint64)",
-    "launch(string,string,string,bytes,bytes,uint256)", "launchDigest(address,bytes32,string,string,string)", "quoteBuy(uint256,uint256)", "quoteSell(uint256,uint256)",
-    "sell(uint256,uint256,uint256,uint64)", "totalReserve()", "verifier()",
+    "ACT_TYPEHASH()", "BPS()", "FEE_TO()", "IMAGE()", "K()", "KEY()", "LAUNCH_TYPEHASH()", "MAX_IMAGE()", "MAX_LAUNCH_BUY()", "MAX_NAME()", "MAX_POST()",
+    "MAX_PROFILE()", "MAX_SYMBOL()", "MAX_TAX_BPS()", "MAX_WINDOW()", "POST()", "PROFILE()", "SUPPLY()", "VIRTUAL_ETH()",
+    "act(uint256,uint8,bytes,uint64,bytes,bytes)", "actDigest(uint256,uint8,bytes32,uint64)", "agentAt(uint256)", "agentCount()", "agentOfIdentity(bytes32)",
+    "agentOfSymbol(bytes32)", "agentsFrom(uint256,uint256)", "buy(uint256,uint256,uint64)", "collectFees(uint256)", "imageOf(uint256)",
+    "launch(string,string,string,bytes,uint16,address,bytes,bytes,uint256)", "launchDigest(address,bytes32,string,string,string,uint16,address,bytes32)",
+    "quoteBuy(uint256,uint256)", "quoteSell(uint256,uint256)", "sell(uint256,uint256,uint256,uint64)", "totalFees()", "totalReserve()", "vault()", "verifier()",
   ];
-  ok(JSON.stringify(ids) === JSON.stringify(expected), "VeriqAgents's functions are exactly the reviewed list (no owner, admin, fee or upgrade function)");
+  ok(JSON.stringify(ids) === JSON.stringify(expected), "VeriqAgentsV2's functions are exactly the reviewed list (no owner, admin, protocol fee or upgrade function)");
   const tids = Object.keys(artifact("AgentToken").methodIdentifiers).sort();
   ok(
     JSON.stringify(tids) ===
@@ -549,5 +828,6 @@ let tokenA;
 
 const g = (k) => GAS[k]?.toLocaleString("en-US");
 console.log(`  gas: launch ${g("launch")}, launch with a buy ${g("launch with a buy")}, buy ${g("buy")}, sell ${g("sell")}, post ${g("post")}, key change ${g("key change")}`);
+console.log(`       taxed buy ${g("taxed buy")}, taxed sell ${g("taxed sell")}, launch with a 12 KiB picture ${g("launch with a picture")}, picture change ${g("picture change")}, fee recipient change ${g("fee recipient change")}, collect to a wallet ${g("collect to a wallet")}, collect to the treasury ${g("collect to the treasury")}`);
 console.log(failures ? `${failures} failed, ${passes} passed` : `All ${passes} checks passed.`);
 process.exit(failures ? 1 : 0);

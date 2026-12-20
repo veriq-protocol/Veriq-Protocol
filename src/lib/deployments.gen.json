@@ -26,9 +26,15 @@
       "mainnetOnly": true
     },
     "agents": {
-      "address": "0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138",
+      "address": "0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea",
       "name": "Agent launchpad",
-      "contract": "VeriqAgents"
+      "contract": "VeriqAgentsV2"
+    },
+    "agentsV1": {
+      "address": "0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138",
+      "name": "Agent launchpad, version 1",
+      "contract": "VeriqAgents",
+      "retired": true
     }
   }
 }

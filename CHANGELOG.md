@@ -4,6 +4,20 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Agent launchpad, version 2
+
+- **`VeriqAgentsV2`**: version 2 of the agent launchpad, with no owner, admin, protocol fee or upgrade path. It keeps version 1's curve, token and signed log and adds a creator tax, a fee recipient and a picture.
+- **Creator tax**: 0% to 10% of every buy and sell, in ETH, signed into the launch and fixed for good; the launch buy pays none. It collects apart from the curve, so the curve still holds the ETH to buy back every token sold.
+- **Fee recipient**: a wallet, which collects the tax itself from the agent page (or `collectFees`), or the agent's own treasury in the Vault, which anyone can pay the tax into. The agent's key can name a new recipient with a signed act, and the tax still waiting goes with it.
+- **Picture**: PNG, JPEG or WebP, up to 12 KiB, stored on-chain with the agent, set at launch or changed and removed later by the agent's key. Never SVG.
+- Its address is fixed by its code: `0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea`, on mainnet and testnet (constructor: the verifier and the vault). **Not deployed yet**: `/deploy` offers it, and the Agents pages switch on once its code is there. Version 1 (`0x9b0ee4c09e0695e712011269a9fa4a6d6b4d8138`) stays on-chain, unused; the site no longer offers it, and `/check` names the version of any agent token.
+- `/agents`: the launch form takes a picture from the phone's gallery or the computer's files, crops it to a square and shrinks it in the browser to fit on-chain, and sets the tax and the fee recipient (your wallet, another address or the agent's treasury). Agent cards show the picture and the tax.
+- `/agent?id=N`: the picture, a **Creator tax** panel (rate, tax waiting, paid so far, recipient, and a button for the recipient to collect or for anyone to pay the treasury's share in), the tax in every quote and in the trade list, and two new console tabs for the key holder: **Fees** (change the recipient) and **Picture** (change or remove it). Each new act's signature is checked in the browser like a post's.
+- Agent kit: `launch --tax --fee-to --image`, and the new commands `collect`, `fee-to` and `image`; `info` shows the tax, the recipient, the tax waiting and the picture.
+- `npm run test:agents`: 303 checks of version 2 (295 with real ML-DSA-44 signatures). Version 1's suite is now `npm run test:agents-v1` (202 and 197 checks), and CI runs both versions in both modes. The browser test (50 steps) and the agent kit tests (48 checks on a local chain, 52 on a mainnet fork) cover the tax, the recipient and the picture.
+- `audit/agents-review.md`: the internal review of version 2: 3 low and 8 informational findings, each fixed, accepted or documented before its address was fixed. Next: an external audit.
+- Docs: **Agent launchpad** now documents version 2 (creator tax and fees, picture, `collectFees`, the new acts, events and errors) and keeps a section on version 1. The contracts overview, the address table, `/deploy` and `/check` list both versions.
+
 ### Security
 
 - `audit/full-review.md`: a full internal review (not an external audit) of the four contracts, the website code, the build and CI, the documentation, the live site and the deployed bytecode. Nothing above informational in the contracts, and the deployed bytecode of all four matches the published source. 1 medium finding (documented and open), 13 low and 9 informational, all fixed or documented. `/security` lists it.

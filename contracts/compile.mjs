@@ -24,7 +24,13 @@ export const OVERRIDES = {
 };
 // Contracts added after the first deployment are compiled in a group of their own, with the files they
 // import, so the standard JSON input of the deployed contracts (and their source verification) stays as it was.
-export const SEPARATE = { "VeriqBond.sol": ["IMLDSA44Verifier.sol"], "VeriqAgents.sol": ["IMLDSA44Verifier.sol"] };
+export const SEPARATE = {
+  "VeriqBond.sol": ["IMLDSA44Verifier.sol"],
+  "VeriqAgents.sol": ["IMLDSA44Verifier.sol"],
+  // Version 2 of the launchpad reuses AgentToken from VeriqAgents.sol; only its own file is written out,
+  // so the version 1 artifacts stay as deployed.
+  "VeriqAgentsV2.sol": ["IMLDSA44Verifier.sol", "VeriqAgents.sol"],
+};
 
 function solcRun(files, settings) {
   const sources = {};

@@ -14,8 +14,18 @@
 
   const hashOf = (hex) => "0x" + V.toHex(V.keccak(V.fromHex(hex)));
   const kb = (hex) => ((hex.length - 2) / 2 / 1024).toFixed(1) + " KB";
-  // Every contract needs the verifier first; the token bond also needs the registry, whose identities it uses.
-  const needs = (item) => (item.key === "verifier" ? null : !state.code.verifier ? "verifier" : item.key === "bond" && !state.code.registry ? "registry" : null);
+  // Every contract needs the verifier first; the token bond also needs the registry, whose identities it uses,
+  // and the agent launchpad the vault, which holds agents' treasuries.
+  const needs = (item) =>
+    item.key === "verifier"
+      ? null
+      : !state.code.verifier
+      ? "verifier"
+      : item.key === "bond" && !state.code.registry
+      ? "registry"
+      : item.key === "agents" && !state.code.vault
+      ? "vault"
+      : null;
   const ready = (item) => !needs(item);
   // Per-contract settings from contracts/compile.mjs: the verifier uses the legacy pipeline, the others via-IR.
   const settingsText = (s) =>
@@ -30,7 +40,7 @@
       $("net").textContent = `${EVM.name} · chain ${EVM.chainId}`;
       await Promise.all(
         items.map(async (i) => {
-          if (state.code[i.key] || !ready(i) || state.gas[i.key]) return;
+          if (i.retired || state.code[i.key] || !ready(i) || state.gas[i.key]) return;
           try {
             const from = wallet.address || "0x000000000000000000000000000000000000dEaD";
             state.gas[i.key] = BigInt(await rpc("eth_estimateGas", [{ from, to: D.factory, data: D.salt + i.initcode.slice(2) }]));
@@ -47,12 +57,15 @@
     render();
   }
 
+  // A retired contract (an earlier version) is listed only where it was deployed, and never offered again.
+  const shown = () => items.filter((i) => !i.retired || state.code[i.key]);
+
   function render() {
     if (!items.length) {
       $("items").innerHTML = `<li class="deploy-empty">This build has no compiled contracts.</li>`;
       return;
     }
-    $("items").innerHTML = items
+    $("items").innerHTML = shown()
       .map((i, n) => {
         const done = state.code[i.key];
         const unknown = done === undefined;
@@ -63,13 +76,13 @@
           ? state.failed
             ? `<button class="deploy-button" type="button" data-retry>Try again</button>`
             : ""
-          : done
+          : done || i.retired
           ? `<a class="deploy-button" href="${esc(explorerUrl("address", i.address))}" target="_blank" rel="noopener noreferrer">View on explorer ↗</a>`
           : `<button class="deploy-button deploy-button--primary" type="button" data-key="${esc(i.key)}"${waiting || state.busy ? " disabled" : ""}>${state.busy === i.key ? "Deploying…" : waiting ? `Deploy the ${needs(i)} first` : "Deploy"}</button>`;
         return (
           `<li class="deploy-item" data-done="${!!done}"><div class="deploy-item-main"><span class="deploy-index">${n + 1}</span><div><h3>${esc(i.name)}</h3><code>${esc(i.address)}</code></div>` +
-          `<span class="deploy-state">${unknown ? (state.failed ? "Unknown" : "Checking") : done ? "Deployed" : "Not deployed"}</span></div>` +
-          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${i.token ? `<div><dt>Token</dt><dd><a href="${esc(explorerUrl("address", i.token))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.token)}</code></a> · fixed in the constructor, ${esc(EVM.name)} only</dd></div>` : ""}${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
+          `<span class="deploy-state">${unknown ? (state.failed ? "Unknown" : "Checking") : done ? (i.retired ? "Deployed · replaced" : "Deployed") : "Not deployed"}</span></div>` +
+          `<dl><div><dt>Contract</dt><dd>${esc(i.contract)}</dd></div><div><dt>Compiler</dt><dd>${esc(settingsText(i.settings))}</dd></div><div><dt>Init code</dt><dd>${kb(i.initcode)} · hash <code>${esc(hashOf(i.initcode).slice(0, 18))}…</code></dd></div>${i.token ? `<div><dt>Token</dt><dd><a href="${esc(explorerUrl("address", i.token))}" target="_blank" rel="noopener noreferrer"><code>${esc(i.token)}</code></a> · fixed in the constructor, ${esc(EVM.name)} only</dd></div>` : ""}${i.retired ? `<div><dt>Status</dt><dd>Replaced on this site by the version above; it stays on-chain and keeps working as deployed</dd></div>` : ""}${done || unknown ? "" : `<div><dt>Estimated fee</dt><dd>${esc(cost)}</dd></div>`}</dl>` +
           `<div class="deploy-actions">${button}</div></li>`
         );
       })
@@ -87,7 +100,7 @@
   }
 
   async function deploy(key) {
-    const item = items.find((i) => i.key === key);
+    const item = items.find((i) => i.key === key && !i.retired);
     if (!item || state.busy) return;
     state.error = state.note = "";
     if (!wallet.address) {

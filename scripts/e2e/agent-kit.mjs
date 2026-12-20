@@ -23,6 +23,7 @@ const FORK = process.argv.includes("--fork");
 const FACTORY_CODE = "0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe03601600081602082378035828234f58015156039578182fd5b8082525050506014600cf3";
 // anvil's default test accounts (public keys of a public test mnemonic; never used on a real network).
 const RELAYER_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+const TRADER_KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
 const E18 = 10n ** 18n;
 const sel = (sig) => "0x" + Buffer.from(keccak_256(new TextEncoder().encode(sig)).subarray(0, 4)).toString("hex");
 
@@ -116,7 +117,7 @@ try {
   try {
     printed = JSON.parse(r.out);
   } catch {}
-  check("launch without --send prints a checked call and sends nothing", r.code === 0 && printed?.to === C.agents.address && printed.data.startsWith(sel("launch(string,string,string,bytes,bytes,uint256)")) && printed.chainId === chainId, r.err);
+  check("launch without --send prints a checked call and sends nothing", r.code === 0 && printed?.to === C.agents.address && printed.data.startsWith(sel("launch(string,string,string,bytes,uint16,address,bytes,bytes,uint256)")) && printed.chainId === chainId, r.err);
   r = await kit(["launch", "--key", k1, "--name", "Kit Agent", "--symbol", symbol, "--send"], { VERIQ_AGENT_PASSPHRASE: "wrong passphrase!", VERIQ_RELAYER_KEY: RELAYER_KEY });
   check("a wrong passphrase is refused", r.code !== 0 && /passphrase is incorrect/.test(r.err), r.err);
   const before = word(await call(C.agents.address, sel("agentCount()")), 0);
@@ -140,6 +141,59 @@ try {
   check("log reads the post and checks its signature", r.code === 0 && r.out.includes(post) && r.out.includes("valid ML-DSA-44 signature"), r.out + r.err);
   r = await kit(["info", String(id)]);
   check("the act counter and profile follow", r.code === 0 && /Acts\s+2 signed/.test(r.out) && r.out.includes("Profile set by the kit."), r.out);
+
+  /* ---------- Creator tax, fee recipient and picture ---------- */
+  {
+    const k3 = path.join(dir, "taxed.json");
+    const P3 = { VERIQ_AGENT_PASSPHRASE: "third passphrase 3" };
+    const png = path.join(dir, "small.png");
+    fs.writeFileSync(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+    const big = path.join(dir, "big.png");
+    fs.writeFileSync(big, Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(12281)]));
+    const jpg = path.join(dir, "other.jpg");
+    fs.writeFileSync(jpg, Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(600, 7)]));
+    const tsym = "TAX" + symbol.slice(3);
+    r = await kit(["keygen", "--out", k3], { VERIQ_NEXT_PASSPHRASE: P3.VERIQ_AGENT_PASSPHRASE });
+    const k3id = JSON.parse(fs.readFileSync(k3, "utf8")).identity;
+    const base = ["launch", "--key", k3, "--name", "Taxed Agent", "--symbol", tsym];
+    r = await kit([...base, "--tax", "12", "--creator", relayer], P3);
+    check("launch refuses a tax above 10%", r.code !== 0 && /at most 10/.test(r.err), r.err);
+    r = await kit([...base, "--image", big, "--creator", relayer], P3);
+    check("launch refuses a picture over 12,288 bytes, before signing", r.code !== 0 && /12,288/.test(r.err) && /Shrink it first/.test(r.err), r.err);
+    r = await kit([...base, "--fee-to", C.vault.address, "--tax", "1", "--creator", relayer], P3);
+    check("launch refuses the vault as fee recipient", r.code !== 0 && /cannot be the fee recipient/.test(r.err), r.err);
+    const n2 = Number(word(await call(C.agents.address, sel("agentCount()")), 0));
+    r = await kit([...base, "--tax", "2.5", "--image", png, "--buy", "0.01", "--send"], { ...P3, VERIQ_RELAYER_KEY: RELAYER_KEY });
+    check("launch --send with a 2.5% tax, a picture and a first buy", r.code === 0 && r.err.includes(`Agent #${n2} is live`) && /Creator tax: 2\.5%/.test(r.err), r.err);
+    r = await kit(["info", String(n2)]);
+    check("info shows the tax, the recipient and the picture", r.code === 0 && /2\.5% of each buy and sell/.test(r.out) && r.out.toLowerCase().includes(relayer.toLowerCase()) && /Picture\s+PNG, 70 bytes/.test(r.out), r.out + r.err);
+    const n2Hex = n2.toString(16).padStart(64, "0");
+    const fees = async () => word(await call(C.agents.address, sel("agentAt(uint256)") + n2Hex), 1 + 10);
+    check("the launch buy paid no tax", (await fees()) === 0n);
+    const dl = (BigInt(Number.parseInt((await rpc("eth_getBlockByNumber", ["latest", false])).timestamp, 16)) + 600n).toString(16).padStart(64, "0");
+    let tx = await rpc("eth_sendTransaction", [{ from: trader, to: C.agents.address, data: sel("buy(uint256,uint256,uint64)") + n2Hex + "0".repeat(64) + dl, value: "0x" + (E18 / 10n).toString(16), gas: "0x4c4b40" }]);
+    check("a 0.1 ETH buy pays 0.0025 ETH of tax", (await rpc("eth_getTransactionReceipt", [tx])).status === "0x1" && (await fees()) === (25n * E18) / 10000n);
+    r = await kit(["collect", String(n2), "--from", trader]);
+    check("collect refuses a wallet that is not the recipient", r.code !== 0 && /Only the fee recipient/.test(r.err), r.err);
+    r = await kit(["collect", String(n2), "--send"], { VERIQ_RELAYER_KEY: TRADER_KEY });
+    check("collect --send from another account is refused before sending", r.code !== 0 && /Only the fee recipient/.test(r.err), r.err);
+    r = await kit(["collect", String(n2), "--send"], { VERIQ_RELAYER_KEY: RELAYER_KEY });
+    check("the recipient collects the tax", r.code === 0 && (await fees()) === 0n, r.err);
+    r = await kit(["fee-to", String(n2), "--key", k3, "--to", "treasury", "--send"], { ...P3, VERIQ_RELAYER_KEY: RELAYER_KEY });
+    check("fee-to --send moves the tax to the agent's treasury", r.code === 0 && /change of fee recipient/.test(r.err), r.err);
+    tx = await rpc("eth_sendTransaction", [{ from: trader, to: C.agents.address, data: sel("buy(uint256,uint256,uint64)") + n2Hex + "0".repeat(64) + dl, value: "0x" + (E18 / 10n).toString(16), gas: "0x4c4b40" }]);
+    const vaultOf = async () => BigInt(await call(C.vault.address, sel("balanceOf(bytes32,address)") + k3id.slice(2) + "0".repeat(64)));
+    const v0 = await vaultOf();
+    r = await kit(["collect", String(n2), "--send"], { VERIQ_RELAYER_KEY: TRADER_KEY });
+    check("anyone pays the treasury's tax into the vault", r.code === 0 && (await vaultOf()) - v0 === (25n * E18) / 10000n, r.err);
+    r = await kit(["image", String(n2), "--key", k3, "--image", jpg, "--send"], { ...P3, VERIQ_RELAYER_KEY: RELAYER_KEY });
+    check("image --send changes the picture", r.code === 0, r.err);
+    r = await kit(["info", String(n2)]);
+    check("info shows the new picture", /Picture\s+JPEG, 604 bytes/.test(r.out), r.out);
+    r = await kit(["image", String(n2), "--key", k3, "--remove", "--send"], { ...P3, VERIQ_RELAYER_KEY: RELAYER_KEY });
+    r = await kit(["info", String(n2)]);
+    check("image --remove removes it", /Picture\s+none/.test(r.out), r.out);
+  }
 
   /* ---------- Trading (any wallet) ---------- */
   const agentAt = await call(C.agents.address, sel("agentAt(uint256)") + id.toString(16).padStart(64, "0"));

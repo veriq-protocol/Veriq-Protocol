@@ -52,15 +52,27 @@ export function deployments(root, chainId) {
       const initcode = bond.bytecode + word(v.address) + word(registry.address) + word(ca); // constructor(verifier, registry, token)
       list.push({ key: "bond", name: "Token bond", contract: "VeriqBond", initcode, address: create2(initcode), settings: bond.settings, token: ca, mainnetOnly: true });
     }
-    // The agent launchpad: constructor(verifier), the same address on every network.
-    const agents = art("VeriqAgents");
-    if (agents) {
-      const initcode = agents.bytecode + word(v.address);
-      list.push({ key: "agents", name: "Agent launchpad", contract: "VeriqAgents", initcode, address: create2(initcode), settings: agents.settings });
+    // The agent launchpad, version 2: constructor(verifier, vault), the same address on every network. It
+    // adds the creator tax, the fee recipient and the on-chain picture.
+    const vault = list.find((c) => c.key === "vault");
+    const agents2 = art("VeriqAgentsV2");
+    if (agents2 && vault) {
+      const initcode = agents2.bytecode + word(v.address) + word(vault.address);
+      list.push({ key: "agents", name: "Agent launchpad", contract: "VeriqAgentsV2", initcode, address: create2(initcode), settings: agents2.settings });
+    }
+    // Version 1 of the launchpad: constructor(verifier). Deployed on mainnet before version 2 replaced it on
+    // the site; listed so its address stays pinned and recognised, and never offered for deployment again.
+    const agents1 = art("VeriqAgents");
+    if (agents1) {
+      const initcode = agents1.bytecode + word(v.address);
+      list.push({ key: "agentsV1", name: "Agent launchpad, version 1", contract: "VeriqAgents", initcode, address: create2(initcode), settings: agents1.settings, retired: true });
     }
   }
   const contracts = Object.fromEntries(
-    list.map((c) => [c.key, { address: c.address, name: c.name, contract: c.contract, ...(c.token ? { token: c.token, mainnetOnly: true } : {}) }]),
+    list.map((c) => [
+      c.key,
+      { address: c.address, name: c.name, contract: c.contract, ...(c.token ? { token: c.token, mainnetOnly: true } : {}), ...(c.retired ? { retired: true } : {}) },
+    ]),
   );
   return { chainId, factory: FACTORY, salt: SALT, contracts, list };
 }
@@ -72,7 +84,7 @@ function checkPinned(root, d) {
   if (!existsSync(file)) return;
   const pinned = JSON.parse(readFileSync(file, "utf8")).networks || {};
   for (const [chain, net] of Object.entries(pinned)) {
-    for (const key of ["verifier", "registry", "vault", "bond", "agents"]) {
+    for (const key of ["verifier", "registry", "vault", "bond", "agents", "agentsV1"]) {
       const want = String(net[key] || "").toLowerCase();
       const got = String(d.contracts[key]?.address || "").toLowerCase();
       if (want && got !== want)
@@ -102,7 +114,20 @@ export async function buildCore(root, dist, chainId) {
     logLevel: "warning",
   });
   // Init code for the /deploy page (only that page loads it).
-  const data = { ...pub, items: d.list.map(({ key, name, contract, initcode, address, settings, token, mainnetOnly }) => ({ key, name, contract, initcode, address, settings, ...(token ? { token } : {}), ...(mainnetOnly ? { mainnetOnly } : {}) })) };
+  const data = {
+    ...pub,
+    items: d.list.map(({ key, name, contract, initcode, address, settings, token, mainnetOnly, retired }) => ({
+      key,
+      name,
+      contract,
+      initcode,
+      address,
+      settings,
+      ...(token ? { token } : {}),
+      ...(mainnetOnly ? { mainnetOnly } : {}),
+      ...(retired ? { retired } : {}),
+    })),
+  };
   writeFileSync(join(dist, "js", "deploy-data.js"), `window.VERIQ_DEPLOY=${JSON.stringify(data)};\n`);
   return pub;
 }

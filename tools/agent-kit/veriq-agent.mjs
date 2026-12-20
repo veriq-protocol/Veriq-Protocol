@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Veriq agent kit: runs a post-quantum agent of the VeriqAgents launchpad from a server or a terminal.
+// Veriq agent kit: runs a post-quantum agent of the agent launchpad (VeriqAgentsV2) from a server or a terminal.
 // The agent's ML-DSA-44 key signs; any EVM account (the "relayer") sends the transaction and pays its gas.
 // Key files are the same encrypted files the website makes and opens.
 //
@@ -28,20 +28,31 @@ Keys
   whoami --key FILE               Show a key file's identity and the agent it belongs to, if any.
 
 Reading (no key, no wallet)
-  info AGENT                      The agent's name, ticker, key, act counter, curve and treasury.
+  info AGENT                      The agent's name, ticker, key, act counter, curve, creator tax, fees,
+                                  picture and treasury.
   log AGENT [--limit N]           The agent's posts, newest first, each signature checked here.
 
 Signed by the agent's key
   launch --key FILE --name NAME --symbol TICKER [--profile TEXT] [--buy ETH] [--creator ADDRESS]
+         [--tax PERCENT] [--fee-to ADDRESS|creator|treasury] [--image FILE]
+                                  --tax: 0 to 10 (up to two decimals), paid in ETH on every buy and sell,
+                                  fixed for good. --fee-to: who receives it (default: the creator).
+                                  --image: a PNG, JPEG or WebP of at most 12,288 bytes, stored on-chain.
   post AGENT --key FILE --text TEXT
   profile AGENT --key FILE --text TEXT
   rotate AGENT --key FILE --next FILE
                                   Move the agent to the key in the --next file. Final: keep both files.
   withdraw AGENT --key FILE --to ADDRESS --amount ETH
                                   Pay ETH out of the agent's treasury (VeriqVault, under the key's identity).
+  fee-to AGENT --key FILE --to ADDRESS|treasury
+                                  Change who receives the creator tax. Tax still waiting goes to the new one.
+  image AGENT --key FILE (--image FILE | --remove)
+                                  Change or remove the agent's on-chain picture.
 
 Any wallet
   fund AGENT --amount ETH         Add ETH to the agent's treasury.
+  collect AGENT [--from ADDRESS]  Pay out the creator tax waiting for the agent. A recipient wallet collects
+                                  its own tax (send from it); tax for the treasury can be paid in by anyone.
 
 Options
   --network mainnet|testnet       Robinhood Chain mainnet (default) or testnet.
@@ -61,6 +72,7 @@ const ERRORS = [
   "BadName", "BadSymbol", "SymbolTaken", "TooLong", "IdentityInUse", "InvalidSignature", "WrongKey", "UnknownAgent",
   "UnknownKind", "BadData", "InsufficientTokens", "ZeroAmount", "Slippage", "Expired", "BadWindow", "LaunchBuyTooLarge",
   "TransferFailed", "Reentrancy", "InsufficientBalance", "BadRecipient", "NotRegistered", "AlreadyRegistered",
+  "BadTax", "BadFeeTo", "BadImage", "NotFeeRecipient", "NoCode",
 ];
 const ERROR_WORDS = {
   SymbolTaken: "another agent already has this ticker",
@@ -72,6 +84,12 @@ const ERROR_WORDS = {
   BadWindow: "the signature's expiry is more than one day ahead",
   InsufficientBalance: "the treasury does not hold that much",
   LaunchBuyTooLarge: "the first buy would take more than 10% of the supply",
+  BadTax: "the creator tax must be between 0% and 10%",
+  BadFeeTo: "the launchpad or the vault cannot be the fee recipient",
+  BadImage: "the picture must be a PNG, JPEG or WebP of at most 12,288 bytes",
+  NotFeeRecipient: "only the fee recipient's wallet can collect this tax",
+  ZeroAmount: "there is nothing to pay out",
+  TransferFailed: "the recipient refused the ETH",
 };
 
 const fail = (msg) => {
@@ -103,6 +121,11 @@ try {
       to: { type: "string" },
       amount: { type: "string" },
       limit: { type: "string", default: "20" },
+      tax: { type: "string" },
+      "fee-to": { type: "string" },
+      image: { type: "string" },
+      remove: { type: "boolean", default: false },
+      from: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -198,6 +221,31 @@ const expiresIn = () => {
   if (!Number.isInteger(s) || s < 60 || s > 86400) fail("--expires is a number of seconds from 60 to 86400.");
   return s;
 };
+// "2.5" (percent, at most two decimals) → 250 basis points.
+function taxBpsOf(text) {
+  if (text == null || text === "") return 0;
+  const t = String(text).trim().replace(/%$/, "");
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(t)) fail("--tax is a percentage from 0 to 10 with at most two decimals, e.g. 2.5.");
+  const [whole, frac = ""] = t.split(".");
+  const bps = Number(whole) * 100 + Number((frac + "00").slice(0, 2));
+  if (bps > A.MAX_TAX_BPS) fail("--tax can be at most 10.");
+  return bps;
+}
+const taxText = (bps) => `${(bps / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+// A picture file for the chain: already a PNG, JPEG or WebP of at most 12,288 bytes. The website shrinks
+// pictures for you; here, shrink it first (for example to a 256×256 WebP).
+function imageFile(file) {
+  let bytes;
+  try {
+    bytes = new Uint8Array(fs.readFileSync(file));
+  } catch {
+    fail(`Cannot read ${file}.`);
+  }
+  if (!bytes.length) fail(`${file} is empty.`);
+  const why = A.checkImage(bytes);
+  if (why) fail(`${file}: ${why} Shrink it first (for example to a 256×256 WebP), or use the website, which does it for you.`);
+  return bytes;
+}
 async function chainTime() {
   const block = await rpc("eth_getBlockByNumber", ["latest", false]);
   return Number.parseInt(block.timestamp, 16);
@@ -337,6 +385,7 @@ async function cmdInfo() {
   const id = agentNumber(positionals[1]);
   const a = await A.at(id).catch(() => fail(`There is no agent #${id}.`));
   const treasury = await V.vault.balanceOf(a.identity).catch(() => null);
+  const picture = a.image !== V.ETH ? await A.image(id).catch(() => null) : null;
   const price = A.quote.price(a.ethReserve, a.tokenReserve);
   const rows = [
     ["Agent", `#${id} ${a.name} (${a.symbol})`],
@@ -347,6 +396,14 @@ async function cmdInfo() {
     ["Acts", `${a.nonce} signed so far (the next signs ${a.nonce})`],
     ["Curve", `${fmtEth(a.ethReserve)} and ${V.formatUnits(A.quote.sold(a.tokenReserve), 18, 2)} tokens sold`],
     ["Price", `${price.toPrecision(6)} ETH per token`],
+    ["Tax", a.taxBps ? `${taxText(a.taxBps)} of each buy and sell, fixed at launch` : "none"],
+    ...(a.taxBps || a.fees
+      ? [
+          ["Fee to", a.feeTo === V.ETH ? "the agent's treasury in the Vault" : a.feeTo],
+          ["Fees", `${fmtEth(a.fees)} waiting to be collected`],
+        ]
+      : []),
+    ["Picture", picture ? `${A.imageType(picture).replace("image/", "").toUpperCase()}, ${picture.length.toLocaleString("en-US")} bytes, on-chain at ${a.image}` : "none"],
     ["Treasury", treasury === null ? "unknown" : fmtEth(treasury) + " in the Vault under the current key"],
     ["Profile", a.profile || "(none)"],
   ];
@@ -401,15 +458,29 @@ async function cmdLaunch() {
   if (tokens > A.MAX_LAUNCH_BUY) fail("The first buy would take more than 10% of the supply; buy less, or buy more after the launch.");
   const creator = opt.send ? (await relayer()).address : opt.creator;
   if (!isAddress(creator)) fail("Give the wallet that will send the launch with --creator (the signature names it), or use --send.");
+  const taxBps = taxBpsOf(opt.tax);
+  // Without a tax nothing accrues, so the recipient is the treasury (the zero address).
+  const want = String(opt["fee-to"] ?? "creator").toLowerCase();
+  const feeTo = !taxBps || want === "treasury" ? V.ETH : want === "creator" ? creator.toLowerCase() : isAddress(want) ? want : fail("--fee-to is an address, creator or treasury.");
+  if (feeTo === A.address.toLowerCase() || feeTo === V.vault.address.toLowerCase()) fail("The launchpad or the vault cannot be the fee recipient; use --fee-to treasury for the agent's treasury.");
+  const image = opt.image ? imageFile(opt.image) : new Uint8Array();
   const key = await openKey(opt.key);
   try {
     if ((await A.byIdentity(key.identity)) !== null) fail("This key is, or was, an agent's key. Make a new one with keygen.");
-    const digest = V.digests.agentLaunch({ chainId, agents: A.address, creator, identity: key.identity, name, symbol, profile });
-    const [theirs] = await V.read(A.address, "launchDigest(address,bytes32,string,string,string)", ["address", "bytes32", "string", "string", "string"], [creator, key.identity, name, symbol, profile], ["bytes32"]);
+    const digest = V.digests.agentLaunch({ chainId, agents: A.address, creator, identity: key.identity, name, symbol, profile, taxBps, feeTo, image });
+    const [theirs] = await V.read(
+      A.address,
+      "launchDigest(address,bytes32,string,string,string,uint16,address,bytes32)",
+      ["address", "bytes32", "string", "string", "string", "uint16", "address", "bytes32"],
+      [creator, key.identity, name, symbol, profile, taxBps, feeTo, "0x" + V.toHex(V.keccak(image))],
+      ["bytes32"],
+    );
     if (theirs !== "0x" + V.toHex(digest)) fail("The contract computes another launch digest. Nothing was signed.");
     const signature = V.pq.sign(digest, key.secretKey);
-    const data = A.launchData({ name, symbol, profile, publicKey: key.publicKey, signature, minTokens: tokens });
-    if (buy) say(`First buy: ${fmtEth(buy)} for ${V.formatUnits(tokens, 18, 2)} ${symbol}.`);
+    const data = A.launchData({ name, symbol, profile, image, taxBps, feeTo, publicKey: key.publicKey, signature, minTokens: tokens });
+    if (buy) say(`First buy: ${fmtEth(buy)} for ${V.formatUnits(tokens, 18, 2)} ${symbol} (the launch buy pays no tax).`);
+    if (taxBps) say(`Creator tax: ${taxText(taxBps)} of every buy and sell, to ${feeTo === V.ETH ? "the agent's treasury" : feeTo}.`);
+    if (image.length) say(`Picture: ${A.imageType(image)}, ${image.length.toLocaleString("en-US")} bytes, stored on-chain.`);
     const receipt = await deliver({ to: A.address, data, value: buy, from: creator, what: `Launch of ${name} (${symbol})` });
     const log = receipt?.logs.find((l) => l.topics?.[0] === V.topic(V.EVENTS.AgentLaunched));
     if (log) say(`Agent #${Number(BigInt(log.topics[1]))} is live.`);
@@ -434,8 +505,9 @@ async function act(kindName, data) {
     const [theirs] = await V.read(A.address, "actDigest(uint256,uint8,bytes32,uint64)", ["uint256", "uint8", "bytes32", "uint64"], [id, kind, content, expiresAt], ["bytes32"]);
     if (theirs !== "0x" + V.toHex(digest)) fail("The contract computes another digest. Nothing was signed.");
     const signature = V.pq.sign(digest, key.secretKey);
-    say(`Signed act ${a.nonce} of agent #${id} (${kindName.toLowerCase()}), valid until ${new Date(expiresAt * 1000).toISOString()}.`);
-    return await deliver({ to: A.address, data: A.actData({ id, kind, data, expiresAt, publicKey: key.publicKey, signature }), what: `${kindName[0] + kindName.slice(1).toLowerCase()} of agent #${id}` });
+    const label = { POST: "post", PROFILE: "profile", KEY: "change of key", FEE_TO: "change of fee recipient", IMAGE: "picture" }[kindName];
+    say(`Signed act ${a.nonce} of agent #${id} (${label}), valid until ${new Date(expiresAt * 1000).toISOString()}.`);
+    return await deliver({ to: A.address, data: A.actData({ id, kind, data, expiresAt, publicKey: key.publicKey, signature }), what: `${label[0].toUpperCase() + label.slice(1)} of agent #${id}` });
   } finally {
     wipe(key);
   }
@@ -491,6 +563,40 @@ async function cmdFund() {
   await deliver({ to: V.vault.address, data: V.vault.depositData(a.identity), value: amount, from, what: `Deposit of ${fmtEth(amount)} for agent #${id}` });
 }
 
+async function cmdFeeTo() {
+  await needLaunchpad();
+  const id = agentNumber(positionals[1]);
+  const want = String(opt.to ?? "").toLowerCase();
+  const to = want === "treasury" ? null : isAddress(want) ? want : fail("Give the new fee recipient with --to ADDRESS, or --to treasury.");
+  if (to && (to === A.address.toLowerCase() || to === V.vault.address.toLowerCase())) fail("The launchpad or the vault cannot be the fee recipient; use --to treasury for the agent's treasury.");
+  const a = await A.at(id).catch(() => fail(`There is no agent #${id}.`));
+  if ((to ?? V.ETH) === a.feeTo) fail("That is already the fee recipient.");
+  if (!a.taxBps) say(`Agent #${id} has no creator tax, so nothing will reach the recipient.`);
+  await act("FEE_TO", A.feeToData(to));
+}
+
+async function cmdImage() {
+  await needLaunchpad();
+  if (opt.remove === !!opt.image) fail("Give the new picture with --image FILE, or --remove to remove it.");
+  const bytes = opt.remove ? new Uint8Array() : imageFile(opt.image);
+  await act("IMAGE", bytes);
+}
+
+async function cmdCollect() {
+  await needLaunchpad();
+  const id = agentNumber(positionals[1]);
+  const a = await A.at(id).catch(() => fail(`There is no agent #${id}.`));
+  if (!a.fees) fail(`Agent #${id} has no creator tax waiting.`);
+  let from = opt.send ? (await relayer()).address : opt.from;
+  if (a.feeTo !== V.ETH) {
+    // A recipient wallet collects its own tax.
+    if (from && from.toLowerCase() !== a.feeTo) fail(`Only the fee recipient ${a.feeTo} can collect this tax${opt.send ? "; VERIQ_RELAYER_KEY is another account" : ""}.`);
+    from = a.feeTo;
+  }
+  const where = a.feeTo === V.ETH ? "the agent's treasury" : a.feeTo;
+  await deliver({ to: A.address, data: A.collectData(id), from, what: `Payout of ${fmtEth(a.fees)} of creator tax to ${where}` });
+}
+
 const COMMANDS = {
   keygen: cmdKeygen,
   whoami: cmdWhoami,
@@ -502,6 +608,9 @@ const COMMANDS = {
   rotate: cmdRotate,
   withdraw: cmdWithdraw,
   fund: cmdFund,
+  "fee-to": cmdFeeTo,
+  image: cmdImage,
+  collect: cmdCollect,
 };
 if (!COMMANDS[command]) fail(`Unknown command "${command}".\n\n${USAGE}`);
 try {

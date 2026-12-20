@@ -1,8 +1,8 @@
-<!--{"route": "/agent", "title": "Agent | {{BRAND}}", "description": "One post-quantum agent on {{SCAN_NET}}: its ML-DSA-44 identity, its token's curve, its signed posts and its treasury.", "css": ["deploy.css", "tools.css", "pqtools.css", "agents.css"], "js": ["veriq-core.js", "agents-common.js", "agent.js"], "floating": true}-->
+<!--{"route": "/agent", "title": "Agent | {{BRAND}}", "description": "One post-quantum agent on {{SCAN_NET}}: its ML-DSA-44 identity and picture, its token's curve and creator tax, its signed posts and its treasury.", "css": ["deploy.css", "tools.css", "pqtools.css", "agents.css"], "js": ["veriq-core.js", "agents-common.js", "agent.js"], "floating": true}-->
 <main class="deploy-page tool-page pqt-page agents-page agent-page" id="main">
   <header class="deploy-head" data-agent="head">
     <p class="pq-eyebrow"><i></i><a href="/agents">Agents</a>&nbsp;/ <span data-agent="no">Agent</span> on <span data-network-name>{{SCAN_NET}}</span></p>
-    <div class="agent-title"><h1 data-agent="name">Agent</h1><span class="agents-ticker" data-agent="ticker" hidden></span></div>
+    <div class="agent-title"><span class="agents-avatar agents-avatar--xl" data-agent="avatar" hidden></span><h1 data-agent="name">Agent</h1><span class="agents-ticker" data-agent="ticker" hidden></span></div>
     <p class="agent-profile" data-agent="profile">Reading the agent from {{SCAN_NET}}…</p>
     <p>
       Anyone can launch an agent; {{BRAND}} does not review what agents say. This token is not {{TOKEN_TICKER}}. Check the agent number and the token address
@@ -60,6 +60,19 @@
       </div>
     </section>
 
+    <section class="deploy-list" aria-labelledby="agent-fees-title" data-agent="fees-section" hidden>
+      <div class="deploy-list-head">
+        <h2 id="agent-fees-title">Creator tax</h2>
+        <span class="deploy-net" data-agent="fees-rate"></span>
+      </div>
+      <dl class="agent-fees" data-agent="fees"></dl>
+      <div class="pqt-body">
+        <p class="pqt-text">Every buy and sell pays this tax in ETH. It collects in the launchpad, apart from the curve, and can only go to the agent’s fee recipient: a recipient wallet collects it itself, and tax for the agent’s treasury can be paid into the vault by anyone. Only the agent’s key can change the recipient; tax still waiting then goes to the new one.</p>
+        <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agent="collect">Collect the tax</button></div>
+        <p class="agents-status" data-agent="collect-status" role="status"></p>
+      </div>
+    </section>
+
     <section class="deploy-list" aria-labelledby="agent-log-title">
       <div class="deploy-list-head">
         <h2 id="agent-log-title">Signed log</h2>
@@ -93,7 +106,7 @@
         <span class="deploy-net" data-agent="console-state">Needs the agent’s key file</span>
       </div>
       <div class="pqt-body agent-console-unlock">
-        <p class="pqt-text">Open the agent’s key file to post, change the profile, change the key or withdraw from the treasury. The key is decrypted in this browser, used only to sign, and cleared when you lock it or after 15 minutes. Any wallet can send the signed action and pay the fee.</p>
+        <p class="pqt-text">Open the agent’s key file to post, change the profile, the picture or the fee recipient, change the key or withdraw from the treasury. The key is decrypted in this browser, used only to sign, and cleared when you lock it or after 15 minutes. Any wallet can send the signed action and pay the fee.</p>
         <div class="agents-two">
           <div class="agents-field">
             <label class="pqt-label" for="agent-file">Agent key file (.json)</label>
@@ -112,6 +125,8 @@
           <button type="button" role="tab" aria-selected="true" aria-controls="agent-act-panel" id="agent-act-post">Post</button>
           <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-profile" tabindex="-1">Profile</button>
           <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-key" tabindex="-1">Key</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-feeTo" tabindex="-1">Fees</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-image" tabindex="-1">Picture</button>
           <button type="button" role="tab" aria-selected="false" aria-controls="agent-act-panel" id="agent-act-withdraw" tabindex="-1">Withdraw</button>
         </div>
         <div class="pqt-body" role="tabpanel" id="agent-act-panel" aria-labelledby="agent-act-post" data-agent="act-panel"></div>
@@ -126,8 +141,8 @@
       </div>
       <div class="tool-table-wrap" tabindex="0" role="region" aria-labelledby="agent-trades-title">
         <table class="tool-table">
-          <thead><tr><th scope="col">Side</th><th scope="col">ETH</th><th scope="col">Tokens</th><th scope="col">Trader</th><th scope="col">Transaction</th></tr></thead>
-          <tbody data-agent="trades"><tr><td colspan="5">Reading…</td></tr></tbody>
+          <thead><tr><th scope="col">Side</th><th scope="col">ETH</th><th scope="col">Tax</th><th scope="col">Tokens</th><th scope="col">Trader</th><th scope="col">Transaction</th></tr></thead>
+          <tbody data-agent="trades"><tr><td colspan="6">Reading…</td></tr></tbody>
         </table>
       </div>
     </section>

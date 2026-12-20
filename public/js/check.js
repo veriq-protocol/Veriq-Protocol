@@ -65,6 +65,7 @@
     { key: "vault", address: lower(d.vault), name: "the vault contract", where: "the same address on mainnet and testnet", kind: "address" },
     d.bond && { key: "bond", address: lower(d.bond), name: "the token bond contract", where: `${mainnet.name} only`, kind: "address" },
     d.agents && { key: "agents", address: lower(d.agents), name: "the agent launchpad contract", where: "the same address on mainnet and testnet", kind: "address" },
+    d.agentsV1 && { key: "agentsV1", address: lower(d.agentsV1), name: "version 1 of the agent launchpad contract, replaced on this site by version 2", where: `${mainnet.name} only`, kind: "address" },
   ].filter((o) => o && /^0x[0-9a-f]{40}$/.test(o.address));
 
   const explorerLink = (kind, address, label, base = mainnet.explorer) =>
@@ -278,17 +279,20 @@
     }
   }
 
-  // An agent token: a token whose agents() names the official launchpad. It is genuine only if the
-  // launchpad lists that very address as the token of the agent with its ticker. Returns null for any
-  // other contract, { id } for a genuine agent token, { id: null } for one that only claims to be.
+  // An agent token: a token whose agents() names one of the official launchpads (version 2, or version 1
+  // on mainnet). It is genuine only if that launchpad lists that very address as the token of the agent
+  // with its ticker. Returns null for any other contract, { id, v1 } for a genuine agent token, { id: null }
+  // for one that only claims to be.
   async function agentToken(address, signal) {
-    const launchpad = lower(d.agents || "");
+    const pads = [lower(d.agents || ""), lower(d.agentsV1 || "")].filter((a) => /^0x[0-9a-f]{40}$/.test(a));
     const V = window.Veriq;
-    if (!/^0x[0-9a-f]{40}$/.test(launchpad) || !V?.keccak) return null;
+    if (!pads.length || !V?.keccak) return null;
     const word = (hex, i) => String(hex || "").replace(/^0x/, "").slice(i * 64, (i + 1) * 64);
     const quiet = (p) => p.catch((err) => (err?.rpc && !capacityError(err) ? "0x" : Promise.reject(err)));
     const named = await quiet(call("eth_call", [{ to: address, data: "0x58516661" }, "latest"], signal)); // agents()
-    if (word(named, 0).length !== 64 || lower("0x" + word(named, 0).slice(24)) !== launchpad) return null;
+    const launchpad = word(named, 0).length === 64 ? lower("0x" + word(named, 0).slice(24)) : "";
+    if (!pads.includes(launchpad)) return null;
+    const v1 = launchpad === lower(d.agentsV1 || "-");
     const symbolHex = await quiet(call("eth_call", [{ to: address, data: "0x95d89b41" }, "latest"], signal));
     const symbol = decodeString(symbolHex);
     if (!/^[A-Z0-9]{1,10}$/.test(symbol)) return { id: null };
@@ -299,7 +303,7 @@
     const id = n - 1n;
     const rec = await call("eth_call", [{ to: launchpad, data: "0xedb1e63d" + id.toString(16).padStart(64, "0") }, "latest"], signal); // agentAt(uint256)
     // The Agent struct is returned behind one offset word; its first field is the token.
-    return lower("0x" + word(rec, 1).slice(24)) === address ? { id: Number(id) } : { id: null };
+    return lower("0x" + word(rec, 1).slice(24)) === address ? { id: Number(id), v1 } : { id: null };
   }
   function showAgentToken(address, agent, symbol, name) {
     const brand = esc(document.title.split("|").pop().trim());
@@ -312,6 +316,13 @@
         `<p class="check-links">${explorerLink("token", address, "Token on the explorer")}<a href="${esc(Site.href("/agents"))}">The agent list</a></p>`,
       );
     }
+    if (agent.v1)
+      return show(
+        "info",
+        `Agent #${agent.id}’s token, launched on version 1 of the ${brand} agent launchpad.`,
+        `<p>${code(address)} is ${label}, the token of agent #${agent.id} on version 1 of the launchpad on ${esc(mainnet.name)}. That launchpad lists it, so it is a genuine agent token. Version 1 still works on-chain, but this site now shows the agents of version 2 only.</p><p>Anyone can launch an agent. ${brand} does not review agents, what they post or their tokens, and an agent token is not ${esc(ticker || "the project token")}.</p>`,
+        `<p class="check-links">${explorerLink("token", address, "Token on the explorer")}${explorerLink("address", d.agentsV1, "Launchpad, version 1")}</p>`,
+      );
     show(
       "info",
       `Agent #${agent.id}’s token, launched on the ${brand} agent launchpad.`,
