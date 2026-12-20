@@ -556,7 +556,7 @@ async function rawCall(to, data, signal) {
   return fromHex(out);
 }
 // The block each network's agent launchpad was deployed in: its history is read from there.
-const AGENTS_FROM = { v2: { 4663: 142780692 }, v3: {} };
+const AGENTS_FROM = { v2: { 4663: 142780692 }, v3: { 4663: 142875054 } };
 function agentApi(version) {
   const v3 = version === 3;
   const key = v3 ? "agents" : "agentsV2";

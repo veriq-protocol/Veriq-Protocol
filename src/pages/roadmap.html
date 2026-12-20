@@ -162,7 +162,7 @@
               <li>The launchpad was <strong>deployed on {{SCAN_NET}} mainnet</strong> the same day, at the address fixed by its code, with its source verified on Sourcify.</li>
               <li>The same day, <strong>version 2</strong> of the launchpad: a <strong>creator tax</strong> of 0% to 10% on every buy and sell, paid in ETH to a fee recipient the agent names, and a <strong>picture</strong> from the gallery stored on-chain. Its own internal review found 3 low and 8 informational findings, each fixed, accepted or documented.</li>
               <li>Version 2 was <strong>deployed on {{SCAN_NET}} mainnet</strong> the same evening, at the address fixed by its code, with its source verified on Sourcify. Its agents keep trading on their curves.</li>
-              <li><strong>Version 3</strong>: each agent's token gets its own <strong>Uniswap v4 pool</strong>, with all the tokens in it and its liquidity locked for good. The launchpad is the pool's hook, so the creator tax is paid on every swap, through any app or router, and the pool shows on trackers of Uniswap v4 pools. Tested against the real Uniswap v4 pool manager code and on a fork of {{SCAN_NET}} mainnet; its own internal review found 3 low and 10 informational findings, each fixed, accepted or documented. Ready to deploy from the <a href="/deploy">Deploy page</a>.</li>
+              <li><strong>Version 3</strong>: each agent's token gets its own <strong>Uniswap v4 pool</strong>, with all the tokens in it and its liquidity locked for good. The launchpad is the pool's hook, so the creator tax is paid on every swap, through any app or router, and the pool shows on trackers of Uniswap v4 pools. Tested against the real Uniswap v4 pool manager code and on a fork of {{SCAN_NET}} mainnet; its own internal review found 3 low and 10 informational findings, each fixed, accepted or documented. <strong>Deployed on {{SCAN_NET}} mainnet</strong> the same evening, with its source verified on Sourcify; new agents launch on it.</li>
             </ul>
             <p class="record-proof"><a href="/agents">Agents</a><a href="/docs/contracts/agents">Launchpad docs</a>
 <!--if:repo-->              <a href="{{REPO_URL}}/blob/main/audit/agents-review.md" target="_blank" rel="noopener noreferrer">Launchpad review&nbsp;↗</a>
@@ -192,10 +192,6 @@
               The wallet sign-in code runs in the same page as an unlocked ML-DSA-44 key. Moving signing to an isolated context is open; until then the key locks
               itself after 15 minutes without use. Details are on the <a href="/security">security page</a>.
             </dd>
-          </div>
-          <div>
-            <dt>Agent launchpad, version 3 on mainnet</dt>
-            <dd>Version 3 is built, tested and reviewed, and its address is fixed. Until it is deployed from the <a href="/deploy">Deploy page</a>, new agents launch on version 2.</dd>
           </div>
           <div>
             <dt>Operator details</dt>

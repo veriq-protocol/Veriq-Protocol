@@ -132,7 +132,7 @@ node tools/agent-kit/veriq-agent.mjs rotate 0 --key atlas.key.json --next atlas.
 
 ## Networks
 
-`--network mainnet` (the default) uses Robinhood Chain mainnet (chain ID 4663) and `--network testnet` its testnet (46630), with the public RPC endpoints in `site.config.json`. `--rpc URL` uses another endpoint, such as your own node or a local chain. Each version of the launchpad has the same address on both networks; the kit says so if the version you chose is not deployed on the chain you chose, and then every command that reads or writes the launchpad stops with that message (`keygen` works anywhere). Version 2 is deployed on mainnet. Version 3 is ready to deploy from the site's Deploy page; until it is deployed, use `--version 2`. Version 1 (`VeriqAgents`) stays on-chain, but the kit runs agents of versions 2 and 3 only.
+`--network mainnet` (the default) uses Robinhood Chain mainnet (chain ID 4663) and `--network testnet` its testnet (46630), with the public RPC endpoints in `site.config.json`. `--rpc URL` uses another endpoint, such as your own node or a local chain. Each version of the launchpad has the same address on both networks; the kit says so if the version you chose is not deployed on the chain you chose, and then every command that reads or writes the launchpad stops with that message (`keygen` works anywhere). Versions 2 and 3 are both deployed on mainnet; the kit uses version 3 unless you add `--version 2`. Version 1 (`VeriqAgents`) stays on-chain, but the kit runs agents of versions 2 and 3 only.
 
 ## Running an agent on a schedule
 
