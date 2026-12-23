@@ -4,13 +4,13 @@
     <p class="pq-eyebrow"><i></i>Post-quantum · Recovery check</p>
     <h1>Test your backup</h1>
     <p>
-      The encrypted backup file is the only way back to your ML-DSA-44 key if this browser’s data is cleared. Test it now, while nothing is at stake: this page
-      opens the file with your passphrase, rebuilds the key, checks it against the identity in the file and the one registered to your wallet, and shows what
-      that key controls.
+      The encrypted backup file is the only way back to your ML-DSA-44 key if this browser’s data is cleared. Test it now, while nothing is at stake: the
+      Veriq signer opens the file with your passphrase and rebuilds the key, and this page checks it against the identity in the file and the one registered
+      to your wallet, and shows what that key controls.
     </p>
     <p>
-      Everything happens in this browser’s memory. The backup is not imported, nothing is saved, and the decrypted key is overwritten with zeros as soon as
-      the test ends. Your wallet is never asked for anything.
+      You type the passphrase in the Veriq signer, a separate frame with no network access that this page cannot read. It opens the backup in memory, signs
+      one test message and overwrites the key with zeros. The backup is not imported, nothing is saved, and your wallet is never asked for anything.
     </p>
   </header>
 
@@ -36,18 +36,20 @@
     </div>
   </section>
 
-  <section class="deploy-list" aria-labelledby="backup-pass-title">
+  <section class="deploy-list" aria-labelledby="backup-open-title">
     <div class="deploy-list-head">
-      <h2 id="backup-pass-title">2 · Enter its passphrase</h2>
-      <span class="deploy-net" data-backup="pass-state">Choose a file first</span>
+      <h2 id="backup-open-title">2 · Open it in the Veriq signer</h2>
+      <span class="deploy-net" data-backup="open-state">Choose a file first</span>
     </div>
-    <form class="pqt-body" data-backup="form" autocomplete="off">
-      <label class="pqt-label" for="backup-passphrase">Passphrase of this backup</label>
-      <div class="pqt-row">
-        <input id="backup-passphrase" class="pqt-input is-mono" data-backup="passphrase" type="password" autocomplete="off" spellcheck="false" maxlength="1024" disabled="" />
-        <button type="submit" class="deploy-button deploy-button--primary" data-backup="test" disabled="">Test the backup</button>
+    <form class="pqt-body" data-backup="form">
+      <p class="pqt-text">
+        The Veriq signer opens over this page and asks for the passphrase you chose when you created the identity. Type it there, then choose
+        <strong>Open and test</strong>.
+      </p>
+      <div class="pqt-actions">
+        <button type="submit" class="deploy-button deploy-button--primary" data-backup="test" disabled="">Test in the signer</button>
       </div>
-      <p class="pqt-hint">The passphrase you chose when you created the identity. It is cleared from this field when the test ends.</p>
+      <p class="pqt-hint">The passphrase is typed only in the signer, never on this page. A wrong one is refused there, and you can try again.</p>
     </form>
   </section>
 
@@ -56,11 +58,11 @@
       <h2 id="backup-result-title">3 · Result</h2>
       <span class="deploy-net" data-backup="progress">Not tested yet</span>
     </div>
-    <ol class="deploy-items start-steps" data-backup="steps"><li class="deploy-empty">Choose a backup file and enter its passphrase.</li></ol>
+    <ol class="deploy-items start-steps" data-backup="steps"><li class="deploy-empty">Choose a backup file, then open it in the Veriq signer.</li></ol>
     <p class="pqt-summary" data-backup="summary" role="status" hidden=""></p>
     <div class="pqt-bar">
       <button type="button" class="deploy-button" data-backup="clear">Clear everything</button>
-      <span class="pqt-hint">Removes the file, the passphrase and the result from this page.</span>
+      <span class="pqt-hint">Removes the file and the result from this page.</span>
     </div>
     <p class="deploy-message" data-backup="message" role="status"></p>
   </section>
@@ -69,12 +71,14 @@
     <h2 id="backup-notes-title">What this test does and does not do</h2>
     <ul>
       <li>
-        It decrypts the file exactly as the Identity page does when you restore a backup: PBKDF2-SHA-256 turns the passphrase into an AES-256-GCM key, which
-        opens the 32-byte seed. The seed becomes the ML-DSA-44 key pair, and the public key must match the one in the file byte for byte.
+        The Veriq signer decrypts the file exactly as it does when you restore a backup on the Identity page: PBKDF2-SHA-256 turns the passphrase into an
+        AES-256-GCM key, which opens the 32-byte seed. The seed becomes the ML-DSA-44 key pair, and the public key must match the one in the file byte for
+        byte.
       </li>
       <li>
-        The rebuilt key then signs a test message, and the signature is checked against the public key in the file. Then the seed and the secret key are
-        overwritten with zeros. JavaScript cannot wipe the passphrase text itself; it is cleared from the field and left to the browser.
+        The rebuilt key then signs a fresh test message the signer chose, and the seed and the secret key are overwritten with zeros. This page gets only the
+        public key and that signature, and checks the signature against the public key in the file. The passphrase field is in the signer, which this page
+        cannot read; JavaScript cannot wipe the typed text itself, so it is left to the browser.
       </li>
       <li>
         The registry and, on mainnet, the vault and the bond are read through the public RPC, which sees the wallet address and the identity being looked up,

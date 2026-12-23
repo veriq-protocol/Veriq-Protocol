@@ -1,4 +1,7 @@
-/* Identity page: identity console, public-key matrix, encrypted local backups and public proof verification. */
+/* Identity page: identity console, public-key matrix, encrypted local backups and public proof verification.
+   The key itself lives only in the Veriq signer (V.signer): a sandboxed frame with no network access that this
+   page cannot read. The signer makes the key, takes the passphrase, unlocks backups and signs; this page keeps
+   the encrypted backup, the public key and the signatures it gets back, and checks each one before using it. */
 (() => {
   "use strict";
   const { esc, morph, wallet, validAddress, explorerUrl } = window.Site;
@@ -11,19 +14,9 @@
   const SCHEME = "ML-DSA-44";
   const PREFIX = V.PREFIX;
   const PUBLIC_KEY_BYTES = 1312;
-  const MIN_PASSPHRASE = 12;
-  const SESSION_MS = 9e5;
   const IDENTITY_RE = V.IDENTITY_RE;
   const EMPTY_HISTORY = { records: [], next: null };
   const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const utf8 = (s) => new TextEncoder().encode(s);
-  const fromHex = (s) => {
-    const out = new Uint8Array(s.length / 2);
-    for (let i = 0; i < out.length; i++) out[i] = Number.parseInt(s.slice(2 * i, 2 * i + 2), 16);
-    return out;
-  };
-  const isHex = (v, bytes) => typeof v === "string" && v.length === 2 * bytes && /^[a-f0-9]+$/.test(v);
   const errorText = (err, fallback) => (err instanceof Error ? err.message : fallback);
 
   function download(data, name) {
@@ -94,78 +87,6 @@
     return V.waitForReceipt(hash, { signal });
   }
 
-  /* ---------- Encrypted backups (PBKDF2-SHA-256 + AES-256-GCM, WebCrypto) ---------- */
-  const vaultData = (id) => utf8(JSON.stringify(["Veriq Identity Vault v1", id.wallet, id.address, id.publicKey, id.createdAt]));
-  async function passphraseKey(passphrase, salt) {
-    const raw = utf8(passphrase);
-    try {
-      const base = await crypto.subtle.importKey("raw", raw, "PBKDF2", false, ["deriveKey"]);
-      return await crypto.subtle.deriveKey(
-        { name: "PBKDF2", hash: "SHA-256", salt, iterations: 6e5 },
-        base,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["encrypt", "decrypt"],
-      );
-    } finally {
-      raw.fill(0);
-    }
-  }
-  function parseBackup(text) {
-    if (text.length > 1e4) throw Error("Backup exceeds the supported size.");
-    let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      throw Error("This file is not valid backup JSON.");
-    }
-    const id = data?.identity;
-    if (
-      data?.version !== 1 ||
-      !id ||
-      typeof id.address !== "string" ||
-      !IDENTITY_RE.test(id.address) ||
-      !isHex(id.publicKey, PUBLIC_KEY_BYTES) ||
-      typeof id.wallet !== "string" ||
-      validAddress(id.wallet) !== id.wallet ||
-      typeof id.createdAt !== "string" ||
-      !Number.isFinite(Date.parse(id.createdAt)) ||
-      new Date(id.createdAt).toISOString() !== id.createdAt ||
-      !isHex(data.salt, 16) ||
-      !isHex(data.iv, 12) ||
-      !isHex(data.ciphertext, 48)
-    )
-      throw Error(`This file is not a supported ${SITE.short} encrypted backup.`);
-    return {
-      version: 1,
-      identity: { address: id.address, publicKey: id.publicKey, wallet: id.wallet, createdAt: id.createdAt },
-      salt: data.salt,
-      iv: data.iv,
-      ciphertext: data.ciphertext,
-    };
-  }
-  async function decryptBackup(backup, passphrase) {
-    try {
-      const key = await passphraseKey(passphrase, fromHex(backup.salt));
-      const plain = await crypto.subtle.decrypt(
-        { name: "AES-GCM", iv: fromHex(backup.iv), additionalData: vaultData(backup.identity) },
-        key,
-        fromHex(backup.ciphertext),
-      );
-      return new Uint8Array(plain);
-    } catch {
-      throw Error("The passphrase is incorrect or the backup has been altered.");
-    }
-  }
-
-  async function encryptBackup(identity, seed, passphrase) {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await passphraseKey(passphrase, salt);
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: vaultData(identity) }, key, seed));
-    return { version: 1, identity, salt: V.toHex(salt), iv: V.toHex(iv), ciphertext: V.toHex(ct) };
-  }
-
   /* ---------- Local storage (IndexedDB, shared with the Verify, Wallet and Vault pages) ---------- */
   function openIdentityDb() {
     return new Promise((resolve, reject) => {
@@ -214,165 +135,44 @@
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(Error("The saved identity could not be read."));
       });
-      return value === undefined ? null : parseBackup(value);
+      return value === undefined ? null : V.identityBackup.parse(value);
     } finally {
       db.close();
     }
   }
-  /* ---------- Signing session ----------
-     ML-DSA-44 runs here with @noble/post-quantum (window.Veriq.pq). The secret key exists only while
-     the session is unlocked and is wiped when it locks or expires. */
-  const tick = () => new Promise((r) => setTimeout(r, 30));
-  async function runWorker(worker, cmd, stage) {
-    if (cmd.type === "create") {
-      worker.identity = null;
-      stage("Generating 32 random bytes on this device");
-      await tick();
-      const seed = V.randomSeed();
-      stage("Deriving the ML-DSA-44 key pair");
-      await tick();
-      const keys = V.pq.keygen(seed);
-      const identity = {
-        address: V.identityAddress(keys.publicKey),
-        publicKey: V.toHex(keys.publicKey),
-        wallet: cmd.wallet,
-        createdAt: new Date().toISOString(),
-      };
-      stage("Encrypting the seed with your passphrase");
-      const backup = await encryptBackup(identity, seed, cmd.passphrase);
-      seed.fill(0);
-      worker.secretKey = keys.secretKey;
-      worker.identity = identity;
-      return { type: "ready", backup };
-    }
-    if (cmd.type === "unlock") {
-      worker.identity = null;
-      stage("Decrypting your key on this device");
-      const seed = await decryptBackup(cmd.backup, cmd.passphrase);
-      stage("Checking the key against its identity");
-      await tick();
-      const keys = V.pq.keygen(seed);
-      seed.fill(0);
-      if (V.toHex(keys.publicKey) !== cmd.backup.identity.publicKey || V.identityAddress(keys.publicKey) !== cmd.backup.identity.address) {
-        keys.secretKey.fill(0);
-        throw Error("This backup does not match its identity. It may have been altered.");
-      }
-      worker.secretKey = keys.secretKey;
-      worker.identity = cmd.backup.identity;
-      return { type: "ready", backup: cmd.backup };
-    }
-    if (!worker.identity || !worker.secretKey) throw Error("Unlock your Identity first.");
-    if (cmd.type === "approve") {
-      // The registered key approves its own replacement. It is decrypted only for this signature, then wiped.
-      stage("Decrypting the registered key on this device");
-      const seed = await decryptBackup(cmd.backup, cmd.passphrase);
-      stage("Checking the key against its identity");
-      await tick();
-      const keys = V.pq.keygen(seed);
-      seed.fill(0);
-      try {
-        if (V.toHex(keys.publicKey) !== cmd.backup.identity.publicKey || V.identityAddress(keys.publicKey) !== cmd.backup.identity.address)
-          throw Error("This backup does not match its identity. It may have been altered.");
-        stage("Signing the approval with the registered key");
-        await tick();
-        const signature = V.pq.sign(cmd.digest, keys.secretKey);
-        if (!V.pq.verify(signature, cmd.digest, keys.publicKey)) throw Error("The approval signature did not verify.");
-        return { type: "signed", signature };
-      } finally {
-        keys.secretKey.fill(0);
-      }
-    }
-    if (cmd.type === "sign") {
-      stage("Signing with ML-DSA-44 on this device");
-      await tick();
-      const signature = V.pq.sign(cmd.digest, worker.secretKey);
-      if (!V.pq.verify(signature, cmd.digest, V.fromHex(worker.identity.publicKey))) throw Error("The new signature did not verify.");
-      return { type: "signed", signature };
-    }
-    throw Error("The cryptographic operation failed.");
+  /* ---------- The Veriq signer ----------
+     The passphrase is typed, the key made or unlocked and every signature made in the Veriq signer, a sandboxed
+     frame with no network access (V.signer). It shows itself over the page when it needs the person, and the
+     person clicks Sign there for each signature. This page gets the encrypted backup, the public key and the
+     signatures, and checks each signature against the public key before it sends anything. The signer locks the
+     key after 15 minutes without use. */
+  const CANCELLED = "Cancelled in the Veriq signer.";
+  const LOCKED = "The key locked in the Veriq signer. Unlock it again to continue.";
+  // The identity address this page unlocked in the signer, while the signer still holds it.
+  let active = null;
+  // Why the console locked when the person did not ask for it (shown in the status line).
+  let notice = "";
+  const signerHolds = (address) => !!address && active === address && V.signer.unlocked && V.signer.address === address;
+  const lockedError = () => Object.assign(Error(LOCKED), { code: "locked" });
+  // The unlocked key signs one request (kind and fields as V.digests takes them) after a click on Sign in the
+  // signer. The signature must verify here, over the digest this page computes, before it is used.
+  async function sign(kind, fields, signal) {
+    const identity = S.backup.identity;
+    if (!signerHolds(identity.address)) throw lockedError();
+    const { signature, digest } = await V.signer.sign({ kind, fields }, { signal });
+    const expected = V.digests[kind](fields);
+    if (V.toHex(digest) !== V.toHex(expected) || !V.pq.verify(signature, expected, V.fromHex(identity.publicKey)))
+      throw Error("The signature from the Veriq signer did not verify. Nothing was sent.");
+    return signature;
   }
-
-  function createSigning(onChange) {
-    let worker = null;
-    let reject = null;
-    let timer = 0;
-    let expires = 0;
-    const s = { state: null, notice: "", account: null };
-    function stop(err) {
-      expires = 0;
-      clearTimeout(timer);
-      worker?.secretKey?.fill(0);
-      worker = null;
-      const r = reject;
-      reject = null;
-      r?.(err);
-    }
-    function lock(notice = "") {
-      stop(Error(notice || "The signing session was locked."));
-      s.state = null;
-      s.notice = notice;
-      onChange();
-    }
-    function touch() {
-      expires = Date.now() + SESSION_MS;
-      clearTimeout(timer);
-      timer = setTimeout(() => lock("Your signing session expired. Unlock to continue."), SESSION_MS);
-    }
-    s.lock = lock;
-    // Account change: drop the session without re-rendering the outgoing console.
-    s.reset = () => {
-      stop(Error("The connected account or page changed. Unlock to continue."));
-      s.state = null;
-      s.notice = "";
-    };
-    s.request = async (cmd, signal, onStage) => {
-      signal.throwIfAborted();
-      if (!s.account) throw Error("Connect the wallet this identity belongs to.");
-      if (worker && Date.now() >= expires) {
-        const msg = "Your signing session expired. Unlock to continue.";
-        lock(msg);
-        throw Error(msg);
-      }
-      if (reject) throw Error("Another signing operation is still running. Retry in a moment.");
-      const opening = cmd.type === "create" || cmd.type === "unlock";
-      if (opening && (cmd.type === "create" ? cmd.wallet : cmd.backup.identity.wallet) !== s.account)
-        throw Error("This identity belongs to a different wallet.");
-      if (opening && worker) lock();
-      if (!opening && !worker) throw Error("The signing session is locked. Unlock to continue.");
-      s.notice = "";
-      const w = (worker ??= { identity: null });
-      touch();
-      return new Promise((resolve, rej) => {
-        const onAbort = () => lock();
-        const done = () => {
-          reject = null;
-          signal.removeEventListener("abort", onAbort);
-        };
-        const fail = (err) => {
-          done();
-          rej(err);
-        };
-        reject = fail;
-        signal.addEventListener("abort", onAbort, { once: true });
-        runWorker(w, cmd, (msg) => reject === fail && onStage(msg)).then(
-          (res) => {
-            if (reject !== fail) return;
-            done();
-            touch();
-            resolve(res);
-          },
-          (err) => reject === fail && fail(err instanceof Error ? err : Error("The cryptographic operation failed.")),
-        );
-      });
-    };
-    s.activate = (identity, walletRoot, signal) => {
-      signal.throwIfAborted();
-      if (!worker) throw Error("The signing session expired. Unlock and retry.");
-      s.state = { identity, walletRoot };
-      touch();
-      onChange();
-    };
-    return s;
+  // Another key approves one request from its backup file: the signer opens the file with its passphrase, signs
+  // once and wipes that key. The key unlocked for this page stays as it was.
+  async function approveWith(backup, kind, fields, signal) {
+    const res = await V.signer.open({ format: "identity", file: backup, keep: false, sign: { kind, fields } }, { signal });
+    const expected = V.digests[kind](fields);
+    if (res.publicKey !== backup.identity.publicKey || V.toHex(res.digest) !== V.toHex(expected) || !V.pq.verify(res.signature, expected, V.fromHex(backup.identity.publicKey)))
+      throw Error("The approval from the Veriq signer did not verify. Nothing was sent.");
+    return res.signature;
   }
 
   /* ---------- Identity session ---------- */
@@ -380,7 +180,6 @@
   if (!consoleRoot) return;
   let consoleEl = consoleRoot;
 
-  const signing = createSigning(() => update());
   let S;
   let op = null;
   let loadCtl = null;
@@ -416,8 +215,8 @@
       persisted: null,
     };
   }
-  const unlocked = () => !!(S.backup && signing.state?.identity === S.backup.identity.address);
-  const message = () => signing.notice || S.message;
+  const unlocked = () => !!S.backup && signerHolds(S.backup.identity.address);
+  const message = () => notice || S.message;
 
   function run(task) {
     if (op) return;
@@ -425,10 +224,17 @@
     op = ctl;
     S.busy = true;
     S.message = "";
+    notice = "";
     update();
     task(ctl.signal)
       .catch((err) => {
-        if (!ctl.signal.aborted) S.message = errorText(err, "The identity operation failed.");
+        if (ctl.signal.aborted) return;
+        // Cancel in the signer: back to where the person was, quietly.
+        if (err?.code === "cancelled") S.message = CANCELLED;
+        else if (err?.code === "locked") {
+          locked(LOCKED);
+          V.signer.lock();
+        } else S.message = errorText(err, "The identity operation failed.");
       })
       .finally(() => {
         if (op === ctl) {
@@ -440,16 +246,9 @@
       });
   }
 
-  async function request(cmd, signal) {
-    const res = await signing.request(cmd, signal, (msg) => {
-      S.stage = msg;
-      update();
-    });
-    if (res.type !== "ready" && res.type !== "signed") throw Error("Unexpected Identity worker response.");
-    return res;
-  }
-
-  function open(passphrase, file, replace = false) {
+  // Creates a key (nothing saved yet), unlocks the saved backup, or restores a backup file. The signer asks for
+  // the passphrase; this page saves the encrypted backup it returns.
+  function open(file, replace = false) {
     const account = S.account;
     if (!account) return;
     run(async (signal) => {
@@ -459,7 +258,7 @@
       try {
         if (file) {
           if (file.size > 1e4) throw Error("Backup exceeds the supported size.");
-          backup = parseBackup(await file.text());
+          backup = V.identityBackup.parse(await file.text());
           signal.throwIfAborted();
           if (backup.identity.wallet !== account) throw Error("This backup belongs to a different wallet.");
           if (saved && saved.identity.address !== backup.identity.address) {
@@ -473,52 +272,65 @@
             saved = null;
           }
         }
-        const res = await request(
-          backup ? { type: "unlock", backup, passphrase } : { type: "create", wallet: account, passphrase },
-          signal,
-        );
-        if (res.type !== "ready") throw Error("The secure worker did not return an identity.");
+        S.stage = backup ? "Type the passphrase in the Veriq signer" : "Choose a passphrase in the Veriq signer";
+        update();
+        const res = backup
+          ? await V.signer.open({ format: "identity", file: backup, keep: true, wallet: account }, { signal })
+          : await V.signer.create({ format: "identity", wallet: account }, { signal });
         signal.throwIfAborted();
+        if (!backup) backup = V.identityBackup.parse(res.file);
+        const identity = backup.identity;
+        if (identity.wallet !== account || res.wallet !== account || res.address !== identity.address || res.publicKey !== identity.publicKey || res.identity !== V.identityId(identity.address))
+          throw Error("The Veriq signer returned a different identity than this backup.");
         if (!saved) {
-          S.stage = "Saving your encrypted vault on this device";
+          S.stage = "Saving your encrypted backup on this device";
           update();
-          await saveBackup(res.backup, replacing);
+          await saveBackup(backup, replacing);
         }
         signal.throwIfAborted();
-        const identity = res.backup.identity;
         // A backup restored from a file already exists off this device.
         if (file) markExported(identity.address);
         S.exported = hasExport(identity.address);
         captureFlip();
-        S.backup = saved ?? res.backup;
-        update();
+        S.backup = saved ?? backup;
+        active = identity.address;
         S.message = saved
-          ? "Identity unlocked."
+          ? "Identity unlocked in the Veriq signer."
           : file
             ? replacing
               ? "Backup restored. It replaced the identity that was saved on this device."
               : "Backup restored and saved, encrypted, on this device."
             : "Identity created and saved, encrypted, on this device. Export a backup next: it is the only way to recover this key.";
-        signing.activate(identity.address, null, signal);
       } catch (err) {
-        if (!signal.aborted) signing.lock();
+        if (!signal.aborted) {
+          active = null;
+          V.signer.lock();
+        }
         throw err;
       }
     });
   }
 
-  function lock() {
-    op?.abort();
-    op = null;
+  // Back to the locked console. The registry view belongs to the unlocked identity, so it goes too.
+  function locked(text = "") {
+    active = null;
+    notice = text;
     S.challenge = null;
     S.registry = "unknown";
     S.lastProof = null;
     S.history = EMPTY_HISTORY;
     S.historyReady = false;
+  }
+  // Lock now: stops what is running and wipes the key in the signer.
+  function lock(text = "") {
+    op?.abort();
+    op = null;
+    locked(text);
     S.stage = "";
     S.busy = false;
     S.message = "";
-    signing.lock();
+    V.signer.lock();
+    update();
   }
 
   function refresh() {
@@ -585,6 +397,10 @@
   }
 
   /* ---------- On-chain actions ---------- */
+  const stage = (text) => {
+    S.stage = text;
+    update();
+  };
   async function registerIdentity(signal) {
     const identity = S.backup.identity;
     if (!(await chainReady(signal))) throw Error("The registry contract is not deployed yet.");
@@ -596,8 +412,8 @@
     }
     const id = V.identityId(identity.address);
     // The binding covers the wallet's current nonce, which registering consumes, so it can be used once.
-    const digest = V.digests.binding({ chainId: window.Site.EVM.chainId, registry: V.registry.address, wallet: identity.wallet, identity: id, nonce: rec.nonce });
-    const { signature } = await request({ type: "sign", digest }, signal);
+    stage("Confirm the link in the Veriq signer");
+    const signature = await sign("binding", { chainId: window.Site.EVM.chainId, registry: V.registry.address, wallet: identity.wallet, identity: id, nonce: rec.nonce }, signal);
     await sendAndWait(V.registry.registerData(V.fromHex(identity.publicKey), signature), signal, "Registering");
     await lookupRegistry(identity, signal);
     S.message = "Registered. Your wallet and this key are now linked on-chain.";
@@ -611,11 +427,11 @@
     return V.bond.bondedOf(identity).catch(() => 0n);
   }
   const BOND_KEEP = " The previous identity still holds unreleased token bonds: keep its backup, because only its key can release them.";
-  async function rotateIdentity(signal, file, passphrase) {
+  async function rotateIdentity(signal, file) {
     const identity = S.backup.identity;
     if (!(await chainReady(signal))) throw Error("The registry contract is not deployed yet.");
     if (file.size > 1e4) throw Error("Backup exceeds the supported size.");
-    const previous = parseBackup(await file.text());
+    const previous = V.identityBackup.parse(await file.text());
     signal.throwIfAborted();
     await wallet.ensureChain();
     const rec = await V.registry.identityOf(identity.wallet, signal);
@@ -627,11 +443,12 @@
     const chainId = window.Site.EVM.chainId;
     const registry = V.registry.address;
     const id = V.identityId(identity.address);
-    const expiresAt = (await V.chainTime(signal)) + 300;
-    const unbind = V.digests.unbind({ chainId, registry, wallet: identity.wallet, identity: rec.identity, next: id, nonce: rec.nonce, expiresAt });
-    const { signature: approval } = await request({ type: "approve", backup: previous, passphrase, digest: unbind }, signal);
-    const binding = V.digests.binding({ chainId, registry, wallet: identity.wallet, identity: id, nonce: rec.nonce });
-    const { signature } = await request({ type: "sign", digest: binding }, signal);
+    // Fifteen minutes: the passphrase of the registered key is typed in the signer after this is set.
+    const expiresAt = (await V.chainTime(signal)) + 900;
+    stage("Approve with the registered key in the Veriq signer");
+    const approval = await approveWith(previous, "unbind", { chainId, registry, wallet: identity.wallet, identity: rec.identity, next: id, nonce: rec.nonce, expiresAt }, signal);
+    stage("Confirm the new link in the Veriq signer");
+    const signature = await sign("binding", { chainId, registry, wallet: identity.wallet, identity: id, nonce: rec.nonce }, signal);
     await sendAndWait(V.registry.rotateData(V.fromHex(identity.publicKey), signature, expiresAt, approval), signal, "Replacing");
     S.lastProof = null;
     await lookupRegistry(identity, signal);
@@ -647,16 +464,12 @@
       throw Error("This key is no longer the registered one.");
     }
     const expiresAt = (await V.chainTime(signal)) + 300;
-    const digest = V.digests.unbind({
-      chainId: window.Site.EVM.chainId,
-      registry: V.registry.address,
-      wallet: identity.wallet,
-      identity: rec.identity,
-      next: ZERO_ID,
-      nonce: rec.nonce,
-      expiresAt,
-    });
-    const { signature } = await request({ type: "sign", digest }, signal);
+    stage("Confirm the revocation in the Veriq signer");
+    const signature = await sign(
+      "unbind",
+      { chainId: window.Site.EVM.chainId, registry: V.registry.address, wallet: identity.wallet, identity: rec.identity, next: ZERO_ID, nonce: rec.nonce, expiresAt },
+      signal,
+    );
     await sendAndWait(V.registry.revokeData(identity.wallet, expiresAt, signature), signal, "Revoking");
     S.lastProof = null;
     await lookupRegistry(identity, signal);
@@ -671,7 +484,8 @@
     const issuedAt = await V.chainTime(signal);
     const expiresAt = issuedAt + 300;
     const fields = { chainId: window.Site.EVM.chainId, registry: V.registry.address, wallet: identity.wallet, identity: V.identityId(identity.address), nonce: rec.nonce, issuedAt, expiresAt };
-    const { signature } = await request({ type: "sign", digest: V.digests.proof(fields) }, signal);
+    stage("Confirm the proof in the Veriq signer");
+    const signature = await sign("proof", fields, signal);
     const receipt = await sendAndWait(V.registry.publishProofData(identity.wallet, issuedAt, expiresAt, signature), signal, "Publishing");
     S.lastProof = {
       version: 1,
@@ -694,25 +508,33 @@
   /* ---------- Rendering ---------- */
   const byteLabel = (i) => String(i + 1).padStart(3, "0");
   const statusLabel = () =>
-    unlocked() ? "Unlocked in this tab" : S.backup ? "Locked" : S.account ? "Wallet connected" : "Wallet disconnected";
+    unlocked() ? "Unlocked in the signer" : S.backup ? "Locked" : S.account ? "Wallet connected" : "Wallet disconnected";
   // Next step for the status line under the console head, so it does not repeat the head's state label.
   const nextStep = () =>
     unlocked()
       ? "Ready to sign"
       : S.backup
-        ? "Enter your passphrase to unlock"
+        ? "Unlock in the Veriq signer to continue"
         : typeof S.walletReg === "object"
           ? "Restore your backup to begin"
           : S.account
             ? "Generate a key to begin"
             : "Connect a wallet to begin";
   const disabled = (flag) => (flag ? ' disabled=""' : "");
+  const SIGNER_NOTE = "the Veriq signer, a separate frame this page cannot read";
 
-  function generateHtml() {
+  // Create a key in the signer: it asks for the new passphrase twice and returns the encrypted backup.
+  function createHtml(primary, label) {
     return (
-      `<form class="identity-form"><label>Passphrase<input name="passphrase" type="password" required="" minlength="${MIN_PASSPHRASE}" maxlength="1024" autocomplete="new-password" aria-describedby="identity-passphrase-hint"></label>` +
-      `<p class="identity-support" id="identity-passphrase-hint">Use at least 12 characters. Save the passphrase with your recovery plan.</p><label>Confirm passphrase<input name="confirmation" type="password" required="" maxlength="1024" autocomplete="new-password"></label>` +
-      `<button class="identity-button" type="submit"${disabled(S.busy)}>Generate a new identity</button></form>`
+      `<div class="identity-initialize"><button class="identity-button${primary ? " identity-button--primary" : ""}" type="button"${disabled(S.busy)} data-action="create">${label}${primary ? ' <span aria-hidden="true">→</span>' : ""}</button>` +
+      `<p>The key is made in ${SIGNER_NOTE}. You choose its passphrase there, at least 12 characters: save it with your recovery plan.</p></div>`
+    );
+  }
+
+  function unlockHtml() {
+    return (
+      `<div class="identity-initialize"><button class="identity-button identity-button--primary" type="button"${disabled(S.busy)} data-action="unlock">Unlock in the signer <span aria-hidden="true">→</span></button>` +
+      `<p>You type the passphrase in ${SIGNER_NOTE}. The key stays there and locks after 15 minutes without use.</p></div>`
     );
   }
 
@@ -726,14 +548,15 @@
     return (
       // A different summary when Restore is the main action: patch() keeps <details> state by summary text,
       // so the panel opens even if the user had closed the secondary "Restore encrypted backup" panel.
-      `<details class="identity-security"${primary ? ' open=""' : ""}><summary>${primary ? "Restore your encrypted backup" : "Restore encrypted backup"}</summary><form class="identity-form"><label>Backup file<input name="backup" type="file" accept=".json,application/json" required=""></label><label>Backup passphrase<input name="passphrase" type="password" maxlength="1024" required="" autocomplete="current-password"></label>` +
+      `<details class="identity-security"${primary ? ' open=""' : ""}><summary>${primary ? "Restore your encrypted backup" : "Restore encrypted backup"}</summary><form class="identity-form"><label>Backup file<input name="backup" type="file" accept=".json,application/json" required=""></label>` +
       replace +
-      `<button class="identity-button${primary ? " identity-button--primary" : ""}" type="submit"${disabled(busy)}>Restore and unlock${primary ? ' <span aria-hidden="true">→</span>' : ""}</button></form></details>`
+      `<p class="identity-support">The backup's passphrase is typed in ${SIGNER_NOTE}, not on this page.</p>` +
+      `<button class="identity-button${primary ? " identity-button--primary" : ""}" type="submit"${disabled(busy)}>Restore in the signer${primary ? ' <span aria-hidden="true">→</span>' : ""}</button></form></details>`
     );
   }
 
   function onboardingHtml() {
-    const { backup, account, storage, busy, canSign, walletReg } = S;
+    const { backup, account, storage, canSign, walletReg } = S;
     const net = esc(window.Site.EVM.name);
     // The wallet is registered and this device holds no key, or holds a different one: Restore comes first.
     const registered = typeof walletReg === "object" ? walletReg.address : null;
@@ -749,27 +572,21 @@
         `<p class="identity-notice" role="note">This wallet is already registered on ${net} with <code>${esc(registered.slice(0, 26))}…</code>. Restore that identity's encrypted backup to use it here. A new key would not replace the registration: only the registered key can approve a change.</p>` +
         restoreHtml(true) +
         (canSign
-          ? `<details class="identity-security"><summary>Create a new key instead</summary><p class="identity-support">Only if the registered key is lost. A new key cannot take over this wallet's registration; you could register it with another wallet.</p>${generateHtml()}</details>`
+          ? `<details class="identity-security"><summary>Create a new key instead</summary><p class="identity-support">Only if the registered key is lost. A new key cannot take over this wallet's registration; you could register it with another wallet.</p>${createHtml(false, "Generate a new identity")}</details>`
           : "");
     } else {
       body =
         (mismatch
           ? `<p class="identity-notice" role="note">This wallet is registered with a different key (<code>${esc(registered.slice(0, 26))}…</code>) than the one saved on this device. To use the registered key here, download a backup of the saved key first, then restore the registered key's backup below and replace the saved one.</p>`
           : "") +
-        (backup || canSign
-          ? `<form class="identity-form"><label>Passphrase<input name="passphrase" type="password" required=""${backup ? "" : ` minlength="${MIN_PASSPHRASE}"`} maxlength="1024" autocomplete="${backup ? "current-password" : "new-password"}"${backup ? "" : ' aria-describedby="identity-passphrase-hint"'}></label>` +
-            (backup
-              ? ""
-              : `<p class="identity-support" id="identity-passphrase-hint">Use at least 12 characters. Save the passphrase with your recovery plan.</p><label>Confirm passphrase<input name="confirmation" type="password" required="" maxlength="1024" autocomplete="new-password"></label>`) +
-            `<button class="identity-button identity-button--primary" type="submit"${disabled(busy)}>${backup ? "Unlock identity" : "Generate identity"} <span aria-hidden="true">→</span></button></form>`
-          : "") +
+        (backup ? unlockHtml() : canSign ? createHtml(true, "Generate identity") : "") +
         restoreHtml(mismatch);
     }
     return (
       `<div class="identity-onboarding"><h2>${backup ? "Unlock your identity." : returning ? "Restore your registered identity." : "Create your post-quantum identity."}</h2>` +
-      `<p class="identity-support">${backup ? "Decrypt the saved key on this device to sign proofs." : returning ? "Your key is not saved in this browser. Load the encrypted backup you exported." : `Generate an ML-DSA-44 key on this device. Your wallet then registers it on ${net}.`}</p>` +
+      `<p class="identity-support">${backup ? "Unlock the saved key in the Veriq signer to sign proofs." : returning ? "Your key is not saved in this browser. Load the encrypted backup you exported." : `Generate an ML-DSA-44 key on this device, in the Veriq signer. Your wallet then registers it on ${net}.`}</p>` +
       `<div class="identity-account" data-connected="${!!account}"><span><i aria-hidden="true"></i>${esc(S.walletName ?? "Wallet disconnected")}</span>${account ? `<code>${esc(account)}</code>` : ""}</div>` +
-      `<details class="identity-security" open=""><summary>Key custody and recovery</summary><p>Keep your passphrase and an encrypted backup. Your passphrase protects the signing key in this browser and in the backup file.</p></details>` +
+      `<details class="identity-security" open=""><summary>Key custody and recovery</summary><p>Keep your passphrase and an encrypted backup. Your passphrase protects the signing key in this browser and in the backup file. You type it only in the Veriq signer, a sandboxed frame with no network access: it makes, unlocks and uses the key, and this page gets only the encrypted backup, the public key and signatures.</p></details>` +
       body +
       `</div>`
     );
@@ -787,7 +604,7 @@
     }
     return (
       `<section class="identity-inventory" aria-labelledby="identity-inventory-title" data-building="${building}" data-filled="${!!publicKey}">` +
-      `<div class="identity-pane-head"><h2 id="identity-inventory-title">Public-Key Matrix</h2><span>${publicKey ? "Bytes 1–256" : building ? "Working locally" : "Awaiting an unlocked identity"}</span></div>` +
+      `<div class="identity-pane-head"><h2 id="identity-inventory-title">Public-Key Matrix</h2><span>${publicKey ? "Bytes 1–256" : building ? "Working in the signer" : "Awaiting an unlocked identity"}</span></div>` +
       `<div class="identity-matrix-frame"><div class="identity-axis" aria-hidden="true"><span>00</span><span>04</span><span>08</span><span>0C</span><span>0F</span></div>` +
       `<div class="identity-matrix"${publicKey ? ' role="group" aria-label="First 256 public-key bytes. Use arrow keys to inspect."' : ""} aria-hidden="${!publicKey}">${cells}</div></div>` +
       `<p class="identity-slot"><strong>${publicKey ? "Byte " + byteLabel(shown) : "Public key"}</strong><span>${publicKey ? "0x" + byte(shown) : "Awaiting key material"}</span></p>` +
@@ -827,13 +644,13 @@
       note = "Wallet linked to another key";
       body =
         `<p>This wallet is registered with a different identity (<code>${esc(record?.address?.slice(0, 30) ?? "")}…</code>). Only that key can approve a change, so a wallet key alone can never swap it.</p>` +
-        `<form class="identity-form" data-form="rotate"><label>Backup of the registered identity<input name="backup" type="file" accept=".json,application/json" required=""></label><label>Its passphrase<input name="passphrase" type="password" maxlength="1024" required="" autocomplete="off"></label><button class="identity-button identity-button--primary" type="submit"${disabled(busy)}>Replace with this key <span aria-hidden="true">→</span></button></form>` +
-        `<p class="identity-support">The registered key is decrypted in this tab only to sign the approval, then wiped. If that key is lost, this wallet's registration cannot change: register this key with another wallet. To use the registered key on this device instead, lock this tab and restore its backup.</p>` +
+        `<form class="identity-form" data-form="rotate"><label>Backup of the registered identity<input name="backup" type="file" accept=".json,application/json" required=""></label><button class="identity-button identity-button--primary" type="submit"${disabled(busy)}>Replace with this key <span aria-hidden="true">→</span></button></form>` +
+        `<p class="identity-support">The Veriq signer opens that backup only to sign the approval, then wipes it: you type its passphrase there. Then this key signs the new link, and your wallet sends one transaction. If the registered key is lost, this wallet's registration cannot change: register this key with another wallet. To use the registered key on this device instead, lock this one and restore the registered key's backup.</p>` +
         `<p class="identity-support">Token bonds made under the registered identity stay with it after a replacement. Keep its backup until they are released: only its key can release them.</p>`;
     } else if (registry === "unregistered") {
       note = "Not registered";
       body =
-        `<p>Link this key to your wallet on ${net}. Your new key signs the link on this device, then your wallet sends one transaction. The contract verifies the ML-DSA-44 signature on-chain.</p>` +
+        `<p>Link this key to your wallet on ${net}. Your new key signs the link in the Veriq signer, then your wallet sends one transaction. The contract verifies the ML-DSA-44 signature on-chain.</p>` +
         (S.exported
           ? `<button class="identity-button identity-button--primary" type="button"${disabled(busy)} data-action="prepare">Register on ${net} <span aria-hidden="true">→</span></button>`
           : `<p class="identity-notice" role="note">Export an encrypted backup first. If this browser's storage is cleared, the backup file is the only way to use this key again, and only this key can later change or remove the registration.</p>` +
@@ -846,7 +663,7 @@
   }
 
   function sessionHtml() {
-    return `<section class="identity-session identity-card" aria-labelledby="identity-session-title"><div class="identity-pane-head"><h2 id="identity-session-title">Session</h2><span>Unlocked in this tab</span></div><div class="identity-card-body"><p>Locking removes the active signing key from this tab.</p><button class="identity-button" type="button" data-action="lock">Lock now <span aria-hidden="true">↘</span></button></div></section>`;
+    return `<section class="identity-session identity-card" aria-labelledby="identity-session-title"><div class="identity-pane-head"><h2 id="identity-session-title">Session</h2><span>Unlocked in the signer</span></div><div class="identity-card-body"><p>Your key is unlocked in the Veriq signer, a separate frame this page cannot read. It locks after 15 minutes without use. Locking now wipes it from the signer.</p><button class="identity-button" type="button" data-action="lock">Lock now <span aria-hidden="true">↘</span></button></div></section>`;
   }
 
   function signaturesHtml() {
@@ -877,7 +694,7 @@
       S.persisted === true
         ? "This browser has agreed to keep the saved key unless you clear site data."
         : "This browser may clear the saved key, for example when space runs low or site data is cleared.";
-    return `<section class="identity-recovery identity-card" aria-labelledby="identity-recovery-title"><div class="identity-pane-head"><h2 id="identity-recovery-title">Backup &amp; Recovery</h2><span>${status}</span></div><div class="identity-card-body"><p>Export an encrypted copy of your key (AES-256-GCM). To restore on another device, connect the same wallet and enter the backup passphrase. ${storage}</p><div class="identity-actions"><button class="identity-button${S.exported ? "" : " identity-button--primary"}" type="button" data-action="export">Export encrypted backup</button><a class="identity-button" href="/backup/">Test a backup file →</a></div></div></section>`;
+    return `<section class="identity-recovery identity-card" aria-labelledby="identity-recovery-title"><div class="identity-pane-head"><h2 id="identity-recovery-title">Backup &amp; Recovery</h2><span>${status}</span></div><div class="identity-card-body"><p>Export an encrypted copy of your key (AES-256-GCM). To restore on another device, connect the same wallet, choose the file and type its passphrase in the Veriq signer. ${storage}</p><div class="identity-actions"><button class="identity-button${S.exported ? "" : " identity-button--primary"}" type="button" data-action="export">Export encrypted backup</button><a class="identity-button" href="/backup/">Test a backup file →</a></div></div></section>`;
   }
 
   function utilitiesHtml() {
@@ -955,6 +772,7 @@
       }
       const action = e.target.closest("[data-action]")?.dataset.action;
       if (action === "lock") lock();
+      else if ((action === "create" || action === "unlock") && S.account && S.storage === "ready" && !unlocked()) open();
       else if (action === "refresh") refresh();
       else if (action === "export" && S.backup) exportBackup();
       else if (action === "prepare" && S.backup && unlocked()) run(registerIdentity);
@@ -1003,39 +821,18 @@
       },
       true,
     );
-    el.addEventListener("input", (e) => {
-      const input = e.target;
-      if (input.name === "passphrase") {
-        const confirmation = input.form?.elements.namedItem("confirmation");
-        if (confirmation instanceof HTMLInputElement) confirmation.setCustomValidity("");
-      } else if (input.name === "confirmation") input.setCustomValidity("");
-    });
+    // The two forms take a backup file; its passphrase is typed in the signer.
     el.addEventListener("submit", (e) => {
       const form = e.target;
       e.preventDefault();
       const data = new FormData(form);
-      const passphrase = String(data.get("passphrase") ?? "");
-      if (form.dataset.form === "rotate") {
-        const file = data.get("backup");
-        form.reset();
-        if (file instanceof File && file.size && S.backup && unlocked()) run((signal) => rotateIdentity(signal, file, passphrase));
-        return;
-      }
-      if (form.querySelector('input[type="file"]')) {
-        const file = data.get("backup");
-        form.reset();
-        const replace = data.get("replace") === "on";
-        if (file instanceof File && file.size) open(passphrase, file, replace);
-        return;
-      }
-      const confirmation = form.elements.namedItem("confirmation");
-      if (confirmation instanceof HTMLInputElement && passphrase !== confirmation.value) {
-        confirmation.setCustomValidity("The passphrases do not match.");
-        confirmation.reportValidity();
-        return;
-      }
+      const file = data.get("backup");
+      const replace = data.get("replace") === "on";
       form.reset();
-      open(passphrase);
+      if (!(file instanceof File) || !file.size) return;
+      if (form.dataset.form === "rotate") {
+        if (S.backup && unlocked()) run((signal) => rotateIdentity(signal, file));
+      } else open(file, replace);
     });
   }
 
@@ -1052,8 +849,10 @@
     registryCtl?.abort();
     registryCtl = null;
     registryFor = null;
-    signing.reset();
-    signing.account = account;
+    // The key in the signer belongs to the wallet that was connected: lock it.
+    if (active || V.signer.unlocked) V.signer.lock();
+    active = null;
+    notice = "";
     S = freshState(account);
     selected = 0;
     hovered = null;
@@ -1071,12 +870,20 @@
     }
     update();
     loadLocal();
+    if (account) V.signer.preload();
   }
 
   bindConsole(consoleEl);
   mount(true);
   wallet.on(() => mount(false));
-  window.addEventListener("pagehide", () => signing.lock());
+  // The signer wipes its key when the page is hidden; show the console locked if the page comes back.
+  window.addEventListener("pagehide", () => (active || op) && lock());
+  // The signer locked the key by itself after 15 minutes without use.
+  V.signer.onLock(() => {
+    if (!active) return;
+    locked("Your key locked after 15 minutes without use. Unlock it again in the Veriq signer.");
+    update();
+  });
 
   /* ---------- Public proof verification ----------
      Checks a v1 proof file: the key matches the identity, the ML-DSA-44 signature is valid for the

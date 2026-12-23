@@ -22,13 +22,17 @@
     <div class="identity-console-grid">
       <div class="identity-onboarding">
         <h2>Create your post-quantum identity.</h2>
-        <p class="identity-support">Generate an ML-DSA-44 key on this device. Your wallet registers it on {{SCAN_NET}}.</p>
+        <p class="identity-support">Generate an ML-DSA-44 key on this device, in the Veriq signer. Your wallet then registers it on {{SCAN_NET}}.</p>
         <div class="identity-account" data-connected="false">
           <span><i aria-hidden="true"></i>Wallet disconnected</span>
         </div>
         <details class="identity-security" open="">
           <summary>Key custody and recovery</summary>
-          <p>Keep your passphrase and an encrypted backup. Your passphrase protects the signing key in this browser and in the backup file.</p>
+          <p>
+            Keep your passphrase and an encrypted backup. Your passphrase protects the signing key in this browser and in the backup file. You type it only in
+            the Veriq signer, a sandboxed frame with no network access: it makes, unlocks and uses the key, and this page gets only the encrypted backup, the
+            public key and signatures.
+          </p>
         </details>
         <div class="identity-initialize">
           <button class="identity-button identity-button--primary" type="button" aria-haspopup="dialog" aria-controls="wallet-selection">
@@ -104,13 +108,19 @@
         <p class="pq-eyebrow"><i></i>Key custody</p>
         <h2 id="identity-where">Where each piece lives</h2>
       </div>
-      <p>The secret key never leaves this browser. The registry contract only holds public material: the public key, its commitment and the wallet it belongs to.</p>
+      <p>
+        The secret key never leaves the Veriq signer, a sandboxed frame in this browser with no network access. The registry contract only holds public
+        material: the public key, its commitment and the wallet it belongs to.
+      </p>
     </div>
     <ol class="pq-steps">
       <li>
         <span>01</span>
         <h3>Your device</h3>
-        <p>The key pair is generated here from 32 random bytes. That seed is encrypted with your passphrase and stored only in this browser.</p>
+        <p>
+          The key pair is made from 32 random bytes in the Veriq signer, a frame this page cannot read. You type your passphrase there; the seed is encrypted
+          with it and stored only in this browser. The signer locks the key after 15 minutes without use.
+        </p>
         <a href="/docs/identity/key-management">Key management →</a>
       </li>
       <li>
