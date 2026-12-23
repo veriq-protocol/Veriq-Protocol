@@ -32,6 +32,8 @@ export const SEPARATE = {
   "VeriqAgentsV2.sol": ["IMLDSA44Verifier.sol", "VeriqAgents.sol"],
   // Version 3 (a Uniswap v4 pool per agent) also reuses AgentToken; the same applies.
   "VeriqAgentsV3.sol": ["IMLDSA44Verifier.sol", "VeriqAgents.sol"],
+  // The 2-of-3 recovery vault.
+  "VeriqRecovery.sol": ["IMLDSA44Verifier.sol"],
 };
 
 function solcRun(files, settings) {

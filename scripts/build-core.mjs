@@ -82,6 +82,12 @@ export function deployments(root, chainId) {
       const { salt, address } = hookSalt(initcode, V3_HOOK_FLAGS);
       list.push({ key: "agents", name: "Agent launchpad", contract: "VeriqAgentsV3", initcode, address, salt, settings: agents3.settings, poolManager: POOL_MANAGER });
     }
+    // The 2-of-3 recovery vault: constructor(verifier), the same address on every network.
+    const recovery = art("VeriqRecovery");
+    if (recovery) {
+      const initcode = recovery.bytecode + word(v.address);
+      list.push({ key: "recovery", name: "Recovery vault", contract: "VeriqRecovery", initcode, address: create2(initcode), settings: recovery.settings });
+    }
     // Version 2: constructor(verifier, vault). Deployed on mainnet before version 3 replaced it for new
     // launches; its agents keep their curve and the site still shows and trades them. Never offered for
     // deployment again.
@@ -121,7 +127,7 @@ function checkPinned(root, d) {
   if (!existsSync(file)) return;
   const pinned = JSON.parse(readFileSync(file, "utf8")).networks || {};
   for (const [chain, net] of Object.entries(pinned)) {
-    for (const key of ["verifier", "registry", "vault", "bond", "agents", "agentsV2", "agentsV1"]) {
+    for (const key of ["verifier", "registry", "vault", "bond", "agents", "agentsV2", "agentsV1", "recovery"]) {
       const want = String(net[key] || "").toLowerCase();
       const got = String(d.contracts[key]?.address || "").toLowerCase();
       if (want && got !== want)

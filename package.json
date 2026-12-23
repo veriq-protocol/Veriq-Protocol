@@ -22,6 +22,7 @@
     "test:contracts": "node contracts/test/protocol.test.mjs",
     "test:adversarial": "node contracts/test/adversarial.test.mjs",
     "test:bond": "node contracts/test/bond.test.mjs",
+    "test:recovery": "node contracts/test/recovery.test.mjs",
     "test:agents": "node contracts/test/agents.test.mjs",
     "test:agents-v1": "node contracts/test/agents-v1.test.mjs",
     "test:agents-v3": "node contracts/test/agents-v3.test.mjs",
@@ -31,6 +32,7 @@
     "e2e:wallet": "node scripts/e2e/wallet-verify.cjs",
     "e2e:feed": "node scripts/e2e/feed.cjs",
     "e2e:login": "node scripts/e2e/login.cjs",
+    "e2e:vault": "node scripts/e2e/vault.cjs",
     "e2e:signer": "node scripts/e2e/signer.cjs",
     "e2e:deploy": "node scripts/e2e/deploy.cjs",
     "agent": "node tools/agent-kit/veriq-agent.mjs",
@@ -40,7 +42,7 @@
     "check": "node scripts/check-site.mjs",
     "indexnow": "node scripts/indexnow.mjs",
     "test:smoke": "node scripts/e2e/smoke.cjs",
-    "test": "npm run test:contracts && npm run test:adversarial && npm run test:bond && npm run test:agents-v3 && npm run test:agents && npm run test:agents-v1"
+    "test": "npm run test:contracts && npm run test:adversarial && npm run test:bond && npm run test:recovery && npm run test:agents-v3 && npm run test:agents && npm run test:agents-v1"
   },
   "engines": {
     "node": ">=20.19"

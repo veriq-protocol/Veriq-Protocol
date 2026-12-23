@@ -61,7 +61,7 @@ async function waitForServer() {
     check("the launchpad waits for the verifier", /Deploy the verifier first/.test(await page.locator('button[data-key="agents"]').textContent()));
     await connect(page);
 
-    for (const key of ["verifier", "registry", "vault", "bond", "agents"]) {
+    for (const key of ["verifier", "registry", "vault", "bond", "agents", "recovery"]) {
       const c = contracts[key];
       if (!c) continue;
       const button = page.locator(`button[data-key="${key}"]`);

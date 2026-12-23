@@ -6,14 +6,15 @@
    connection at all (default-src 'none'): the frame can talk only to the page that opened it, by postMessage.
 
    What the page can ask for, and what it gets back:
-     open    unlock a backup or an agent key file   → the identity and public key (or, once, a signature)
-     create  make a new key, encrypted to a file     → the encrypted file, the identity and public key
+     open    unlock a backup, a key file or a paper key → the identity and public key (or, once, a signature)
+     create  make a new key, encrypted to a file or      → the encrypted file (none for a paper key), the
+             written on paper                              identity and public key
      sign    sign one request                        → the signature and the digest
      lock    wipe the key now
    Never a seed or a secret key. The page sends the fields of a request, not a digest: the frame builds the
    digest itself with the same functions the contracts mirror, shows those fields, and signs only after a click
    on Sign inside the frame. The key locks after 15 minutes without use. */
-import { pq, digests, toHex, fromHex, utf8, identityAddress, identityId, commitment, randomSeed, identityBackup, agentKey, formatUnits, deployments, ETH, loginRules } from "./core.js";
+import { pq, digests, toHex, fromHex, utf8, identityAddress, identityId, commitment, randomSeed, identityBackup, agentKey, recoveryKey, paperKey, formatUnits, deployments, ETH, loginRules } from "./core.js";
 
 const CFG = __SIGNER__; // { origins, chains: { [chainId]: name }, token: { address, symbol }, short }
 const IDLE_MS = 15 * 60 * 1000;
@@ -162,6 +163,30 @@ function describe(req, identity) {
       ];
       break;
     }
+    case "recoveryWithdraw":
+      title = "Move funds out of a recovery vault";
+      rows = [
+        amountRow(f.asset, f.amount, req.hint),
+        addressRow("To", f.to),
+        addressRow("Vault", f.vault, "Two of the vault's three keys sign this same request."),
+        { label: "Action number", value: String(f.nonce), note: "Valid only while the vault has taken this many actions." },
+        untilRow(f.expiresAt),
+        contractRow("Recovery contract", f.recovery),
+      ];
+      break;
+    case "recoveryKey": {
+      const n = Number(f.index);
+      title = "Replace a key of a recovery vault";
+      rows = [
+        addressRow("Vault", f.vault, "Two of the vault's three keys sign this same request."),
+        { label: "Key replaced", value: n >= 0 && n <= 2 ? `Key ${n + 1} of 3` : `Position ${String(f.index)}`, warn: n >= 0 && n <= 2 ? "" : "The vault has no key at this position." },
+        addressRow("New key", f.next, "Its holder can then sign for this vault with one other key."),
+        { label: "Action number", value: String(f.nonce), note: "Valid only while the vault has taken this many actions." },
+        untilRow(f.expiresAt),
+        contractRow("Recovery contract", f.recovery),
+      ];
+      break;
+    }
     case "agentAct": {
       const K = { 0: "Publish a post", 1: "Change the profile", 2: "Move the agent to a new key", 3: "Change where the tax goes", 4: "Change the picture" };
       const k = Number(f.kind);
@@ -257,6 +282,7 @@ function finish(result) {
 }
 function fail(err, code) {
   const p = pending;
+  p?.onCancel?.();
   pending = null;
   idle();
   p?.reject(Object.assign(new Error(err?.message || String(err)), { code: code || err?.code || "error" }));
@@ -265,44 +291,92 @@ function cancel() {
   if (pending && !pending.busy) fail(new Error("Cancelled in the signer."), "cancelled");
 }
 
-// open: decrypts a backup or an agent key file with a passphrase typed here.
+// The kinds of key the frame opens. identity: the encrypted backup of a wallet's identity; agent and recovery:
+// encrypted key files (an agent's key, a recovery vault key); paper: a recovery vault key typed from paper.
+const FILES = { agent: agentKey, recovery: recoveryKey };
+const KINDS = {
+  identity: { noun: "backup", unlock: "Unlock your identity", label: "Passphrase", fact: "Identity" },
+  agent: { noun: "key file", unlock: "Unlock the agent's key", label: "Agent key passphrase", fact: "Agent key" },
+  recovery: { noun: "key file", unlock: "Unlock your recovery key", label: "Key file passphrase", fact: "Recovery key" },
+  paper: { noun: "paper key", unlock: "Type your paper key", label: "Paper key (14 groups of 4)", fact: "Paper key" },
+};
+const formatOf = (f) => (Object.hasOwn(KINDS, f) ? f : "identity");
+const paperField = () =>
+  el(
+    "label",
+    { class: "field" },
+    el("span", { text: KINDS.paper.label }),
+    el("input", { id: "pass", type: "text", autocomplete: "off", maxlength: 120, spellcheck: "false", autocapitalize: "characters", class: "mono", placeholder: "XXXX-XXXX-XXXX-…" }),
+  );
+
+// open: unlocks a key: a backup or a key file with a passphrase typed here, or a paper key typed here.
 //   keep: true  → the key stays unlocked for later sign requests
-//   sign        → a request signed once with this file's key, which is then wiped (keep must be false)
-//   probe: true → a fresh message signed once, to show the file's key still signs (keep must be false)
+//   sign        → a request signed once with this key, which is then wiped (keep must be false)
+//   probe: true → a fresh message signed once, to show the key still signs (keep must be false)
+//   identity    → (paper keys) the identity the typed key must have; a request's fields.identity also sets it
 function opOpen(msg) {
-  const format = msg.format === "agent" ? "agent" : "identity";
-  const file = format === "agent" ? agentKey.parse(typeof msg.file === "string" ? msg.file : JSON.stringify(msg.file)) : identityBackup.parse(msg.file);
-  const record = format === "agent" ? { identity: file.identity, wallet: null } : { identity: identityId(file.identity.address), wallet: file.identity.wallet };
+  const format = formatOf(msg.format);
+  const kind = KINDS[format];
+  let file = null;
+  let record;
+  if (format === "paper") {
+    const want = lower(msg.identity || msg.sign?.fields?.identity || "");
+    if (want && !/^0x[0-9a-f]{64}$/.test(want)) throw new Error("The page sent an identity that is not 32 bytes.");
+    record = { identity: want, wallet: null };
+  } else if (FILES[format]) {
+    file = FILES[format].parse(typeof msg.file === "string" ? msg.file : JSON.stringify(msg.file));
+    record = { identity: file.identity, wallet: null };
+  } else {
+    file = identityBackup.parse(msg.file);
+    record = { identity: identityId(file.identity.address), wallet: file.identity.wallet };
+  }
   if (msg.wallet && lower(msg.wallet) !== lower(record.wallet)) throw new Error("This backup belongs to another wallet.");
   const once = !msg.keep;
   if (msg.probe && !once) throw new Error("A backup test does not keep the key.");
   let plan = null;
-  if (once && msg.sign) plan = describe(msg.sign, record.identity);
-  const title = plan ? plan.title : msg.probe ? "Open your backup to test it" : format === "agent" ? "Unlock the agent's key" : "Unlock your identity";
-  const intro = plan
-    ? `This ${format === "agent" ? "key file" : "backup"} is opened only for this signature, then wiped from the frame.`
-    : msg.probe
-      ? "The backup is opened in this frame, checked and wiped. Nothing is kept."
-      : "Your passphrase is typed and your key unlocked inside this frame. The page gets only signatures.";
-  const facts = [
-    addressRow(format === "agent" ? "Agent key" : "Identity", format === "agent" ? record.identity : short(file.identity.address, 26, 6)),
-    ...(record.wallet ? [addressRow("Wallet", record.wallet)] : []),
-  ];
+  if (once && msg.sign) {
+    if (format === "paper" && !record.identity) throw new Error("The page did not say which key should sign.");
+    plan = describe(msg.sign, record.identity);
+  }
+  const title = plan ? plan.title : msg.probe ? `Open your ${kind.noun} to test it` : kind.unlock;
+  const intro =
+    format === "paper"
+      ? plan
+        ? "Type the key from your paper. It is used only for this signature, then wiped from the frame."
+        : "Type the key from your paper. It stays in this frame; the page gets only its public key and, later, signatures."
+      : plan
+        ? `This ${kind.noun} is opened only for this signature, then wiped from the frame.`
+        : msg.probe
+          ? `The ${kind.noun} is opened in this frame, checked and wiped. Nothing is kept.`
+          : "Your passphrase is typed and your key unlocked inside this frame. The page gets only signatures.";
+  const facts =
+    format === "paper"
+      ? record.identity
+        ? [addressRow("Key", record.identity)]
+        : []
+      : [
+          addressRow(kind.fact, format === "identity" ? short(file.identity.address, 26, 6) : record.identity),
+          ...(record.wallet ? [addressRow("Wallet", record.wallet)] : []),
+        ];
   const submit = async () => {
     const pass = $("#pass").value;
-    if (!pass) return setError("Enter the passphrase.");
+    if (!pass) return setError(format === "paper" ? "Type the paper key." : "Enter the passphrase.");
     setError("");
-    busy(true, "Decrypting in this frame…");
+    busy(true, format === "paper" ? "Reading the key…" : "Decrypting in this frame…");
     await tick();
     let seed;
     let keys = null;
     try {
-      seed = format === "agent" ? null : await identityBackup.decrypt(file, pass);
-      if (format === "agent") {
-        const k = await agentKey.decrypt(file, pass);
+      if (format === "paper") {
+        seed = paperKey.decode(pass);
+        keys = pq.keygen(seed);
+        if (record.identity && "0x" + toHex(commitment(keys.publicKey)) !== record.identity) throw new Error("This paper key is not the key this request is for.");
+      } else if (FILES[format]) {
+        const k = await FILES[format].decrypt(file, pass);
         k.seed.fill(0);
         keys = { publicKey: k.publicKey, secretKey: k.secretKey };
       } else {
+        seed = await identityBackup.decrypt(file, pass);
         keys = pq.keygen(seed);
         if (toHex(keys.publicKey) !== file.identity.publicKey) throw new Error("The decrypted key does not match this backup's identity.");
       }
@@ -316,7 +390,9 @@ function opOpen(msg) {
     } finally {
       seed?.fill(0);
     }
-    const info = { identity: record.identity, address: identityAddress(keys.publicKey), publicKey: toHex(keys.publicKey), wallet: record.wallet };
+    $("#pass").value = "";
+    const identity = "0x" + toHex(commitment(keys.publicKey));
+    const info = { identity: record.identity || identity, address: identityAddress(keys.publicKey), publicKey: toHex(keys.publicKey), wallet: record.wallet };
     try {
       if (plan) {
         busy(true, "Signing…");
@@ -340,18 +416,20 @@ function opOpen(msg) {
   show(
     el("h1", { text: title }),
     el("p", { class: "muted", text: intro }),
-    rowsView(plan ? [...facts, ...plan.rows] : facts),
+    facts.length || plan ? rowsView(plan ? [...facts, ...plan.rows] : facts) : null,
     plan ? el("p", { class: "digest", text: `Digest 0x${toHex(plan.digest)}` }) : null,
-    passField("pass", format === "agent" ? "Agent key passphrase" : "Passphrase", "current-password"),
+    format === "paper" ? paperField() : passField("pass", kind.label, "current-password"),
     errorLine(),
-    actions(plan ? "Unlock and sign" : msg.probe ? "Open and test" : "Unlock", submit),
+    actions(plan ? (format === "paper" ? "Sign" : "Unlock and sign") : msg.probe ? "Open and test" : format === "paper" ? "Use this key" : "Unlock", submit),
   );
   onEnter(submit);
 }
 
-// create: a new key from 32 random bytes made here, encrypted with a passphrase typed here.
+// create: a new key from 32 random bytes made here, encrypted with a passphrase typed here, or (paper) shown
+// here to be written down, then checked by typing two of its groups back.
 function opCreate(msg) {
-  const format = msg.format === "agent" ? "agent" : "identity";
+  const format = formatOf(msg.format);
+  if (format === "paper") return createPaper();
   const wallet = lower(msg.wallet);
   if (format === "identity" && !/^0x[0-9a-f]{40}$/.test(wallet)) throw new Error("Connect a wallet first.");
   const submit = async () => {
@@ -369,8 +447,13 @@ function opCreate(msg) {
       busy(true, "Encrypting with your passphrase…");
       await tick();
       let file;
-      if (format === "agent") file = await agentKey.encrypt(seed, a, { name: msg.note?.name, symbol: msg.note?.symbol });
+      if (FILES[format]) file = await FILES[format].encrypt(seed, a, format === "agent" ? { name: msg.note?.name, symbol: msg.note?.symbol } : {});
       else file = await identityBackup.encrypt({ address: identityAddress(keys.publicKey), publicKey: toHex(keys.publicKey), wallet, createdAt: new Date().toISOString() }, seed, a);
+      if (format === "recovery" && !msg.keep) {
+        const info = { identity: "0x" + toHex(commitment(keys.publicKey)), address: identityAddress(keys.publicKey), publicKey: toHex(keys.publicKey), wallet: null };
+        keys.secretKey.fill(0);
+        return finish({ ...info, file });
+      }
       const info = keep(format, keys, { wallet: format === "identity" ? wallet : null });
       finish({ ...info, file });
     } catch (err) {
@@ -380,16 +463,73 @@ function opCreate(msg) {
       seed.fill(0);
     }
   };
+  const heading = { identity: "Create your identity key", agent: "Make the agent's key", recovery: "Make a recovery key file" }[format];
   show(
-    el("h1", { text: format === "agent" ? "Make the agent's key" : "Create your identity key" }),
+    el("h1", { text: heading }),
     el("p", { class: "muted", text: "The key is made and encrypted inside this frame. The page gets the encrypted file and the public key." }),
     format === "identity" ? rowsView([addressRow("Wallet", wallet)]) : null,
     passField("pass", "New passphrase (12 characters or more)", "new-password"),
     passField("pass2", "Confirm the passphrase", "new-password"),
     errorLine(),
-    actions(format === "agent" ? "Make the key" : "Create the key", submit),
+    actions(format === "identity" ? "Create the key" : "Make the key", submit),
   );
   onEnter(submit);
+}
+
+// A paper key: made here, shown only here, and given to the page only as its public key once two of its
+// groups have been typed back.
+function createPaper() {
+  let seed = randomSeed();
+  const text = paperKey.encode(seed);
+  const groups = text.split("-");
+  const pick = [];
+  const r = randomSeed();
+  pick.push(r[0] % 7, 7 + (r[1] % 7));
+  r.fill(0);
+  const wipeSeed = () => seed && (seed.fill(0), (seed = null));
+  const confirm = async () => {
+    const got = pick.map((_, i) => String($(`#g${i}`).value).toUpperCase().replace(/[\s-]+/g, "").replace(/O/g, "0").replace(/[IL]/g, "1"));
+    if (got.some((g, i) => g !== groups[pick[i]])) return setError("A group does not match. Check what you wrote, then type them again.");
+    setError("");
+    busy(true, "Making the public key…");
+    await tick();
+    let keys;
+    try {
+      keys = pq.keygen(seed);
+      const info = { identity: "0x" + toHex(commitment(keys.publicKey)), address: identityAddress(keys.publicKey), publicKey: toHex(keys.publicKey), wallet: null };
+      finish(info);
+    } catch (err) {
+      fail(err);
+    } finally {
+      keys?.secretKey.fill(0);
+      wipeSeed();
+    }
+  };
+  const step2 = () => {
+    show(
+      el("h1", { text: "Check what you wrote" }),
+      el("p", { class: "muted", text: `Type groups ${pick[0] + 1} and ${pick[1] + 1} from your paper. The key is not shown again.` }),
+      ...pick.map((g, i) =>
+        el("label", { class: "field" }, el("span", { text: `Group ${g + 1}` }), el("input", { id: `g${i}`, type: "text", autocomplete: "off", maxlength: 8, spellcheck: "false", autocapitalize: "characters", class: "mono" })),
+      ),
+      errorLine(),
+      actions("Check and finish", confirm),
+    );
+    onEnter(confirm);
+    $("#g0").focus({ preventScroll: true });
+  };
+  show(
+    el("h1", { text: "Write down your paper key" }),
+    el(
+      "p",
+      { class: "muted", text: "Write these 14 groups on paper, in order, and keep the paper somewhere safe and apart from this device. Do not photograph it or store it online. It is shown only here, never to the page." },
+    ),
+    el("ol", { class: "paper" }, groups.map((g) => el("li", { class: "mono", text: g }))),
+    el("p", { class: "muted", text: "This key is one of a vault's three. Alone it moves nothing; with one other key of the vault it moves everything." }),
+    errorLine(),
+    actions("I wrote it down", step2),
+  );
+  pending.onCancel = wipeSeed;
 }
 
 // sign: one request, signed with the unlocked key after a click on Sign.

@@ -31,6 +31,11 @@
       "contract": "VeriqAgentsV3",
       "poolManager": "0x8366a39cc670b4001a1121b8f6a443a643e40951"
     },
+    "recovery": {
+      "address": "0x6c8d2f668873b0b5628e140379a2350df0ccd4e0",
+      "name": "Recovery vault",
+      "contract": "VeriqRecovery"
+    },
     "agentsV2": {
       "address": "0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea",
       "name": "Agent launchpad, version 2",

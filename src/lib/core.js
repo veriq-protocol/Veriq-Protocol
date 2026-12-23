@@ -81,14 +81,26 @@ function staticWord(type, v) {
   if (/^uint\d*$/.test(type)) return uintWord(v);
   throw new Error(`Unsupported ABI type ${type}`);
 }
-const isDynamic = (t) => t === "bytes" || t === "string" || t.endsWith("[]");
+// "tuple(t1,t2,…)" (one level, no arrays inside) encodes a struct from an array of its field values.
+const tupleTypes = (t) => (t.startsWith("tuple(") && t.endsWith(")") ? t.slice(6, -1).split(",") : null);
+const isDynamic = (t) => t === "bytes" || t === "string" || t.endsWith("[]") || !!tupleTypes(t)?.some(isDynamic);
+const headWords = (t) => (tupleTypes(t) && !isDynamic(t) ? tupleTypes(t).length : 1);
 export function encode(types, values) {
   const heads = [];
   const tails = [];
   let tailSize = 0;
-  const headSize = types.length * WORD;
+  const headSize = types.reduce((n, t) => n + headWords(t), 0) * WORD;
   types.forEach((t, i) => {
+    const inner = tupleTypes(t);
+    if (inner && !isDynamic(t)) return heads.push(encode(inner, values[i]));
     if (!isDynamic(t)) return heads.push(staticWord(t, values[i]));
+    if (inner) {
+      heads.push(uintWord(headSize + tailSize));
+      const tail = encode(inner, values[i]);
+      tails.push(tail);
+      tailSize += tail.length;
+      return;
+    }
     heads.push(uintWord(headSize + tailSize));
     let tail;
     if (t === "bytes" || t === "string") {
@@ -154,6 +166,8 @@ const T = {
     "Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile,uint16 taxBps,address feeTo,bytes32 image)",
   agentAct: "Veriq.AgentAct(uint256 chainId,address agents,uint256 agentId,bytes32 identity,uint8 kind,bytes32 content,uint256 nonce,uint64 expiresAt)",
   // Sign in with Veriq: signed in the browser and checked by the website with free reads; never sent to a contract.
+  recoveryWithdraw: "Veriq.RecoveryWithdraw(uint256 chainId,address recovery,bytes32 vault,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)",
+  recoveryKey: "Veriq.RecoveryKey(uint256 chainId,address recovery,bytes32 vault,uint8 index,bytes32 identity,uint256 nonce,uint64 expiresAt)",
   login: "Veriq.Login(uint256 chainId,address registry,address wallet,bytes32 identity,bytes32 origin,bytes32 challenge,uint64 issuedAt,uint64 expiresAt)",
 };
 const typed = (kind, types, values) => keccak(encode(["bytes32", ...types], [typehash(T[kind]), ...values]));
@@ -195,6 +209,12 @@ export const digests = {
       ["uint256", "address", "uint256", "bytes32", "uint8", "bytes32", "uint256", "uint64"],
       [chainId, agents, agentId, identity, kind, keccak(typeof data === "string" ? utf8(data) : data), nonce, expiresAt],
     ),
+  // The 2-of-3 recovery vault: both keys sign the same digest; nonce = recovery.nonceOf(vault).
+  recoveryWithdraw: ({ chainId, recovery, vault, asset, to, amount, nonce, expiresAt }) =>
+    typed("recoveryWithdraw", ["uint256", "address", "bytes32", "address", "address", "uint256", "uint256", "uint64"], [chainId, recovery, vault, asset, to, amount, nonce, expiresAt]),
+  // next: the new key's identity (fields.identity, as in every request, is the identity that signs).
+  recoveryKey: ({ chainId, recovery, vault, index, next, nonce, expiresAt }) =>
+    typed("recoveryKey", ["uint256", "address", "bytes32", "uint8", "bytes32", "uint256", "uint64"], [chainId, recovery, vault, index, next, nonce, expiresAt]),
   // Sign in with Veriq. origin: the website's origin exactly as the browser gives it ("https://example.com");
   // challenge: the website's one-time text. Both are checked with loginRules first.
   login: ({ chainId, registry, wallet, identity, origin, challenge, issuedAt, expiresAt }) => {
@@ -252,6 +272,10 @@ export const EVENTS = {
   ImageUpdated: "ImageUpdated(uint256,uint256,bytes32,address,bytes32)",
   FeesCollected: "FeesCollected(uint256,address,bytes32,uint256)",
   PoolOpened: "PoolOpened(uint256,bytes32,address)",
+  RecoveryOpened: "Opened(bytes32,bytes32,bytes32,bytes32,address)",
+  RecoveryDeposited: "Deposited(bytes32,address,address,uint256)",
+  RecoveryWithdrawn: "Withdrawn(bytes32,address,address,uint256,uint256,bytes32,uint8,uint8)",
+  RecoveryKeyReplaced: "KeyReplaced(bytes32,uint8,bytes32,bytes32,uint256,bytes32,uint8,uint8)",
 };
 
 // Reads go through window.Site.rpc (the chain's public RPC); writes go through the connected wallet.
@@ -416,6 +440,66 @@ export const vault = {
       "withdraw(bytes32,address,address,uint256,uint64,bytes,bytes)",
       ["bytes32", "address", "address", "uint256", "uint64", "bytes", "bytes"],
       [identity, asset, to, amount, expiresAt, publicKey, signature],
+    ),
+};
+
+/* ---------- 2-of-3 recovery vault ----------
+   VeriqRecovery holds ETH and ERC-20 tokens for three ML-DSA-44 identities; two of them sign every withdrawal
+   and every change of key. A vault's id is keccak256 of its three identities in ascending order. */
+const RC = () => DEPLOYMENTS.contracts.recovery?.address ?? null;
+const APPROVAL = "tuple(uint8,bytes,bytes,uint8,bytes,bytes)";
+// approvals: two of { index, publicKey, signature }, in any order (the contract wants two different positions).
+const approvalValue = (approvals) => {
+  if (!Array.isArray(approvals) || approvals.length !== 2) throw new Error("Two signatures are needed.");
+  const [a, b] = [...approvals].sort((x, y) => x.index - y.index);
+  if (a.index === b.index) throw new Error("The two signatures must come from two different keys.");
+  return [a.index, a.publicKey, a.signature, b.index, b.publicKey, b.signature];
+};
+const sortIds = (ids) => ids.map((x) => String(x).toLowerCase()).sort();
+export const recovery = {
+  get address() {
+    return RC();
+  },
+  MAX_WINDOW: 7 * 86400,
+  vaultId(ids) {
+    if (!Array.isArray(ids) || ids.length !== 3) throw new Error("A recovery vault has three keys.");
+    return "0x" + toHex(keccak(encode(["bytes32", "bytes32", "bytes32"], sortIds(ids))));
+  },
+  sortIds,
+  async keysOf(vault, signal) {
+    const [k0, k1, k2] = decode(["bytes32", "bytes32", "bytes32"], await rpc("eth_call", [{ to: RC(), data: calldata("keysOf(bytes32)", ["bytes32"], [vault]) }, "latest"], signal));
+    return /^0x0{64}$/.test(k0) ? null : [k0, k1, k2];
+  },
+  async balanceOf(vault, asset = ETH, signal) {
+    const [v] = await read(RC(), "balanceOf(bytes32,address)", ["bytes32", "address"], [vault, asset], ["uint256"], signal);
+    return v;
+  },
+  async nonceOf(vault, signal) {
+    const [v] = await read(RC(), "nonceOf(bytes32)", ["bytes32"], [vault], ["uint256"], signal);
+    return v;
+  },
+  async totalHeld(asset = ETH, signal) {
+    const [v] = await read(RC(), "totalHeld(address)", ["address"], [asset], ["uint256"], signal);
+    return v;
+  },
+  async vaultCount(signal) {
+    const [v] = await read(RC(), "vaultCount()", [], [], ["uint256"], signal);
+    return Number(v);
+  },
+  openData: (ids) => calldata("open(bytes32,bytes32,bytes32)", ["bytes32", "bytes32", "bytes32"], ids),
+  depositData: (vault) => calldata("deposit(bytes32)", ["bytes32"], [vault]),
+  depositTokenData: (vault, token, amount) => calldata("depositToken(bytes32,address,uint256)", ["bytes32", "address", "uint256"], [vault, token, amount]),
+  withdrawData: ({ vault, asset, to, amount, expiresAt, approvals }) =>
+    calldata(
+      `withdraw(bytes32,address,address,uint256,uint64,(uint8,bytes,bytes,uint8,bytes,bytes))`,
+      ["bytes32", "address", "address", "uint256", "uint64", APPROVAL],
+      [vault, asset, to, amount, expiresAt, approvalValue(approvals)],
+    ),
+  replaceKeyData: ({ vault, index, next, expiresAt, approvals }) =>
+    calldata(
+      `replaceKey(bytes32,uint8,bytes32,uint64,(uint8,bytes,bytes,uint8,bytes,bytes))`,
+      ["bytes32", "uint8", "bytes32", "uint64", APPROVAL],
+      [vault, index, next, expiresAt, approvalValue(approvals)],
     ),
 };
 
@@ -806,12 +890,12 @@ export const agents = agentApi(3);
 export const agentsV2 = agentApi(2);
 
 
-/* ---------- Agent key files ----------
-   An agent's ML-DSA-44 seed, encrypted with a passphrase (PBKDF2-SHA-256, 600,000 rounds, then
-   AES-256-GCM, WebCrypto). The public key and identity are stored in the clear and bound to the
-   ciphertext as associated data, so a changed file does not decrypt. */
-const AGENT_FILE = "veriq-agent-key";
-const agentFileData = (m) => utf8(JSON.stringify(["Veriq Agent Key v1", m.identity, m.publicKey, m.createdAt]));
+/* ---------- Key files ----------
+   An ML-DSA-44 seed, encrypted with a passphrase (PBKDF2-SHA-256, 600,000 rounds, then AES-256-GCM,
+   WebCrypto). The public key and identity are stored in the clear and bound to the ciphertext as associated
+   data, so a changed file does not decrypt. Two kinds share the format and differ in their type and label:
+   an agent's key (veriq-agent-key) and a recovery vault key (veriq-recovery-key), so neither file can be
+   taken for the other. */
 async function agentFileKey(passphrase, salt) {
   const raw = utf8(passphrase);
   try {
@@ -821,62 +905,120 @@ async function agentFileKey(passphrase, salt) {
     raw.fill(0);
   }
 }
-export const agentKey = {
-  MIN_PASSPHRASE: 12,
-  // A new key from 32 random bytes; returns { seed, publicKey, secretKey, identity }.
-  create(seed = randomSeed()) {
-    const { publicKey, secretKey } = ml_dsa44.keygen(seed);
-    return { seed, publicKey, secretKey, identity: "0x" + toHex(commitment(publicKey)) };
+function keyFile(type, label, noun) {
+  const fileData = (m) => utf8(JSON.stringify([label, m.identity, m.publicKey, m.createdAt]));
+  const api = {
+    MIN_PASSPHRASE: 12,
+    TYPE: type,
+    // A new key from 32 random bytes; returns { seed, publicKey, secretKey, identity }.
+    create(seed = randomSeed()) {
+      const { publicKey, secretKey } = ml_dsa44.keygen(seed);
+      return { seed, publicKey, secretKey, identity: "0x" + toHex(commitment(publicKey)) };
+    },
+    async encrypt(seed, passphrase, note = {}) {
+      if (String(passphrase).length < 12) throw new Error("Use a passphrase of at least 12 characters.");
+      const { publicKey } = ml_dsa44.keygen(seed);
+      const meta = { identity: "0x" + toHex(commitment(publicKey)), publicKey: toHex(publicKey), createdAt: new Date().toISOString() };
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await agentFileKey(passphrase, salt);
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: fileData(meta) }, key, seed));
+      const extra = {};
+      if (note.name) extra.name = String(note.name).slice(0, 32);
+      if (note.symbol) extra.symbol = String(note.symbol).slice(0, 10);
+      return { type, version: 1, scheme: SCHEME, ...meta, ...extra, salt: toHex(salt), iv: toHex(iv), ciphertext: toHex(ct) };
+    },
+    parse(text) {
+      if (String(text).length > 1e4) throw new Error(`This file is too large to be ${noun}.`);
+      let d;
+      try {
+        d = JSON.parse(text);
+      } catch {
+        throw new Error("This file is not valid JSON.");
+      }
+      const hex = (v, n) => typeof v === "string" && v.length === 2 * n && /^[a-f0-9]+$/.test(v);
+      if (
+        d?.type !== type ||
+        d.version !== 1 ||
+        d.scheme !== SCHEME ||
+        !/^0x[a-f0-9]{64}$/.test(d.identity) ||
+        !hex(d.publicKey, PUBLIC_KEY_BYTES) ||
+        typeof d.createdAt !== "string" ||
+        !hex(d.salt, 16) ||
+        !hex(d.iv, 12) ||
+        !hex(d.ciphertext, 48) ||
+        "0x" + toHex(commitment(fromHex(d.publicKey))) !== d.identity
+      )
+        throw new Error(`This file is not a Veriq ${noun.replace(/^an? /, "")} file.`);
+      return d;
+    },
+    // Returns { seed, publicKey, secretKey, identity }; the caller wipes seed and secretKey after use.
+    async decrypt(file, passphrase) {
+      let seed;
+      try {
+        const key = await agentFileKey(passphrase, fromHex(file.salt));
+        seed = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromHex(file.iv), additionalData: fileData(file) }, key, fromHex(file.ciphertext)));
+      } catch {
+        throw new Error("The passphrase is incorrect or the file has been changed.");
+      }
+      const k = api.create(seed);
+      if (k.identity !== file.identity) throw new Error("The key in this file does not match its identity.");
+      return k;
+    },
+  };
+  return api;
+}
+export const agentKey = keyFile("veriq-agent-key", "Veriq Agent Key v1", "an agent key");
+export const recoveryKey = keyFile("veriq-recovery-key", "Veriq Recovery Key v1", "a recovery key");
+
+/* ---------- Paper keys ----------
+   A recovery vault key written on paper: its 32-byte seed in Crockford base32 (52 characters, no I, L, O or U),
+   then 4 check characters (the first 20 bits of SHA-256 over a label and the seed), in 14 groups of 4. It is
+   not encrypted: it is one of three keys, and alone it moves nothing. Reading accepts lower case, spaces and
+   dashes, and O for 0 and I or L for 1; a mistyped character fails the check. */
+const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const paperCheck = (seed) => {
+  const h = sha256(concat(utf8("veriq:paper-key:v1:"), seed));
+  return (h[0] << 12) | (h[1] << 4) | (h[2] >> 4);
+};
+export const paperKey = {
+  GROUPS: 14,
+  encode(seed) {
+    if (!(seed instanceof Uint8Array) || seed.length !== 32) throw new Error("A paper key holds 32 bytes.");
+    let n = 0n;
+    for (const b of seed) n = (n << 8n) | BigInt(b);
+    n <<= 4n; // 256 bits → 52 characters of 5 bits
+    let out = "";
+    for (let i = 51; i >= 0; i--) out += B32[Number((n >> BigInt(5 * i)) & 31n)];
+    const c = paperCheck(seed);
+    for (let i = 3; i >= 0; i--) out += B32[(c >> (5 * i)) & 31];
+    return out.match(/.{4}/g).join("-");
   },
-  async encrypt(seed, passphrase, note = {}) {
-    if (String(passphrase).length < 12) throw new Error("Use a passphrase of at least 12 characters.");
-    const { publicKey } = ml_dsa44.keygen(seed);
-    const meta = { identity: "0x" + toHex(commitment(publicKey)), publicKey: toHex(publicKey), createdAt: new Date().toISOString() };
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await agentFileKey(passphrase, salt);
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: agentFileData(meta) }, key, seed));
-    const label = {};
-    if (note.name) label.name = String(note.name).slice(0, 32);
-    if (note.symbol) label.symbol = String(note.symbol).slice(0, 10);
-    return { type: AGENT_FILE, version: 1, scheme: SCHEME, ...meta, ...label, salt: toHex(salt), iv: toHex(iv), ciphertext: toHex(ct) };
-  },
-  parse(text) {
-    if (String(text).length > 1e4) throw new Error("This file is too large to be an agent key.");
-    let d;
-    try {
-      d = JSON.parse(text);
-    } catch {
-      throw new Error("This file is not valid JSON.");
+  // Returns the 32-byte seed; the caller wipes it after use.
+  decode(text) {
+    const s = String(text).toUpperCase().replace(/[\s-]+/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+    if (s.length !== 56) throw new Error(`A paper key has ${56} characters (14 groups of 4); this has ${s.length}.`);
+    let n = 0n;
+    for (let i = 0; i < 52; i++) {
+      const v = B32.indexOf(s[i]);
+      if (v < 0) throw new Error(`"${s[i]}" is not a paper key character.`);
+      n = (n << 5n) | BigInt(v);
     }
-    const hex = (v, n) => typeof v === "string" && v.length === 2 * n && /^[a-f0-9]+$/.test(v);
-    if (
-      d?.type !== AGENT_FILE ||
-      d.version !== 1 ||
-      d.scheme !== SCHEME ||
-      !/^0x[a-f0-9]{64}$/.test(d.identity) ||
-      !hex(d.publicKey, PUBLIC_KEY_BYTES) ||
-      typeof d.createdAt !== "string" ||
-      !hex(d.salt, 16) ||
-      !hex(d.iv, 12) ||
-      !hex(d.ciphertext, 48) ||
-      "0x" + toHex(commitment(fromHex(d.publicKey))) !== d.identity
-    )
-      throw new Error("This file is not a Veriq agent key file.");
-    return d;
-  },
-  // Returns { seed, publicKey, secretKey, identity }; the caller wipes seed and secretKey after use.
-  async decrypt(file, passphrase) {
-    let seed;
-    try {
-      const key = await agentFileKey(passphrase, fromHex(file.salt));
-      seed = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromHex(file.iv), additionalData: agentFileData(file) }, key, fromHex(file.ciphertext)));
-    } catch {
-      throw new Error("The passphrase is incorrect or the file has been changed.");
+    if (n & 15n) throw new Error("This paper key has a mistake: check every group.");
+    n >>= 4n;
+    const seed = new Uint8Array(32);
+    for (let i = 31; i >= 0; i--, n >>= 8n) seed[i] = Number(n & 0xffn);
+    let c = 0;
+    for (let i = 52; i < 56; i++) {
+      const v = B32.indexOf(s[i]);
+      if (v < 0) throw new Error(`"${s[i]}" is not a paper key character.`);
+      c = (c << 5) | v;
     }
-    const k = agentKey.create(seed);
-    if (k.identity !== file.identity) throw new Error("The key in this file does not match its identity.");
-    return k;
+    if (c !== paperCheck(seed)) {
+      seed.fill(0);
+      throw new Error("This paper key has a mistake: check every group.");
+    }
+    return seed;
   },
 };
 
@@ -1122,11 +1264,19 @@ export const signer = (() => {
     return r;
   };
   return {
-    // Opens a backup ({ format: "identity" }) or an agent key file ({ format: "agent" }). keep: true unlocks it for
-    // later sign() calls; keep: false with sign: request signs once; keep: false with probe: true tests the file.
-    open: (opts, o = {}) => send("open", { format: opts.format, file: opts.file, keep: !!opts.keep, sign: opts.sign, probe: !!opts.probe, wallet: opts.wallet }, { ...o, view: true }).then((r) => (opts.keep ? remember(r) : r)),
-    // Makes a new key (identity: { wallet }; agent: { note: { name, symbol } }) and keeps it unlocked.
-    create: (opts, o = {}) => send("create", { format: opts.format, wallet: opts.wallet, note: opts.note }, { ...o, view: true }).then(remember),
+    // Opens a backup ({ format: "identity" }), an agent or recovery key file ({ format: "agent" | "recovery" }) or a
+    // paper key typed in the frame ({ format: "paper", identity: the key it must be }). keep: true unlocks it for
+    // later sign() calls; keep: false with sign: request signs once; keep: false with probe: true tests the key.
+    open: (opts, o = {}) =>
+      send("open", { format: opts.format, file: opts.file, identity: opts.identity, keep: !!opts.keep, sign: opts.sign, probe: !!opts.probe, wallet: opts.wallet }, { ...o, view: true }).then((r) =>
+        opts.keep ? remember(r) : r,
+      ),
+    // Makes a new key: identity ({ wallet }) and agent ({ note: { name, symbol } }) keys stay unlocked; a recovery
+    // key file stays unlocked only with keep: true; a paper key is shown in the frame and never kept.
+    create: (opts, o = {}) =>
+      send("create", { format: opts.format, wallet: opts.wallet, note: opts.note, keep: !!opts.keep }, { ...o, view: true }).then((r) =>
+        opts.format === "paper" || (opts.format === "recovery" && !opts.keep) ? r : remember(r),
+      ),
     sign: (request, o = {}) => send("sign", { request }, { ...o, view: true }),
     lock: () => {
       state = { unlocked: false, identity: null, address: null };

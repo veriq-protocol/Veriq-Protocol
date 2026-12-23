@@ -1089,7 +1089,7 @@
       lead = `<p class="vault-error" role="alert">${esc(S.chain.error || "The contract state could not be read.")}</p><div class="vault-actions"><button type="button" data-action="recheck">Try again</button></div>`;
     return (
       `<div class="vault-panel-head"><h2 id="vault-contract-title">Vault contract</h2>${chip(STATUS_TEXT[st], st)}</div>` +
-      `<div class="vault-panel-body"><p class="vault-warning" role="note"><strong>Unaudited, experimental.</strong> No one has audited these contracts. Deposit only what you can afford to lose.</p>${lead}${facts(rows, "vault-facts-grid")}</div>`
+      `<div class="vault-panel-body"><p class="vault-warning" role="note"><strong>Experimental.</strong> The contracts have had internal reviews; the next step is an external audit. Deposit only what you can afford to lose.</p>${lead}${facts(rows, "vault-facts-grid")}</div>`
     );
   }
 

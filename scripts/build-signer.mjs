@@ -81,6 +81,9 @@ button.ghost{background:transparent;color:var(--ink)}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 button:disabled,input:disabled{opacity:.55;cursor:wait}
 .stage{color:var(--muted);font-size:.8rem}
+.paper{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.6rem,1fr));gap:.4rem .5rem;margin:.85rem 0 .7rem;padding:.7rem .75rem;border:1px solid var(--ink);border-radius:3px;background:var(--page);list-style:none;counter-reset:g}
+.paper li{counter-increment:g;font:500 1.02rem/1.4 "Signer Mono",ui-monospace,monospace;letter-spacing:.06em;white-space:nowrap}
+.paper li::before{content:counter(g) ".";display:inline-block;min-width:1.7rem;color:var(--muted);font-size:.72rem;letter-spacing:0}
 .idle{padding:.2rem 0}`;
   const lock =
     '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="7" width="11" height="7.5" rx="1"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>';
