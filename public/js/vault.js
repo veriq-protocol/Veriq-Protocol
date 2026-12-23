@@ -1,7 +1,10 @@
-/* Vault page: contract status, the local identity session, deposits, ML-DSA-44 signed withdrawals
-   (submitted by any wallet), vault activity and the interactive structure map.
+/* Vault page: contract status, the identity session, deposits, ML-DSA-44 signed withdrawals
+   (submitted by any wallet), token bonds, vault activity and the interactive structure map.
    Chain reads go through Site.rpc; transactions go through the connected wallet (Site.wallet);
-   keys, digests and calldata come from window.Veriq (src/lib/core.js). */
+   digests and calldata come from window.Veriq (src/lib/core.js). The key itself never enters this page:
+   the saved backup is unlocked, and every withdrawal and release signed, in the Veriq signer (V.signer),
+   a sandboxed frame with no network access that this page cannot read. The page checks each signature it
+   gets back against the public key before it sends anything. */
 (() => {
   "use strict";
   const Site = window.Site;
@@ -13,14 +16,11 @@
   const SITE = window.SITE || {};
   const CURRENCY = EVM.currency || "ETH";
 
-  const SESSION_MS = 15 * 60e3; // the unlocked key is wiped after 15 minutes without use
   const WINDOW_S = 15 * 60; // signed withdrawals expire 15 minutes after signing
   const ETH = "0x0000000000000000000000000000000000000000";
   const ETH_META = { address: ETH, symbol: CURRENCY, decimals: 18, raw: false };
   const DB_NAME = "veriq-identity-v1";
   const STORE = "encrypted-identities";
-  const AAD_LABEL = "Veriq Identity Vault v1";
-  const PBKDF2_ROUNDS = 600000;
   const ACTIVITY_LIMIT = 25;
   const CONTRACTS = V?.deployments?.contracts || {};
   const VAULT = CONTRACTS.vault?.address || null;
@@ -40,7 +40,6 @@
   const MEASURED = { withdraw: 4334093, depositEth: [34375, 68575], depositToken: 105284, bond: 235647, release: 4344896 };
 
   /* ---------- Small helpers ---------- */
-  const frame = () => new Promise((r) => setTimeout(r, 30));
   const nowSec = () => Math.floor(Date.now() / 1000);
   const short = (v, head = 6) => (v && v.length > head + 6 ? `${v.slice(0, head + 2)}…${v.slice(-4)}` : v || "");
   const num = (v) => BigInt(v).toLocaleString("en-US");
@@ -153,8 +152,8 @@
     storage: "idle",
     storageError: "",
     backup: null,
-    key: null, // { publicKey, secretKey, address, id } while unlocked
-    unlock: { busy: false, stage: "", error: "", show: false },
+    key: null, // { publicKey, address, id } while the Veriq signer holds the unlocked key
+    unlock: { busy: false, stage: "", error: "" },
     notice: "",
     mine: { loading: false, error: "", eth: null, nonce: null, tokens: [] },
     log: { loading: false, error: "", items: null },
@@ -307,52 +306,18 @@
       };
     });
   }
+  // The frame checks the backup again when it opens it; reading it here first lets the page show the saved
+  // identity, and explain a damaged or foreign backup, before the person is asked for anything.
   function parseBackup(value, account) {
-    let data = value;
-    if (typeof value === "string") {
-      if (value.length > 2e4) throw new Error("The saved identity is too large.");
-      try {
-        data = JSON.parse(value);
-      } catch {
-        throw new Error("The saved identity is not valid JSON.");
-      }
-    }
-    const id = data?.identity;
-    const ok =
-      data?.version === 1 &&
-      id &&
-      typeof id.address === "string" &&
-      V.IDENTITY_RE.test(id.address) &&
-      isHex(id.publicKey, V.PUBLIC_KEY_BYTES) &&
-      typeof id.wallet === "string" &&
-      validAddress(id.wallet) === id.wallet &&
-      typeof id.createdAt === "string" &&
-      isHex(data.salt, 16) &&
-      isHex(data.iv, 12) &&
-      isHex(data.ciphertext, 48);
-    if (!ok) throw new Error(`The saved identity is not in the ${SITE.short || "Veriq"} v1 format.`);
-    if (id.wallet !== account) throw new Error("The saved identity belongs to a different wallet.");
-    return { identity: { address: id.address, publicKey: id.publicKey, wallet: id.wallet, createdAt: id.createdAt }, salt: data.salt, iv: data.iv, ciphertext: data.ciphertext };
-  }
-  async function decryptSeed(backup, passphrase) {
-    const pass = V.utf8(passphrase);
+    if (typeof value === "string" && value.length > 2e4) throw new Error("The saved identity is too large.");
+    let backup;
     try {
-      const base = await crypto.subtle.importKey("raw", pass, "PBKDF2", false, ["deriveKey"]);
-      const key = await crypto.subtle.deriveKey(
-        { name: "PBKDF2", hash: "SHA-256", salt: V.fromHex(backup.salt), iterations: PBKDF2_ROUNDS },
-        base,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["decrypt"],
-      );
-      const id = backup.identity;
-      const additionalData = V.utf8(JSON.stringify([AAD_LABEL, id.wallet, id.address, id.publicKey, id.createdAt]));
-      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: V.fromHex(backup.iv), additionalData }, key, V.fromHex(backup.ciphertext)));
+      backup = V.identityBackup.parse(value);
     } catch {
-      throw new Error("Wrong passphrase, or the saved identity was altered.");
-    } finally {
-      pass.fill(0);
+      throw new Error(`The saved identity is not in the ${SITE.short || "Veriq"} v1 format.`);
     }
+    if (backup.identity.wallet !== account) throw new Error("The saved identity belongs to a different wallet.");
+    return backup;
   }
   let loadSeq = 0;
   async function loadBackup() {
@@ -366,6 +331,7 @@
       if (seq !== loadSeq) return;
       S.backup = value === undefined ? null : parseBackup(value, account);
       S.storage = S.backup ? "ready" : "none";
+      if (S.backup) V.signer.preload(); // load the signer now, so it opens at once on Unlock
     } catch (err) {
       if (seq !== loadSeq) return;
       S.storage = "error";
@@ -374,15 +340,18 @@
     update();
   }
 
-  /* ---------- Session ---------- */
-  let sessionTimer = 0;
-  function touch() {
-    clearTimeout(sessionTimer);
-    sessionTimer = setTimeout(() => lock("The session locked after 15 minutes without use. Unlock to continue."), SESSION_MS);
+  /* ---------- Session: the key is unlocked and used in the Veriq signer, never in this page ---------- */
+  // Aborted when the session locks or the wallet changes, so a passphrase or Sign prompt still open in the
+  // signer closes with it.
+  let signerCtl = new AbortController();
+  function abortSigner() {
+    signerCtl.abort();
+    signerCtl = new AbortController();
   }
+  const cancelled = (err) => err?.code === "cancelled" || err?.name === "AbortError";
   function lock(notice = "") {
-    clearTimeout(sessionTimer);
-    if (S.key) S.key.secretKey.fill(0);
+    abortSigner();
+    V?.signer?.lock();
     S.key = null;
     S.notice = notice;
     S.mine = { loading: false, error: "", eth: null, nonce: null, tokens: [] };
@@ -392,44 +361,52 @@
     mineSeq++;
     update();
   }
-  async function unlock(passphrase) {
+  async function unlock() {
     if (S.unlock.busy || !S.backup || !V) return;
     const account = S.account;
     const backup = S.backup;
+    const { signal } = signerCtl;
     S.unlock.busy = true;
     S.unlock.error = "";
     S.notice = "";
-    S.unlock.stage = `Deriving the decryption key (PBKDF2, ${PBKDF2_ROUNDS.toLocaleString("en-US")} rounds)…`;
+    S.unlock.stage = "Enter your passphrase in the Veriq signer.";
     update();
-    let seed = null;
     try {
-      seed = await decryptSeed(backup, passphrase);
-      if (seed.length !== 32) throw new Error("The saved identity has an unexpected format.");
-      S.unlock.stage = "Rebuilding the ML-DSA-44 key pair…";
-      update();
-      await frame();
-      const { publicKey, secretKey } = V.pq.keygen(seed);
-      if (V.toHex(publicKey) !== backup.identity.publicKey || V.identityAddress(publicKey) !== backup.identity.address) {
-        secretKey.fill(0);
-        throw new Error("The decrypted key does not match the saved identity.");
+      const r = await V.signer.open({ format: "identity", file: backup, keep: true, wallet: account }, { signal });
+      // The wallet changed (or the page locked) while the signer was decrypting: do not keep that key.
+      if (S.account !== account || signal.aborted) return void V.signer.lock();
+      if (r.publicKey !== backup.identity.publicKey || r.address !== backup.identity.address || r.identity !== V.identityId(backup.identity.address)) {
+        V.signer.lock();
+        throw new Error("The signer unlocked a different key than the saved identity.");
       }
-      if (S.account !== account) {
-        secretKey.fill(0);
-        return;
-      }
-      S.key = { publicKey, secretKey, address: backup.identity.address, id: V.identityId(backup.identity.address) };
+      S.key = { publicKey: V.fromHex(r.publicKey), address: r.address, id: r.identity };
       S.dep.target = "mine";
-      touch();
+      // A withdrawal or release that failed because the last session locked starts clean.
+      for (const f of [S.wd, S.rel]) if (!f.busy && f.failed) Object.assign(f, { steps: [], at: -1, failed: false, error: "", note: "" });
       refreshMine();
       refreshBonds();
     } catch (err) {
-      S.unlock.error = err.message || "Unlocking failed.";
+      if (!cancelled(err)) S.unlock.error = err?.message || "Unlocking failed.";
     } finally {
-      seed?.fill(0);
       S.unlock.busy = false;
       S.unlock.stage = "";
       update();
     }
+  }
+  // The signer locks the key by itself after 15 minutes without use.
+  V?.signer?.onLock(() => {
+    if (S.key) lock("The key locked after 15 minutes without use. Unlock it again to continue.");
+  });
+  // Asks the signer to sign one request with the unlocked key, after a click on Sign in the frame. The
+  // signature is checked here against the public key and the digest this page computed before it is used.
+  async function signInFrame(kind, fields, digest, hint) {
+    const key = S.key;
+    if (!key) throw new Error("The key is locked. Unlock it and try again.");
+    const r = await V.signer.sign({ kind, fields, ...(hint ? { hint } : {}) }, { signal: signerCtl.signal });
+    if (S.key?.id !== key.id) throw Object.assign(new Error("The key locked. Nothing was sent."), { code: "locked" });
+    if (V.toHex(r.digest) !== V.toHex(digest)) throw new Error("The signer signed a different digest. Nothing was sent.");
+    if (!V.pq.verify(r.signature, digest, key.publicKey)) throw new Error("The signature did not verify against your public key. Nothing was sent.");
+    return { signature: r.signature, publicKey: key.publicKey };
   }
 
   /* ---------- Your vault: balances, nonce, tokens and activity ---------- */
@@ -506,9 +483,15 @@
       f.note = "";
       return true;
     } catch (err) {
+      // Cancel (or Escape) in the signer goes back quietly: nothing was signed or sent.
+      if (cancelled(err)) {
+        Object.assign(f, { steps: [], at: -1, failed: false, error: "", note: "", result: null, hash: "" });
+        return false;
+      }
       f.failed = true;
       f.note = "";
       f.error = err?.message || "Something went wrong.";
+      if (err?.code === "locked" && S.key) lock("The key locked. Unlock it again to continue.");
       return false;
     } finally {
       f.busy = false;
@@ -603,7 +586,7 @@
     else refreshWallet();
   }
 
-  /* ---------- Withdraw: sign on this device, verify, submit from any wallet ---------- */
+  /* ---------- Withdraw: sign in the Veriq signer, verify here, submit from any wallet ---------- */
   function signedJson(p) {
     return JSON.stringify(
       {
@@ -650,7 +633,7 @@
     if (/^0x0{40}$/.test(to)) return fail(w, "The zero address cannot receive funds: anything sent there is lost.");
     if (VAULT && to === String(VAULT).toLowerCase()) return fail(w, "Withdraw to a wallet, not to the vault contract itself.");
     if (submit && !wallet.address) return fail(w, "Connect a wallet to submit, or use Copy signed withdrawal.");
-    const steps = ["Read nonce and balance", "Sign with ML-DSA-44", "Verify locally", ...(submit ? ["Submit (wallet pays gas)", "Confirmed"] : ["Copy"])];
+    const steps = ["Read nonce and balance", "Sign in the Veriq signer", "Verify the signature", ...(submit ? ["Submit (wallet pays gas)", "Confirmed"] : ["Copy"])];
     w.signed = "";
     w.copied = "";
     const done = await runFlow(w, steps, async (step) => {
@@ -662,7 +645,8 @@
       const [nonce, balance] = await Promise.all([V.vault.nonceOf(id), V.vault.balanceOf(id, asset)]);
       if (balance < amount) throw new Error(`The vault holds ${fmtAsset(balance, meta)}. Lower the amount.`);
       const expiresAt = (await chainNow()) + WINDOW_S;
-      const digest = V.digests.withdraw({ chainId: EVM.chainId, vault: VAULT, identity: id, asset, to, amount, nonce, expiresAt });
+      const fields = { chainId: EVM.chainId, vault: VAULT, identity: id, asset, to, amount, nonce, expiresAt };
+      const digest = V.digests.withdraw(fields);
       const [onchain] = await V.read(
         VAULT,
         "withdrawDigest(bytes32,address,address,uint256,uint256,uint64)",
@@ -671,16 +655,13 @@
         ["bytes32"],
       );
       if (onchain !== "0x" + V.toHex(digest)) throw new Error("The contract computes a different digest. Nothing was signed.");
-      step(1, "Signing on this device…");
-      await frame();
-      const key = S.key;
-      if (!key || key.id !== id) throw new Error("The session locked. Unlock and try again.");
-      const signature = V.pq.sign(digest, key.secretKey);
-      touch();
+      if (S.key?.id !== id) throw new Error("The session locked. Unlock and try again.");
+      step(1, "Check the withdrawal in the Veriq signer, then click Sign there.");
+      // The signer shows a token amount with the decimals and symbol read here ($VERIQ under its own name).
+      const hint = asset === ETH ? null : meta.raw ? { symbol: meta.symbol } : { decimals: meta.decimals, symbol: meta.symbol };
+      const signed = await signInFrame("withdraw", fields, digest, hint);
       step(2);
-      await frame();
-      if (!V.pq.verify(signature, digest, key.publicKey)) throw new Error("The signature did not verify locally. Nothing was sent.");
-      const p = { identity: id, asset, to, amount, nonce, expiresAt, publicKey: key.publicKey, signature };
+      const p = { identity: id, asset, to, amount, nonce, expiresAt, publicKey: signed.publicKey, signature: signed.signature };
       w.signed = signedJson(p);
       if (!submit) {
         step(3);
@@ -962,7 +943,7 @@
     if (/^0x0{40}$/.test(to)) return fail(f, "The zero address cannot receive tokens: anything sent there is lost.");
     if (to === String(BOND).toLowerCase() || to === VERIQ) return fail(f, "Release to a wallet, not to the bond or token contract.");
     f.id = id;
-    await runFlow(f, ["Check the bond", "Sign with ML-DSA-44", "Verify locally", "Submit (wallet pays gas)", "Confirmed"], async (step) => {
+    await runFlow(f, ["Check the bond", "Sign in the Veriq signer", "Verify the signature", "Submit (wallet pays gas)", "Confirmed"], async (step) => {
       await wallet.ensureChain();
       const meta = await tokenMeta(VERIQ);
       const key = S.key;
@@ -974,18 +955,15 @@
       const now = await chainNow();
       if (now < b.unlockAt) throw new Error(`This bond is locked until ${fmtTime(b.unlockAt)}.`);
       const expiresAt = now + WINDOW_S;
-      const digest = V.digests.release({ chainId: EVM.chainId, bond: BOND, identity: b.identity, id, to, expiresAt });
+      const fields = { chainId: EVM.chainId, bond: BOND, identity: b.identity, id, to, expiresAt };
+      const digest = V.digests.release(fields);
       const [onchain] = await V.read(BOND, "releaseDigest(bytes32,uint256,address,uint64)", ["bytes32", "uint256", "address", "uint64"], [b.identity, id, to, expiresAt], ["bytes32"]);
       if (onchain !== "0x" + V.toHex(digest)) throw new Error("The contract computes a different digest. Nothing was signed.");
-      step(1, "Signing on this device…");
-      await frame();
-      if (!S.key || S.key.id !== key.id) throw new Error("The session locked. Unlock and try again.");
-      const signature = V.pq.sign(digest, key.secretKey);
-      touch();
+      if (S.key?.id !== key.id) throw new Error("The session locked. Unlock and try again.");
+      step(1, "Check the release in the Veriq signer, then click Sign there.");
+      const { signature, publicKey } = await signInFrame("release", fields, digest);
       step(2);
-      await frame();
-      if (!V.pq.verify(signature, digest, key.publicKey)) throw new Error("The signature did not verify locally. Nothing was sent.");
-      const data = V.bond.releaseData({ id, to, expiresAt, publicKey: key.publicKey, signature });
+      const data = V.bond.releaseData({ id, to, expiresAt, publicKey, signature });
       step(3, "Estimating gas…");
       await preflight({ from: wallet.address, to: BOND, data }, { reverts: BOND_REVERTS, contract: "bond contract" });
       const before = await V.erc20.balanceOf(VERIQ, to);
@@ -1016,8 +994,8 @@
     },
     {
       title: "ML-DSA-44 signature",
-      border: "On this device",
-      text: "Your key signs the asset, recipient, amount, nonce and a 15-minute expiry. The seed is decrypted in this browser and never leaves it.",
+      border: "In the Veriq signer",
+      text: "Your key signs the asset, recipient, amount, nonce and a 15-minute expiry. The seed is decrypted in the Veriq signer, a sandboxed frame with no network access that the page cannot read, and never leaves this browser.",
     },
     {
       title: "On-chain verification",
@@ -1131,7 +1109,7 @@
       action = `<button class="vault-primary" type="button" data-wallet-connect="">Connect Wallet <span aria-hidden="true">↗</span></button>`;
     } else if (S.key) {
       title = "Identity unlocked";
-      body = `<code title="${esc(S.key.address)}">${esc(S.key.address)}</code>${walletLine}<p>The key stays in this tab and is wiped after 15 minutes without use.</p>`;
+      body = `<code title="${esc(S.key.address)}">${esc(S.key.address)}</code>${walletLine}<p>The key stays in the Veriq signer, a separate frame this page cannot read, and is wiped after 15 minutes without use. You confirm every signature there.</p>`;
       action = `<div class="vault-actions"><button type="button" data-action="lock">Lock now</button></div>`;
     } else if (S.storage === "loading" || S.storage === "idle") {
       body = `${walletLine}<p>Looking for a saved identity…</p>`;
@@ -1144,12 +1122,10 @@
       body = `${walletLine}<p>${esc(S.storageError)}</p>`;
       action = `<a class="vault-button-link" href="/identity/">Open Identity →</a>`;
     } else {
-      body = `<code title="${esc(S.backup.identity.address)}">${esc(S.backup.identity.address)}</code>${walletLine}`;
-      action =
-        `<form class="vault-unlock" data-form="unlock"><label for="vault-passphrase">Identity passphrase</label><div class="vault-actions">` +
-        `<input id="vault-passphrase" name="passphrase" type="${u.show ? "text" : "password"}" required maxlength="1024" autocomplete="current-password"${disabled(u.busy)}>` +
-        `<button type="button" aria-controls="vault-passphrase" aria-pressed="${u.show}" data-action="toggle-pass">${u.show ? "Hide" : "Show"}</button>` +
-        `<button type="submit" class="vault-primary"${disabled(u.busy)}>${u.busy ? "Unlocking…" : "Unlock"}</button></div></form>`;
+      body =
+        `<code title="${esc(S.backup.identity.address)}">${esc(S.backup.identity.address)}</code>${walletLine}` +
+        `<p>Your passphrase is typed in the Veriq signer, a separate frame this page cannot read. The key is unlocked there and signs only after you click Sign.</p>`;
+      action = `<div class="vault-actions vault-unlock"><button type="button" class="vault-primary" data-action="unlock"${disabled(u.busy)}>${u.busy ? "Waiting for the signer…" : "Unlock in the signer"}</button></div>`;
     }
     const feedback = u.stage || u.error || S.notice;
     return (
@@ -1248,7 +1224,7 @@
   }
   function withdrawHtml() {
     const w = S.wd;
-    if (!S.key) return `<div class="vault-empty"><h3>Unlock to withdraw</h3><p class="vault-muted">A withdrawal needs your ML-DSA-44 key. Unlock your identity above. It is signed on this device.</p></div>`;
+    if (!S.key) return `<div class="vault-empty"><h3>Unlock to withdraw</h3><p class="vault-muted">A withdrawal needs your ML-DSA-44 key. Unlock your identity above: it is signed in the Veriq signer, a separate frame this page cannot read.</p></div>`;
     if (!live())
       return `<div class="vault-empty"><h3>Withdrawals are off</h3><p class="vault-muted">The vault contract is not deployed yet.</p><a class="vault-button-link" href="/deploy/">Deploy the contracts →</a></div>`;
     const tokens = S.mine.tokens;
@@ -1275,7 +1251,7 @@
         ["Signed fields", "Asset, recipient, amount, nonce, expiry"],
         ["Gas", wallet.address ? `Paid by ${addrLink(wallet.address, false)}` : "Paid by whoever submits"],
       ]) +
-      `<p class="vault-note">Your key signs on this device. The connected wallet only submits the transaction and pays the gas. It cannot change what was signed.</p>` +
+      `<p class="vault-note">Your key signs in the Veriq signer, which shows the asset, amount and recipient before you click Sign. The connected wallet only submits the transaction and pays the gas. It cannot change what was signed.</p>` +
       `<div class="vault-actions">` +
       (wallet.address ? `<button type="submit" class="vault-primary"${disabled(busy)}>${w.busy && w.steps.length === 5 ? "Withdrawing…" : "Sign and withdraw"}</button>` : `<button type="button" class="vault-primary" data-wallet-connect="">Connect wallet to submit</button>`) +
       `<button type="button" data-action="sign-copy"${disabled(busy)}>Copy signed withdrawal</button></div>` +
@@ -1333,7 +1309,7 @@
     });
     const toField = releasable
       ? `<label class="vault-field">Release to<input name="to" value="${esc(r.to)}" placeholder="${esc(wallet.address || "0x…")}" autocomplete="off" spellcheck="false"></label>` +
-        `<p class="vault-note">Your key signs the release on this device: bond number, recipient and a 15-minute expiry. The connected wallet only submits it and pays the gas.</p>`
+        `<p class="vault-note">Your key signs the release in the Veriq signer: bond number, recipient and a 15-minute expiry, shown there before you click Sign. The connected wallet only submits it and pays the gas.</p>`
       : "";
     return head + `<form class="vault-bond-list" data-form="release" novalidate>${groups.join("")}${toField}${flowHtml(r)}</form>`;
   }
@@ -1462,7 +1438,7 @@
         ["Owner or admin", "None"],
         ["Supported assets", "ETH and standard ERC-20"],
         ["Signature window", "15 minutes (contract limit: 1 day)"],
-        ["Identity key", "Encrypted on this device"],
+        ["Identity key", "Encrypted on this device, unlocked only in the Veriq signer"],
       ]) + `<a href="/docs/vault/">Read the Vault documentation →</a>`
     );
   }
@@ -1621,7 +1597,6 @@
 
   /* ---------- Events ---------- */
   main.addEventListener("click", async (e) => {
-    if (S.key) touch();
     const mode = e.target.closest("[data-mode]")?.dataset.mode;
     if (mode && mode !== S.mode && MODES[mode]) {
       S.mode = mode;
@@ -1633,10 +1608,8 @@
     if (!action) return;
     if (action === "recheck") checkChain();
     else if (action === "lock") lock("");
-    else if (action === "toggle-pass") {
-      S.unlock.show = !S.unlock.show;
-      update();
-    } else if (action === "switch") wallet.ensureChain().catch((err) => ((S.notice = err.message), update()));
+    else if (action === "unlock") unlock();
+    else if (action === "switch") wallet.ensureChain().catch((err) => ((S.notice = err.message), update()));
     else if (action === "refresh") refreshAll();
     else if (action === "max") setMax();
     else if (action === "sign-copy") withdraw(false);
@@ -1667,14 +1640,7 @@
     const form = e.target.closest("form[data-form]");
     if (!form) return;
     e.preventDefault();
-    if (S.key) touch();
-    if (form.dataset.form === "unlock") {
-      const input = form.querySelector('input[name="passphrase"]');
-      const pass = input?.value || "";
-      if (input) input.value = "";
-      S.unlock.show = false;
-      if (pass) unlock(pass);
-    } else if (form.dataset.form === "deposit") deposit();
+    if (form.dataset.form === "deposit") deposit();
     else if (form.dataset.form === "withdraw") withdraw(true);
     else if (form.dataset.form === "bond") bondCreate();
   });
@@ -1730,7 +1696,7 @@
     const account = wallet.address || null;
     if (account !== S.account) {
       const previous = S.account;
-      if (S.key) lock("");
+      if (S.key || S.unlock.busy) lock("");
       S.account = account;
       S.backup = null;
       S.storage = account ? "loading" : "idle";

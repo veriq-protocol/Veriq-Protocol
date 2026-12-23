@@ -31,8 +31,6 @@
 .vault-session .vault-session-feedback{color:var(--vault-amber)}
 .vault-session .vault-session-feedback button{min-height:34px;margin-left:6px}
 .vault-unlock{min-width:0}
-.vault-unlock label{font-size:.75rem}
-.vault-unlock input{border:1px solid var(--border);background:var(--vault-well);min-width:0;max-width:100%;min-height:44px;padding:0 7px}
 .vault-actions,.vault-switch{flex-wrap:wrap;align-items:center;gap:6px;display:flex}
 .vault-page button{border:1px solid var(--border);background:var(--surface);min-height:44px;color:var(--ink);padding:6px 10px;font-size:.75rem}
 .vault-page button:hover:not(:disabled){border-color:var(--ink)}
@@ -130,7 +128,8 @@
 }
 @media (max-width:760px){
   .vault-workspace{grid-template-columns:minmax(0,1fr)}
-  .vault-session form{width:100%}
+  .vault-session .vault-unlock{width:100%}
+  .vault-session .vault-unlock button{flex:1 1 auto}
   .vault-facts-grid{grid-template-columns:minmax(0,1fr)}
   .vault-facts-grid>div{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
 }
