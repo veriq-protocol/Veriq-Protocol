@@ -809,6 +809,11 @@ function docsIndex() {
     TOKEN_TICKER_SENTENCE: TICKER ? (FLAGS.token ? ` Its ticker is $${TICKER}.` : ` Its ticker will be $${TICKER}.`) : "",
     TOKEN_TICKER_PAREN: TICKER ? ` ($${TICKER})` : "",
     SCAN_NET,
+    SITE_URL,
+    SITE_URL_TEXT: SITE_URL.replace(/^https?:\/\//, ""),
+    EVM_CHAIN_ID: EVM_NET ? String(EVM_NET.chainId) : "",
+    TESTNET_NAME: TESTNET ? TESTNET.name : "",
+    TESTNET_CHAIN_ID: TESTNET ? String(TESTNET.chainId) : "",
     ...Object.fromEntries(Object.entries(ADDR).map(([k, v]) => [`${k.toUpperCase()}_ADDRESS`, v])),
   };
   const fill = (s) => conditionals(s).replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, k) => (k in raw ? raw[k] : m));

@@ -42,7 +42,7 @@ The Privy sign-in bundle (with its WalletConnect, Reown and Coinbase parts) is b
 
 ## Status
 
-The contracts are **live on Robinhood Chain mainnet (chain ID 4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](contracts/DEPLOYMENTS.md)). They **have not been audited by a third party**. The verifier, the registry and the vault have had one internal review before deployment, and `VeriqBond` its own. A full internal review of the contracts, the website code, the build and the live site followed on December 18, 2026 ([report](audit/full-review.md)). The reports and the fixes are in [`audit/`](audit/). There is no bug bounty programme at this time.
+The contracts are **live on Robinhood Chain mainnet (chain ID 4663) and its testnet (46630)**, at the same addresses, with their source verified on the explorer and on Sourcify ([deployment record](contracts/DEPLOYMENTS.md)). They have had **internal reviews**, and the next step is an external audit. The verifier, the registry and the vault have had one internal review before deployment, and `VeriqBond` its own. A full internal review of the contracts, the website code, the build and the live site followed on December 18, 2026 ([report](audit/full-review.md)). The reports and the fixes are in [`audit/`](audit/). There is no bug bounty programme at this time.
 
 ## Supported versions
 

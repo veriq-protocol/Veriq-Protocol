@@ -25,7 +25,7 @@
   <img src="https://img.shields.io/badge/network-Robinhood%20Chain%20%C2%B7%204663-caeae7?labelColor=0f1a19" alt="Robinhood Chain, chain ID 4663">
   <img src="https://img.shields.io/badge/solidity-0.8.39-caeae7?labelColor=0f1a19" alt="Solidity 0.8.39">
   <img src="https://img.shields.io/badge/node-%E2%89%A520.19-caeae7?labelColor=0f1a19" alt="Node.js 20.19 or newer">
-  <img src="https://img.shields.io/badge/contracts-live%20on%20mainnet%20%C2%B7%20unaudited-e0a84a?labelColor=0f1a19" alt="Contracts live on mainnet, unaudited">
+  <img src="https://img.shields.io/badge/contracts-live%20on%20mainnet%20%C2%B7%20internal%20review-e0a84a?labelColor=0f1a19" alt="Contracts live on mainnet, internal review">
 </p>
 
 ---
@@ -216,10 +216,10 @@ Names and tickers cannot spell "veriq", also not with spaces, punctuation or loo
 | [**/backup**](https://veriqprotocol.com/backup/) | Test your backup: opens an encrypted identity backup in memory with its passphrase, rebuilds the key, checks it against the file and the registry, signs a test message and shows what the vault and the bond hold under that identity. Nothing is imported or saved; the key is zeroed after the test |
 | [**/protection**](https://veriqprotocol.com/protection/) | Protection report: for any wallet, what its ECDSA key alone guards (ETH and `$VERIQ` at the address, and whether its public key is visible) beside what the vault and the bond hold under its ML-DSA-44 identity, with the next steps ticked from the same reads. Read-only; no prices, no totals |
 | [**/deploy**](https://veriqprotocol.com/deploy/) | Deployment status of the contracts on the network you pick (the token bond on mainnet only; the agent launchpad on both, version 3 with its own salt so that its address carries its Uniswap v4 hook flags), with their fixed addresses. On a network where they are missing, deploy them from your own wallet (see [Deploying the contracts](#deploying-the-contracts)) |
-| [**/press**](https://veriqprotocol.com/press/) | Press kit: the logo as SVG and PNG, name and ticker, approved descriptions, the token and protocol contract addresses, the official links, what not to claim (no external audit, no affiliation) and the link-preview images |
+| [**/press**](https://veriqprotocol.com/press/) | Press kit: the logo as SVG and PNG, name and ticker, approved descriptions, the token and protocol contract addresses, the official links, what not to claim (an external audit, an affiliation) and the link-preview images |
 | [**/roadmap**](https://veriqprotocol.com/roadmap/) | What has shipped, by date, each step with a public link that shows it (explorer, Sourcify, review report, deployment record), and what is still open, with no dates: an external audit, the token allocation and the operator details. No price targets, listings or partnerships |
 | [**/changelog**](https://veriqprotocol.com/changelog/) | This `CHANGELOG.md`, rendered as a page by the build, with a table of contents per version |
-| [**/security**](https://veriqprotocol.com/security/) | Where security stands: no external audit yet, the internal reviews and their findings, the test counts, no admin keys, how to report a vulnerability privately, the scope, and how visitors can keep themselves safe |
+| [**/security**](https://veriqprotocol.com/security/) | Where security stands: the internal reviews and their findings, the next step (an external audit), the test counts, no admin keys, how to report a vulnerability privately, the scope, and how visitors can keep themselves safe |
 | [**/check**](https://veriqprotocol.com/check/) | Is it official? Paste a contract address, a link or an @handle: it says whether it is one of the official contracts, sites or accounts, flags look-alikes (an address that starts and ends like an official one, a domain one or two letters away, letters from another alphabet) and, for another token, reads its symbol and name from Robinhood Chain so a copy of the `$VERIQ` ticker is named as such. `?q=` fills it in |
 | [**/badge**](https://veriqprotocol.com/badge/) | The **Verified with Veriq** badge (SVG, light and dark) for a wallet with a registered identity, linked to its scan. The page reads the registry and offers the HTML and Markdown code only for a registered wallet |
 | **/privacy**, **/terms**, **/disclaimer** | Legal pages, with a table of contents that follows your reading position |
@@ -342,7 +342,7 @@ The agent launchpad's version 3 is the one contract with its own salt: as a Unis
 
 `VeriqBond` (`contracts/src/VeriqBond.sol`) is a fourth contract, added on December 14, 2026. It locks $VERIQ (`0x66C090e327A147122B36A83F729c03E3418EFeaC`, fixed in its constructor) under the identity registered for the wallet that bonds, until a time between 1 and 730 days ahead, for at least one whole token per bond. After that time, an ML-DSA-44 signature from the identity's key over the bond number, the recipient and an expiry releases it, and any wallet can submit the release. Anyone can read `bondedOf(identity)` and `bondsOf(identity, start, count)`. It has no owner, admin, upgrade path, fee, yield or slashing.
 
-It is deployed on Robinhood Chain mainnet only, because the token exists there only: [`0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`](https://robinhoodchain.blockscout.com/address/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0?tab=contract), the address the same proxy and salt give, deployed on December 14, 2026 and verified on [Sourcify](https://repo.sourcify.dev/4663/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0) (creation and runtime code match). See [the record](contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663). It has had an [internal review](audit/bond-review.md) and no external audit. `npm run test:bond` runs its 88 checks (`-- --real` with real signatures).
+It is deployed on Robinhood Chain mainnet only, because the token exists there only: [`0xd47baca8c25aead7aa2c232bf3c20384183d6bc0`](https://robinhoodchain.blockscout.com/address/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0?tab=contract), the address the same proxy and salt give, deployed on December 14, 2026 and verified on [Sourcify](https://repo.sourcify.dev/4663/0xd47baca8c25aead7aa2c232bf3c20384183d6bc0) (creation and runtime code match). See [the record](contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663). It has had an [internal review](audit/bond-review.md); an external audit is next. `npm run test:bond` runs its 88 checks (`-- --real` with real signatures).
 
 ### Agent launchpad
 
@@ -435,7 +435,7 @@ Anyone can do this, and the result is the same whoever pays. The site checks `et
 - Funds held directly in your ECDSA wallet. Only funds in the vault are held by the post-quantum key alone.
 - Losing both your passphrase and your backup file. Nobody can recover the key for you, and the wallet's registered identity can then never be changed or removed. Your vault is not affected by the registry, but its funds need that key too.
 - Malware or a malicious browser extension on your device while the key is unlocked.
-- Bugs in the contracts or the site. **The contracts have not had an external audit.** The verifier, registry and vault had one internal review before deployment, which found no critical or high-severity issues; its fixes are in the current contracts ([report](audit/internal-review.md)). `VeriqBond` had its own ([report](audit/bond-review.md)). A full internal review of the contracts, the site, the build and the live site on December 18, 2026 found nothing above informational in the contracts ([report](audit/full-review.md)). None of these is an external audit. Keep vault amounts small.
+- Bugs in the contracts or the site. **The contracts have had internal reviews; an external audit is next.** The verifier, registry and vault had one internal review before deployment, which found no critical or high-severity issues; its fixes are in the current contracts ([report](audit/internal-review.md)). `VeriqBond` had its own ([report](audit/bond-review.md)). A full internal review of the contracts, the site, the build and the live site on December 18, 2026 found nothing above informational in the contracts ([report](audit/full-review.md)). None of these is an external audit. Keep vault amounts small.
 
 **Signing in with Privy.** Connecting goes through [Privy](https://www.privy.io/), with a wallet you already have; sign-in is by wallet only. The wallet keeps its own key and Privy only checks a sign-in message. The ML-DSA-44 key is generated and kept on your device as before, and the vault still needs it.
 
@@ -590,7 +590,7 @@ The [promo video](launch/promo.mp4) (43 seconds, 1920×1080, no audio) is `launc
 | Command | Checks |
 |---|---|
 | `npm run test:contracts` | **78 checks** on a local anvil chain that the test starts and stops: registration, replacement with the previous key's approval, revocation signed by the key, proofs, attested ETH and ERC-20 transfers, vault deposits and withdrawals, nonces, expiry and replay. Also checks that the browser library computes the same digests as the contracts. Add `-- --real` to use the real verifier instead of a test stand-in |
-| `npm run test:adversarial` | **46 checks** from the [internal review](audit/internal-review.md) (not an external audit): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (under a minute) |
+| `npm run test:adversarial` | **46 checks** from the [internal review](audit/internal-review.md): hostile receivers and tokens (reentrant, fee-on-transfer, no-return, rebasing, hooks), replays across functions, chains and contracts, identity takeover attempts with the wallet key alone, nonce and gas griefing, and malformed verifier input. `-- --real` signs every registry and vault test with real ML-DSA-44 keys (under a minute) |
 | `npm run test:mldsa` | The Solidity verifier against `@noble/post-quantum` on **147 cases**: valid signatures for random keys and message lengths, flipped bytes, wrong lengths, malformed hints and the z bound. Takes under a minute. Set `MLDSA_SEED` to repeat a run |
 | `npm run test:acvp` | The Solidity verifier against **NIST's ACVP test vectors** for ML-DSA-44 (FIPS 204 sigVer and sigGen, [ACVP-Server](https://github.com/usnistgov/ACVP-Server) v1.1.0.44, pinned in `contracts/test/vectors/`): **135 cases**, each against NIST's expected result. sigVer cases are valid signatures and signatures with a modified message, z, hint or commitment; sigGen cases are signatures NIST's reference produced. The cases with pure ML-DSA and an empty context also run on the verifier exactly as deployed; contexts, pre-hash and the internal interface run on a test build of the same source that takes M' whole (two lines differ). The 45 cases that supply mu directly are not run: the verifier always computes mu itself. Takes seconds |
 | `npm run check` | After a build: every internal link, script, image and `#anchor` in `dist/` resolves, no template text is left, every page has a title, description, canonical link and preview image, and `sitemap.xml` matches the pages |
@@ -695,7 +695,7 @@ After a deploy that changed pages, run `npm run indexnow` to submit every URL in
   assets/                 images used in this README
 audit/
   README.md               audit-preparation package: scope, build, tests, known issues
-  internal-review.md      internal review of the verifier, registry and vault (not an external audit)
+  internal-review.md      internal review of the verifier, registry and vault
   bond-review.md          internal review of VeriqBond
   agents-review.md        internal review of VeriqAgents, VeriqAgentsV2, VeriqAgentsV3 and the Agents pages
   tools-review.md         internal review of the post-quantum browser tools
@@ -768,7 +768,7 @@ LICENSE                   MIT license
 - [x] ML-DSA-44 key generation, encryption, backup and signing in the browser
 - [x] `MLDSA44Verifier`, `VeriqRegistry` and `VeriqVault`, compiled and tested (78 protocol checks, 46 adversarial checks, 147 verifier cases)
 - [x] The verifier checked against NIST's ACVP test vectors for ML-DSA-44 in CI (135 cases, all matching NIST's expected result)
-- [x] One internal review of the contracts (not an external audit), with every finding fixed or documented ([report](audit/internal-review.md))
+- [x] One internal review of the contracts, with every finding fixed or documented ([report](audit/internal-review.md))
 - [x] One-click contract deployment page with fixed CREATE2 addresses
 - [x] Read-only Scanner with share cards, and proof verification
 - [x] Offline single-file and folder export
@@ -897,7 +897,7 @@ Please do not report security issues in a public issue. Open a [private security
 
 ## Disclaimer
 
-Veriq Protocol is experimental software. **The contracts have not been audited.** Nothing on the site or in this repository is financial, investment or legal advice. Use it at your own risk and only with amounts you can afford to lose.
+Veriq Protocol is experimental software. **The contracts have had internal reviews; an external audit is next.** Nothing on the site or in this repository is financial, investment or legal advice. Use it at your own risk and only with amounts you can afford to lose.
 
 Robinhood marks belong to Robinhood Markets, Inc. Veriq Protocol is an independent project and is **not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.**
 

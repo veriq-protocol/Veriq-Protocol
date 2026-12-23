@@ -203,7 +203,7 @@
         </table>
       </div>
       <p>No contract has an owner, an admin, an upgrade path or a protocol fee. (An agent's creator can set a tax on trades of that agent's token; it goes to the agent's fee recipient, never to {{SHORT}}.) The registry and the vault take the verifier address in their constructor and keep it as an immutable. The bond takes the verifier, the registry and the {{TOKEN_TICKER}} contract the same way, so it exists only where that token does: on {{SCAN_NET}}, not on the testnet. The agent launchpad takes the verifier and the vault, and version 3 also Uniswap v4's pool manager.</p>
-      <p class="docs-note"><strong>Unaudited.</strong> The contracts have not had an external audit.</p>
+      <p class="docs-note"><strong>Internal review.</strong> The contracts have had internal reviews. Next: an external audit.</p>
     </section>
     <section aria-labelledby="deterministic-deployment" class="docs-section">
       <div class="docs-heading"><h2 id="deterministic-deployment">Deterministic deployment</h2><a class="docs-heading-anchor" href="#deterministic-deployment" aria-label="Link to section: Deterministic deployment">#</a></div>

@@ -161,7 +161,7 @@
         <li><a href="#who-can-withdraw-from-my-vault">Who can withdraw from my vault?</a></li>
         <li><a href="#can-someone-replay-my-proof">Can someone replay my proof or transfer?</a></li>
         <li><a href="#why-does-scanner-say-public-key-exposed">Why does Scanner say my public key is exposed?</a></li>
-        <li><a href="#are-the-contracts-audited">Are the contracts audited?</a></li>
+        <li><a href="#how-were-the-contracts-reviewed">How were the contracts reviewed?</a></li>
         <li><a href="#who-deploys-the-contracts">Who deploys the contracts?</a></li>
         <li><a href="#is-there-a-token">Does {{BRAND}} have a token?</a></li>
       </ul>
@@ -179,7 +179,7 @@
             <li><a href="#who-can-withdraw-from-my-vault">Who can withdraw from my vault?</a></li>
             <li><a href="#can-someone-replay-my-proof">Can someone replay my proof or transfer?</a></li>
             <li><a href="#why-does-scanner-say-public-key-exposed">Why does Scanner say my public key is exposed?</a></li>
-            <li><a href="#are-the-contracts-audited">Are the contracts audited?</a></li>
+            <li><a href="#how-were-the-contracts-reviewed">How were the contracts reviewed?</a></li>
             <li><a href="#who-deploys-the-contracts">Who deploys the contracts?</a></li>
             <li><a href="#is-there-a-token">Does {{BRAND}} have a token?</a></li>
         </ul>
@@ -230,9 +230,9 @@
       <div class="docs-heading"><h2 id="why-does-scanner-say-public-key-exposed">Why does Scanner say my public key is exposed?</h2><a class="docs-heading-anchor" href="#why-does-scanner-say-public-key-exposed" aria-label="Link to section: Why does Scanner say my public key is exposed?">#</a></div>
       <p>Your address has sent a transaction, or set an EIP-7702 delegation. Every such signature lets anyone recover your secp256k1 public key.</p>
     </section>
-    <section aria-labelledby="are-the-contracts-audited" class="docs-section">
-      <div class="docs-heading"><h2 id="are-the-contracts-audited">Are the contracts audited?</h2><a class="docs-heading-anchor" href="#are-the-contracts-audited" aria-label="Link to section: Are the contracts audited?">#</a></div>
-      <p>No. The verifier, the registry and the vault had one internal review before deployment in December 2026, which found no critical or high-severity issues; its fixes are in the current contracts. VeriqBond had its own review, and a full internal review of all four contracts, the site and the build on December 18, 2026 found nothing above informational in the contracts.<!--if:repo--> Read the <a href="{{REPO_URL}}/blob/main/audit/full-review.md" target="_blank" rel="noopener noreferrer">latest review report</a>.<!--endif:repo--> Internal reviews are not an external audit, so keep amounts small. The contracts have no owner and no upgrade path.</p>
+    <section aria-labelledby="how-were-the-contracts-reviewed" class="docs-section">
+      <div class="docs-heading"><h2 id="how-were-the-contracts-reviewed">How were the contracts reviewed?</h2><a class="docs-heading-anchor" href="#how-were-the-contracts-reviewed" aria-label="Link to section: How were the contracts reviewed?">#</a></div>
+      <p>By internal reviews. The verifier, the registry and the vault had one internal review before deployment in December 2026, which found no critical or high-severity issues; its fixes are in the current contracts. VeriqBond had its own review, and a full internal review of all four contracts, the site and the build on December 18, 2026 found nothing above informational in the contracts.<!--if:repo--> Read the <a href="{{REPO_URL}}/blob/main/audit/full-review.md" target="_blank" rel="noopener noreferrer">latest review report</a>.<!--endif:repo--> The next step is an external audit; until then, keep amounts small. The contracts have no owner and no upgrade path.</p>
     </section>
     <section aria-labelledby="who-deploys-the-contracts" class="docs-section">
       <div class="docs-heading"><h2 id="who-deploys-the-contracts">Who deploys the contracts?</h2><a class="docs-heading-anchor" href="#who-deploys-the-contracts" aria-label="Link to section: Who deploys the contracts?">#</a></div>

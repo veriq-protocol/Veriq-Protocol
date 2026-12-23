@@ -664,7 +664,7 @@
   color: var(--muted);
 }
 .pq-wallet .pq-nowrap{white-space:nowrap}
-/* Risk note in the intro: the contracts are not audited. */
+/* Risk note in the intro: experimental contracts, internally reviewed. */
 .pq-wallet .pq-intro .pq-warning {
   max-width: 62ch;
   margin-top: 12px;

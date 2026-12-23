@@ -274,7 +274,7 @@
     <section aria-labelledby="risks" class="docs-section">
       <div class="docs-heading"><h2 id="risks">Risks</h2><a class="docs-heading-anchor" href="#risks" aria-label="Link to section: Risks">#</a></div>
       <ul>
-        <li>The contract is unaudited.</li>
+        <li>The contract has had internal reviews; an external audit is next.</li>
         <li>A deposit to the wrong identity cannot be returned. No one may hold that key.</li>
         <li>A lost key locks its vault forever. There is no admin and no recovery.</li>
         <li>A signed withdrawal can be submitted by anyone until it expires or its nonce is used. Keep unsent signatures private.</li>
@@ -308,7 +308,7 @@
         <li>Anyone can read how much an identity has bonded and until when, with <code>bondedOf(identity)</code>, <code>bondsOf(identity, start, count)</code> and the <code>Bonded</code> and <code>Released</code> events. <code>bondedOf</code> counts every bond not yet released, including unlocked ones.</li>
         <li>A bond pays no yield or rewards and nothing can be taken from it. The token exists on Robinhood Chain mainnet only, so the bond is listed there only.</li>
       </ul>
-      <p>Risks: bonds stay with the identity they were made under. After a rotation or a revocation, the old key still releases them, so keep its backup, and if that key leaked, its unlocked bonds are exposed too. A lost key keeps its bonds locked for good. A release is a token transfer, so it works only while the token contract lets the bond contract transfer. The contract has had an internal review and no external audit yet.</p>
+      <p>Risks: bonds stay with the identity they were made under. After a rotation or a revocation, the old key still releases them, so keep its backup, and if that key leaked, its unlocked bonds are exposed too. A lost key keeps its bonds locked for good. A release is a token transfer, so it works only while the token contract lets the bond contract transfer. The contract has had an internal review; an external audit is next.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/verify/public-proofs"><span>← Previous</span><strong>Public proofs</strong></a><a href="/docs/cryptography/ml-dsa-44"><span>Next →</span><strong>ML-DSA-44</strong></a>

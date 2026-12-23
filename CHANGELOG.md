@@ -33,7 +33,7 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 ### Security
 
-- `audit/full-review.md`: a full internal review (not an external audit) of the four contracts, the website code, the build and CI, the documentation, the live site and the deployed bytecode. Nothing above informational in the contracts, and the deployed bytecode of all four matches the published source. 1 medium finding (documented and open), 13 low and 9 informational, all fixed or documented. `/security` lists it.
+- `audit/full-review.md`: a full internal review of the four contracts, the website code, the build and CI, the documentation, the live site and the deployed bytecode. Nothing above informational in the contracts, and the deployed bytecode of all four matches the published source. 1 medium finding (documented and open), 13 low and 9 informational, all fixed or documented. `/security` lists it.
 - Identity page: restoring a backup no longer offers to replace the saved key by default, and refuses to replace it until a backup of it has been downloaded, so a key that holds vault funds or bonds cannot be deleted by mistake.
 - Wallet page: the unlocked key locks after 15 minutes without use, as on the Identity, Vault and Verify pages. The Wallet and Verify pages reload when brought back from the browser's back/forward cache, instead of showing a key as unlocked.
 - `SECURITY.md`, `/integrity` and `/roadmap`: the wallet sign-in code shares the page with an unlocked key; the known dependency advisories; key isolation listed as open.
@@ -59,7 +59,7 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 - `audit/tools-review.md`: the internal review of the three pages and the Quantum Monitor changes, with a second independent internal pass: 6 low and 9 informational findings, all fixed before release, and the documented limitations. `/security` lists it with the other internal reviews.
 - `/roadmap`: what has shipped, by date, each step with a public link that shows it, and what is still open with no dates (an external audit, the token allocation, the operator details). It says what it will not contain: price targets, listings, partnerships or dates for work not done.
 - `/changelog`: this file as a page, rendered by the build (`build.mjs`), with a table of contents per version.
-- `/security`: the security status (no external audit; the internal reviews of the protocol contracts and of the bond, with their findings; the test counts; no admin keys; no bug bounty), how to report a vulnerability privately, the scope, how a fix would ship and how to stay safe.
+- `/security`: the security status (the internal reviews of the protocol contracts and of the bond, with their findings; the test counts; no admin keys; no bug bounty), how to report a vulnerability privately, the scope, how a fix would ship and how to stay safe.
 - `/check` (**Is it official?**): paste a contract address, a link or an @handle to see whether it is one of the official contracts, sites or accounts. It flags look-alike addresses (same start and end as an official one), domains one or two letters away or written with letters from another alphabet, links that hide their destination, and other tokens that copy the `$VERIQ` ticker, whose symbol and name it reads from Robinhood Chain. `?q=` fills it in.
 - `/badge`: the **Verified with Veriq** badge (`public/brand/badge/verified-dark.svg` and `verified-light.svg`) for a wallet with a registered identity, linked to its scan on the Scanner. The page reads the registry and offers the HTML and Markdown code only for a registered wallet.
 - Docs: **Bond contract** (`/docs/contracts/bond`): constants, functions with selectors, events with topics, errors and what the bond trusts. The contracts overview lists four contracts with the bond's deployment, and the integration guide has **Token bonds** and **Show the badge**.
@@ -92,7 +92,7 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 - Token page: the HEY Research Lab record adds HEY's builder status, **Verified Builder · Shipping** (two counted ships in two weeks, the latest on December 16, 2026), and says the date it was read.
 - Token page: the HEY Research Lab record as read on December 19, 2026: **Verified Builder · Shipping**, three counted ships in 30 days and a two-week shipping streak, the latest on December 19, and 23 other Robinhood Chain tokens that use the `$VERIQ` ticker.
 - `/roadmap`: the full internal review of December 18, 2026 has its own entry.
-- Site and docs: the contracts' review is described as an internal review, not an external audit. The review report is still linked.
+- Site and docs: the contracts' review is described as an internal review. The review report is still linked.
 - `/press` and the docs list four protocol contracts, with the token bond on Robinhood Chain only. `SECURITY.md` includes `VeriqBond` in its scope and status.
 - The uptime check also retries an answer with a 5xx status, up to three tries, before it counts a page as down.
 
@@ -128,7 +128,7 @@ Notable changes to Veriq Protocol, newest first. The format follows [Keep a Chan
 
 The first release: the website at [veriqprotocol.com](https://veriqprotocol.com) and the three contracts that were deployed on Robinhood Chain (chain ID 4663) and Robinhood Chain Testnet (chain ID 46630) on December 10, 2026.
 
-**The contracts have not had an external audit.** They have had one internal review (not an external audit), which found no critical or high-severity issues; its fixes are in the deployed contracts ([report](audit/internal-review.md)). Veriq Protocol is experimental software: use it only with amounts you can afford to lose.
+**The contracts have had one internal review; an external audit is next.** The review found no critical or high-severity issues; its fixes are in the deployed contracts ([report](audit/internal-review.md)). Veriq Protocol is experimental software: use it only with amounts you can afford to lose.
 
 ### Added
 
@@ -172,7 +172,7 @@ The first release: the website at [veriqprotocol.com](https://veriqprotocol.com)
 
 ### Security
 
-- One internal review (not an external audit) of the contracts before deployment found 1 medium, 2 low and 11 informational issues, and no critical or high ones. All were fixed or documented on December 10, 2026, before the contracts were deployed ([report](audit/internal-review.md)). The medium finding (M-01): the wallet's ECDSA key alone could replace or revoke its ML-DSA-44 identity; `rotate` and the signed `revoke` now need the current ML-DSA-44 key.
+- One internal review of the contracts before deployment found 1 medium, 2 low and 11 informational issues, and no critical or high ones. All were fixed or documented on December 10, 2026, before the contracts were deployed ([report](audit/internal-review.md)). The medium finding (M-01): the wallet's ECDSA key alone could replace or revoke its ML-DSA-44 identity; `rotate` and the signed `revoke` now need the current ML-DSA-44 key.
 
 [Unreleased]: https://github.com/veriq-protocol/veriq-protocol/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/veriq-protocol/veriq-protocol/releases/tag/v1.0.0
