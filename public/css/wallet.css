@@ -254,24 +254,6 @@
 .pq-session-help {
   font-size: 0.86rem;
 }
-.pq-unlock-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 4px 10px;
-  width: min(28rem, 100%);
-}
-.pq-unlock-form > label {
-  grid-column: 1 / -1;
-}
-.pq-password {
-  display: flex;
-  gap: 8px;
-}
-.pq-password input {
-  flex: 1;
-  min-width: 6rem;
-}
 .pq-wallet .pq-session-banner {
   display: flex;
   flex-wrap: wrap;
@@ -623,9 +605,6 @@
     flex-wrap: wrap;
     gap: 12px;
   }
-  .pq-unlock-form {
-    width: 100%;
-  }
 }
 @media (max-width: 980px) {
   .pq-grid {
@@ -647,10 +626,6 @@
   }
   .pq-amount {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .pq-unlock-form {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
   }
   .pq-activity-list li {
     grid-template-columns: minmax(0, 1fr) auto;
