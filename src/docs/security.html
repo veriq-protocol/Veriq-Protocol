@@ -225,7 +225,7 @@
     </section>
     <section aria-labelledby="local-keys" class="docs-section">
       <div class="docs-heading"><h2 id="local-keys">Local keys</h2><a class="docs-heading-anchor" href="#local-keys" aria-label="Link to section: Local keys">#</a></div>
-      <p>The seed is encrypted with PBKDF2-SHA-256 (600,000 iterations) and AES-256-GCM. That slows guessing but does not stop it: a weak passphrase can be found by anyone who gets the file. While a session is unlocked, the secret key is in page memory. A local key is only as safe as the passphrase and the device.</p>
+      <p>The seed is encrypted with PBKDF2-SHA-256 (600,000 iterations) and AES-256-GCM. That slows guessing but does not stop it: a weak passphrase can be found by anyone who gets the file. While a session is unlocked, the secret key is in the memory of the signer frame, a sandboxed frame with no network that the page and its scripts cannot read; the passphrase is typed there too. A local key is still only as safe as the passphrase and the device.</p>
     </section>
     <section aria-labelledby="site-code" class="docs-section">
       <div class="docs-heading"><h2 id="site-code">Site code</h2><a class="docs-heading-anchor" href="#site-code" aria-label="Link to section: Site code">#</a></div>

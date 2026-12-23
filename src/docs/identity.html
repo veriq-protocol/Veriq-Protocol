@@ -244,12 +244,12 @@
     </section>
     <section aria-labelledby="signing-sessions" class="docs-section">
       <div class="docs-heading"><h2 id="signing-sessions">Signing sessions</h2><a class="docs-heading-anchor" href="#signing-sessions" aria-label="Link to section: Signing sessions">#</a></div>
-      <p>To sign, you unlock the identity with your passphrase. The page decrypts the seed, derives the key pair again and checks that it matches the stored public key and address.</p>
+      <p>To sign, you unlock the identity with your passphrase, which you type in the signer frame, not in the page. The frame decrypts the seed, derives the key pair again and checks that it matches the stored public key and address. See <a href="/docs/identity/key-management#signer-frame">The signer frame</a>.</p>
       <ul>
-        <li>The secret key stays in page memory only.</li>
+        <li>The secret key stays in the signer frame's memory only. The page gets public keys and signatures.</li>
         <li>The session locks 15 minutes after its last use, when the connected account changes, or when you lock it.</li>
         <li>Locking overwrites the secret key bytes with zeros.</li>
-        <li>Every new signature is verified locally before the page uses it.</li>
+        <li>The frame shows what each request signs and signs only after a click on Sign. Every new signature is verified locally before the page uses it.</li>
       </ul>
     </section>
     <section aria-labelledby="related" class="docs-section">

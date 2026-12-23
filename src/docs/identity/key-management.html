@@ -159,6 +159,7 @@
         <li><a href="#key-generation" aria-current="location">Key generation</a></li>
         <li><a href="#encryption-at-rest">Encryption at rest</a></li>
         <li><a href="#storage">Storage</a></li>
+        <li><a href="#signer-frame">The signer frame</a></li>
         <li><a href="#unlocking">Unlocking</a></li>
         <li><a href="#what-the-key-signs">What the key signs</a></li>
         <li><a href="#wiping-keys">Wiping keys</a></li>
@@ -171,6 +172,7 @@
             <li><a href="#key-generation" aria-current="location">Key generation</a></li>
             <li><a href="#encryption-at-rest">Encryption at rest</a></li>
             <li><a href="#storage">Storage</a></li>
+            <li><a href="#signer-frame">The signer frame</a></li>
             <li><a href="#unlocking">Unlocking</a></li>
             <li><a href="#what-the-key-signs">What the key signs</a></li>
             <li><a href="#wiping-keys">Wiping keys</a></li>
@@ -184,11 +186,11 @@
         <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/identity">Identity</a><span aria-hidden="true">/</span><span aria-current="page">Key management</span>
       </nav>
       <h1>Key management</h1>
-      <p>How the seed is generated, encrypted, stored, unlocked and wiped.</p>
+      <p>How the seed is generated, encrypted, stored, unlocked and wiped, all inside the signer frame.</p>
     </header>
     <section aria-labelledby="key-generation" class="docs-section">
       <div class="docs-heading"><h2 id="key-generation">Key generation</h2><a class="docs-heading-anchor" href="#key-generation" aria-label="Link to section: Key generation">#</a></div>
-      <p>The page draws a 32-byte seed with <code>crypto.getRandomValues</code> and passes it to <code>ml_dsa44.keygen(seed)</code> from <code>@noble/post-quantum</code>. Key generation is deterministic: the same seed always gives the same key pair. The seed is the only secret that is stored.</p>
+      <p>Keys are made and used in the signer frame, not in the page (see <a href="#signer-frame">The signer frame</a>). The frame draws a 32-byte seed with <code>crypto.getRandomValues</code> and passes it to <code>ml_dsa44.keygen(seed)</code> from <code>@noble/post-quantum</code>. Key generation is deterministic: the same seed always gives the same key pair. The seed is the only secret that is stored.</p>
       <div class="docs-table-wrap" tabindex="0">
         <table>
           <thead>
@@ -197,7 +199,7 @@
           <tbody>
             <tr><th scope="row">Seed</th><td>32 bytes</td></tr>
             <tr><th scope="row">Public key</th><td>1,312 bytes</td></tr>
-            <tr><th scope="row">Secret key</th><td>2,560 bytes, kept in memory only</td></tr>
+            <tr><th scope="row">Secret key</th><td>2,560 bytes, kept only in the signer frame's memory</td></tr>
             <tr><th scope="row">Signature</th><td>2,420 bytes</td></tr>
           </tbody>
         </table>
@@ -226,23 +228,47 @@
       <p>The encrypted identity is stored in IndexedDB: database <code>veriq-identity-v1</code>, store <code>encrypted-identities</code>, keyed by the lowercase wallet address. The stored value has the same format as the <a href="/docs/identity/backup-recovery#backup-file-format">backup file</a>.</p>
       <p>Each browser profile keeps its own copy. Clearing site data deletes it. The site asks the browser to keep the encrypted seed in persistent storage, but browsers can still delete it on their own: Safari removes site storage after 7 days without a visit, private windows discard it when they close, and storage can be evicted when the disk is short. The exported encrypted backup file is the only durable copy. Export it before you register or deposit.</p>
     </section>
+    <section aria-labelledby="signer-frame" class="docs-section">
+      <div class="docs-heading"><h2 id="signer-frame">The signer frame</h2><a class="docs-heading-anchor" href="#signer-frame" aria-label="Link to section: The signer frame">#</a></div>
+      <p>
+        Every page that unlocks or uses a key opens <code>signer.html</code> in an <code>iframe</code> sandboxed without <code>allow-same-origin</code>. The frame has an origin of its own that
+        the page cannot read, and its Content-Security-Policy (<code>default-src 'none'</code>) allows no network connection. The page and the wallet sign-in code loaded into it cannot reach the
+        frame's memory, its fields or its storage. They talk to it only by <code>postMessage</code>, and the frame answers only the site's own origin.
+      </p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">The page can ask</th><th scope="col">It gets back</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Open a backup, key file or paper key</th><td>The identity and public key; the passphrase or paper key is typed in the frame</td></tr>
+            <tr><th scope="row">Make a key</th><td>The encrypted file (none for a paper key), the identity and public key</td></tr>
+            <tr><th scope="row">Sign a request</th><td>The signature and digest, after a click on Sign in the frame</td></tr>
+            <tr><th scope="row">Inbox key, decrypt messages</th><td>The identity's ML-KEM-768 public key; the text of messages sent to it</td></tr>
+            <tr><th scope="row">Lock</th><td>Nothing: the key is wiped</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The page never gets a passphrase, a seed or a secret key. It sends the fields of a request, not a digest: the frame builds the digest itself, shows what it signs (amounts, recipients, contracts, the network, a post's or a message's text) and signs only after a click on Sign inside the frame. A request for another identity is refused.</p>
+    </section>
     <section aria-labelledby="unlocking" class="docs-section">
       <div class="docs-heading"><h2 id="unlocking">Unlocking</h2><a class="docs-heading-anchor" href="#unlocking" aria-label="Link to section: Unlocking">#</a></div>
       <ol>
+        <li>The page hands the encrypted identity to the signer frame. The passphrase is typed in the frame.</li>
         <li>Derive the AES key from the passphrase and the stored salt.</li>
         <li>Decrypt the seed. A wrong passphrase or an altered file fails here.</li>
         <li>Run <code>ml_dsa44.keygen(seed)</code> again.</li>
         <li>Check that the public key and the identity address match the stored ones.</li>
-        <li>Keep the secret key in page memory and overwrite the seed bytes.</li>
+        <li>Keep the secret key in the frame's memory, overwrite the seed bytes and give the page only the identity and public key.</li>
       </ol>
     </section>
     <section aria-labelledby="what-the-key-signs" class="docs-section">
       <div class="docs-heading"><h2 id="what-the-key-signs">What the key signs</h2><a class="docs-heading-anchor" href="#what-the-key-signs" aria-label="Link to section: What the key signs">#</a></div>
-      <p>The key signs only 32-byte digests built from typed fields. It never signs free text. There are five kinds: Binding, Unbind, Proof, Transfer and Withdraw. Each one names the chain ID and the contract address. See <a href="/docs/cryptography/signed-digests">Signed digests</a>.</p>
+      <p>The key signs only 32-byte digests built from typed fields, each with a type hash of its own that names the chain ID and the contract address: registry, vault, bond, agent launchpad, recovery vault, sign-in and inbox requests. Free text, such as a post or a message, is signed only as the keccak256 inside such a digest, and the frame shows the text first. See <a href="/docs/cryptography/signed-digests">Signed digests</a>.</p>
     </section>
     <section aria-labelledby="wiping-keys" class="docs-section">
       <div class="docs-heading"><h2 id="wiping-keys">Wiping keys</h2><a class="docs-heading-anchor" href="#wiping-keys" aria-label="Link to section: Wiping keys">#</a></div>
-      <p>When a session locks, the page overwrites the secret key array with zeros and drops it. JavaScript gives no guarantee that the engine kept no other copy in memory. Close the tab when you are done on a shared device.</p>
+      <p>When a session locks (by the page, by Lock, or after 15 minutes without use), the signer frame overwrites the secret key array, and any inbox key derived from it, with zeros and drops them. JavaScript gives no guarantee that the engine kept no other copy in memory. Close the tab when you are done on a shared device.</p>
     </section>
     <nav class="docs-pagination" aria-label="Continue reading">
       <a href="/docs/identity"><span>← Previous</span><strong>Identity</strong></a><a href="/docs/identity/backup-recovery"><span>Next →</span><strong>Backup and recovery</strong></a>

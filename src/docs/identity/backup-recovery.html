@@ -209,9 +209,9 @@
       <div class="docs-heading"><h2 id="restore">Restore</h2><a class="docs-heading-anchor" href="#restore" aria-label="Link to section: Restore">#</a></div>
       <ol>
         <li>Open Identity and connect the wallet named in the backup.</li>
-        <li>Choose <strong>Restore encrypted backup</strong>, pick the file and enter the passphrase.</li>
-        <li>The page decrypts the seed, derives the key pair and checks it against the file.</li>
-        <li>The identity is saved to IndexedDB in this browser and unlocked.</li>
+        <li>Choose <strong>Restore encrypted backup</strong>, pick the file and enter the passphrase in the signer frame.</li>
+        <li>The signer frame decrypts the seed, derives the key pair and checks it against the file.</li>
+        <li>The encrypted identity is saved to IndexedDB in this browser, and the key stays unlocked in the frame.</li>
       </ol>
       <p>If your wallet already has a registered identity, for example when you use a new device, restore your encrypted backup instead of generating a new key. A new key cannot register for that wallet and cannot open the registered identity's vault.</p>
       <p>A backup belongs to one wallet. Connecting another wallet refuses it. The contracts would let the key revoke its registration or withdraw from its vault in a transaction sent from any account, but the site does not offer that path yet: it loads a backup only while the wallet that created it is connected.</p>

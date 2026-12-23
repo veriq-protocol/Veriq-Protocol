@@ -93,7 +93,7 @@
 "href":"/docs/architecture#storage-and-record-lifecycle",
 "page":"Architecture",
 "title":"Storage and record lifecycle",
-"text":"Data Stored in Lifetime Encrypted seed IndexedDB veriq-identity-v1 , store encrypted-identities , key = wallet address Until you clear the site data, or the browser deletes it. Keep the backup file. Backup file Wherever you save it Until you delete it Secret key Page memory during an unlocked session Wiped when the session locks or the tab closes Public key and identity Registry storage Until rotate() or revoke() , both signed by the current key Proofs of possession Registry storage and ProofPublished events Permanent. Revoking does not remove them. Attested transfers TransferAttested events Permanent Vault balances Vault storage Until withdrawn <!--if:privy-->Sign-in account (your wallet address) Privy, a third-party service Until you ask for it to be deleted. See Privacy . <!--endif:privy-->The site asks the browser to keep the encrypted seed in persistent storage, but browsers can still delete it on their own: Safari removes site storage after 7 days without a visit, private windows discard it when they close, and storage can be evicted when the disk is short. The exported encrypted backup file is the only durable copy. Export it before you register or deposit. Everything on the chain is public and permanent. Event logs and old transaction data stay readable after a key is replaced."
+"text":"Data Stored in Lifetime Encrypted seed IndexedDB veriq-identity-v1 , store encrypted-identities , key = wallet address Until you clear the site data, or the browser deletes it. Keep the backup file. Backup file Wherever you save it Until you delete it Secret key The signer frame's memory during an unlocked session Wiped when the session locks (after 15 minutes without use at most) or the tab closes Public key and identity Registry storage Until rotate() or revoke() , both signed by the current key Proofs of possession Registry storage and ProofPublished events Permanent. Revoking does not remove them. Attested transfers TransferAttested events Permanent Vault balances Vault storage Until withdrawn <!--if:privy-->Sign-in account (your wallet address) Privy, a third-party service Until you ask for it to be deleted. See Privacy . <!--endif:privy-->The site asks the browser to keep the encrypted seed in persistent storage, but browsers can still delete it on their own: Safari removes site storage after 7 days without a visit, private windows discard it when they close, and storage can be evicted when the disk is short. The exported encrypted backup file is the only durable copy. Export it before you register or deposit. Everything on the chain is public and permanent. Event logs and old transaction data stay readable after a key is replaced."
 },
 {
 "href":"/docs/architecture#contract-addresses",
@@ -129,7 +129,7 @@
 "href":"/docs/identity#signing-sessions",
 "page":"Identity",
 "title":"Signing sessions",
-"text":"To sign, you unlock the identity with your passphrase. The page decrypts the seed, derives the key pair again and checks that it matches the stored public key and address. The secret key stays in page memory only. The session locks 15 minutes after its last use, when the connected account changes, or when you lock it. Locking overwrites the secret key bytes with zeros. Every new signature is verified locally before the page uses it."
+"text":"To sign, you unlock the identity with your passphrase, which you type in the signer frame, not in the page. The frame decrypts the seed, derives the key pair again and checks that it matches the stored public key and address. See The signer frame . The secret key stays in the signer frame's memory only. The page gets public keys and signatures. The session locks 15 minutes after its last use, when the connected account changes, or when you lock it. Locking overwrites the secret key bytes with zeros. The frame shows what each request signs and signs only after a click on Sign. Every new signature is verified locally before the page uses it."
 },
 {
 "href":"/docs/identity#related",
@@ -141,13 +141,13 @@
 "href":"/docs/identity/key-management",
 "page":"Key management",
 "title":"Key management",
-"text":"How the seed is generated, encrypted, stored, unlocked and wiped."
+"text":"How the seed is generated, encrypted, stored, unlocked and wiped, all inside the signer frame."
 },
 {
 "href":"/docs/identity/key-management#key-generation",
 "page":"Key management",
 "title":"Key generation",
-"text":"The page draws a 32-byte seed with crypto.getRandomValues and passes it to ml_dsa44.keygen(seed) from @noble/post-quantum . Key generation is deterministic: the same seed always gives the same key pair. The seed is the only secret that is stored. Value Size Seed 32 bytes Public key 1,312 bytes Secret key 2,560 bytes, kept in memory only Signature 2,420 bytes"
+"text":"Keys are made and used in the signer frame, not in the page (see The signer frame ). The frame draws a 32-byte seed with crypto.getRandomValues and passes it to ml_dsa44.keygen(seed) from @noble/post-quantum . Key generation is deterministic: the same seed always gives the same key pair. The seed is the only secret that is stored. Value Size Seed 32 bytes Public key 1,312 bytes Secret key 2,560 bytes, kept only in the signer frame's memory Signature 2,420 bytes"
 },
 {
 "href":"/docs/identity/key-management#encryption-at-rest",
@@ -162,22 +162,28 @@
 "text":"The encrypted identity is stored in IndexedDB: database veriq-identity-v1 , store encrypted-identities , keyed by the lowercase wallet address. The stored value has the same format as the backup file . Each browser profile keeps its own copy. Clearing site data deletes it. The site asks the browser to keep the encrypted seed in persistent storage, but browsers can still delete it on their own: Safari removes site storage after 7 days without a visit, private windows discard it when they close, and storage can be evicted when the disk is short. The exported encrypted backup file is the only durable copy. Export it before you register or deposit."
 },
 {
+"href":"/docs/identity/key-management#signer-frame",
+"page":"Key management",
+"title":"The signer frame",
+"text":"Every page that unlocks or uses a key opens signer.html in an iframe sandboxed without allow-same-origin. The frame has an origin of its own that the page cannot read, and its Content-Security-Policy (default-src 'none') allows no network connection. The page and the wallet sign-in code loaded into it cannot reach the frame's memory, its fields or its storage. They talk to it only by postMessage, and the frame answers only the site's own origin. The page never gets a passphrase, a seed or a secret key. It sends the fields of a request, not a digest: the frame builds the digest itself, shows what it signs and signs only after a click on Sign inside the frame. A request for another identity is refused."
+},
+{
 "href":"/docs/identity/key-management#unlocking",
 "page":"Key management",
 "title":"Unlocking",
-"text":"Derive the AES key from the passphrase and the stored salt. Decrypt the seed. A wrong passphrase or an altered file fails here. Run ml_dsa44.keygen(seed) again. Check that the public key and the identity address match the stored ones. Keep the secret key in page memory and overwrite the seed bytes."
+"text":"The page hands the encrypted identity to the signer frame. The passphrase is typed in the frame. Derive the AES key from the passphrase and the stored salt. Decrypt the seed. A wrong passphrase or an altered file fails here. Run ml_dsa44.keygen(seed) again. Check that the public key and the identity address match the stored ones. Keep the secret key in the frame's memory, overwrite the seed bytes and give the page only the identity and public key."
 },
 {
 "href":"/docs/identity/key-management#what-the-key-signs",
 "page":"Key management",
 "title":"What the key signs",
-"text":"The key signs only 32-byte digests built from typed fields. It never signs free text. There are five kinds: Binding, Unbind, Proof, Transfer and Withdraw. Each one names the chain ID and the contract address. See Signed digests ."
+"text":"The key signs only 32-byte digests built from typed fields, each with a type hash of its own that names the chain ID and the contract address: registry, vault, bond, agent launchpad, recovery vault, sign-in and inbox requests. Free text, such as a post or a message, is signed only as the keccak256 inside such a digest, and the frame shows the text first. See Signed digests ."
 },
 {
 "href":"/docs/identity/key-management#wiping-keys",
 "page":"Key management",
 "title":"Wiping keys",
-"text":"When a session locks, the page overwrites the secret key array with zeros and drops it. JavaScript gives no guarantee that the engine kept no other copy in memory. Close the tab when you are done on a shared device."
+"text":"When a session locks (by the page, by Lock, or after 15 minutes without use), the signer frame overwrites the secret key array, and any inbox key derived from it, with zeros and drops them. JavaScript gives no guarantee that the engine kept no other copy in memory. Close the tab when you are done on a shared device."
 },
 {
 "href":"/docs/identity/backup-recovery",
@@ -201,7 +207,7 @@
 "href":"/docs/identity/backup-recovery#restore",
 "page":"Backup and recovery",
 "title":"Restore",
-"text":"Open Identity and connect the wallet named in the backup. Choose Restore encrypted backup , pick the file and enter the passphrase. The page decrypts the seed, derives the key pair and checks it against the file. The identity is saved to IndexedDB in this browser and unlocked. If your wallet already has a registered identity, for example when you use a new device, restore your encrypted backup instead of generating a new key. A new key cannot register for that wallet and cannot open the registered identity's vault. A backup belongs to one wallet. Connecting another wallet refuses it. The contracts would let the key revoke its registration or withdraw from its vault in a transaction sent from any account, but the site does not offer that path yet: it loads a backup only while the wallet that created it is connected."
+"text":"Open Identity and connect the wallet named in the backup. Choose Restore encrypted backup , pick the file and enter the passphrase in the signer frame. The signer frame decrypts the seed, derives the key pair and checks it against the file. The encrypted identity is saved to IndexedDB in this browser, and the key stays unlocked in the frame. If your wallet already has a registered identity, for example when you use a new device, restore your encrypted backup instead of generating a new key. A new key cannot register for that wallet and cannot open the registered identity's vault. A backup belongs to one wallet. Connecting another wallet refuses it. The contracts would let the key revoke its registration or withdraw from its vault in a transaction sent from any account, but the site does not offer that path yet: it loads a backup only while the wallet that created it is connected."
 },
 {
 "href":"/docs/identity/backup-recovery#no-recovery-without-the-backup",
@@ -1371,7 +1377,7 @@
 "href":"/docs/security#local-keys",
 "page":"Security model",
 "title":"Local keys",
-"text":"The seed is encrypted with PBKDF2-SHA-256 (600,000 iterations) and AES-256-GCM. That slows guessing but does not stop it: a weak passphrase can be found by anyone who gets the file. While a session is unlocked, the secret key is in page memory. A local key is only as safe as the passphrase and the device."
+"text":"The seed is encrypted with PBKDF2-SHA-256 (600,000 iterations) and AES-256-GCM. That slows guessing but does not stop it: a weak passphrase can be found by anyone who gets the file. While a session is unlocked, the secret key is in the memory of the signer frame, a sandboxed frame with no network that the page and its scripts cannot read; the passphrase is typed there too. A local key is still only as safe as the passphrase and the device."
 },
 {
 "href":"/docs/security#site-code",
@@ -1413,7 +1419,7 @@
 "href":"/docs/security/threat-model#residual-risks",
 "page":"Threat model",
 "title":"Residual risks",
-"text":"Funds outside the vault depend on ECDSA. If the ML-DSA-44 key is lost, the wallet's registered identity can never change, and the wallet can no longer send attested transfers. A new identity needs another wallet. Expiry checks trust the chain's sequencer for the block time. The contracts have had internal reviews, with an external audit next, and they are immutable.<!--if:repo--> Read the review report .<!--endif:repo--> A compromised device can sign with the key while a session is unlocked."
+"text":"Funds outside the vault depend on ECDSA. If the ML-DSA-44 key is lost, the wallet's registered identity can never change, and the wallet can no longer send attested transfers. A new identity needs another wallet. Expiry checks trust the chain's sequencer for the block time. The contracts have had internal reviews, with an external audit next, and they are immutable.<!--if:repo--> Read the review report .<!--endif:repo--> A compromised device or browser extension can sign with the key while a session is unlocked. Code in the page can only ask the signer frame, which shows each request and waits for a click on Sign."
 },
 {
 "href":"/docs/security/limitations",

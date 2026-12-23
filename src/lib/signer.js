@@ -247,8 +247,58 @@ const view = () => $("#view");
 let pending = null; // { id, op, resolve, reject, busy }
 function show(...nodes) {
   view().replaceChildren(...nodes.filter(Boolean));
+  disarm(true);
   sizeChanged();
 }
+
+/* ---------- A frame the page covers, fades, resizes or flashes up ----------
+   The page decides where the frame sits and how it looks, so code in the page could cover or fade it, or show it
+   under the pointer just before a click, to get a click on Sign that the person did not mean. So the primary
+   button (Sign, Unlock, Make the key…) turns on only ARM_MS after the frame was last shown, resized or brought
+   back into view; and where the browser can tell (IntersectionObserver v2, in Chromium-based browsers), it stays
+   off while any part of the frame is covered, faded or transformed by the page. A new view turns on all of its
+   fields and buttons together, ARM_MS after it is shown (Chromium also drops input to a frame that moved in the
+   last half second once the frame watches its own visibility). */
+const ARM_MS = 700;
+const COVERED = "Part of this frame is covered or faded by the page, so its button stays off until the frame is fully in view.";
+let armed = false;
+let armTimer = null;
+let shown = null; // what IntersectionObserver v2 last said; null where the browser cannot tell
+function disarm(all) {
+  armed = false;
+  clearTimeout(armTimer);
+  if (!$("#go")) return;
+  for (const c of view().querySelectorAll(all === true ? "button, input" : "#go")) c.disabled = true;
+  armTimer = setTimeout(() => {
+    // Still hidden or covered: say so (only now, so a frame that is just opening shows no warning), and arm again
+    // once it is back in view.
+    if (shown === false) return setError(COVERED);
+    if (document.visibilityState !== "visible") return;
+    armed = true;
+    if (pending?.busy) return;
+    for (const c of view().querySelectorAll("button, input")) c.disabled = false;
+    if (!view().contains(document.activeElement)) focusFirst();
+  }, ARM_MS);
+}
+const ready = () => armed && shown !== false && document.visibilityState === "visible";
+try {
+  if ("isVisible" in IntersectionObserverEntry.prototype) {
+    new IntersectionObserver(
+      (entries) => {
+        const v = !!entries[entries.length - 1].isVisible;
+        if (v === shown) return;
+        shown = v;
+        if (v && $("#err")?.textContent === COVERED) setError("");
+        disarm();
+      },
+      { trackVisibility: true, delay: 100 },
+    ).observe(document.documentElement);
+  }
+} catch {
+  shown = null;
+}
+addEventListener("resize", disarm);
+document.addEventListener("visibilitychange", disarm);
 function idle() {
   show(
     el(
@@ -281,7 +331,7 @@ function setError(text) {
 }
 function busy(on, label) {
   if (pending) pending.busy = on;
-  document.querySelectorAll("#view button, #view input").forEach((b) => (b.disabled = on));
+  document.querySelectorAll("#view button, #view input").forEach((b) => (b.disabled = on || (b.id === "go" && !armed)));
   const s = $("#stage");
   if (s) s.textContent = on ? label || "Working…" : "";
   sizeChanged();
@@ -290,7 +340,7 @@ function actions(primary, onPrimary) {
   return el(
     "div",
     { class: "actions" },
-    el("button", { type: "button", class: "primary", id: "go", onclick: onPrimary }, primary),
+    el("button", { type: "button", class: "primary", id: "go", disabled: true, onclick: () => ready() && onPrimary() }, primary),
     el("button", { type: "button", class: "ghost", onclick: () => cancel() }, "Cancel"),
     el("span", { class: "stage", id: "stage", role: "status" }),
   );
@@ -298,7 +348,7 @@ function actions(primary, onPrimary) {
 const passField = (id, label, autocomplete) =>
   el("label", { class: "field" }, el("span", { text: label }), el("input", { id, type: "password", autocomplete, maxlength: 1024, spellcheck: "false", autocapitalize: "off" }));
 function onEnter(handler) {
-  view().querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), handler())));
+  view().querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), ready() && handler())));
 }
 function focusFirst() {
   const i = view().querySelector("input, #go");
