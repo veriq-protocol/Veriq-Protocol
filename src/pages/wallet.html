@@ -72,8 +72,8 @@
         <div class="pq-panel-head"><h2>Protection</h2></div>
         <div class="pq-content pq-protection">
           <div>
-            <strong class="pq-green">Signed on this device</strong>
-            <p>Your ML-DSA-44 key is decrypted in this browser and signs here. It is never sent anywhere.</p>
+            <strong class="pq-green">Signed in an isolated frame</strong>
+            <p>Your passphrase is typed and your ML-DSA-44 key decrypted and used in the {{SHORT}} signer, a sandboxed frame with no network access that this page cannot read. The key never leaves your browser.</p>
           </div>
           <div>
             <strong class="pq-green">Checked on-chain</strong>
@@ -110,7 +110,7 @@
       <li>
         <span>02</span>
         <h3>Sign</h3>
-        <p>This page hashes the asset, recipient, amount, nonce and expiry into a 32-byte digest and signs it with your ML-DSA-44 key.</p>
+        <p>The {{SHORT}} signer hashes the asset, recipient, amount, nonce and expiry into a 32-byte digest, shows you the transfer and signs it with your ML-DSA-44 key once you click Sign.</p>
         <a href="/docs/cryptography/ml-dsa-44">About ML-DSA-44 →</a>
       </li>
       <li>

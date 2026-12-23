@@ -1,6 +1,8 @@
 /* Verify page: prove possession of a Veriq identity key (ML-DSA-44) on Robinhood Chain, or check a
    public proof. Proofs follow contracts/PROTOCOL.md: the key signs a Veriq.Proof digest, the
-   connected wallet sends registry.publishProof, and the registry verifies and records it on-chain. */
+   connected wallet sends registry.publishProof, and the registry verifies and records it on-chain.
+   The key is unlocked and signs only in the signer frame (V.signer), a sandboxed frame where the passphrase is
+   typed; this page hands it the encrypted backup and the challenge, and gets back the public key and signature. */
 (() => {
   "use strict";
   const Site = window.Site;
@@ -32,7 +34,7 @@
   const HASH_RE = /^0x[0-9a-f]{64}$/;
   const DB_NAME = "veriq-identity-v1";
   const STORE = "encrypted-identities";
-  const SESSION_MS = 15 * 60 * 1000;
+  const SIGNER = `${SITE.short || "Veriq"} signer`;
   const LOG_WINDOWS = 3; // event searches cover about 30M recent blocks
   const PROOF_TYPE = V.digests.types.proof;
   const ERRORS = Object.fromEntries(
@@ -227,35 +229,18 @@
     return list.map((r, i) => ({ ...r, index: start + i, nonce: String(r.nonce) })).reverse();
   }
 
-  /* ---------- Local identity storage (written by the Identity page) ---------- */
+  /* ---------- Local identity storage (written by the Identity page) ----------
+     The backup stays encrypted here: the page shows its identity and hands it to the signer frame to unlock. */
   function parseBackup(raw, owner) {
-    let d = raw;
-    if (typeof raw === "string") {
-      if (raw.length > 20000) throw new Error("The saved identity is larger than a backup.");
-      try {
-        d = JSON.parse(raw);
-      } catch {
-        throw new Error("The saved identity is not valid JSON.");
-      }
+    if (typeof raw === "string" && raw.length > 20000) throw new Error("The saved identity is larger than a backup.");
+    let b;
+    try {
+      b = V.identityBackup.parse(raw);
+    } catch (err) {
+      throw new Error(/valid backup JSON/.test(err?.message) ? "The saved identity is not valid JSON." : `The identity saved for this wallet is not a supported ${SITE.short || "Veriq"} backup.`);
     }
-    const e = d?.identity;
-    if (
-      d?.version !== 1 ||
-      !isObject(e) ||
-      typeof e.address !== "string" ||
-      !IDENTITY_RE.test(e.address) ||
-      !isHexOf(e.publicKey, PUBLIC_KEY_BYTES) ||
-      typeof e.wallet !== "string" ||
-      validAddress(e.wallet) !== e.wallet.toLowerCase() ||
-      typeof e.createdAt !== "string" ||
-      !isHexOf(d.salt, 16) ||
-      !isHexOf(d.iv, 12) ||
-      !isHexOf(d.ciphertext, 48)
-    )
-      throw new Error(`The identity saved for this wallet is not a supported ${SITE.short || "Veriq"} backup.`);
-    if (e.wallet.toLowerCase() !== owner) throw new Error("The identity saved under this wallet names a different wallet.");
-    // The strings are kept exactly as stored: they are the AES-GCM additional data.
-    return { identity: { address: e.address, publicKey: e.publicKey, wallet: e.wallet, createdAt: e.createdAt }, salt: d.salt, iv: d.iv, ciphertext: d.ciphertext };
+    if (b.identity.wallet !== owner) throw new Error("The identity saved under this wallet names a different wallet.");
+    return b;
   }
   // Reads the backup for `owner`. Never creates the database: that is the Identity page's job.
   function readBackup(owner) {
@@ -298,32 +283,6 @@
       };
     });
   }
-  const aad = (i) => V.utf8(JSON.stringify(["Veriq Identity Vault v1", i.wallet, i.address, i.publicKey, i.createdAt]));
-  async function unlockBackup(b, passphrase) {
-    const secret = V.utf8(passphrase);
-    let seed;
-    try {
-      const base = await crypto.subtle.importKey("raw", secret, "PBKDF2", false, ["deriveKey"]);
-      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: V.fromHex(b.salt), iterations: 600000 }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-      seed = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: V.fromHex(b.iv), additionalData: aad(b.identity) }, key, V.fromHex(b.ciphertext)));
-    } catch {
-      throw new Error("Wrong passphrase, or the saved backup was changed.");
-    } finally {
-      secret.fill(0);
-    }
-    if (seed.length !== 32) {
-      seed.fill(0);
-      throw new Error("The saved backup does not hold a 32-byte seed.");
-    }
-    const keys = V.pq.keygen(seed);
-    seed.fill(0);
-    if (hex(keys.publicKey) !== strip(b.identity.publicKey) || V.identityAddress(keys.publicKey) !== b.identity.address) {
-      keys.secretKey.fill(0);
-      throw new Error("The decrypted key does not match the saved public key and identity.");
-    }
-    return keys;
-  }
-
   /* ---------- Shared markup ---------- */
   const TONE = {
     Valid: "good",
@@ -439,38 +398,38 @@
     changed();
   }
 
-  /* ---------- Identity signing session ---------- */
-  // The unlocked ML-DSA-44 key lives only in this page's memory and is wiped when locked.
+  /* ---------- Identity signing session ----------
+     The unlocked ML-DSA-44 key lives only in the signer frame (V.signer), which locks it by itself after 15 minutes
+     without use. The page keeps the public key and identity of the key unlocked there, for checks and display. */
   const session = {
-    keys: null,
+    publicKey: null,
     wallet: null,
     identity: null,
-    timer: 0,
     notice: "",
+    // Forgets the unlocked key here and wipes it in the frame.
     lock(notice = "") {
-      clearTimeout(this.timer);
-      this.keys?.secretKey.fill(0);
-      this.keys = this.wallet = this.identity = null;
+      const had = !!this.publicKey || V.signer.unlocked;
+      this.publicKey = this.wallet = this.identity = null;
       this.notice = notice;
+      if (had) V.signer.lock();
     },
-    used: false, // a key was unlocked in this visit
-    open(keys, w, identity) {
-      this.lock();
-      this.used = true;
-      this.keys = keys;
+    open(publicKey, w, identity) {
+      this.publicKey = publicKey;
       this.wallet = w;
       this.identity = identity;
-      this.timer = setTimeout(() => {
-        this.lock("The key was locked after 15 minutes. Unlock it again to continue.");
-        if (prove) resetChallenge(prove);
-        changed();
-      }, SESSION_MS);
+      this.notice = "";
     },
   };
-  window.addEventListener("pagehide", () => session.lock());
-  // The key is wiped when the page is left. A page brought back from the back/forward cache would still show it unlocked.
+  V.signer.onLock(() => {
+    if (!session.publicKey) return;
+    session.lock("The key was locked after 15 minutes without use. Unlock it again to continue.");
+    if (prove && !prove.op) resetChallenge(prove);
+    changed();
+  });
+  // The signer frame wipes the key when the page is left. A page brought back from the back/forward cache would
+  // still show it unlocked, so it loads afresh.
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted && session.used) location.reload();
+    if (e.persisted && V.signer.unlocked) location.reload();
   });
 
   /* ---------- Prove Identity ---------- */
@@ -485,7 +444,6 @@
       record: null,
       recordState: "idle", // idle | loading | ready | missing | error
       recordError: "",
-      showPass: false,
       busy: "", // unlock / registry message
       notice: "",
       challenge: null,
@@ -506,6 +464,7 @@
           p.backup = b;
           p.storage = "ready";
           if (session.wallet !== p.address || (b && session.identity !== b.identity.address)) session.lock();
+          if (b && !unlocked(p)) V.signer.preload(); // load the frame early, so Unlock opens it at once
           changed();
         },
         (err) => {
@@ -519,7 +478,7 @@
     }
     return p;
   }
-  const unlocked = (p) => !!(p?.backup && session.keys && session.wallet === p.address && session.identity === p.backup.identity.address);
+  const unlocked = (p) => !!(p?.backup && session.publicKey && session.wallet === p.address && session.identity === p.backup.identity.address);
   // "match" | "none" (no identity on-chain) | "other" (a different identity on-chain) | "" (unknown)
   const registryMatch = (p) =>
     p.recordState !== "ready" || !p.backup ? "" : !p.record.registered ? "none" : p.record.address === p.backup.identity.address ? "match" : "other";
@@ -570,6 +529,13 @@
           return;
         }
         if (controller.signal.aborted) return;
+        // Cancel in the signer frame: nothing was signed, and the page goes back without an error.
+        if (err?.code === "cancelled") return;
+        if (err?.code === "locked") {
+          session.lock("The key was locked after 15 minutes without use. Unlock it again to continue.");
+          resetChallenge(p);
+          return;
+        }
         p.error = plain(err);
         p.errorLink = err?.link || (err instanceof NotDeployed ? deployLink : null);
         if (err?.row) p.trace.push(err.row);
@@ -585,19 +551,26 @@
   }
   const linked = (message, link) => Object.assign(new Error(message), { link });
 
-  function unlock(p, passphrase) {
+  // The passphrase is typed in the signer frame, which decrypts the backup and keeps the key.
+  function unlock(p) {
     if (!p.backup || p.op) return;
-    step(p, "Deriving the key from your passphrase (PBKDF2, 600,000 rounds)", async (signal, set) => {
+    step(p, `Type your passphrase in the ${SIGNER}`, async (signal, set) => {
       session.notice = "";
-      const keys = await unlockBackup(p.backup, passphrase);
-      if (signal.aborted || prove !== p) return keys.secretKey.fill(0);
-      session.open(keys, p.address, p.backup.identity.address);
+      const b = p.backup;
+      const r = await V.signer.open({ format: "identity", file: b, keep: true, wallet: p.address }, { signal });
+      if (signal.aborted || prove !== p) return void session.lock();
+      const publicKey = V.fromHex(r.publicKey);
+      if (r.address !== b.identity.address || r.publicKey !== strip(b.identity.publicKey) || V.identityAddress(publicKey) !== b.identity.address) {
+        session.lock();
+        throw new Error("The unlocked key does not match the saved public key and identity.");
+      }
+      session.open(publicKey, p.address, b.identity.address);
       set("Checking the registry");
       resetChallenge(p);
       p.trace = [
         {
           name: "Identity key",
-          result: "Unlocked on this device. The key pair re-derived from the seed matches the saved public key and identity.",
+          result: `Unlocked in the ${SIGNER}, a separate frame this page cannot read. The key pair it re-derived from the seed matches the saved public key and identity.`,
           state: "pass",
           matrix: true,
         },
@@ -681,12 +654,20 @@
       p.error = "This challenge has expired. Request a fresh one.";
       return changed();
     }
-    step(p, "Signing with ML-DSA-44 on this device", async () => {
-      await sleep(30); // let the status paint before the synchronous signing work
-      const sig = V.pq.sign(V.fromHex(c.digest), session.keys.secretKey);
+    // The frame builds the digest from these fields, shows them, and signs after a click on Sign there.
+    step(p, `Confirm the challenge in the ${SIGNER}`, async (signal) => {
+      const publicKey = session.publicKey;
+      const fields = { chainId: c.chainId, registry: c.registry, wallet: c.wallet, identity: c.identityId, nonce: BigInt(c.nonce), issuedAt: c.issuedAt, expiresAt: c.expiresAt };
+      const { signature: sig, digest } = await V.signer.sign({ kind: "proof", fields }, { signal });
       if (prove !== p || p.challenge !== c) return;
+      if ("0x" + hex(digest) !== c.digest || !V.pq.verify(sig, V.fromHex(c.digest), publicKey))
+        throw new Error("The signature from the signer does not verify over this challenge. Nothing was published.");
       p.signature = sig;
-      p.trace.push({ name: "ML-DSA-44 signature", result: `Signed on this device: ${sig.length.toLocaleString("en-US")} bytes over the challenge digest.`, state: "pass" });
+      p.trace.push({
+        name: "ML-DSA-44 signature",
+        result: `Signed in the ${SIGNER}: ${sig.length.toLocaleString("en-US")} bytes over the challenge digest, verified on this page against your public key.`,
+        state: "pass",
+      });
     });
   }
 
@@ -702,7 +683,7 @@
     ["Local verification", "Wallet network", "Transaction", "On-chain record"].forEach(drop);
     step(p, "Verifying the signature on this device", async (signal, set) => {
       // 1. Local checks: commitment and ML-DSA-44 signature.
-      const pk = session.keys.publicKey;
+      const pk = session.publicKey;
       const commitOk = V.identityAddress(pk) === c.identity;
       const sigOk = V.pq.verify(signature, V.fromHex(c.digest), pk);
       rows.push({
@@ -854,13 +835,11 @@
       if (match === "other") s += `<p class="verify-notice">The identity saved here is not the one registered to this wallet. Restore the matching backup, or register this one again.</p><a href="/identity/" class="verify-button">Identity page ↗</a>`;
       if (p.recordState === "error") s += `<button class="verify-text" type="button" data-action="reload-record">Check the registry again</button>`;
       if (L) {
-        s += `<button class="verify-text" type="button" data-action="lock">Lock key</button>`;
+        s += `<p>Unlocked in the ${esc(SIGNER)}. It locks after 15 minutes without use, or when you leave the page.</p><button class="verify-text" type="button" data-action="lock">Lock key</button>`;
       } else {
-        s += `<form class="verify-form" data-form="unlock"><label for="verify-passphrase">Identity passphrase</label><div class="verify-password"><input id="verify-passphrase" required="" maxlength="1024" name="passphrase" type="${
-          p.showPass ? "text" : "password"
-        }" autocomplete="current-password"><button type="button" class="verify-button" data-action="toggle-pass" aria-controls="verify-passphrase">${p.showPass ? "Hide" : "Show"}</button></div><button class="verify-button verify-primary" type="submit"${
+        s += `<p>Your passphrase is typed in the ${esc(SIGNER)}, a separate frame this page cannot read. The key is unlocked and signs there.</p><button class="verify-button verify-primary" type="button" data-action="unlock"${
           busy ? " disabled" : ""
-        }>Unlock key</button></form>`;
+        }>Unlock in the signer</button>`;
       }
     }
     if (p.address && !wallet.onChain && wallet.address === p.address)
@@ -904,7 +883,7 @@
         2,
         "Sign challenge",
         !!p.signature,
-        `<p>Signs the challenge digest on this device with your ML-DSA-44 key.</p><button type="button" class="verify-button${c && !p.signature ? " verify-primary" : ""}" data-action="sign"${
+        `<p>Your ML-DSA-44 key signs the challenge digest in the ${esc(SIGNER)}, once you check it and click Sign there.</p><button type="button" class="verify-button${c && !p.signature ? " verify-primary" : ""}" data-action="sign"${
           !L || !c || p.signature || late || busy ? " disabled" : ""
         }>Sign challenge</button>`,
       ) +
@@ -1553,9 +1532,8 @@
     if (mode === "prove") {
       const p = prove;
       switch (action) {
-        case "toggle-pass":
-          p.showPass = !p.showPass;
-          return changed();
+        case "unlock":
+          return unlock(p);
         case "lock":
           return lockIdentity(p);
         case "reload-record":
@@ -1624,12 +1602,6 @@
     if (form.dataset.form === "verify" && verify) {
       grid.querySelectorAll("[data-field]").forEach((el) => (verify.values[el.dataset.field] = el.value));
       return lookup(verify, request(verify));
-    }
-    if (form.dataset.form === "unlock" && prove) {
-      const passphrase = String(new FormData(form).get("passphrase") ?? "");
-      form.reset();
-      prove.showPass = false;
-      unlock(prove, passphrase);
     }
   });
 

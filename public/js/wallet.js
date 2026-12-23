@@ -2,7 +2,9 @@
    receive address and attested activity.
    A transfer goes through VeriqRegistry.transfer / transferToken, which move ETH or an ERC-20 only
    when the wallet's registered ML-DSA-44 key signed that exact transfer (contracts/PROTOCOL.md).
-   The ML-DSA-44 key is decrypted from the local backup (IndexedDB veriq-identity-v1) and signs here. */
+   The encrypted backup is read from IndexedDB (veriq-identity-v1) and handed to the signer frame (V.signer):
+   the passphrase is typed, the key unlocked and every transfer signed inside that sandboxed frame. This page
+   gets the public key and the signatures, and checks each signature before it sends anything. */
 (() => {
   "use strict";
   const Site = window.Site;
@@ -23,8 +25,6 @@
   const ACTIVITY_SHOWN = 25;
   const BACKUP_DB = "veriq-identity-v1";
   const BACKUP_STORE = "encrypted-identities";
-  const BACKUP_AAD = "Veriq Identity Vault v1";
-  const PBKDF2_ITERATIONS = 600_000;
 
   const view = (name) => main.querySelector(`[data-view="${name}"]`);
   const session = main.querySelector(".pq-session");
@@ -83,10 +83,9 @@
     idError: "",
     local: undefined, // encrypted backup on this device: undefined while loading, null when none
     localError: "",
-    key: null, // unlocked { publicKey, secretKey, address }
+    key: null, // unlocked in the signer frame: { address, identity, publicKey }; the secret key stays in the frame
     unlocking: false,
     unlockError: "",
-    showPass: false,
     eth: null,
     tokens: null,
     tokenSource: "",
@@ -98,6 +97,7 @@
     checks: new Map(), // activity key -> re-check result
     asset: "eth",
     formError: null, // { field, text }
+    sendNote: "", // a calm note after a transfer was cancelled in the signer
     flow: null, // the transfer in progress or the last one
     copied: "",
   });
@@ -110,31 +110,26 @@
   const metaCache = new Map(); // token -> { symbol, name, decimals }
   const blockTimes = new Map();
 
-  // The unlocked key is wiped after 15 minutes without use, as on the Identity, Vault and Verify pages.
-  const SESSION_MS = 15 * 60e3;
-  let sessionTimer = 0;
-  let keyUsed = false; // a key was unlocked in this visit
-  function touchKey() {
-    keyUsed = true;
-    clearTimeout(sessionTimer);
-    sessionTimer = setTimeout(() => {
-      if (!S.key) return;
-      if (S.flow?.busy) return touchKey(); // never in the middle of a transfer
-      wipeKey();
-      S.unlockError = "The key was locked after 15 minutes without use. Unlock it again to continue.";
-      render();
-    }, SESSION_MS);
-  }
-  function wipeKey() {
-    clearTimeout(sessionTimer);
-    S.key?.secretKey?.fill(0);
+  /* The signer frame (V.signer) holds the unlocked key and locks it by itself after 15 minutes without use.
+     The page keeps only the public part, and forgets it whenever the frame's key is locked. */
+  const SIGNER = `${SITE.short || "Veriq"} signer`;
+  const LOCKED_IDLE = "The key was locked after 15 minutes without use. Unlock it again to continue.";
+  function lockKey() {
+    const had = !!S.key || V?.signer?.unlocked;
     S.key = null;
+    if (had) V.signer.lock();
   }
+  V?.signer?.onLock(() => {
+    if (!S.key) return;
+    S.key = null;
+    S.unlockError = LOCKED_IDLE;
+    render();
+  });
   function reset(account) {
     ctl.abort();
     ctl = new AbortController();
     gen++;
-    wipeKey();
+    lockKey();
     S = fresh(account);
     render();
     if (account) loadPortfolio();
@@ -192,7 +187,9 @@
       S.sent = sent;
       S.local = local;
       // A key unlocked earlier stays usable only while it is still the registered one.
-      if (S.key && S.key.address !== id.address) wipeKey();
+      if (S.key && S.key.address !== id.address) lockKey();
+      // Load the signer frame early, so Unlock opens it at once.
+      if (local && id.registered && !S.key) V.signer.preload();
     } catch (err) {
       if (!live(g) || aborted(err)) return;
       S.idError = problem(err, "Could not read your identity from the registry.");
@@ -204,28 +201,18 @@
     }
   }
 
-  /* ---------- Local encrypted identity (format in contracts/PROTOCOL.md) ---------- */
-  const isHex = (v, bytes) => typeof v === "string" && v.length === 2 * bytes && /^[0-9a-f]+$/.test(v);
+  /* ---------- Local encrypted identity (format in contracts/PROTOCOL.md) ----------
+     The page reads the backup only to show which identity it holds and to hand it, still encrypted, to the signer. */
   function parseBackup(value, account) {
-    let data = value;
-    if (typeof value === "string") {
-      if (value.length > 2e4) throw new Error("The saved identity is too large.");
-      data = JSON.parse(value);
+    if (typeof value === "string" && value.length > 2e4) throw new Error("The saved identity is too large.");
+    let backup;
+    try {
+      backup = V.identityBackup.parse(value);
+    } catch (err) {
+      throw new Error(/valid backup JSON/.test(err?.message) ? "The identity saved in this browser is damaged." : "The identity saved in this browser is not in a supported format.");
     }
-    const id = data?.identity;
-    const ok =
-      data?.version === 1 &&
-      id &&
-      typeof id.address === "string" &&
-      V.IDENTITY_RE.test(id.address) &&
-      isHex(id.publicKey, V.PUBLIC_KEY_BYTES) &&
-      id.wallet === account &&
-      typeof id.createdAt === "string" &&
-      isHex(data.salt, 16) &&
-      isHex(data.iv, 12) &&
-      isHex(data.ciphertext, 48);
-    if (!ok) throw new Error("The identity saved in this browser is not in a supported format.");
-    return { identity: { address: id.address, publicKey: id.publicKey, wallet: id.wallet, createdAt: id.createdAt }, salt: data.salt, iv: data.iv, ciphertext: data.ciphertext };
+    if (backup.identity.wallet !== account) throw new Error("The identity saved in this browser is not in a supported format.");
+    return backup;
   }
   function readBackup(account) {
     if (!window.indexedDB) return Promise.reject(new Error("This browser has no local storage for keys."));
@@ -249,7 +236,7 @@
           try {
             resolve(get.result === undefined ? null : parseBackup(get.result, account));
           } catch (err) {
-            reject(err instanceof SyntaxError ? new Error("The identity saved in this browser is damaged.") : err);
+            reject(err);
           }
         };
         get.onerror = () => {
@@ -259,66 +246,33 @@
       };
     });
   }
-  async function decryptSeed(backup, passphrase) {
-    if (!crypto?.subtle) throw new Error("This browser cannot decrypt keys on this page. Open the site over HTTPS.");
-    const enc = new TextEncoder();
-    const raw = enc.encode(passphrase);
-    let key;
-    try {
-      const base = await crypto.subtle.importKey("raw", raw, "PBKDF2", false, ["deriveKey"]);
-      key = await crypto.subtle.deriveKey(
-        { name: "PBKDF2", hash: "SHA-256", salt: V.fromHex(backup.salt), iterations: PBKDF2_ITERATIONS },
-        base,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["decrypt"],
-      );
-    } finally {
-      raw.fill(0);
-    }
-    const id = backup.identity;
-    const additionalData = enc.encode(JSON.stringify([BACKUP_AAD, id.wallet, id.address, id.publicKey, id.createdAt]));
-    let seed;
-    try {
-      seed = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: V.fromHex(backup.iv), additionalData }, key, V.fromHex(backup.ciphertext)));
-    } catch {
-      throw new Error("Wrong passphrase, or the saved identity was changed.");
-    }
-    if (seed.length !== 32) throw new Error("The saved identity is damaged.");
-    return seed;
-  }
-  async function unlock(passphrase) {
+  // The passphrase is typed in the signer frame, which decrypts the backup and keeps the key. The page gets the
+  // identity and public key back, and keeps them only if they are the identity registered for this wallet.
+  async function unlock() {
     const g = gen;
     const backup = S.local;
+    const account = S.account;
     if (!backup || S.unlocking) return;
     S.unlocking = true;
     S.unlockError = "";
     render();
     try {
-      if (!passphrase) throw new Error("Enter your passphrase.");
-      const seed = await decryptSeed(backup, passphrase);
-      let pair;
-      try {
-        pair = V.pq.keygen(seed);
-      } finally {
-        seed.fill(0);
+      const r = await V.signer.open({ format: "identity", file: backup, keep: true, wallet: account }, { signal: ctl.signal });
+      if (!live(g)) return void V.signer.lock(); // the account changed while the signer was open
+      const match = r.address === backup.identity.address && r.publicKey === backup.identity.publicKey;
+      if (!match || S.id?.address !== r.address) {
+        V.signer.lock();
+        throw new Error(match ? "This key is not the identity registered for this wallet." : "The unlocked key does not match the saved identity.");
       }
-      const match = V.toHex(pair.publicKey) === backup.identity.publicKey && V.identityAddress(pair.publicKey) === backup.identity.address;
-      if (!match || !live(g) || S.id?.address !== backup.identity.address) {
-        pair.secretKey.fill(0);
-        if (!live(g)) return;
-        throw new Error(match ? "This key is not the identity registered for this wallet." : "The decrypted key does not match the saved identity.");
-      }
-      S.key = { publicKey: pair.publicKey, secretKey: pair.secretKey, address: backup.identity.address };
-      S.showPass = false;
-      touchKey();
+      S.key = { address: r.address, identity: r.identity, publicKey: V.fromHex(r.publicKey) };
     } catch (err) {
-      if (live(g)) S.unlockError = problem(err, "Unlock failed. Try again.");
+      // Cancel in the signer goes back to the locked state without an error.
+      if (live(g) && err?.code !== "cancelled") S.unlockError = problem(err, "Unlock failed. Try again.");
     } finally {
       if (live(g)) {
         S.unlocking = false;
         render();
-        const target = S.key ? session.querySelector("#pq-session-title") : session.querySelector('input[name="passphrase"]');
+        const target = S.key ? session.querySelector("#pq-session-title") : session.querySelector('[data-action="unlock"]');
         target?.focus({ preventScroll: true });
       }
     }
@@ -596,6 +550,7 @@
     if (S.flow?.busy) return;
     const reason = blocker();
     if (reason && !(reason.startsWith("Switch") && S.key)) return render();
+    S.sendNote = "";
     const input = validate();
     if (!input) return;
     const g = gen;
@@ -639,19 +594,21 @@
       const expiresAt = now + EXPIRY;
       step("nonce", "done", `Nonce ${id.nonce.toString()} for <code title="${esc(id.address)}">${esc(shortId(id.address))}</code>`);
 
-      // 2. Digest of this exact transfer, signed and verified on this device.
-      step("sign", "active", `Signing a transfer of ${esc(display)} to <code>${esc(to)}</code> on this device…`);
-      await nextFrame();
+      // 2. This exact transfer, signed in the signer frame after a click on Sign there, then checked here.
+      step("sign", "active", `Confirm the transfer of ${esc(display)} to <code>${esc(to)}</code> in the ${esc(SIGNER)}.`);
       const fields = { chainId: CHAIN_ID, registry: REGISTRY, wallet: account, identity: id.identity, asset: asset.address, to, amount, nonce: id.nonce, expiresAt };
+      const request = { kind: "transfer", fields };
+      if (isToken) request.hint = { decimals: asset.decimals, symbol: asset.symbol };
+      const signed = await V.signer.sign(request, { signal });
       const digest = V.digests.transfer(fields);
-      const signature = V.pq.sign(digest, key.secretKey);
-      touchKey();
-      if (!V.pq.verify(signature, digest, key.publicKey)) throw new Error("The signature did not verify on this device. Nothing was sent.");
+      const signature = signed.signature;
+      if (V.toHex(signed.digest) !== V.toHex(digest) || !V.pq.verify(signature, digest, key.publicKey))
+        throw new Error("The signature did not verify against your public key. Nothing was sent.");
       const until = window.Site.when(expiresAt * 1000, "time");
       step(
         "sign",
         "done",
-        `Digest <code class="pq-hash">0x${V.toHex(digest)}</code><br>Signature ${signature.length.toLocaleString("en-US")} B, verified on this device. Valid until ${esc(until)}.`,
+        `Digest <code class="pq-hash">0x${V.toHex(digest)}</code><br>Signature ${signature.length.toLocaleString("en-US")} B from the ${esc(SIGNER)}, verified on this page against your public key. Valid until ${esc(until)}.`,
       );
       if (!live(g)) return;
 
@@ -695,7 +652,17 @@
       S.asset = select.value = "eth";
     } catch (err) {
       if (!live(g)) return;
-      const text = problem(err, "The transfer did not go through.");
+      // Cancelled in the signer: nothing was signed or sent, so the form simply comes back.
+      if (err?.code === "cancelled") {
+        S.flow = null;
+        S.sendNote = `Cancelled in the ${SIGNER}. Nothing was signed or sent.`;
+        return;
+      }
+      if (err?.code === "locked") {
+        S.key = null;
+        S.unlockError = LOCKED_IDLE;
+      }
+      const text = err?.code === "locked" ? "The key locked before it signed. Nothing was sent: unlock it again above, then send." : problem(err, "The transfer did not go through.");
       const current = flow.steps.find((s) => s.state === "active") || flow.steps.find((s) => s.state === "wait");
       if (current) {
         current.state = "fail";
@@ -707,6 +674,7 @@
       if (live(g)) {
         flow.busy = false;
         render();
+        if (!S.flow) form.querySelector('[name="amount"]')?.focus({ preventScroll: true });
         if (flow.done) {
           loadPortfolio();
           loadIdentity();
@@ -788,13 +756,13 @@
         action = `<a class="pq-button pq-primary" href="/identity/">Open Identity <span aria-hidden="true">↗</span></a>`;
         break;
       case "locked": {
-        [title, tag, text] = ["Unlock your identity", "Locked", "Enter your passphrase. The key is decrypted on this device and never leaves it."];
+        [title, tag, text] = [
+          "Unlock your identity",
+          "Locked",
+          `Your passphrase is typed in the ${esc(SIGNER)}, a separate frame this page cannot read. The key is decrypted and signs there, and never leaves it.`,
+        ];
         const invalid = !!S.unlockError;
-        action =
-          `<form class="pq-form pq-unlock-form" data-form="unlock"><label for="pq-unlock-passphrase">Identity passphrase</label><div class="pq-password">` +
-          `<input id="pq-unlock-passphrase" name="passphrase" type="${S.showPass ? "text" : "password"}" autocomplete="current-password" required="" maxlength="1024" aria-invalid="${invalid}"${invalid ? ' aria-describedby="pq-unlock-error"' : ""}${S.unlocking ? ' readonly=""' : ""}>` +
-          `<button class="pq-button ghost" type="button" aria-controls="pq-unlock-passphrase" aria-pressed="${S.showPass}" data-action="toggle-pass">${S.showPass ? "Hide" : "Show"}</button></div>` +
-          `<button class="pq-button pq-primary" type="submit"${S.unlocking ? ' disabled=""' : ""}>${S.unlocking ? "Unlocking…" : "Unlock"}</button></form>`;
+        action = `<button class="pq-button pq-primary" type="button" data-action="unlock"${invalid ? ' aria-describedby="pq-unlock-error"' : ""}${S.unlocking ? ' disabled=""' : ""}>${S.unlocking ? "Waiting for the signer…" : "Unlock in the signer"}</button>`;
         if (S.unlockError) below = `<p class="pq-session-help pq-amber" id="pq-unlock-error" role="alert">${esc(S.unlockError)}</p>`;
         break;
       }
@@ -803,7 +771,7 @@
         [title, tag, text] = [
           "Identity unlocked",
           "Unlocked",
-          `Transfers from this page are signed with <code title="${esc(S.key.address)}">${esc(shortId(S.key.address))}</code>. The key stays in memory until you lock it, leave the page, or 15 minutes pass without use.`,
+          `Transfers from this page are signed with <code title="${esc(S.key.address)}">${esc(shortId(S.key.address))}</code> in the ${esc(SIGNER)}, after you check each one and click Sign there. The key stays unlocked in that frame until you lock it, leave the page, or 15 minutes pass without use.`,
         ];
         action = button("Lock", `data-action="lock"${S.flow?.busy ? ' disabled=""' : ""}`);
         break;
@@ -1019,8 +987,9 @@
     let hintHtml;
     if (S.formError) hintHtml = `<span class="pq-amber" role="alert">${esc(S.formError.text)}</span>`;
     else if (reason && !canSend) hintHtml = `<span>${esc(reason)}</span>`;
-    else if (asset && asset.address !== ZERO) hintHtml = `<span>A token takes two confirmations in your wallet: approve, then send.</span>`;
-    else hintHtml = `<span>Your wallet asks you to confirm once.</span>`;
+    else if (S.sendNote && !busy) hintHtml = `<span role="status">${esc(S.sendNote)}</span>`;
+    else if (asset && asset.address !== ZERO) hintHtml = `<span>Sign in the ${esc(SIGNER)}, then confirm twice in your wallet: approve, then send.</span>`;
+    else hintHtml = `<span>Sign in the ${esc(SIGNER)}, then confirm once in your wallet.</span>`;
     morph(hint, hintHtml);
     hint.dataset.tone = S.formError ? "error" : reason && !canSend ? "blocked" : "ready";
 
@@ -1073,14 +1042,11 @@
       loadChain();
       if (S.eth == null) loadPortfolio();
     } else if (action === "retry-id") loadIdentity();
-    else if (action === "toggle-pass") {
-      S.showPass = !S.showPass;
+    else if (action === "unlock") unlock();
+    else if (action === "lock") {
+      lockKey();
       render();
-      session.querySelector('input[name="passphrase"]')?.focus();
-    } else if (action === "lock") {
-      wipeKey();
-      render();
-      session.querySelector('input[name="passphrase"]')?.focus({ preventScroll: true });
+      session.querySelector('[data-action="unlock"]')?.focus({ preventScroll: true });
     } else if (action === "refresh-portfolio") loadPortfolio();
     else if (action === "refresh-activity") {
       loadActivity();
@@ -1116,30 +1082,27 @@
   });
   main.addEventListener("submit", (e) => {
     e.preventDefault();
-    const f = e.target;
-    if (f.dataset.form === "unlock") {
-      const input = f.querySelector('input[name="passphrase"]');
-      const passphrase = input?.value ?? "";
-      if (input) input.value = "";
-      unlock(passphrase);
-    } else if (f === form) send();
+    if (e.target === form) send();
   });
   select.addEventListener("change", () => {
     preferAsset = null;
     S.asset = select.value;
+    S.sendNote = "";
     if (S.formError?.field !== "to") S.formError = null;
     render();
   });
   form.addEventListener("input", (e) => {
-    if (S.formError && S.formError.field === e.target.name) {
-      S.formError = null;
-      render();
-    }
+    if (e.target === select) return; // the select's change event takes the new asset
+    const fixed = S.formError?.field === e.target.name;
+    if (!fixed && !S.sendNote) return;
+    if (fixed) S.formError = null;
+    S.sendNote = "";
+    render();
   });
-  window.addEventListener("pagehide", wipeKey);
-  // The key is wiped when the page is left. A page brought back from the back/forward cache would still show it unlocked.
+  // The signer frame wipes the key when the page is left. A page brought back from the back/forward cache
+  // would still show it unlocked, so it loads afresh.
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted && keyUsed) location.reload();
+    if (e.persisted && V?.signer?.unlocked) location.reload();
   });
 
   // Prefill from the address: /wallet?to=0x…&amount=0.1. Anyone can make such a link, so the form says where
