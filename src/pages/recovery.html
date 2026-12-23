@@ -1,0 +1,299 @@
+<!--{"route": "/recovery", "title": "Recovery vault: two of three post-quantum keys | {{BRAND}}", "description": "A vault held by three ML-DSA-44 keys on {{SCAN_NET}}. Any two sign to move ETH or tokens; one key alone, or a stolen wallet key, moves nothing.", "css": ["deploy.css", "recovery.css"], "js": ["veriq-core.js", "recovery.js"], "floating": true}-->
+<main class="deploy-page recovery-page" id="main">
+  <header class="deploy-head">
+    <p class="pq-eyebrow"><i></i>Post-quantum custody on <span data-network-name>{{SCAN_NET}}</span></p>
+    <h1>Recovery vault</h1>
+    <p>
+      A vault held by three ML-DSA-44 keys: for example your device, a paper key and someone you trust. Any two of them sign to move ETH, $VERIQ or any
+      ERC-20 token out of it, or to replace a lost key. One key alone, or a stolen wallet key, moves nothing.
+    </p>
+    <p>
+      The recovery contract has no owner and no admin key. It checks both signatures on-chain with the {{SHORT}} ML-DSA-44 verifier. The wallet that sends a
+      transaction only pays the gas: it cannot change the asset, the recipient, the amount or the new key that two keys signed.
+    </p>
+    <p class="rc-warning" role="note">
+      <strong>Never send a key file, a paper key or a passphrase to anyone.</strong> Keys are made and used only in {{SHORT}}’s isolated signing frame, which
+      this page cannot read. What you share is an identity (public) or a signed request.
+    </p>
+  </header>
+
+  <section class="deploy-list rc-contract" aria-labelledby="rc-contract-title">
+    <div class="deploy-list-head">
+      <h2 id="rc-contract-title">Recovery contract</h2>
+      <span class="rc-chip" data-rc="chip" data-state="checking">Checking…</span>
+    </div>
+    <div class="rc-body" data-rc="contract" aria-live="polite">
+      <p class="rc-muted">Reading the contract on <span data-network-name>{{SCAN_NET}}</span>…</p>
+    </div>
+  </section>
+
+  <section class="deploy-list" id="make" aria-labelledby="rc-make-title">
+    <div class="deploy-list-head">
+      <h2 id="rc-make-title">Make a key</h2>
+      <span class="deploy-net">In the signing frame</span>
+    </div>
+    <div class="rc-body">
+      <p class="rc-text">
+        Each of the three keys is made in the signing frame, from 32 random bytes. This page gets only its identity: <code>0x</code> and 64 hexadecimal
+        characters. Each person makes their own key and sends only the identity to whoever opens the vault.
+      </p>
+      <div class="rc-choices">
+        <div class="rc-choice">
+          <h3>Key file</h3>
+          <p>Encrypted with a passphrase you type in the signing frame. You download the file and keep it, for example on this device.</p>
+          <button type="button" class="deploy-button deploy-button--primary" data-action="make-file">Make a key file</button>
+        </div>
+        <div class="rc-choice">
+          <h3>Paper key</h3>
+          <p>14 groups of 4 characters, shown only in the signing frame. You write them down and keep the paper apart from this device.</p>
+          <button type="button" class="deploy-button deploy-button--primary" data-action="make-paper">Make a paper key</button>
+        </div>
+      </div>
+      <p class="rc-status" data-rc="make-note" role="status"></p>
+      <ol class="rc-made" data-rc="made" aria-label="Keys made on this page" hidden></ol>
+      <p class="rc-small">
+        The identity is public: it is what you send to whoever opens the vault. The key file and the paper are never sent to anyone, and neither is a
+        passphrase.
+      </p>
+    </div>
+  </section>
+
+  <section class="deploy-list" id="open" aria-labelledby="rc-open-title">
+    <div class="deploy-list-head">
+      <h2 id="rc-open-title">Open a vault</h2>
+      <span class="deploy-net">Three identities</span>
+    </div>
+    <form class="rc-body rc-form" data-form="open" novalidate>
+      <p class="rc-text">
+        Anyone can open a vault for three different identities, in any order: the same three always give the same vault id, once. Opening only costs gas.
+      </p>
+      <div class="rc-field">
+        <label for="rc-k0">Key 1</label>
+        <input id="rc-k0" name="k0" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x…" maxlength="80" />
+        <div class="rc-inline" data-rc="saved-fill" hidden>
+          <label for="rc-saved">From this browser</label>
+          <select id="rc-saved" name="saved"></select>
+        </div>
+      </div>
+      <div class="rc-field">
+        <label for="rc-k1">Key 2</label>
+        <input id="rc-k1" name="k1" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x…" maxlength="80" />
+      </div>
+      <div class="rc-field">
+        <label for="rc-k2">Key 3</label>
+        <input id="rc-k2" name="k2" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x…" maxlength="80" />
+      </div>
+      <div class="rc-check" data-rc="open-check" role="status"></div>
+      <div class="rc-actions">
+        <button type="submit" class="deploy-button deploy-button--primary" data-rc="open-go">Open the vault</button>
+        <button type="button" class="deploy-button" data-rc="open-connect" data-wallet-connect hidden>Connect Wallet</button>
+        <button type="button" class="deploy-button" data-action="show-opened" hidden>Show this vault</button>
+      </div>
+      <div class="rc-flow" data-rc="open-flow" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="deploy-list" id="vault" aria-labelledby="rc-vault-title">
+    <div class="deploy-list-head">
+      <h2 id="rc-vault-title">A vault</h2>
+      <span class="deploy-net" data-rc="vault-chip">None shown</span>
+    </div>
+    <div class="rc-body">
+      <form class="rc-form rc-find" data-form="find" novalidate>
+        <div class="rc-field">
+          <label for="rc-vault-id">Vault id</label>
+          <div class="rc-row">
+            <input id="rc-vault-id" name="vault" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x…" maxlength="80" />
+            <button type="submit" class="deploy-button" data-rc="find-go">Show</button>
+          </div>
+        </div>
+        <div class="rc-recent" data-rc="recent" hidden></div>
+      </form>
+      <div class="rc-vault" data-rc="vault-info" aria-live="polite"></div>
+      <div class="rc-field" data-rc="token-box" hidden>
+        <label for="rc-token">Another ERC-20 token (optional)</label>
+        <input id="rc-token" name="token" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x… token contract" maxlength="60" />
+        <p class="rc-hint" data-rc="token-note" role="status"></p>
+      </div>
+      <form class="rc-form rc-sub" data-form="deposit" novalidate hidden>
+        <h3>Deposit</h3>
+        <fieldset class="rc-options">
+          <legend>Asset</legend>
+          <label><input type="radio" name="asset" value="eth" checked /> <span data-rc="eth-label">ETH</span></label>
+          <label data-rc="veriq-option"><input type="radio" name="asset" value="veriq" /> $VERIQ</label>
+          <label><input type="radio" name="asset" value="token" /> The token above</label>
+        </fieldset>
+        <div class="rc-field">
+          <label for="rc-dep-amount">Amount</label>
+          <input id="rc-dep-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0.0" maxlength="90" />
+        </div>
+        <p class="rc-hint" data-rc="dep-note"></p>
+        <div class="rc-actions">
+          <button type="submit" class="deploy-button deploy-button--primary" data-rc="dep-go">Deposit</button>
+          <button type="button" class="deploy-button" data-rc="dep-connect" data-wallet-connect hidden>Connect Wallet</button>
+        </div>
+        <div class="rc-flow" data-rc="dep-flow" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="deploy-list" id="move" aria-labelledby="rc-move-title">
+    <div class="deploy-list-head">
+      <h2 id="rc-move-title">Move funds</h2>
+      <span class="deploy-net">Two of three keys</span>
+    </div>
+    <div class="rc-body">
+      <p class="rc-muted" data-rc="move-empty">Show a vault above first.</p>
+      <form class="rc-form" data-form="withdraw" novalidate hidden>
+        <fieldset class="rc-options">
+          <legend>Asset</legend>
+          <label><input type="radio" name="asset" value="eth" checked /> <span data-rc="eth-label">ETH</span></label>
+          <label data-rc="veriq-option"><input type="radio" name="asset" value="veriq" /> $VERIQ</label>
+          <label><input type="radio" name="asset" value="token" /> The token shown in the vault</label>
+        </fieldset>
+        <div class="rc-field">
+          <label for="rc-wd-to">Recipient</label>
+          <input id="rc-wd-to" name="to" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x… wallet address" maxlength="60" />
+        </div>
+        <div class="rc-field">
+          <label for="rc-wd-amount">Amount</label>
+          <input id="rc-wd-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0.0" maxlength="90" />
+        </div>
+        <div class="rc-field">
+          <label for="rc-wd-window">Valid for</label>
+          <select id="rc-wd-window" name="window" data-rc="window"></select>
+        </div>
+        <p class="rc-hint" data-rc="wd-note"></p>
+        <p class="rc-small">Both signatures cover the asset, recipient, amount, the vault’s action count and the end of this time. Nothing else can be changed afterwards.</p>
+        <div class="rc-actions">
+          <button type="submit" class="deploy-button deploy-button--primary" data-rc="wd-go">Prepare and sign</button>
+        </div>
+        <p class="rc-error" data-rc="wd-error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="deploy-list" id="replace" aria-labelledby="rc-replace-title">
+    <div class="deploy-list-head">
+      <h2 id="rc-replace-title">Replace a key</h2>
+      <span class="deploy-net">Two of three keys</span>
+    </div>
+    <div class="rc-body">
+      <p class="rc-muted" data-rc="replace-empty">Show a vault above first.</p>
+      <form class="rc-form" data-form="replace" novalidate hidden>
+        <p class="rc-text">
+          For a key that is lost or exposed: two of the vault’s current keys sign the new identity into its place. The vault keeps its id and everything it
+          holds.
+        </p>
+        <fieldset class="rc-options rc-options--keys">
+          <legend>Key to replace</legend>
+          <label><input type="radio" name="index" value="0" checked /> <span data-rc="replace-label-0">Key 1</span></label>
+          <label><input type="radio" name="index" value="1" /> <span data-rc="replace-label-1">Key 2</span></label>
+          <label><input type="radio" name="index" value="2" /> <span data-rc="replace-label-2">Key 3</span></label>
+        </fieldset>
+        <div class="rc-field">
+          <label for="rc-next">New identity</label>
+          <input id="rc-next" name="next" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="0x…" maxlength="80" />
+        </div>
+        <div class="rc-field">
+          <label for="rc-key-window">Valid for</label>
+          <select id="rc-key-window" name="window" data-rc="window"></select>
+        </div>
+        <div class="rc-actions">
+          <button type="submit" class="deploy-button deploy-button--primary" data-rc="key-go">Prepare and sign</button>
+        </div>
+        <p class="rc-error" data-rc="key-error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="deploy-list rc-request" id="request" aria-labelledby="rc-request-title" hidden>
+    <div class="deploy-list-head">
+      <h2 id="rc-request-title" tabindex="-1">Sign and send</h2>
+      <span class="rc-chip" data-rc="req-count" data-state="checking" role="status">0 of 2 signatures</span>
+    </div>
+    <div class="rc-body">
+      <div data-rc="req-summary"></div>
+      <p class="rc-flag" data-rc="req-flag" role="alert" hidden></p>
+      <div class="rc-sign" data-rc="sign-box">
+        <h3 data-rc="sign-title">Sign with a key</h3>
+        <fieldset class="rc-options">
+          <legend>The key that signs</legend>
+          <label data-rc="src-saved-option"><input type="radio" name="source" value="saved" /> An identity saved in this browser</label>
+          <label><input type="radio" name="source" value="file" /> A key file</label>
+          <label><input type="radio" name="source" value="paper" /> A paper key</label>
+        </fieldset>
+        <div class="rc-field" data-rc="src-saved" hidden>
+          <label for="rc-sign-saved">Identity</label>
+          <select id="rc-sign-saved" name="savedKey"></select>
+        </div>
+        <div class="rc-field" data-rc="src-file" hidden>
+          <label for="rc-sign-file">Recovery key file (.json)</label>
+          <input id="rc-sign-file" name="keyfile" type="file" accept=".json,application/json" data-button="Choose the key file" />
+        </div>
+        <fieldset class="rc-options rc-options--keys" data-rc="src-paper" hidden>
+          <legend>Which key of the vault is on this paper?</legend>
+          <label><input type="radio" name="paperIndex" value="0" /> <span data-rc="paper-label-0">Key 1</span></label>
+          <label><input type="radio" name="paperIndex" value="1" /> <span data-rc="paper-label-1">Key 2</span></label>
+          <label><input type="radio" name="paperIndex" value="2" /> <span data-rc="paper-label-2">Key 3</span></label>
+        </fieldset>
+        <p class="rc-small">The passphrase or the paper key is typed in the signing frame, which shows what it signs. This page gets only the signature.</p>
+        <div class="rc-actions">
+          <button type="button" class="deploy-button deploy-button--primary" data-action="sign">Sign with this key</button>
+        </div>
+      </div>
+      <div class="rc-share" data-rc="share-box" hidden>
+        <h3>Share this request</h3>
+        <p class="rc-text">
+          Send it to the holder of another key of this vault. It holds the request and the signatures made so far, which are public: no key, paper key or
+          passphrase is in it. They open it below, in “Open a shared request”, and add their signature.
+        </p>
+        <div class="rc-actions">
+          <button type="button" class="deploy-button" data-action="download-request">Download the request file</button>
+          <button type="button" class="deploy-button" data-action="copy-request">Copy as text</button>
+        </div>
+        <label class="rc-field" for="rc-request-text">Request (JSON)</label>
+        <textarea id="rc-request-text" class="rc-textarea" rows="4" readonly spellcheck="false" data-rc="request-text"></textarea>
+      </div>
+      <div class="rc-send" data-rc="send-box" hidden>
+        <h3>Send the transaction</h3>
+        <p class="rc-text">Two keys signed. Any wallet can send it: the connected wallet only pays the gas.</p>
+        <div class="rc-actions">
+          <button type="button" class="deploy-button deploy-button--primary" data-action="send">Send the transaction</button>
+          <button type="button" class="deploy-button" data-rc="send-connect" data-wallet-connect hidden>Connect Wallet</button>
+        </div>
+      </div>
+      <p class="rc-status" data-rc="req-status" role="status"></p>
+      <p class="rc-error" data-rc="req-error" role="alert"></p>
+      <div class="rc-flow" data-rc="req-result" aria-live="polite"></div>
+      <div class="rc-actions">
+        <button type="button" class="deploy-button" data-action="discard">Discard this request</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="deploy-list" id="import" aria-labelledby="rc-import-title">
+    <div class="deploy-list-head">
+      <h2 id="rc-import-title">Open a shared request</h2>
+      <span class="deploy-net">From another key holder</span>
+    </div>
+    <form class="rc-body rc-form" data-form="import" novalidate>
+      <p class="rc-text">
+        Paste a request someone shared with you, or open its file. It is checked here: the network, the contract, every signature against the vault’s keys,
+        the vault’s action count and the time left. Then you can add your signature or send it.
+      </p>
+      <div class="rc-field">
+        <label for="rc-import-text">Request (JSON)</label>
+        <textarea id="rc-import-text" class="rc-textarea" name="text" rows="4" spellcheck="false" autocomplete="off" placeholder='{"type": "veriq-recovery-request", …}'></textarea>
+      </div>
+      <div class="rc-field">
+        <label for="rc-import-file">Or a request file (.json)</label>
+        <input id="rc-import-file" name="file" type="file" accept=".json,application/json" data-button="Choose the request file" />
+      </div>
+      <div class="rc-actions">
+        <button type="submit" class="deploy-button deploy-button--primary" data-rc="import-go">Open the request</button>
+      </div>
+      <p class="rc-error" data-rc="import-error" role="alert"></p>
+    </form>
+  </section>
+</main>
