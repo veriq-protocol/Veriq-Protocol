@@ -43,8 +43,14 @@
               Its version 3, with a Uniswap v4 pool per agent and the launchpad as the pool’s hook, before its address was fixed: 3 low and 10 informational findings,
               each fixed, accepted or documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/agents-review.md#version-3" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
               A full internal review of all four contracts, the site code, the build and the live site, on December 18, 2026: nothing above informational in the
-              contracts, and the deployed bytecode matches the published source; on the site, 1 medium finding (documented and open), 13 low and 9 informational,
-              all fixed or documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/full-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
+              contracts, and the deployed bytecode matches the published source; on the site, 1 medium finding, 13 low and 9 informational, all fixed or
+              documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/full-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->. The medium
+              finding, the wallet sign-in code sharing a page with an unlocked key, was fixed on December 23, 2026: keys are now unlocked and used only in the
+              sandboxed signer frame.
+              The 2-of-3 recovery vault, before its address was fixed: 2 low and 10 informational findings, each fixed or
+              documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/recovery-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
+              The post-quantum inbox for encrypted messages, before its address was fixed: 1 low and 14 informational findings, each fixed or
+              documented<!--if:repo--> (<a href="{{REPO_URL}}/blob/main/audit/inbox-review.md" target="_blank" rel="noopener noreferrer">report</a>)<!--endif:repo-->.
               The next step is an external audit.
             </dd>
           </div>

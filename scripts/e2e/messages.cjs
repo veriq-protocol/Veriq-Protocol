@@ -311,7 +311,7 @@ async function compose(page, to, text, { sign }) {
       const f = await signerFrame(pa);
       await f.waitForSelector("text=Sign your message");
       const view = await f.textContent("#view");
-      check("the frame shows the text and the recipient before signing", view.includes(signedText) && view.includes(B.identity), view.slice(0, 300));
+      check("the frame shows the text and the recipient before signing", view.includes(signedText) && view.includes(`veriq:v1:ml-dsa-44:${B.identity.slice(2)}`), view.slice(0, 300));
       await f.click("#go");
     }
     let sent = await flowResult(pa, write, new RegExp(`Sent message #${n} `));

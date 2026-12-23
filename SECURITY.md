@@ -32,9 +32,9 @@ Out of scope:
 - Denial of service against the website, spam, and social engineering.
 - Findings from automated scanners without a working attack.
 
-### The wallet sign-in code shares the page with the key
+### Keys are kept apart from the page and its sign-in code
 
-The Privy sign-in bundle (with its WalletConnect, Reown and Coinbase parts) is built from npm into `dist/js/privy/`. It loads when someone clicks Connect, and on the Identity, Wallet, Vault, Verify and Deploy pages to restore an earlier Privy session. It runs in the same page as the decrypted ML-DSA-44 key, so a compromised package in that bundle could read the key while it is unlocked. The packages are pinned in `package-lock.json` and every bundle file is listed with its SHA-256 in `integrity.json`. Keys are wiped when locked, after 15 minutes without use, and when the page is left. Moving signing to an isolated context is on the roadmap. A report that shows this being abused is in scope.
+The Privy sign-in bundle (with its WalletConnect, Reown and Coinbase parts) is built from npm into `dist/js/privy/`. It loads when someone clicks Connect, and on the pages that restore an earlier Privy session. Since December 23, 2026 it no longer shares a page with an unlocked key: every passphrase is typed, and every ML-DSA-44 key unlocked and used, in `signer.html`, a frame sandboxed without `allow-same-origin` under its own Content-Security-Policy (`default-src 'none'`, so no network). Pages, and any code loaded into them, ask the frame by `postMessage` and get back only public keys, encrypted files and signatures. The frame builds each digest from the request's fields, shows them, and signs only after a click on Sign inside it; that button stays off until the frame has been in full view for 700 ms, and, in Chromium-based browsers, while the page covers or fades the frame. Keys are wiped when locked, after 15 minutes without use, and when the page is left. The packages are pinned in `package-lock.json` and every bundle file is listed with its SHA-256 in `integrity.json`. A report that shows a page, or code in it, getting a key, a passphrase or a signature the person did not approve in the frame is in scope. A browser extension with access to every site can read what is typed into the frame; that is outside what a web page can prevent.
 
 ### Known dependency advisories
 

@@ -434,7 +434,7 @@ Anyone can do this, and the result is the same whoever pays. The site checks `et
 
 - Funds held directly in your ECDSA wallet. Only funds in the vault are held by the post-quantum key alone.
 - Losing both your passphrase and your backup file. Nobody can recover the key for you, and the wallet's registered identity can then never be changed or removed. Your vault is not affected by the registry, but its funds need that key too.
-- Malware or a malicious browser extension on your device while the key is unlocked.
+- Malware or a malicious browser extension on your device while the key is unlocked. Code in the page itself cannot read the key: passphrases are typed, and keys unlocked and used, only in the sandboxed signer frame, which shows what it signs and waits for a click on Sign.
 - Bugs in the contracts or the site. **The contracts have had internal reviews; an external audit is next.** The verifier, registry and vault had one internal review before deployment, which found no critical or high-severity issues; its fixes are in the current contracts ([report](audit/internal-review.md)). `VeriqBond` had its own ([report](audit/bond-review.md)). A full internal review of the contracts, the site, the build and the live site on December 18, 2026 found nothing above informational in the contracts ([report](audit/full-review.md)). Keep vault amounts small.
 
 **Signing in with Privy.** Connecting goes through [Privy](https://www.privy.io/), with a wallet you already have; sign-in is by wallet only. The wallet keeps its own key and Privy only checks a sign-in message. The ML-DSA-44 key is generated and kept on your device as before, and the vault still needs it.
@@ -788,6 +788,10 @@ LICENSE                   MIT license
 - [x] `VeriqAgentsV2` deployed on Robinhood Chain mainnet with source verified on Sourcify ([record](contracts/DEPLOYMENTS.md#agent-launchpad-version-2-on-robinhood-chain-4663)) (offered on [/deploy](https://veriqprotocol.com/deploy/))
 - [x] Agent launchpad version 3 (`VeriqAgentsV3`): a Uniswap v4 pool per agent with its liquidity locked for good and the creator tax on every swap, after an internal review ([report](audit/agents-review.md#version-3))
 - [x] `VeriqAgentsV3` deployed on Robinhood Chain mainnet with source verified on Sourcify ([record](contracts/DEPLOYMENTS.md#agent-launchpad-version-3-on-robinhood-chain-4663))
+- [x] Key isolation: passphrases typed, and ML-DSA-44 keys unlocked and used, only in a sandboxed signer frame with no network (fixes W-04 of the [full internal review](audit/full-review.md))
+- [x] Agent feed ([/agents/feed](https://veriqprotocol.com/agents/feed/)) and Sign in with Veriq ([/login](https://veriqprotocol.com/login/)) for websites
+- [x] `VeriqRecovery`, a 2-of-3 recovery vault, and its page, after an internal review ([report](audit/recovery-review.md)); the owner deploys it from `/deploy`
+- [x] `VeriqInbox`, encrypted messages with ML-KEM-768 and AES-256-GCM, and its page, after an internal review ([report](audit/inbox-review.md)); the owner deploys it from `/deploy`
 - [ ] External security audit of the contracts
 - [x] Token ticker decided: `$VERIQ`
 - [x] `$VERIQ` contract address published on the [Token page](https://veriqprotocol.com/token/), with supply read from the chain

@@ -24,6 +24,8 @@
   const LOCK_MS = 15 * 60e3;
   const raw = params.get("id");
   const ID = /^\d{1,9}$/.test(raw || "") ? Number(raw) : null;
+  // The feed, filtered to this agent (the single-file bundle keeps the plain link).
+  if (ID !== null && !window.Site.bundle && $("feed-link")) $("feed-link").href = `/agents/feed?v=${VER}&agent=${ID}`;
   const nowSec = () => Math.floor(Date.now() / 1000);
 
   const S = {

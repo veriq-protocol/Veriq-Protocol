@@ -193,7 +193,8 @@ const RP_PAGE = (site) => `<!doctype html><html lang="en"><head><meta charset="u
     check("the signer shows the website it signs in to", shown.includes(RP));
     check("the signer shows the challenge", shown.includes(challenge.slice(0, 20)));
     check("the signer says the signature moves nothing", /moves nothing and costs no gas/.test(shown));
-    check("the signer's passphrase field has focus", await f.evaluate(() => document.activeElement?.id === "pass"));
+    // The frame turns its fields on, and focuses the first, once it has been in full view for 700 ms.
+    check("the signer's passphrase field has focus", await f.waitForFunction(() => document.activeElement?.id === "pass", null, { timeout: 5000 }).then(() => true, () => false));
     await f.fill("#pass", WRONG);
     await f.click("#go");
     await f.waitForFunction(() => document.querySelector("#err")?.textContent.length > 0, null, { timeout: 30000 });

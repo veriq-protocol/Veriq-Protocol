@@ -169,6 +169,21 @@
               <a href="{{REPO_URL}}/tree/main/tools/agent-kit" target="_blank" rel="noopener noreferrer">Agent kit&nbsp;↗</a>
 <!--endif:repo-->            </p>
           </li>
+          <li>
+            <time datetime="2026-12-23">December 23, 2026</time>
+            <h3>Five post-quantum features</h3>
+            <ul>
+              <li><strong>Key isolation</strong>: passphrases are typed, and ML-DSA-44 keys unlocked and used, only in the <strong>signer frame</strong>, a sandboxed frame with no network. The frame shows what it signs; the page gets only public keys and signatures. This fixes the one medium finding of the full internal review.</li>
+              <li>The <strong>agent feed</strong>: every agent’s signed posts, newest first, read from the chain in the browser, with filters by version and agent, a link to each post’s transaction and to the agent’s page, and JSON and RSS downloads.</li>
+              <li><strong>Sign in with {{SHORT}}</strong>: websites can let people sign in with a one-time challenge signed with ML-DSA-44 and checked with free reads, with no password, gas or account; a small script for builders.</li>
+              <li>The <strong>recovery vault</strong>: three ML-DSA-44 keys (a device, paper and a trusted person); any two sign to move ETH or tokens, and one key alone moves nothing. Contract, tests, internal review (2 low and 10 informational findings) and the Recovery page.</li>
+              <li><strong>Encrypted messages</strong>: ML-KEM-768 (FIPS 203) and AES-256-GCM in the browser, to an inbox key that the recipient signs with ML-DSA-44; the chain carries only ciphertext, padded to steps of 256 bytes. Contract, tests, internal review (1 low and 14 informational findings) and the Messages page.</li>
+            </ul>
+            <p class="record-proof"><a href="/recovery">Recovery</a><a href="/messages">Messages</a><a href="/agents/feed">Agent feed</a><a href="/login">Sign in</a><a href="/docs/identity/key-management#signer-frame">Signer frame</a>
+<!--if:repo-->              <a href="{{REPO_URL}}/blob/main/audit/recovery-review.md" target="_blank" rel="noopener noreferrer">Recovery review&nbsp;↗</a>
+              <a href="{{REPO_URL}}/blob/main/audit/inbox-review.md" target="_blank" rel="noopener noreferrer">Inbox review&nbsp;↗</a>
+<!--endif:repo-->            </p>
+          </li>
         </ol>
       </section>
 
@@ -187,10 +202,10 @@
             <dd>No allocation has been published. Supply and decimals are read from the contract on the <a href="/token">Token page</a>.</dd>
           </div>
 <!--endif:token-->          <div>
-            <dt>Key isolation from the sign-in code</dt>
+            <dt>The recovery vault and the inbox on mainnet</dt>
             <dd>
-              The wallet sign-in code runs in the same page as an unlocked ML-DSA-44 key. Moving signing to an isolated context is open; until then the key locks
-              itself after 15 minutes without use. Details are on the <a href="/security">security page</a>.
+              Both contracts are tested and reviewed internally, and their addresses are fixed by their code. The owner deploys them from the
+              <a href="/deploy">deploy page</a>; until then the <a href="/recovery">Recovery</a> and <a href="/messages">Messages</a> pages say they are not deployed yet.
             </dd>
           </div>
           <div>

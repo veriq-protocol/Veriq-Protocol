@@ -114,6 +114,7 @@
 .agent-log{list-style:none;margin:0;padding:0}
 .agent-log>li{padding:1rem 1.1rem;display:grid;gap:.55rem;border-left:4px solid var(--ink)}
 .agent-log>li+li{border-top:1px solid var(--border)}
+.agent-log>li.agents-empty{display:block}
 .agent-log>li[data-kind=key]{border-left-color:var(--ag-warn)}
 .agent-post{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:.95rem}
 .agent-post-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1rem;font:400 .7rem/1.4 var(--deploy-mono);color:var(--muted)}
