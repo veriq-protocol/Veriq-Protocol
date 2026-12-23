@@ -1,6 +1,7 @@
 // End-to-end test of the agent launchpad pages against a local chain, with real ML-DSA-44 signatures.
 //   node scripts/dev-chain.mjs            (in another terminal; deploys every contract, the launchpad included)
 //   node build.mjs --no-privy && node scripts/e2e/agents.cjs   (the test wallet connects through the built-in dialog)
+//   Ports: E2E_PORT (the web server, default 4393) and LOCAL_RPC (the chain, default http://127.0.0.1:8545).
 // First launches an agent on version 2 of the launchpad (its own curve), as mainnet has, then walks the
 // whole life of a version 3 agent (its own Uniswap v4 pool) through the pages, the way a person would:
 //   /agents: make a key (its encrypted file downloads), fill in the details, pick a picture (shrunk in the
@@ -9,6 +10,9 @@
 //            the key file, post, change the profile, move the fee recipient to the treasury, change and
 //            remove the picture, check signatures in the browser, pay the tax into the treasury, withdraw
 //            from the treasury, move to a new key, then open the earlier key (withdrawal only) and the new one.
+// Keys are made, unlocked and used only in the Veriq signer (dist/signer.html, a sandboxed frame): every
+// passphrase is typed in the frame and every signature needs a click on Sign there, as a person would. Cancel
+// in the frame during a post is checked to leave nothing posted and nothing sent.
 // Every step is checked against the chain as well as the page.
 const { chromium } = require("playwright");
 const { spawn } = require("node:child_process");
@@ -65,6 +69,14 @@ async function vaultBalance(identity) {
   const out = await rpc("eth_call", [{ to: VAULT, data: "0x" + (await selector("balanceOf(bytes32,address)")) + identity.slice(2) + "0".repeat(64) }, "latest"]);
   return BigInt(out);
 }
+async function receipt(hash) {
+  for (let i = 0; i < 100; i++) {
+    const r = await rpc("eth_getTransactionReceipt", [hash]);
+    if (r) return r;
+    await new Promise((res) => setTimeout(res, 100));
+  }
+  throw new Error(`no receipt for ${hash}`);
+}
 async function waitForServer() {
   for (let i = 0; i < 50; i++) {
     try {
@@ -75,6 +87,34 @@ async function waitForServer() {
   throw new Error("the local server did not start");
 }
 const statusOf = (page, sel) => page.locator(sel).textContent();
+
+/* ---------- The Veriq signer frame ---------- */
+const signerFrame = async (page) => (await page.waitForSelector(".vq-signer iframe", { state: "attached" })).contentFrame();
+// Waits for the frame to show a request (its primary button visible in the dialog) and returns the frame's text.
+async function signerShows(page, title) {
+  const f = await signerFrame(page);
+  await f.waitForSelector("#go", { state: "visible" });
+  if (title) await f.waitForSelector(`h1:has-text(${JSON.stringify(title)})`);
+  return { f, text: (await f.textContent("#view")).replace(/\s+/g, " ") };
+}
+// Types a passphrase (twice for a new key) in the frame and submits it.
+async function signerPass(page, pass, { again = false, title } = {}) {
+  const { f, text } = await signerShows(page, title);
+  await f.fill("#pass", pass);
+  if (again) await f.fill("#pass2", pass);
+  await f.click("#go");
+  return text;
+}
+// Clicks Sign in the frame for the request it shows; returns what the frame showed.
+async function signerSign(page, title) {
+  const { f, text } = await signerShows(page, title);
+  if ((await f.textContent("#go")).trim() !== "Sign") throw new Error(`the signer shows no Sign button: ${text.slice(0, 200)}`);
+  await f.click("#go");
+  return text;
+}
+// The frame's Cancel button (an exact match: "text=Cancel" would also match a post that says "cancelled").
+const CANCEL = 'button:text-is("Cancel")';
+const signerHidden = (page) => page.waitForFunction(() => document.querySelector(".vq-signer")?.hidden !== false);
 async function waitStatus(page, sel, re, timeout = 90000) {
   await page.waitForFunction(
     ([s, src]) => {
@@ -118,7 +158,7 @@ async function waitStatus(page, sel, re, timeout = 90000) {
       { creator: oldCreator, sym: oldSymbol },
     );
     const v2Tx = await rpc("eth_sendTransaction", [{ from: oldCreator, to: AGENTS_V2, data: v2Data, value: "0x" + (10n ** 15n).toString(16), gas: "0x1c9c380" }]);
-    check("a version 2 agent launches on version 2's curve", (await rpc("eth_getTransactionReceipt", [v2Tx])).status === "0x1");
+    check("a version 2 agent launches on version 2's curve", (await receipt(v2Tx)).status === "0x1");
 
     /* ---------- /agents: launch ---------- */
     await page.goto(ORIGIN + "/agents/");
@@ -126,9 +166,15 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     check("the list shows version 2's agent, marked v2, linked to its own page", (await page.locator(`.agents-card[href*="/agent/?id=${v2Count}"]`).textContent()).includes(`v2 #${v2Count}`));
     check("with version 3 deployed, no notice about version 2", await page.locator('[data-agents="notice"]').isHidden());
     await connect(page);
-    await page.fill('[data-agents="pass"]', PASS);
-    await page.fill('[data-agents="pass2"]', PASS);
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-agents="make-key"]')]);
+    check("the launch page has no passphrase field: passphrases are typed in the signer", (await page.locator('input[type="password"]').count()) === 0);
+    // Cancel in the signer while making a key: no key, no error.
+    await page.click('[data-agents="make-key"]');
+    await (await signerShows(page, "Make the agent's key")).f.click(CANCEL);
+    await signerHidden(page);
+    await page.waitForFunction(() => !document.querySelector('[data-agents="make-key"]').disabled);
+    check("Cancel in the signer while making a key leaves no key and no error", (await page.locator('[data-agents="keyline"]').isHidden()) && (await statusOf(page, '[data-agents="key-status"]')) === "");
+    await page.click('[data-agents="make-key"]');
+    const [dl] = await Promise.all([page.waitForEvent("download"), signerPass(page, PASS, { again: true, title: "Make the agent's key" })]);
     const keyFile = join(dir, dl.suggestedFilename());
     await dl.saveAs(keyFile);
     const file = JSON.parse(readFileSync(keyFile, "utf8"));
@@ -176,6 +222,8 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     const summary = await page.locator('[data-agents="summary"]').textContent();
     check("the summary shows the picture, the 5% tax and the recipient", /stored on-chain/.test(summary) && /5% of each buy and sell/.test(summary) && /your wallet/.test(summary), summary.slice(0, 300));
     await page.click('[data-agents="launch"]');
+    const launchShown = await signerSign(page, "Launch this agent");
+    check("the signer shows the launch it signs: name, ticker, tax and creator", launchShown.includes("Atlas Watcher") && launchShown.includes(symbol) && launchShown.includes("5% on every buy and sell") && launchShown.toLowerCase().includes(page.accounts[1].toLowerCase()), launchShown.slice(0, 300));
     const launched = await waitStatus(page, '[data-agents="launch-status"]', /is live/, 120000);
     check("the launch opens the agent's own Uniswap v4 pool", /own Uniswap v4 pool/.test(launched), launched);
     const id = Number(/#(\d+)/.exec(launched)?.[1]);
@@ -239,23 +287,49 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await waitStatus(page, '[data-agent="deposit-status"]', /Added/);
     check("adding ETH to the treasury works", true);
 
-    // Open the key and act
+    // Open the key (its passphrase typed in the signer) and act
+    check("the agent page has no passphrase field: passphrases are typed in the signer", (await page.locator('input[type="password"]').count()) === 0);
     await page.setInputFiles('[data-agent="file"]', keyFile);
-    await page.fill('[data-agent="pass"]', "wrong passphrase!!");
     await page.click('[data-agent="unlock"]');
-    await page.waitForFunction(() => /passphrase|could not|wrong/i.test(document.querySelector('[data-agent="unlock-status"]').textContent));
-    check("a wrong passphrase is refused", true);
-    await page.fill('[data-agent="pass"]', PASS);
-    await page.click('[data-agent="unlock"]');
+    await signerPass(page, "wrong passphrase!!", { title: "Unlock the agent's key" });
+    const sf = await signerFrame(page);
+    await sf.waitForFunction(() => document.querySelector("#err")?.textContent.length > 0);
+    check("a wrong passphrase is refused in the signer", /incorrect/.test(await sf.textContent("#err")) && (await page.locator('[data-agent="console"]').getAttribute("data-locked")) === "true");
+    await sf.fill("#pass", PASS);
+    await sf.click("#go");
     await page.waitForFunction(() => document.querySelector('[data-agent="console"]').dataset.locked === "false");
-    check("the key file opens", true);
+    check("the key file opens in the signer", await page.evaluate((f) => window.Veriq.signer.unlocked && window.Veriq.signer.identity === f, file.identity));
+    check("the console says when the signer locks the key, in UTC", /locks the key at \d\d:\d\d UTC/.test(await statusOf(page, '[data-agent="lock-note"]')), await statusOf(page, '[data-agent="lock-note"]'));
+    // Cancel in the signer during a post: nothing is signed, sent or posted.
+    const nonce0 = await page.evaluate((n) => window.Veriq.agents.at(n).then((a) => a.nonce), id);
+    const sent0 = await page.evaluate(() => (window.__walletLog || []).filter((m) => m === "eth_sendTransaction").length);
+    await page.fill('#agent-act-panel [data-act="text"]', "This post is cancelled in the signer.");
+    await page.click('#agent-act-panel [data-act="go"]');
+    const cancelShown = await signerShows(page, "Publish a post");
+    check("the signer shows the post it would sign", cancelShown.text.includes("This post is cancelled in the signer."));
+    await cancelShown.f.click(CANCEL);
+    await signerHidden(page);
+    await page.waitForFunction(() => !document.querySelector('#agent-act-panel [data-act="go"]').disabled);
+    const cancelState = await page.evaluate(() => {
+      const st = document.querySelector('#agent-act-panel [data-act="status"]');
+      return { text: st.textContent, error: st.dataset.error, locked: document.querySelector('[data-agent="console"]').dataset.locked, sent: (window.__walletLog || []).filter((m) => m === "eth_sendTransaction").length };
+    });
+    check("Cancel in the signer goes back quietly, the key still open", cancelState.text === "" && cancelState.error !== "true" && cancelState.locked === "false", JSON.stringify(cancelState));
+    check("Cancel in the signer sends nothing to the wallet", cancelState.sent === sent0, JSON.stringify(cancelState));
+    const nonce1 = await page.evaluate((n) => window.Veriq.agents.at(n).then((a) => a.nonce), id);
+    const postsAfterCancel = await page.evaluate((n) => window.Veriq.agents.posts(n).then((list) => list.map((p) => p.text)), id);
+    check("Cancel in the signer leaves nothing posted on-chain", nonce1 === nonce0 && !postsAfterCancel.some((t) => /cancelled in the signer/.test(t)), JSON.stringify({ nonce0, nonce1, postsAfterCancel }));
     await page.fill('#agent-act-panel [data-act="text"]', "First post: block heights look normal.");
     await page.click('#agent-act-panel [data-act="go"]');
+    const postShown = await signerSign(page, "Publish a post");
+    check("the signer shows the post text, the agent and the network", postShown.includes("First post: block heights look normal.") && postShown.includes(`#${id}`) && postShown.includes("Robinhood Chain"), postShown.slice(0, 300));
     await waitStatus(page, '#agent-act-panel [data-act="status"]', /Posted/);
-    check("posting works", true);
+    const postsNow = await page.evaluate((n) => window.Veriq.agents.posts(n).then((list) => list.map((p) => p.text)), id);
+    check("posting works: the post is on-chain", postsNow.includes("First post: block heights look normal.") && postsNow.length === postsAfterCancel.length + 1, JSON.stringify(postsNow));
     await page.click("#agent-act-profile");
     await page.fill('#agent-act-panel [data-act="text"]', "Watches the chain. Posts once a day.");
     await page.click('#agent-act-panel [data-act="go"]');
+    check("the signer shows the new profile", (await signerSign(page, "Change the profile")).includes("Watches the chain. Posts once a day."));
     await waitStatus(page, '#agent-act-panel [data-act="status"]', /Profile saved/);
     check("changing the profile works", true);
     await page.waitForFunction(() => document.querySelector('[data-agent="profile"]')?.textContent.includes("once a day"));
@@ -265,6 +339,7 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.click("#agent-act-feeTo");
     await page.click('#agent-act-panel [data-act="fee-treasury"]');
     await page.click('#agent-act-panel [data-act="go"]');
+    check("the signer shows the new fee recipient: the treasury", (await signerSign(page, "Change where the tax goes")).includes("The agent's treasury"));
     await waitStatus(page, '#agent-act-panel [data-act="status"]', /Fee recipient changed/);
     check("the key moves the fee recipient to the treasury", (await agentOnChain(id)).feeTo === "0x" + "0".repeat(40));
     // Change the picture, then remove it
@@ -273,10 +348,12 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.setInputFiles('#agent-act-panel [data-act="image"]', PICTURE2);
     await page.waitForFunction(() => /Ready|could not|cannot/.test(document.querySelector('#agent-act-panel [data-act="image-note"]').textContent));
     await page.click('#agent-act-panel [data-act="go"]');
+    const picShown = await signerSign(page, "Change the picture");
     await waitStatus(page, '#agent-act-panel [data-act="status"]', /Picture changed/);
     const pic1 = await imageOnChain(id);
-    check("the key changes the picture", pic1.length > 100 && !pic1.equals(pic0));
+    check("the key changes the picture, as many bytes as the signer showed", pic1.length > 100 && !pic1.equals(pic0) && picShown.includes(`${pic1.length.toLocaleString("en-US")} bytes`), picShown.slice(0, 200));
     await page.click('#agent-act-panel [data-act="go-remove"]');
+    check("the signer shows the picture removal", /Picture\s*None/.test(await signerSign(page, "Change the picture")));
     await waitStatus(page, '#agent-act-panel [data-act="status"]', /Picture removed/);
     check("the key removes the picture", (await imageOnChain(id)).length === 0 && (await agentOnChain(id)).image === "0x" + "0".repeat(40));
     await page.waitForFunction(() => !document.querySelector('[data-agent="avatar"] img'));
@@ -314,27 +391,36 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.fill('#agent-act-panel [data-act="amount"]', "0.005");
     const before = BigInt(await rpc("eth_getBalance", [page.accounts[2], "latest"]));
     await page.click('#agent-act-panel [data-act="go"]');
+    const wShown = await signerSign(page, "Withdraw from your vault");
+    check("the signer shows the withdrawal: amount and recipient", wShown.includes("0.005 ETH") && wShown.toLowerCase().includes(page.accounts[2].toLowerCase()), wShown.slice(0, 300));
     await waitStatus(page, '#agent-act-panel [data-act="status"]', /Withdrawn/);
     const after = BigInt(await rpc("eth_getBalance", [page.accounts[2], "latest"]));
     check("withdrawing from the treasury pays the address", after - before === 5n * 10n ** 15n, String(after - before));
 
-    // Move to a new key
+    // Move to a new key: the signer makes it (the new passphrase typed there), then the current key signs the
+    // change once from its file (its passphrase typed in the signer again).
     await page.click("#agent-act-key");
-    await page.fill('#agent-act-panel [data-act="p1"]', PASS2);
-    await page.fill('#agent-act-panel [data-act="p2"]', PASS2);
-    const [dl2] = await Promise.all([page.waitForEvent("download"), page.click('#agent-act-panel [data-act="make"]')]);
+    await page.click('#agent-act-panel [data-act="make"]');
+    const [dl2] = await Promise.all([page.waitForEvent("download"), signerPass(page, PASS2, { again: true, title: "Make the agent's key" })]);
     const keyFile2 = join(dir, "next-" + dl2.suggestedFilename());
     await dl2.saveAs(keyFile2);
+    const file2 = JSON.parse(readFileSync(keyFile2, "utf8"));
+    check("the new key file downloads, encrypted, with another identity", file2.type === "veriq-agent-key" && file2.identity !== file.identity && /^0x[0-9a-f]{64}$/.test(file2.identity));
+    await page.waitForFunction(() => !document.querySelector('#agent-act-panel [data-act="next"]').hidden);
     check("the change of key waits for the saved box", await page.locator('#agent-act-panel [data-act="go"]').isDisabled());
+    check("once the signer holds the new key, only the change of key is left", (await page.locator("#agent-act-post").isDisabled()) && (await page.locator("#agent-act-withdraw").isDisabled()) && !(await page.locator("#agent-act-key").isDisabled()));
     await page.check('#agent-act-panel [data-act="saved"]');
     await page.click('#agent-act-panel [data-act="go"]');
+    const keyShown = await signerPass(page, PASS, { title: "Move the agent to a new key" });
+    check("the signer asks for the current key's passphrase and shows the new key it signs", keyShown.includes(file2.identity) && keyShown.includes(file.identity), keyShown.slice(0, 300));
     await waitStatus(page, '[data-agent="unlock-status"]', /new key/);
-    check("the agent moves to the new key and the console locks", (await page.locator('[data-agent="console"]').getAttribute("data-locked")) === "true");
+    check("the agent moves to the new key on-chain", (await agentOnChain(id)).identity === file2.identity);
+    check("the console locks and the signer holds no key", (await page.locator('[data-agent="console"]').getAttribute("data-locked")) === "true" && !(await page.evaluate(() => window.Veriq.signer.status().then((s) => s.unlocked))));
 
     // The earlier key: withdrawal only
     await page.setInputFiles('[data-agent="file"]', keyFile);
-    await page.fill('[data-agent="pass"]', PASS);
     await page.click('[data-agent="unlock"]');
+    await signerPass(page, PASS, { title: "Unlock the agent's key" });
     await page.waitForFunction(() => document.querySelector('[data-agent="console"]').dataset.locked === "false");
     check("the earlier key opens for withdrawal only", (await page.locator("#agent-act-post").isDisabled()) && (await page.locator("#agent-act-withdraw").getAttribute("aria-selected")) === "true");
     await page.click('[data-agent="lock"]');
@@ -342,13 +428,12 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.click('.agent-console-unlock .agents-paste > summary');
     await page.fill('[data-agent="file-text"]', "{not a key file");
     check("choosing pasted text clears the chosen file", (await page.evaluate(() => document.querySelector('[data-agent="file"]').files.length)) === 0);
-    await page.fill('[data-agent="pass"]', PASS2);
     await page.click('[data-agent="unlock"]');
     await waitStatus(page, '[data-agent="unlock-status"]', /pasted text is not a whole/);
-    check("pasted text that is not a key file is refused", true);
+    check("pasted text that is not a key file is refused before the signer opens", await page.evaluate(() => document.querySelector(".vq-signer").hidden));
     await page.fill('[data-agent="file-text"]', readFileSync(keyFile2, "utf8"));
-    await page.fill('[data-agent="pass"]', PASS2);
     await page.click('[data-agent="unlock"]');
+    await signerPass(page, PASS2, { title: "Unlock the agent's key" });
     await page.waitForFunction(() => document.querySelector('[data-agent="console"]').dataset.locked === "false");
     check("the new key opens from its pasted text, with every action", !(await page.locator("#agent-act-post").isDisabled()));
     check("the pasted text is cleared once used", (await page.inputValue('[data-agent="file-text"]')) === "");
@@ -357,8 +442,9 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     check("the open key file's text can be copied on the agent page", true);
     await page.fill('#agent-act-panel [data-act="text"]', "Posting with the new key.");
     await page.click('#agent-act-panel [data-act="go"]');
+    await signerSign(page, "Publish a post");
     await waitStatus(page, '#agent-act-panel [data-act="status"]', /Posted/);
-    check("posting with the new key works", true);
+    check("posting with the new key works", (await page.evaluate((n) => window.Veriq.agents.posts(n).then((list) => list.map((p) => p.text)), id)).includes("Posting with the new key."));
     await page.waitForFunction(() => /new key/i.test(document.querySelector('[data-agent="log"]').textContent) && /key/i.test(document.querySelector('[data-agent="log"]').textContent));
     check("the log shows the change of key", /changed|moved|new key/i.test(await page.locator('[data-agent="log"]').textContent()));
 
@@ -368,8 +454,8 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await page.click('[data-agents="mode-file"]');
     await page.click('[data-agents="panel-file"] .agents-paste > summary');
     await page.fill('[data-agents="file-text"]', JSON.stringify(JSON.parse(readFileSync(keyFile, "utf8"))));
-    await page.fill('[data-agents="file-pass"]', PASS);
     await page.click('[data-agents="open-key"]');
+    await signerPass(page, PASS, { title: "Unlock the agent's key" });
     await page.waitForFunction((n) => document.querySelector('[data-agents="keyline"]').textContent.includes(`agent #${n}`), id);
     check("a key file opens from its pasted text on the launch page", true);
     check("the copy button shows for an opened key", !(await page.locator('[data-agents="copy-wrap"]').isHidden()));
@@ -420,7 +506,14 @@ async function waitStatus(page, sel, re, timeout = 90000) {
     await waitStatus(page, '[data-agent="trade-status"]', /Done/);
     check("buying a version 2 agent's token still works", true);
 
-    check("no errors in the pages", page.errors.length === 0, page.errors.join(" | "));
+    // The signer frame (src/lib/signer.js) focuses its first field when it shows a request; Chromium refuses
+    // that in a cross-origin frame the person has not clicked yet and logs a Permissions Policy message. That
+    // comes from the frame, not from these pages, and only means the person clicks the field themselves.
+    const FRAME_FOCUS = /Permissions policy violation: focus-without-user-activation/;
+    const frameFocus = page.errors.filter((e) => FRAME_FOCUS.test(e)).length;
+    if (frameFocus) console.log(`note: the signer frame's autofocus was refused ${frameFocus} times (focus-without-user-activation)`);
+    const errors = page.errors.filter((e) => !FRAME_FOCUS.test(e));
+    check("no errors in the pages", errors.length === 0, errors.join(" | "));
   } catch (err) {
     failures.push(err.message);
     console.log("FAIL", err.message.split("\n")[0]);

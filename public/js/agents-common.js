@@ -1,6 +1,7 @@
 /* Shared by the Agents page (/agents) and the agent page (/agent): the launchpad versions, formatting, the
-   launchpad's errors in plain words, safe display of text that agents' keys sign, key files, and sending a
-   transaction after checking it with eth_call. Exposes window.AgentsUI.
+   launchpad's errors in plain words, safe display of text that agents' keys sign, key files (encrypted; their
+   keys are made, unlocked and used only in the Veriq signer frame, see V.signer), and sending a transaction
+   after checking it with eth_call. Exposes window.AgentsUI.
    Version 3 (V.agents) gives each agent a Uniswap v4 pool; version 2 (V.agentsV2) keeps its own curve. Both
    stay readable and tradable here; new launches use version 3 once it is deployed on the network. */
 (() => {
@@ -126,17 +127,27 @@
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
   }
   const keyFileName = (identity, symbol) => `veriq-agent-${symbol ? String(symbol).toLowerCase() + "-" : ""}${String(identity).slice(2, 10)}.json`;
-  // A new key and its encrypted file, downloaded at once. Returns the key (seed and secret key in memory).
-  async function newKeyFile(passphrase, note = {}) {
-    const key = V.agentKey.create();
-    const file = await V.agentKey.encrypt(key.seed, passphrase, note);
-    download(file, keyFileName(key.identity, note.symbol));
-    return { key, file };
+
+  /* ---------- The Veriq signer ----------
+     The page never holds an agent's seed, secret key or passphrase: V.signer makes, unlocks and uses the key in
+     a sandboxed frame, where the person types the passphrase and clicks Sign. The page gets public keys,
+     encrypted key files and signatures. */
+  // Cancel or Escape in the signer (or a request the page gave up): nothing was signed, so the page goes back quietly.
+  const cancelled = (err) => err?.code === "cancelled" || err?.name === "AbortError";
+  // The public half of a key the signer made or unlocked, { identity, publicKey }, checked against itself and,
+  // when the key came from a file, against the identity that file names.
+  function signerKey(r, file) {
+    const publicKey = V.fromHex(String(r?.publicKey || ""));
+    const identity = "0x" + V.toHex(V.commitment(publicKey));
+    if (identity !== r.identity) throw new Error("The Veriq signer answered with a public key that does not match its identity. Nothing was used.");
+    if (file && file.identity !== identity) throw new Error("The Veriq signer answered with another key than this file's. Nothing was used.");
+    return { identity, publicKey };
   }
-  const wipe = (key) => {
-    key?.seed?.fill(0);
-    key?.secretKey?.fill(0);
-  };
+  // Checks a signature from the signer against the digest this page computed itself and the key's public key.
+  function checkSigned(r, digest, publicKey) {
+    if (V.toHex(r.digest) !== V.toHex(digest) || !V.pq.verify(r.signature, digest, publicKey)) throw new Error("The signature from the Veriq signer did not verify here. Nothing was sent.");
+    return r.signature;
+  }
   const readFile = (input) =>
     new Promise((resolve, reject) => {
       const f = input.files?.[0];
@@ -328,8 +339,9 @@
     send,
     download,
     keyFileName,
-    newKeyFile,
-    wipe,
+    cancelled,
+    signerKey,
+    checkSigned,
     readFile,
     keyFile,
     pairKeyInputs,

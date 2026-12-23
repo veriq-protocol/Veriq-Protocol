@@ -1,11 +1,12 @@
 /* Agents page (/agents): the launched agents, read from the launchpad contract, and the launch flow:
-   1. make a new ML-DSA-44 key (downloaded at once as an encrypted file) or open a key file;
+   1. make a new ML-DSA-44 key in the Veriq signer (its encrypted file downloads at once) or open a key file
+      there; the passphrase is typed in the signer's frame, and the key stays there, never in this page;
    2. name, ticker and profile, checked with the contract's own rules;
    3. an optional picture from the gallery, cropped and shrunk in the browser to fit 12,288 bytes;
    4. an optional creator tax (0% to 10% of each buy and sell) and its fee recipient;
    5. an optional first buy, quoted with the pool's maths;
-   6. the browser signs the launch digest (checked against the contract's launchDigest first) and the
-      connected wallet sends it.
+   6. the signer shows the launch and signs it after a click on Sign there (the digest checked against the
+      contract's launchDigest first, the signature against the key here), and the connected wallet sends it.
    New agents launch on version 3 (a Uniswap v4 pool each) once it is deployed here, else on version 2.
    The list shows the agents of both, version 3's first. */
 (() => {
@@ -23,8 +24,9 @@
     count: 0,
     loaded: [],
     sources: [], // per deployed launchpad, newest version first: { L, count, next }
-    key: null, // { seed, publicKey, secretKey, identity } of the agent being launched
+    key: null, // { identity, publicKey } of the agent being launched; the key itself is unlocked in the Veriq signer
     keyFile: null, // its key file (encrypted), for copying as text
+    keyBusy: false, // the signer is making or opening a key
     keyTaken: null, // { id, version } of the agent already using this key, or null
     fresh: false, // the key was made here (its file was just downloaded)
     symbolState: null, // null | "checking" | "free" | "taken" | "unchecked" (the check failed; the launch checks again)
@@ -245,6 +247,7 @@
     }
     $("saved-wrap").hidden = !(S.key && S.fresh);
     $("copy-wrap").hidden = !(S.key && S.keyFile);
+    $("make-key").disabled = $("open-key").disabled = S.keyBusy || S.busy;
     // Summary.
     const rows = [
       ["Network", `${esc(EVM.name)} · chain ${EVM.chainId}`],
@@ -320,51 +323,72 @@
     }
   }
   function setKey(key, fresh, file = null) {
-    U.wipe(S.key);
     S.key = key;
     S.keyFile = file;
     S.fresh = fresh;
+    S.keyTaken = null;
     $("saved").checked = false;
     $("copy-box").hidden = true;
     $("copy-box").value = "";
   }
-  async function makeKey() {
+  // The key locked in the signer (15 minutes without use, or the page left): its file opens it again.
+  function keyLocked(message) {
+    setKey(null, false);
     const st = $("key-status");
-    const p1 = value("pass");
-    const p2 = value("pass2");
-    st.dataset.error = "true";
-    if (p1.length < V.agentKey.MIN_PASSPHRASE) return (st.textContent = "Use a passphrase of at least 12 characters.");
-    if (p1 !== p2) return (st.textContent = "The two passphrases differ.");
     st.dataset.error = "false";
-    st.textContent = "Making the key and encrypting its file…";
+    st.textContent = message;
+  }
+  const keyNote = () => {
+    const sym = value("symbol").trim();
+    return { name: value("name").trim() || undefined, symbol: !A.checkSymbol(sym) ? sym : undefined };
+  };
+  // A new key, made and encrypted in the Veriq signer with a passphrase typed there. The page gets the public
+  // key and the encrypted file, which downloads at once; the signer keeps the key unlocked for the launch.
+  async function makeKey() {
+    if (S.keyBusy) return;
+    const st = $("key-status");
+    const note = keyNote();
+    S.keyBusy = true;
+    st.dataset.error = "false";
+    st.textContent = "Choose the key file’s passphrase in the Veriq signer. The key is made and encrypted there.";
+    render();
     try {
-      const sym = value("symbol").trim();
-      const { key, file } = await U.newKeyFile(p1, { name: value("name").trim() || undefined, symbol: !A.checkSymbol(sym) ? sym : undefined });
-      setKey(key, true, file);
-      $("pass").value = $("pass2").value = "";
-      st.textContent = `Key made. Its encrypted file (${U.keyFileName(key.identity, !A.checkSymbol(sym) ? sym : "")}) was downloaded: move it somewhere safe. If this browser saved no file, press “Copy the key file’s text” and keep that text instead.`;
+      const r = await V.signer.create({ format: "agent", note });
+      const key = U.signerKey(r);
+      setKey(key, true, r.file);
+      const name = U.keyFileName(key.identity, note.symbol);
+      U.download(r.file, name);
+      st.textContent = `Key made in the Veriq signer, which keeps it unlocked for the launch. Its encrypted file (${name}) was downloaded: move it somewhere safe. If this browser saved no file, press “Copy the key file’s text” and keep that text instead.`;
       await keyInUse();
     } catch (err) {
-      st.dataset.error = "true";
-      st.textContent = err.message;
+      st.dataset.error = String(!U.cancelled(err));
+      st.textContent = U.cancelled(err) ? "" : err.message;
+    } finally {
+      S.keyBusy = false;
     }
     render();
   }
+  // A key file chosen or pasted here (it is encrypted), unlocked in the Veriq signer with its passphrase.
   async function openKey() {
+    if (S.keyBusy) return;
     const st = $("key-status");
+    S.keyBusy = true;
     st.dataset.error = "false";
-    st.textContent = "Opening the key file…";
+    st.textContent = "";
+    render();
     try {
       const { file } = await U.keyFile($("file"), $("file-text"));
-      const key = await V.agentKey.decrypt(file, value("file-pass"));
-      setKey(key, false, file);
-      $("file-pass").value = "";
+      st.textContent = "Type the key file’s passphrase in the Veriq signer.";
+      const r = await V.signer.open({ format: "agent", file, keep: true });
+      setKey(U.signerKey(r, file), false, file);
       $("file-text").value = "";
       await keyInUse();
-      st.textContent = S.keyTaken === null ? "Key file opened. This key has no agent yet." : "Key file opened.";
+      st.textContent = S.keyTaken === null ? "Key unlocked in the Veriq signer. This key has no agent yet." : "Key unlocked in the Veriq signer.";
     } catch (err) {
-      st.dataset.error = "true";
-      st.textContent = err.message;
+      st.dataset.error = String(!U.cancelled(err));
+      st.textContent = U.cancelled(err) ? "" : err.message;
+    } finally {
+      S.keyBusy = false;
     }
     render();
   }
@@ -376,7 +400,7 @@
     if (!d.ok || !S.key) return render();
     S.busy = true;
     S.error = "";
-    S.note = "Signing the launch with the agent’s key…";
+    S.note = "Checking the launch…";
     render();
     try {
       await wallet.ensureChain();
@@ -390,7 +414,8 @@
       // "My wallet" is the wallet that sends the launch, read now in case it changed.
       const feeTo = d.taxBps && S.feeMode === "wallet" ? creator : d.feeTo;
       const { taxBps, image } = d;
-      const mine = V.digests.agentLaunch({ chainId: EVM.chainId, agents: A.address, creator, identity: S.key.identity, name: d.name, symbol: d.symbol, profile: d.profile, taxBps, feeTo, image });
+      const fields = { chainId: EVM.chainId, agents: A.address, creator, identity: S.key.identity, name: d.name, symbol: d.symbol, profile: d.profile, taxBps, feeTo, image };
+      const mine = V.digests.agentLaunch(fields);
       const [theirs] = await V.read(
         A.address,
         "launchDigest(address,bytes32,string,string,string,uint16,address,bytes32)",
@@ -399,7 +424,11 @@
         ["bytes32"],
       );
       if (theirs !== "0x" + V.toHex(mine)) throw new Error("The contract computes another launch digest than this page. Nothing was signed.");
-      const signature = V.pq.sign(mine, S.key.secretKey);
+      // The signer shows the launch and signs it after a click on Sign there; the signature is checked here too.
+      if (!V.signer.unlocked || V.signer.identity !== S.key.identity) throw Object.assign(new Error("The key is locked."), { code: "locked" });
+      S.note = "Check the launch in the Veriq signer, then click Sign there…";
+      render();
+      const signature = U.checkSigned(await V.signer.sign({ kind: "agentLaunch", fields }), mine, S.key.publicKey);
       // Version 2's curve gives exactly the quoted tokens; version 3's pool rounds per swap step, so allow 0.01%.
       const minTokens = A.version === 3 ? (d.tokens * 9999n) / 10000n : d.tokens;
       const data = A.launchData({ name: d.name, symbol: d.symbol, profile: d.profile, image, taxBps, feeTo, publicKey: S.key.publicKey, signature, minTokens });
@@ -409,10 +438,8 @@
       });
       const log = receipt.logs.find((l) => l.topics?.[0] === V.topic(V.EVENTS.AgentLaunched) && String(l.address).toLowerCase() === A.address.toLowerCase());
       const id = log ? Number(BigInt(log.topics[1])) : null;
-      U.wipe(S.key);
-      S.key = null;
-      S.keyFile = null;
-      S.fresh = false;
+      V.signer.lock();
+      setKey(null, false);
       S.note =
         id === null
           ? `Launched in ${U.link("tx", hash, hash.slice(0, 12) + "…")}.`
@@ -420,11 +447,17 @@
       for (const k of ["name", "symbol", "profile", "buy", "tax", "fee-address", "image"]) $(k).value = "";
       clearImage();
       S.symbolState = null;
-      $("key-status").textContent = "The key was cleared from this page. Open its file on the agent’s page to post.";
+      $("key-status").dataset.error = "false";
+      $("key-status").textContent = "The key was locked in the Veriq signer. Open its file on the agent’s page to post.";
       loadList();
     } catch (err) {
-      S.error = err.message || "The launch failed.";
+      // Cancel in the signer goes back quietly; nothing was signed or sent.
+      S.error = U.cancelled(err) ? "" : err.message || "The launch failed.";
       S.note = "";
+      if (err.code === "locked") {
+        keyLocked("The key locked in the Veriq signer after 15 minutes without use. Open its key file to unlock it again.");
+        S.error = "The key locked before the launch was signed. Nothing was sent: open the key file again in step 1.";
+      }
     } finally {
       S.busy = false;
       render();
@@ -497,14 +530,7 @@
       if (up !== e.target.value) e.target.value = up;
       checkSymbol();
     } else if (k === "filter") renderList();
-    else if (["name", "profile", "buy", "tax", "fee-address", "pass", "pass2"].includes(k)) {
-      if (k === "pass" || k === "pass2") {
-        const a = value("pass");
-        const b = value("pass2");
-        note($("pass-note"), !a ? "" : a.length < 12 ? `${a.length} of at least 12 characters.` : b && a !== b ? "The two passphrases differ." : b ? "The passphrases match." : "", a && (a.length < 12 || (b && a !== b)) ? "bad" : b && a === b ? "ok" : null);
-      }
-      render();
-    }
+    else if (["name", "profile", "buy", "tax", "fee-address"].includes(k)) render();
   });
   main.addEventListener("change", (e) => {
     if (e.target.dataset?.agents === "saved") render();
@@ -523,15 +549,17 @@
   });
   wallet.on(() => render());
   $("open-id").addEventListener("input", (e) => e.target.setCustomValidity(""));
+  // The signer locks the key by itself after 15 minutes without use.
+  V.signer.onLock(() => {
+    if (!S.key || S.busy) return; // a launch in progress reports it itself
+    keyLocked("The key locked in the Veriq signer after 15 minutes without use. Open its key file to unlock it again.");
+    render();
+  });
   addEventListener("pagehide", () => {
     // The key never outlives the page: coming back (from the browser's cache) asks for the file again.
-    U.wipe(S.key);
-    S.key = null;
-    S.keyFile = null;
-    S.fresh = false;
-    S.keyTaken = null;
-    $("copy-box").value = "";
-    $("copy-box").hidden = true;
+    if (V.signer.unlocked) V.signer.lock();
+    setKey(null, false);
+    $("key-status").textContent = "";
     render();
   });
   U.pairKeyInputs($("file"), $("file-text"));
