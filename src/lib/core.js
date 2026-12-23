@@ -832,6 +832,75 @@ export const agentKey = {
   },
 };
 
+/* ---------- Identity backups ----------
+   The encrypted identity backup the Identity page writes and the Wallet, Vault, Verify and backup pages read: the
+   32-byte ML-DSA-44 seed, encrypted with a passphrase (PBKDF2-SHA-256, 600,000 rounds, then AES-256-GCM). The
+   identity record is stored in the clear and bound to the ciphertext as associated data. Only the signer frame
+   (signer.js) encrypts and decrypts it. */
+const BACKUP_AAD = "Veriq Identity Vault v1";
+const backupData = (id) => utf8(JSON.stringify([BACKUP_AAD, id.wallet, id.address, id.publicKey, id.createdAt]));
+export const identityBackup = {
+  MIN_PASSPHRASE: 12,
+  // A backup object (or its JSON text), checked field by field; returns a clean copy or throws.
+  parse(input) {
+    let data = input;
+    if (typeof input === "string") {
+      if (input.length > 1e4) throw new Error("This backup is larger than any backup the site writes.");
+      try {
+        data = JSON.parse(input);
+      } catch {
+        throw new Error("This file is not valid backup JSON.");
+      }
+    }
+    const id = data?.identity;
+    const hex = (v, n) => typeof v === "string" && v.length === 2 * n && /^[a-f0-9]+$/.test(v);
+    if (
+      data?.version !== 1 ||
+      !id ||
+      typeof id.address !== "string" ||
+      !IDENTITY_RE.test(id.address) ||
+      !hex(id.publicKey, PUBLIC_KEY_BYTES) ||
+      identityAddress(fromHex(id.publicKey)) !== id.address ||
+      typeof id.wallet !== "string" ||
+      !/^0x[0-9a-f]{40}$/.test(id.wallet) ||
+      typeof id.createdAt !== "string" ||
+      !Number.isFinite(Date.parse(id.createdAt)) ||
+      new Date(id.createdAt).toISOString() !== id.createdAt ||
+      !hex(data.salt, 16) ||
+      !hex(data.iv, 12) ||
+      !hex(data.ciphertext, 48)
+    )
+      throw new Error("This file is not a supported Veriq encrypted backup.");
+    return {
+      version: 1,
+      identity: { address: id.address, publicKey: id.publicKey, wallet: id.wallet, createdAt: id.createdAt },
+      salt: data.salt,
+      iv: data.iv,
+      ciphertext: data.ciphertext,
+    };
+  },
+  async encrypt(identity, seed, passphrase) {
+    if (String(passphrase).length < 12) throw new Error("Use a passphrase of at least 12 characters.");
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await agentFileKey(passphrase, salt);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: backupData(identity) }, key, seed));
+    return { version: 1, identity, salt: toHex(salt), iv: toHex(iv), ciphertext: toHex(ct) };
+  },
+  // Returns the 32-byte seed; the caller wipes it after use.
+  async decrypt(backup, passphrase) {
+    let seed;
+    try {
+      const key = await agentFileKey(passphrase, fromHex(backup.salt));
+      seed = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromHex(backup.iv), additionalData: backupData(backup.identity) }, key, fromHex(backup.ciphertext)));
+    } catch {
+      throw new Error("The passphrase is incorrect or the backup has been changed.");
+    }
+    if (seed.length !== 32) throw new Error("The backup is damaged.");
+    return seed;
+  },
+};
+
 /* ---------- ERC-20 ---------- */
 export const erc20 = {
   async meta(token, signal) {
@@ -885,3 +954,149 @@ export function formatUnits(value, decimals = 18, digits = 6) {
   if (v > 0n && v < base && !frac && digits > 0) return `< 0.${"0".repeat(digits - 1)}1`; // dust, not zero
   return `${(v / base).toLocaleString("en-US")}${frac ? "." + frac : ""}`;
 }
+
+/* ---------- The signer frame (page side) ----------
+   Pages never hold an unlocked key. They open dist/signer.html in a sandboxed frame (opaque origin, no network)
+   and ask it, by postMessage, to unlock a backup, make a key or sign a request; see src/lib/signer.js. The frame
+   shows itself in a dialog over the page whenever it needs the person: to type a passphrase or to click Sign.
+     await signer.open({ format: "identity", file: backup, keep: true })   → { identity, address, publicKey, wallet }
+     await signer.sign({ kind: "transfer", fields, hint })                 → { signature, digest }
+   Every call takes { signal } and rejects with err.code "cancelled" when the person cancels in the frame. */
+export const signer = (() => {
+  let frame = null;
+  let shell = null;
+  let ready = null;
+  let seq = 0;
+  let state = { unlocked: false, identity: null, address: null };
+  const waiting = new Map();
+  const listeners = new Set();
+  // The frame's origin is opaque (sandbox without allow-same-origin), so messages to it can only be addressed with
+  // "*". Nothing secret goes that way: encrypted files, public fields and requests. The frame checks our origin.
+  const target = () => "*";
+  const SRC = () => {
+    const root = typeof window.SITE?.root === "string" ? window.SITE.root : "/";
+    const dark = document.documentElement.dataset.theme === "dark";
+    return `${root}signer.html#theme=${dark ? "dark" : "light"}`;
+  };
+  const STYLE = `
+.vq-signer{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#0000007a}
+.vq-signer[hidden]{display:none}
+.vq-signer__panel{width:min(460px,100%);max-height:100%;overflow:auto;background:var(--surface,#fff);border:1px solid var(--ink,#111);border-radius:4px;box-shadow:0 18px 50px #00000040}
+.vq-signer iframe{display:block;width:100%;height:340px;border:0;background:var(--surface,#fff);color-scheme:normal}
+.vq-signer-dock{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}`;
+  function mount() {
+    if (frame) return ready;
+    const style = document.createElement("style");
+    style.textContent = STYLE;
+    document.head.append(style);
+    shell = document.createElement("div");
+    shell.className = "vq-signer";
+    shell.hidden = true;
+    shell.setAttribute("role", "dialog");
+    shell.setAttribute("aria-modal", "true");
+    shell.setAttribute("aria-label", "Veriq signer");
+    const panel = document.createElement("div");
+    panel.className = "vq-signer__panel";
+    frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.setAttribute("referrerpolicy", "no-referrer");
+    frame.setAttribute("title", "Veriq signer: passphrases and signatures, kept apart from this page");
+    frame.setAttribute("src", SRC());
+    panel.append(frame);
+    shell.append(panel);
+    document.body.append(shell);
+    shell.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") for (const id of waiting.keys()) cancel(id);
+    });
+    addEventListener("message", onMessage);
+    addEventListener(window.Site?.THEME_EVENT || "site:themechange", () => send("theme", { theme: document.documentElement.dataset.theme }).catch(() => {}));
+    ready = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(Object.assign(new Error("The signer did not open. Reload the page and try again."), { code: "frame" })), 15000);
+      frame.addEventListener("load", () => {
+        const id = ++seq;
+        waiting.set(id, {
+          resolve: () => (clearTimeout(timer), resolve()),
+          reject: (e) => (clearTimeout(timer), reject(e)),
+          view: false,
+        });
+        frame.contentWindow.postMessage({ v: 1, id, op: "hello" }, "*");
+      });
+    });
+    ready.catch(() => {
+      ready = null;
+      frame?.remove();
+      shell?.remove();
+      frame = shell = null;
+    });
+    return ready;
+  }
+  function onMessage(e) {
+    if (!frame || e.source !== frame.contentWindow) return;
+    const m = e.data;
+    if (!m || m.v !== 1) return;
+    if (m.ev === "size") frame.style.height = Math.min(Math.max(Number(m.h) || 0, 120), 2000) + "px";
+    else if (m.ev === "show") {
+      shell.hidden = false;
+      frame.focus();
+    } else if (m.ev === "locked") {
+      state = { unlocked: false, identity: null, address: null };
+      listeners.forEach((fn) => fn(m.reason || "locked"));
+    } else if (m.id && waiting.has(m.id)) {
+      const w = waiting.get(m.id);
+      waiting.delete(m.id);
+      if (![...waiting.values()].some((x) => x.view)) shell.hidden = true;
+      if (m.ok) w.resolve(m.result);
+      else w.reject(Object.assign(new Error(m.error || "The signer refused."), { code: m.code || "error" }));
+    }
+  }
+  function cancel(id) {
+    frame?.contentWindow?.postMessage({ v: 1, op: "cancel", target: id }, target());
+  }
+  async function send(op, body = {}, { signal, view = false } = {}) {
+    await mount();
+    signal?.throwIfAborted();
+    const id = ++seq;
+    return new Promise((resolve, reject) => {
+      const abort = () => cancel(id);
+      signal?.addEventListener("abort", abort, { once: true });
+      waiting.set(id, {
+        view,
+        resolve: (r) => (signal?.removeEventListener("abort", abort), resolve(r)),
+        reject: (e) => (signal?.removeEventListener("abort", abort), reject(signal?.aborted ? signal.reason : e)),
+      });
+      frame.contentWindow.postMessage({ v: 1, id, op, ...body }, target());
+    });
+  }
+  const remember = (r) => {
+    if (r?.address) state = { unlocked: true, identity: r.identity, address: r.address };
+    return r;
+  };
+  return {
+    // Opens a backup ({ format: "identity" }) or an agent key file ({ format: "agent" }). keep: true unlocks it for
+    // later sign() calls; keep: false with sign: request signs once; keep: false with probe: true tests the file.
+    open: (opts, o = {}) => send("open", { format: opts.format, file: opts.file, keep: !!opts.keep, sign: opts.sign, probe: !!opts.probe, wallet: opts.wallet }, { ...o, view: true }).then((r) => (opts.keep ? remember(r) : r)),
+    // Makes a new key (identity: { wallet }; agent: { note: { name, symbol } }) and keeps it unlocked.
+    create: (opts, o = {}) => send("create", { format: opts.format, wallet: opts.wallet, note: opts.note }, { ...o, view: true }).then(remember),
+    sign: (request, o = {}) => send("sign", { request }, { ...o, view: true }),
+    lock: () => {
+      state = { unlocked: false, identity: null, address: null };
+      return frame ? send("lock").catch(() => {}) : Promise.resolve();
+    },
+    status: () => send("status"),
+    get unlocked() {
+      return state.unlocked;
+    },
+    get address() {
+      return state.address;
+    },
+    get identity() {
+      return state.identity;
+    },
+    // fn(reason) runs when the frame locks the key by itself (15 minutes without use).
+    onLock(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    preload: () => mount().catch(() => {}),
+  };
+})();

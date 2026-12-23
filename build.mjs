@@ -8,6 +8,7 @@ import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildPrivy } from "./scripts/build-privy.mjs";
 import { buildCore, deployments } from "./scripts/build-core.mjs";
+import { buildSigner } from "./scripts/build-signer.mjs";
 import { getAddress } from "viem";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -628,7 +629,8 @@ const PRIVY_HOSTS = {
 function csp(inlineScript) {
   const hash = createHash("sha256").update(inlineScript).digest("base64");
   const privy = !!PRIVY_CLIENT;
-  const frames = privy ? PRIVY_HOSTS.frame.join(" ") : "'none'";
+  // 'self': the signer frame (dist/signer.html), which holds unlocked keys apart from the page.
+  const frames = ["'self'", ...(privy ? PRIVY_HOSTS.frame : [])].join(" ");
   return [
     "default-src 'self'",
     `script-src 'self' 'sha256-${hash}'${privy ? " https://challenges.cloudflare.com" : ""}`,
@@ -853,6 +855,8 @@ cpSync(join(root, "public"), dist, { recursive: true });
 writeFileSync(join(dist, "css", "theme.css"), themeCss());
 // Post-quantum crypto + contract bundle (window.Veriq) and the contract deploy data.
 const CORE = await buildCore(root, dist, Number((config.evm && config.evm.chainId) || 4663));
+// The sandboxed signer frame: the only place a passphrase is typed and an ML-DSA-44 key is unlocked.
+await buildSigner(root, dist, config);
 const routes = SOURCES.map(page);
 if (PRIVY_CLIENT) await buildPrivy(root, dist);
 writeFileSync(join(dist, "docs-index.json"), JSON.stringify(docsIndex()));

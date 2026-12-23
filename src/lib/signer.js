@@ -1,0 +1,455 @@
+/* The signer frame: the one place on the site where a passphrase is typed and an ML-DSA-44 key is unlocked.
+
+   build.mjs bundles this file into dist/signer.html, which pages open in <iframe sandbox="allow-scripts">.
+   The sandbox gives the frame an opaque origin, so the page around it (and the wallet sign-in code loaded into
+   that page) cannot read its memory, its DOM or its storage. Its own Content-Security-Policy allows no network
+   connection at all (default-src 'none'): the frame can talk only to the page that opened it, by postMessage.
+
+   What the page can ask for, and what it gets back:
+     open    unlock a backup or an agent key file   → the identity and public key (or, once, a signature)
+     create  make a new key, encrypted to a file     → the encrypted file, the identity and public key
+     sign    sign one request                        → the signature and the digest
+     lock    wipe the key now
+   Never a seed or a secret key. The page sends the fields of a request, not a digest: the frame builds the
+   digest itself with the same functions the contracts mirror, shows those fields, and signs only after a click
+   on Sign inside the frame. The key locks after 15 minutes without use. */
+import { pq, digests, toHex, fromHex, utf8, identityAddress, identityId, commitment, randomSeed, identityBackup, agentKey, formatUnits, deployments, ETH } from "./core.js";
+
+const CFG = __SIGNER__; // { origins, chains: { [chainId]: name }, token: { address, symbol }, short }
+const IDLE_MS = 15 * 60 * 1000;
+const MIN_PASS = 12;
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/;
+const allowed = (origin) => CFG.origins.includes(origin) || LOCAL.test(origin);
+
+const $ = (sel) => document.querySelector(sel);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid);
+  return n;
+};
+const short = (s, a = 10, b = 6) => (String(s).length > a + b + 1 ? `${String(s).slice(0, a)}…${String(s).slice(-b)}` : String(s));
+const when = (seconds) =>
+  new Date(Number(seconds) * 1000).toLocaleString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) + " UTC";
+const tick = () => new Promise((r) => setTimeout(r, 20));
+const lower = (a) => String(a || "").toLowerCase();
+
+/* ---------- The parent page ---------- */
+let parentOrigin = null;
+const post = (msg) => parentOrigin && parent.postMessage({ v: 1, ...msg }, parentOrigin);
+function sizeChanged() {
+  post({ ev: "size", h: Math.ceil(document.documentElement.getBoundingClientRect().height) });
+}
+
+/* ---------- The unlocked key ---------- */
+let session = null; // { format, secretKey, publicKey, identity (0x id), address, wallet, timer }
+function wipe(reason) {
+  if (!session) return;
+  clearTimeout(session.timer);
+  session.secretKey.fill(0);
+  session = null;
+  if (reason) post({ ev: "locked", reason });
+}
+function touch() {
+  if (!session) return;
+  clearTimeout(session.timer);
+  session.timer = setTimeout(() => {
+    wipe("idle");
+    if (!pending) idle();
+  }, IDLE_MS);
+}
+const keep = (format, keys, record) => {
+  wipe();
+  session = { format, secretKey: keys.secretKey, publicKey: keys.publicKey, identity: "0x" + toHex(commitment(keys.publicKey)), address: identityAddress(keys.publicKey), wallet: record.wallet || null, timer: 0 };
+  touch();
+  return { identity: session.identity, address: session.address, publicKey: toHex(keys.publicKey), wallet: session.wallet };
+};
+
+/* ---------- What a request says ----------
+   describe() builds the digest from the request's fields and the rows the frame shows for it. A request for an
+   unknown chain or contract still shows, with a warning; a request for another identity is refused. */
+const CONTRACTS = new Map(Object.values(deployments.contracts).map((c) => [lower(c.address), c.name]));
+const contractRow = (label, address) => {
+  const name = CONTRACTS.get(lower(address));
+  return { label, value: name ? `${name} · ${short(address)}` : `${short(address)}`, title: address, warn: name ? "" : `This is not one of ${CFG.short}'s contracts.` };
+};
+const chainRow = (chainId) => {
+  const name = CFG.chains[String(chainId)];
+  return { label: "Network", value: name || `Chain ${chainId}`, warn: name ? "" : "This is not a network the site uses." };
+};
+const addressRow = (label, address, note = "") => ({ label, value: address, mono: true, note });
+const untilRow = (expiresAt) => ({ label: "Valid until", value: when(expiresAt) });
+function amountRow(asset, amount, hint = {}) {
+  let text;
+  if (lower(asset) === ETH) text = `${formatUnits(amount, 18, 18)} ETH`;
+  else {
+    const known = CFG.token.address && lower(asset) === lower(CFG.token.address);
+    const decimals = Number.isInteger(hint.decimals) && hint.decimals >= 0 && hint.decimals <= 36 ? hint.decimals : null;
+    const symbol = known ? CFG.token.symbol : String(hint.symbol || "").slice(0, 16) || "tokens";
+    text = decimals === null ? `${BigInt(amount).toString()} base units` : `${formatUnits(amount, decimals, decimals)} ${symbol}`;
+    if (!known) return { label: "Amount", value: text, note: `Token ${short(asset)}; its name and decimals come from the page.` };
+  }
+  return { label: "Amount", value: text, note: `${BigInt(amount).toString()} base units` };
+}
+const textRow = (label, value) => ({ label, value: String(value), block: true });
+
+function describe(req, identity) {
+  const f = req?.fields || {};
+  const kind = req?.kind;
+  if (!digests[kind] || kind === "types") throw new Error("The page asked for a kind of signature the frame does not know.");
+  if (lower(f.identity) !== lower(identity)) throw new Error("The page asked for a signature for a different identity. Nothing was signed.");
+  const digest = digests[kind](f);
+  let title;
+  let rows;
+  switch (kind) {
+    case "binding":
+      title = "Link your identity to this wallet";
+      rows = [addressRow("Wallet", f.wallet), contractRow("Registry", f.registry), { label: "Nonce", value: String(f.nonce) }];
+      break;
+    case "unbind":
+      title = /^0x0{64}$/.test(lower(f.next)) ? "Revoke your identity from this wallet" : "Replace your identity on this wallet";
+      rows = [addressRow("Wallet", f.wallet), ...(/^0x0{64}$/.test(lower(f.next)) ? [] : [addressRow("New identity", f.next)]), contractRow("Registry", f.registry), untilRow(f.expiresAt)];
+      break;
+    case "proof":
+      title = "Sign a proof that you hold this key";
+      rows = [addressRow("Wallet", f.wallet), { label: "Issued", value: when(f.issuedAt) }, untilRow(f.expiresAt), contractRow("Registry", f.registry)];
+      break;
+    case "transfer":
+      title = "Send from your wallet";
+      rows = [amountRow(f.asset, f.amount, req.hint), addressRow("To", f.to), addressRow("From wallet", f.wallet), untilRow(f.expiresAt), contractRow("Registry", f.registry)];
+      break;
+    case "withdraw":
+      title = "Withdraw from your vault";
+      rows = [amountRow(f.asset, f.amount, req.hint), addressRow("To", f.to), untilRow(f.expiresAt), contractRow("Vault", f.vault)];
+      break;
+    case "release":
+      title = "Release a token bond";
+      rows = [{ label: "Bond", value: `#${String(f.id)}` }, addressRow("To", f.to), untilRow(f.expiresAt), contractRow("Bond contract", f.bond)];
+      break;
+    case "agentLaunch":
+      title = "Launch this agent";
+      rows = [
+        { label: "Name", value: String(f.name) },
+        { label: "Ticker", value: String(f.symbol) },
+        addressRow("Creator wallet", f.creator),
+        { label: "Creator tax", value: `${(Number(f.taxBps || 0) / 100).toFixed(2).replace(/\.?0+$/, "")}% on every buy and sell` },
+        addressRow("Tax goes to", f.feeTo && lower(f.feeTo) !== ETH ? f.feeTo : "The agent's treasury"),
+        { label: "Picture", value: f.image?.length ? `${f.image.length.toLocaleString("en-US")} bytes` : "None" },
+        textRow("Profile", f.profile || ""),
+        contractRow("Launchpad", f.agents),
+      ];
+      break;
+    case "agentAct": {
+      const K = { 0: "Publish a post", 1: "Change the profile", 2: "Move the agent to a new key", 3: "Change where the tax goes", 4: "Change the picture" };
+      const k = Number(f.kind);
+      title = K[k] || "Sign an agent action";
+      const data = f.data;
+      const detail =
+        k === 0 || k === 1
+          ? [textRow(k === 0 ? "Post" : "Profile", data)]
+          : k === 2
+            ? [addressRow("New key", "0x" + toHex(data))]
+            : k === 3
+              ? [addressRow("Tax goes to", /^0{40}$/.test(toHex(data)) ? "The agent's treasury" : "0x" + toHex(data))]
+              : [{ label: "Picture", value: data?.length ? `${data.length.toLocaleString("en-US")} bytes` : "None" }];
+      rows = [{ label: "Agent", value: `#${String(f.agentId)}` }, ...detail, untilRow(f.expiresAt), contractRow("Launchpad", f.agents)];
+      break;
+    }
+    default:
+      title = "Sign a request";
+      rows = [];
+  }
+  return { title, rows: [...rows, chainRow(f.chainId)], digest };
+}
+
+/* ---------- Views ---------- */
+const view = () => $("#view");
+let pending = null; // { id, op, resolve, reject, busy }
+function show(...nodes) {
+  view().replaceChildren(...nodes);
+  sizeChanged();
+}
+function idle() {
+  show(
+    el(
+      "div",
+      { class: "idle" },
+      el("p", { class: "lead", text: session ? "Your key is unlocked in this frame." : "No key is unlocked." }),
+      el("p", { class: "muted", text: session ? `${short(session.address, 26, 6)} · locks after 15 minutes without use.` : "Keys are unlocked and used here, apart from the page." }),
+    ),
+  );
+}
+function rowsView(rows) {
+  return el(
+    "dl",
+    { class: "rows" },
+    rows.map((r) =>
+      el(
+        "div",
+        { class: "row" + (r.block ? " row--block" : "") + (r.warn ? " row--warn" : "") },
+        el("dt", { text: r.label }),
+        el("dd", { class: r.mono ? "mono" : "", title: r.title || null }, el("span", { text: r.value }), r.note ? el("small", { text: r.note }) : null, r.warn ? el("strong", { text: r.warn }) : null),
+      ),
+    ),
+  );
+}
+const errorLine = () => el("p", { class: "error", role: "alert", id: "err" });
+function setError(text) {
+  const e = $("#err");
+  if (e) e.textContent = text || "";
+  sizeChanged();
+}
+function busy(on, label) {
+  if (pending) pending.busy = on;
+  document.querySelectorAll("#view button, #view input").forEach((b) => (b.disabled = on));
+  const s = $("#stage");
+  if (s) s.textContent = on ? label || "Working…" : "";
+  sizeChanged();
+}
+function actions(primary, onPrimary) {
+  return el(
+    "div",
+    { class: "actions" },
+    el("button", { type: "button", class: "primary", id: "go", onclick: onPrimary }, primary),
+    el("button", { type: "button", class: "ghost", onclick: () => cancel() }, "Cancel"),
+    el("span", { class: "stage", id: "stage", role: "status" }),
+  );
+}
+const passField = (id, label, autocomplete) =>
+  el("label", { class: "field" }, el("span", { text: label }), el("input", { id, type: "password", autocomplete, maxlength: 1024, spellcheck: "false", autocapitalize: "off" }));
+function onEnter(handler) {
+  view().querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && (e.preventDefault(), handler())));
+}
+function focusFirst() {
+  const i = view().querySelector("input, #go");
+  i?.focus({ preventScroll: true });
+}
+
+/* ---------- Requests ---------- */
+function finish(result) {
+  const p = pending;
+  pending = null;
+  idle();
+  p?.resolve(result);
+}
+function fail(err, code) {
+  const p = pending;
+  pending = null;
+  idle();
+  p?.reject(Object.assign(new Error(err?.message || String(err)), { code: code || err?.code || "error" }));
+}
+function cancel() {
+  if (pending && !pending.busy) fail(new Error("Cancelled in the signer."), "cancelled");
+}
+
+// open: decrypts a backup or an agent key file with a passphrase typed here.
+//   keep: true  → the key stays unlocked for later sign requests
+//   sign        → a request signed once with this file's key, which is then wiped (keep must be false)
+//   probe: true → a fresh message signed once, to show the file's key still signs (keep must be false)
+function opOpen(msg) {
+  const format = msg.format === "agent" ? "agent" : "identity";
+  const file = format === "agent" ? agentKey.parse(typeof msg.file === "string" ? msg.file : JSON.stringify(msg.file)) : identityBackup.parse(msg.file);
+  const record = format === "agent" ? { identity: file.identity, wallet: null } : { identity: identityId(file.identity.address), wallet: file.identity.wallet };
+  if (msg.wallet && lower(msg.wallet) !== lower(record.wallet)) throw new Error("This backup belongs to another wallet.");
+  const once = !msg.keep;
+  if (msg.probe && !once) throw new Error("A backup test does not keep the key.");
+  let plan = null;
+  if (once && msg.sign) plan = describe(msg.sign, record.identity);
+  const title = plan ? plan.title : msg.probe ? "Open your backup to test it" : format === "agent" ? "Unlock the agent's key" : "Unlock your identity";
+  const intro = plan
+    ? "This backup is opened only for this signature, then wiped from the frame."
+    : msg.probe
+      ? "The backup is opened in this frame, checked and wiped. Nothing is kept."
+      : "Your passphrase is typed and your key unlocked inside this frame. The page gets only signatures.";
+  const facts = [
+    addressRow(format === "agent" ? "Agent key" : "Identity", format === "agent" ? record.identity : short(file.identity.address, 26, 6)),
+    ...(record.wallet ? [addressRow("Wallet", record.wallet)] : []),
+  ];
+  const submit = async () => {
+    const pass = $("#pass").value;
+    if (!pass) return setError("Enter the passphrase.");
+    setError("");
+    busy(true, "Decrypting in this frame…");
+    await tick();
+    let seed;
+    let keys = null;
+    try {
+      seed = format === "agent" ? null : await identityBackup.decrypt(file, pass);
+      if (format === "agent") {
+        const k = await agentKey.decrypt(file, pass);
+        k.seed.fill(0);
+        keys = { publicKey: k.publicKey, secretKey: k.secretKey };
+      } else {
+        keys = pq.keygen(seed);
+        if (toHex(keys.publicKey) !== file.identity.publicKey) throw new Error("The decrypted key does not match this backup's identity.");
+      }
+    } catch (err) {
+      keys?.secretKey.fill(0);
+      busy(false);
+      $("#pass").value = "";
+      setError(err.message);
+      $("#pass").focus();
+      return;
+    } finally {
+      seed?.fill(0);
+    }
+    const info = { identity: record.identity, address: identityAddress(keys.publicKey), publicKey: toHex(keys.publicKey), wallet: record.wallet };
+    try {
+      if (plan) {
+        busy(true, "Signing…");
+        await tick();
+        const signature = pq.sign(plan.digest, keys.secretKey);
+        if (!pq.verify(signature, plan.digest, keys.publicKey)) throw new Error("The signature did not verify in the frame.");
+        return finish({ ...info, signature, digest: plan.digest });
+      }
+      if (msg.probe) {
+        const message = utf8(`${CFG.short} backup test ${toHex(randomSeed())}`);
+        const signature = pq.sign(message, keys.secretKey);
+        return finish({ ...info, probe: { message, signature } });
+      }
+      return finish(keep(format, keys, record));
+    } catch (err) {
+      fail(err);
+    } finally {
+      if (once || plan || msg.probe) keys.secretKey.fill(0);
+    }
+  };
+  show(
+    el("h1", { text: title }),
+    el("p", { class: "muted", text: intro }),
+    rowsView(plan ? [...facts, ...plan.rows] : facts),
+    plan ? el("p", { class: "digest", text: `Digest 0x${toHex(plan.digest)}` }) : null,
+    passField("pass", format === "agent" ? "Agent key passphrase" : "Passphrase", "current-password"),
+    errorLine(),
+    actions(plan ? "Unlock and sign" : msg.probe ? "Open and test" : "Unlock", submit),
+  );
+  onEnter(submit);
+  focusFirst();
+}
+
+// create: a new key from 32 random bytes made here, encrypted with a passphrase typed here.
+function opCreate(msg) {
+  const format = msg.format === "agent" ? "agent" : "identity";
+  const wallet = lower(msg.wallet);
+  if (format === "identity" && !/^0x[0-9a-f]{40}$/.test(wallet)) throw new Error("Connect a wallet first.");
+  const submit = async () => {
+    const a = $("#pass").value;
+    const b = $("#pass2").value;
+    if (a.length < MIN_PASS) return setError(`Use a passphrase of at least ${MIN_PASS} characters.`);
+    if (a !== b) return setError("The passphrases do not match.");
+    setError("");
+    busy(true, "Making 32 random bytes…");
+    await tick();
+    const seed = randomSeed();
+    let keys;
+    try {
+      keys = pq.keygen(seed);
+      busy(true, "Encrypting with your passphrase…");
+      await tick();
+      let file;
+      if (format === "agent") file = await agentKey.encrypt(seed, a, { name: msg.note?.name, symbol: msg.note?.symbol });
+      else file = await identityBackup.encrypt({ address: identityAddress(keys.publicKey), publicKey: toHex(keys.publicKey), wallet, createdAt: new Date().toISOString() }, seed, a);
+      const info = keep(format, keys, { wallet: format === "identity" ? wallet : null });
+      finish({ ...info, file });
+    } catch (err) {
+      keys?.secretKey.fill(0);
+      fail(err);
+    } finally {
+      seed.fill(0);
+    }
+  };
+  show(
+    el("h1", { text: format === "agent" ? "Make the agent's key" : "Create your identity key" }),
+    el("p", { class: "muted", text: "The key is made and encrypted inside this frame. The page gets the encrypted file and the public key." }),
+    format === "identity" ? rowsView([addressRow("Wallet", wallet)]) : null,
+    passField("pass", "New passphrase (12 characters or more)", "new-password"),
+    passField("pass2", "Confirm the passphrase", "new-password"),
+    errorLine(),
+    actions(format === "agent" ? "Make the key" : "Create the key", submit),
+  );
+  onEnter(submit);
+  focusFirst();
+}
+
+// sign: one request, signed with the unlocked key after a click on Sign.
+function opSign(msg) {
+  if (!session) throw Object.assign(new Error("The key is locked. Unlock it again."), { code: "locked" });
+  const plan = describe(msg.request, session.identity);
+  touch();
+  const submit = async () => {
+    if (!session) return fail(new Error("The key locked. Unlock it again."), "locked");
+    busy(true, "Signing…");
+    await tick();
+    try {
+      const signature = pq.sign(plan.digest, session.secretKey);
+      if (!pq.verify(signature, plan.digest, session.publicKey)) throw new Error("The signature did not verify in the frame.");
+      touch();
+      finish({ signature, digest: plan.digest });
+    } catch (err) {
+      fail(err);
+    }
+  };
+  show(
+    el("h1", { text: plan.title }),
+    el("p", { class: "muted", text: `Signed by ${short(session.address, 26, 6)}. Check the details, then sign.` }),
+    rowsView(plan.rows),
+    el("p", { class: "digest", text: `Digest 0x${toHex(plan.digest)}` }),
+    errorLine(),
+    actions("Sign", submit),
+  );
+  focusFirst();
+}
+
+const OPS = {
+  hello: () => ({ ok: true, unlocked: !!session }),
+  status: () => ({ unlocked: !!session, identity: session?.identity || null, address: session?.address || null, publicKey: session ? toHex(session.publicKey) : null }),
+  lock: () => (wipe(), idle(), {}),
+  theme: (m) => (document.documentElement.dataset.theme = m.theme === "dark" ? "dark" : "light", {}),
+};
+const VIEWS = { open: opOpen, create: opCreate, sign: opSign };
+
+addEventListener("message", (e) => {
+  if (e.source !== parent || !allowed(e.origin)) return;
+  if (parentOrigin && e.origin !== parentOrigin) return;
+  parentOrigin = e.origin;
+  const msg = e.data;
+  if (!msg || msg.v !== 1 || typeof msg.op !== "string") return;
+  const reply = (body) => post({ id: msg.id, ...body });
+  if (msg.op === "cancel") {
+    if (pending && pending.id === msg.target && !pending.busy) fail(new Error("Cancelled by the page."), "cancelled");
+    return;
+  }
+  if (OPS[msg.op]) {
+    try {
+      reply({ ok: true, result: OPS[msg.op](msg) });
+    } catch (err) {
+      reply({ ok: false, error: err.message, code: err.code || "error" });
+    }
+    return;
+  }
+  if (!VIEWS[msg.op]) return reply({ ok: false, error: "Unknown request.", code: "error" });
+  if (pending) return reply({ ok: false, error: "The signer is busy with another request.", code: "busy" });
+  pending = {
+    id: msg.id,
+    busy: false,
+    resolve: (result) => reply({ ok: true, result }),
+    reject: (err) => reply({ ok: false, error: err.message, code: err.code || "error" }),
+  };
+  try {
+    VIEWS[msg.op](msg);
+    post({ ev: "show", id: msg.id });
+  } catch (err) {
+    fail(err);
+  }
+});
+addEventListener("keydown", (e) => e.key === "Escape" && cancel());
+addEventListener("pagehide", () => wipe());
+new ResizeObserver(sizeChanged).observe(document.documentElement);
+const theme = /[#&]theme=(dark|light)/.exec(location.hash);
+if (theme) document.documentElement.dataset.theme = theme[1];
+idle();
