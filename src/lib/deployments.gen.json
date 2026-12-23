@@ -36,6 +36,11 @@
       "name": "Recovery vault",
       "contract": "VeriqRecovery"
     },
+    "inbox": {
+      "address": "0x685c6a8afa4f3b09100ab0120832ee41212cc3c4",
+      "name": "Inbox",
+      "contract": "VeriqInbox"
+    },
     "agentsV2": {
       "address": "0xa46806b383ec92cd7811b7aa9c0e0a5866a03fea",
       "name": "Agent launchpad, version 2",

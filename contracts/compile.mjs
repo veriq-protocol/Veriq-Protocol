@@ -34,6 +34,8 @@ export const SEPARATE = {
   "VeriqAgentsV3.sol": ["IMLDSA44Verifier.sol", "VeriqAgents.sol"],
   // The 2-of-3 recovery vault.
   "VeriqRecovery.sol": ["IMLDSA44Verifier.sol"],
+  // The post-quantum inbox (ML-KEM-768 keys and encrypted messages).
+  "VeriqInbox.sol": ["IMLDSA44Verifier.sol"],
 };
 
 function solcRun(files, settings) {

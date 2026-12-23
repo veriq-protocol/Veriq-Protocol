@@ -10,11 +10,14 @@
      create  make a new key, encrypted to a file or      → the encrypted file (none for a paper key), the
              written on paper                              identity and public key
      sign    sign one request                        → the signature and the digest
+     inboxKey  the unlocked identity's ML-KEM-768 inbox key (public)
+     decrypt   messages sent to the unlocked identity's inbox → their plaintext
      lock    wipe the key now
-   Never a seed or a secret key. The page sends the fields of a request, not a digest: the frame builds the
+   Never a seed or a secret key. The inbox's ML-KEM-768 decryption key is derived here from the unlocked
+   ML-DSA-44 key and stays here too. The page sends the fields of a request, not a digest: the frame builds the
    digest itself with the same functions the contracts mirror, shows those fields, and signs only after a click
    on Sign inside the frame. The key locks after 15 minutes without use. */
-import { pq, digests, toHex, fromHex, utf8, identityAddress, identityId, commitment, randomSeed, identityBackup, agentKey, recoveryKey, paperKey, formatUnits, deployments, ETH, loginRules } from "./core.js";
+import { pq, digests, toHex, fromHex, utf8, keccak, identityAddress, identityId, commitment, randomSeed, identityBackup, agentKey, recoveryKey, paperKey, inbox, formatUnits, deployments, ETH, loginRules } from "./core.js";
 
 const CFG = __SIGNER__; // { origins, chains: { [chainId]: name }, token: { address, symbol }, short }
 const IDLE_MS = 15 * 60 * 1000;
@@ -48,11 +51,12 @@ function sizeChanged() {
 }
 
 /* ---------- The unlocked key ---------- */
-let session = null; // { format, secretKey, publicKey, identity (0x id), address, wallet, timer }
+let session = null; // { format, secretKey, publicKey, identity (0x id), address, wallet, timer, kem }
 function wipe(reason) {
   if (!session) return;
   clearTimeout(session.timer);
   session.secretKey.fill(0);
+  session.kem?.secretKey.fill(0);
   session = null;
   if (reason) post({ ev: "locked", reason });
 }
@@ -64,6 +68,8 @@ function touch() {
     if (!pending) idle();
   }, IDLE_MS);
 }
+// The unlocked identity's ML-KEM-768 inbox keys, derived from its ML-DSA-44 secret key on first use.
+const kemOf = () => (session.kem ||= inbox.deriveKeys(session.secretKey));
 const keep = (format, keys, record) => {
   wipe();
   session = { format, secretKey: keys.secretKey, publicKey: keys.publicKey, identity: "0x" + toHex(commitment(keys.publicKey)), address: identityAddress(keys.publicKey), wallet: record.wallet || null, timer: 0 };
@@ -187,6 +193,28 @@ function describe(req, identity) {
       ];
       break;
     }
+    case "inboxKey": {
+      // Only this identity's own inbox key is signed: a page cannot have it publish a key someone else holds.
+      const k = typeof f.kemKey === "string" ? fromHex(f.kemKey) : f.kemKey instanceof Uint8Array ? f.kemKey : new Uint8Array(0);
+      if (k.length) {
+        if (!session || lower(session.identity) !== lower(identity)) throw new Error("Unlock your key first: the frame checks that the inbox key is this identity's own.");
+        if (toHex(k) !== toHex(kemOf().publicKey)) throw new Error("The page asked to publish an inbox key that this identity did not make. Nothing was signed.");
+      }
+      title = k.length ? "Publish your inbox key" : "Take your inbox key down";
+      rows = [
+        k.length
+          ? { label: "Inbox key", value: "This identity's own ML-KEM-768 key, made in this frame", note: `keccak256 ${short("0x" + toHex(keccak(k)), 12, 8)}` }
+          : { label: "Inbox key", value: "None. New messages to you are refused until you publish it again." },
+        { label: "Key version", value: String(f.version) },
+        untilRow(f.expiresAt),
+        contractRow("Inbox", f.inbox),
+      ];
+      break;
+    }
+    case "inboxMessage":
+      title = "Sign your message";
+      rows = [addressRow("To", String(f.to)), textRow("Message", f.text), contractRow("Inbox", f.inbox)];
+      break;
     case "agentAct": {
       const K = { 0: "Publish a post", 1: "Change the profile", 2: "Move the agent to a new key", 3: "Change where the tax goes", 4: "Change the picture" };
       const k = Number(f.kind);
@@ -567,6 +595,32 @@ const OPS = {
   theme: (m) => (document.documentElement.dataset.theme = m.theme === "dark" ? "dark" : "light", {}),
   // Sent by the page once it has shown the frame: a hidden frame cannot take focus.
   focus: () => (pending && focusFirst(), {}),
+  inboxKey: () => {
+    if (!session) throw Object.assign(new Error("The key is locked. Unlock it again."), { code: "locked" });
+    touch();
+    return { identity: session.identity, kemKey: toHex(kemOf().publicKey) };
+  },
+  // messages: up to 200 of { chainId, inbox, version, from, kemCiphertext, payload }, sent to the unlocked
+  // identity. Each comes back as { text, publicKey, signature } or { error }.
+  decrypt: async (m) => {
+    if (!session) throw Object.assign(new Error("The key is locked. Unlock it again."), { code: "locked" });
+    const list = Array.isArray(m.messages) ? m.messages.slice(0, 200) : [];
+    const { secretKey } = kemOf();
+    const to = session.identity;
+    touch();
+    const out = [];
+    for (const x of list) {
+      try {
+        const plain = await inbox.decrypt({ chainId: x.chainId, inbox: x.inbox, to, version: x.version, from: x.from, kemCiphertext: x.kemCiphertext, payload: x.payload, kemSecretKey: secretKey });
+        const { text, publicKey, signature } = inbox.unpack(plain);
+        plain.fill(0);
+        out.push({ text, publicKey: publicKey ? toHex(publicKey) : null, signature: signature ? toHex(signature) : null });
+      } catch (err) {
+        out.push({ error: err.message });
+      }
+    }
+    return out;
+  },
 };
 const VIEWS = { open: opOpen, create: opCreate, sign: opSign };
 
@@ -582,11 +636,10 @@ addEventListener("message", (e) => {
     return;
   }
   if (OPS[msg.op]) {
-    try {
-      reply({ ok: true, result: OPS[msg.op](msg) });
-    } catch (err) {
-      reply({ ok: false, error: err.message, code: err.code || "error" });
-    }
+    new Promise((resolve) => resolve(OPS[msg.op](msg))).then(
+      (result) => reply({ ok: true, result }),
+      (err) => reply({ ok: false, error: err.message, code: err.code || "error" }),
+    );
     return;
   }
   if (!VIEWS[msg.op]) return reply({ ok: false, error: "Unknown request.", code: "error" });

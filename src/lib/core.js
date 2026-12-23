@@ -1,8 +1,10 @@
 /* Veriq core: ML-DSA-44 keys and signatures, identity commitments, ABI encoding and the
-   Robinhood Chain contracts (registry, vault, verifier, bond, agents). Bundled by build.mjs with esbuild
+   Robinhood Chain contracts (registry, vault, verifier, bond, agents, recovery vault, inbox). Bundled by build.mjs with esbuild
    into dist/js/veriq-core.js, which sets window.Veriq. Pages that sign or verify load it. */
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
+import { ml_kem768 } from "@noble/post-quantum/ml-kem.js";
 import { sha256 } from "@noble/hashes/sha2.js";
+import { hkdf } from "@noble/hashes/hkdf.js";
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import DEPLOYMENTS from "./deployments.gen.json";
 
@@ -169,7 +171,11 @@ const T = {
   recoveryWithdraw: "Veriq.RecoveryWithdraw(uint256 chainId,address recovery,bytes32 vault,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)",
   recoveryKey: "Veriq.RecoveryKey(uint256 chainId,address recovery,bytes32 vault,uint8 index,bytes32 identity,uint256 nonce,uint64 expiresAt)",
   login: "Veriq.Login(uint256 chainId,address registry,address wallet,bytes32 identity,bytes32 origin,bytes32 challenge,uint64 issuedAt,uint64 expiresAt)",
+  // The inbox: an identity publishes its ML-KEM-768 key (kemKey: its keccak256); a sender may sign a message.
+  inboxKey: "Veriq.InboxKey(uint256 chainId,address inbox,bytes32 identity,bytes32 kemKey,uint256 version,uint64 expiresAt)",
+  inboxMessage: "Veriq.InboxMessage(uint256 chainId,address inbox,bytes32 identity,bytes32 to,bytes32 text)",
 };
+const bytesOf = (v) => (v instanceof Uint8Array ? v : typeof v === "string" ? fromHex(v) : new Uint8Array(0));
 const typed = (kind, types, values) => keccak(encode(["bytes32", ...types], [typehash(T[kind]), ...values]));
 // The 32-byte digests the ML-DSA-44 key signs. They mirror the contracts' *Digest() functions exactly.
 export const digests = {
@@ -226,6 +232,12 @@ export const digests = {
       [chainId, registry, wallet, identity, keccak(utf8(origin)), keccak(utf8(challenge)), issuedAt, expiresAt],
     );
   },
+  // kemKey: the ML-KEM-768 key (1,184 bytes), or empty to take the inbox down; version = versionOf(identity) + 1.
+  inboxKey: ({ chainId, inbox, identity, kemKey, version, expiresAt }) =>
+    typed("inboxKey", ["uint256", "address", "bytes32", "bytes32", "uint256", "uint64"], [chainId, inbox, identity, keccak(bytesOf(kemKey)), version, expiresAt]),
+  // Signed by the sender (identity) inside an encrypted message to `to`; checked by the recipient's browser.
+  inboxMessage: ({ chainId, inbox, identity, to, text }) =>
+    typed("inboxMessage", ["uint256", "address", "bytes32", "bytes32", "bytes32"], [chainId, inbox, identity, to, keccak(utf8(String(text)))]),
 };
 
 // The rules a Sign in with Veriq request follows, on veriqprotocol.com and in the website's own check.
@@ -276,6 +288,8 @@ export const EVENTS = {
   RecoveryDeposited: "Deposited(bytes32,address,address,uint256)",
   RecoveryWithdrawn: "Withdrawn(bytes32,address,address,uint256,uint256,bytes32,uint8,uint8)",
   RecoveryKeyReplaced: "KeyReplaced(bytes32,uint8,bytes32,bytes32,uint256,bytes32,uint8,uint8)",
+  InboxKeyPublished: "KeyPublished(bytes32,uint256,bytes32,bytes,bytes32)",
+  InboxMessage: "Message(bytes32,address,uint256,uint256,bytes,bytes)",
 };
 
 // Reads go through window.Site.rpc (the chain's public RPC); writes go through the connected wallet.
@@ -501,6 +515,163 @@ export const recovery = {
       ["bytes32", "uint8", "bytes32", "uint64", APPROVAL],
       [vault, index, next, expiresAt, approvalValue(approvals)],
     ),
+};
+
+/* ---------- Post-quantum inbox ----------
+   VeriqInbox: an identity publishes an ML-KEM-768 (FIPS 203) key, signed with its ML-DSA-44 key and checked
+   on-chain; anyone can then send it a message encrypted in the browser. Each message is a fresh ML-KEM-768
+   encapsulation to that key, whose shared secret (through HKDF-SHA-256) keys AES-256-GCM. The chain sees
+   only ciphertext; who wrote to whom, and when, is public.
+
+   The inbox key is derived from the identity's ML-DSA-44 secret key inside the signer frame, so the backup
+   that restores the identity restores its inbox, and the decryption key never leaves the frame.
+
+   payload   = 12-byte IV ‖ AES-256-GCM(key, IV, plaintext, additional data = context) ‖ 16-byte tag
+   key       = HKDF-SHA-256(ML-KEM shared secret, salt: none, info: "Veriq Inbox v1" ‖ context, 32 bytes)
+   context   = abi.encode(chainId, inbox, to, version, from): the network, the contract, the recipient's
+               identity, its key version and the sending wallet. A copy sent again by another wallet,
+               or to another inbox, does not decrypt.
+   plaintext = 0x01 ‖ flags ‖ (flags & 1: 1,312-byte public key ‖ 2,420-byte signature) ‖ UTF-8 text. The
+               signature, by the sender's ML-DSA-44 key, covers digests.inboxMessage. */
+const IB = () => DEPLOYMENTS.contracts.inbox?.address ?? null;
+const KEM_KEY_INFO = "Veriq Inbox Key v1";
+const MESSAGE_INFO = "Veriq Inbox v1";
+const IV_BYTES = 12;
+const TAG_BYTES = 16;
+const inboxContext = ({ chainId, inbox, to, version, from }) =>
+  encode(["uint256", "address", "bytes32", "uint256", "address"], [chainId, String(inbox).toLowerCase(), to, version, String(from).toLowerCase()]);
+async function inboxAesKey(sharedSecret, context, usage) {
+  const raw = hkdf(sha256, sharedSecret, undefined, concat(utf8(MESSAGE_INFO), context), 32);
+  try {
+    return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, [usage]);
+  } finally {
+    raw.fill(0);
+  }
+}
+export const inbox = {
+  get address() {
+    return IB();
+  },
+  KEM_KEY_BYTES: 1184,
+  KEM_CIPHERTEXT_BYTES: 1088,
+  MAX_PAYLOAD: 8192,
+  MAX_WINDOW: 86400,
+  // The longest text the site sends, in UTF-8 bytes: room is left for a signature inside the payload.
+  MAX_TEXT: 4000,
+  // The identity's ML-KEM-768 keys, derived from its ML-DSA-44 secret key. Only the signer frame calls this.
+  deriveKeys(secretKey) {
+    const seed = hkdf(sha256, secretKey, utf8(KEM_KEY_INFO), utf8("ML-KEM-768"), 64);
+    try {
+      return ml_kem768.keygen(seed);
+    } finally {
+      seed.fill(0);
+    }
+  },
+  // The plaintext inside a message: the text, with the sender's public key and signature when it signed.
+  pack({ text, publicKey = null, signature = null }) {
+    const body = utf8(String(text ?? ""));
+    if (!body.length) throw new Error("Write a message first.");
+    if (body.length > inbox.MAX_TEXT) throw new Error(`A message can be at most ${inbox.MAX_TEXT.toLocaleString("en-US")} bytes (this one is ${body.length.toLocaleString("en-US")}).`);
+    if (!publicKey) return concat(new Uint8Array([1, 0]), body);
+    if (publicKey.length !== PUBLIC_KEY_BYTES || signature?.length !== SIGNATURE_BYTES) throw new Error("The sender's public key or signature has the wrong length.");
+    return concat(new Uint8Array([1, 1]), publicKey, signature, body);
+  },
+  unpack(bytes) {
+    if (bytes.length < 2 || bytes[0] !== 1 || bytes[1] > 1) throw new Error("This message is in a format the site does not read.");
+    const signed = bytes[1] === 1;
+    const head = 2 + (signed ? PUBLIC_KEY_BYTES + SIGNATURE_BYTES : 0);
+    if (bytes.length < head) throw new Error("This message is cut short.");
+    let text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(head));
+    } catch {
+      throw new Error("This message's text is not valid UTF-8.");
+    }
+    return {
+      text,
+      publicKey: signed ? bytes.slice(2, 2 + PUBLIC_KEY_BYTES) : null,
+      signature: signed ? bytes.slice(2 + PUBLIC_KEY_BYTES, head) : null,
+    };
+  },
+  // The sender's identity when the message carries a valid signature for this recipient and text, else null.
+  verifySender({ chainId, inbox: at, to, text, publicKey, signature }) {
+    if (!publicKey || !signature) return null;
+    const identity = "0x" + toHex(commitment(publicKey));
+    const digest = digests.inboxMessage({ chainId, inbox: at, identity, to, text });
+    return pq.verify(signature, digest, publicKey) ? identity : null;
+  },
+  // Encrypts plaintext (from pack) to the recipient's key: { kemCiphertext, payload } for send().
+  async encrypt({ chainId, inbox: at, to, version, from, kemKey, plaintext }) {
+    if (bytesOf(kemKey).length !== inbox.KEM_KEY_BYTES) throw new Error("The recipient's inbox key has the wrong length.");
+    const context = inboxContext({ chainId, inbox: at, to, version, from });
+    const { cipherText, sharedSecret } = ml_kem768.encapsulate(bytesOf(kemKey));
+    let key;
+    try {
+      key = await inboxAesKey(sharedSecret, context, "encrypt");
+    } finally {
+      sharedSecret.fill(0);
+    }
+    const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+    const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: context, tagLength: 128 }, key, plaintext));
+    const payload = concat(iv, sealed);
+    if (payload.length > inbox.MAX_PAYLOAD) throw new Error("The message is too long.");
+    return { kemCiphertext: cipherText, payload };
+  },
+  // Decrypts one message with the recipient's ML-KEM-768 secret key (in the signer frame); throws when the
+  // message was not made for this key and context.
+  async decrypt({ chainId, inbox: at, to, version, from, kemCiphertext, payload, kemSecretKey }) {
+    const ct = bytesOf(kemCiphertext);
+    const data = bytesOf(payload);
+    if (ct.length !== inbox.KEM_CIPHERTEXT_BYTES || data.length < IV_BYTES + TAG_BYTES) throw new Error("This message has the wrong shape.");
+    const context = inboxContext({ chainId, inbox: at, to, version, from });
+    const sharedSecret = ml_kem768.decapsulate(ct, kemSecretKey);
+    let key;
+    try {
+      key = await inboxAesKey(sharedSecret, context, "decrypt");
+    } finally {
+      sharedSecret.fill(0);
+    }
+    try {
+      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.subarray(0, IV_BYTES), additionalData: context, tagLength: 128 }, key, data.subarray(IV_BYTES)));
+    } catch {
+      throw new Error("This message could not be decrypted with your inbox key.");
+    }
+  },
+  async kemKeyOf(identity, signal) {
+    const [kemKey, version] = await read(IB(), "kemKeyOf(bytes32)", ["bytes32"], [identity], ["bytes", "uint256"], signal);
+    return { kemKey: kemKey.length ? kemKey : null, version };
+  },
+  async versionOf(identity, signal) {
+    const [v] = await read(IB(), "versionOf(bytes32)", ["bytes32"], [identity], ["uint256"], signal);
+    return v;
+  },
+  async messageCount(signal) {
+    const [v] = await read(IB(), "messageCount()", [], [], ["uint256"], signal);
+    return Number(v);
+  },
+  publishKeyData: (kemKey, expiresAt, publicKey, signature) =>
+    calldata("publishKey(bytes,uint64,bytes,bytes)", ["bytes", "uint64", "bytes", "bytes"], [bytesOf(kemKey), expiresAt, publicKey, signature]),
+  sendData: (to, version, kemCiphertext, payload) =>
+    calldata("send(bytes32,uint256,bytes,bytes)", ["bytes32", "uint256", "bytes", "bytes"], [to, version, bytesOf(kemCiphertext), bytesOf(payload)]),
+  // A Message log as { id, to, from, version, kemCiphertext, payload, blockNumber, txHash }.
+  parseMessage(log) {
+    const [version, kemCiphertext, payload] = decode(["uint256", "bytes", "bytes"], log.data);
+    return {
+      id: Number(BigInt(log.topics[3])),
+      to: log.topics[1],
+      from: "0x" + log.topics[2].slice(26),
+      version,
+      kemCiphertext,
+      payload,
+      blockNumber: Number.parseInt(log.blockNumber, 16),
+      txHash: log.transactionHash,
+    };
+  },
+  // Messages to an identity (to) or from a wallet (from), newest first.
+  async messages({ to = null, from = null, fromBlock = null, windows = 2, signal } = {}) {
+    const list = await logs(IB(), EVENTS.InboxMessage, [to ? String(to).toLowerCase() : null, from ? topicAddress(from) : null], { fromBlock, windows, signal });
+    return list.map(inbox.parseMessage);
+  },
 };
 
 /* ---------- Token bond ----------
@@ -1278,6 +1449,11 @@ export const signer = (() => {
         opts.format === "paper" || (opts.format === "recovery" && !opts.keep) ? r : remember(r),
       ),
     sign: (request, o = {}) => send("sign", { request }, { ...o, view: true }),
+    // The unlocked identity's ML-KEM-768 inbox key ({ identity, kemKey: hex }); the decryption key stays in the frame.
+    inboxKey: (o = {}) => send("inboxKey", {}, o),
+    // Decrypts messages sent to the unlocked identity: each { chainId, inbox, version, from, kemCiphertext, payload }
+    // comes back as { text, publicKey, signature } (hex, or null when the sender did not sign) or { error }.
+    decrypt: (messages, o = {}) => send("decrypt", { messages }, o),
     lock: () => {
       state = { unlocked: false, identity: null, address: null };
       return frame ? send("lock").catch(() => {}) : Promise.resolve();

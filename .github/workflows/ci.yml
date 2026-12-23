@@ -113,6 +113,10 @@ jobs:
         run: |
           npm run test:recovery
           npm run test:recovery -- --real
+      - name: Inbox tests (ML-KEM-768 keys and encrypted messages; mock verifier, then real ML-DSA-44 signatures)
+        run: |
+          npm run test:inbox
+          npm run test:inbox -- --real
       - name: Agent launchpad version 3 tests (Uniswap v4 pools; mock verifier, then real ML-DSA-44 signatures)
         run: |
           npm run test:agents-v3

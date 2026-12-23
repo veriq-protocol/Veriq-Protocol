@@ -932,7 +932,7 @@ await test("", "core.js digests equal the contracts' at type boundaries (uint64 
 
 await test("", "core.js EVENTS and calldata builders match the compiled ABIs", async (check) => {
   const events = new Set(
-    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...(P.VeriqAgentsV2?.abi || []), ...(P.VeriqAgentsV3?.abi || []), ...(P.VeriqRecovery?.abi || [])]
+    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...(P.VeriqAgentsV2?.abi || []), ...(P.VeriqAgentsV3?.abi || []), ...(P.VeriqRecovery?.abi || []), ...(P.VeriqInbox?.abi || [])]
       .filter((e) => e.type === "event")
       .map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`),
   );
@@ -963,6 +963,12 @@ await test("", "core.js EVENTS and calldata builders match the compiled ABIs", a
             V.recovery[f]({ vault: ZERO32, asset: ZERO_ADDR, to: alice, amount: 1n, index: 0, next: ZERO32, expiresAt: 1, approvals: [0, 1].map((index) => ({ index, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) })) }),
             P.VeriqRecovery.methods,
           ]),
+        ]
+      : []),
+    ...(V.inbox && P.VeriqInbox
+      ? [
+          ["inbox", V.inbox.publishKeyData(new Uint8Array(1184), 1, new Uint8Array(1312), new Uint8Array(2420)), P.VeriqInbox.methods],
+          ["inbox", V.inbox.sendData(ZERO32, 1n, new Uint8Array(1088), new Uint8Array(28)), P.VeriqInbox.methods],
         ]
       : []),
     // core.js speaks to the launchpad's versions 3 (V.agents) and 2 (V.agentsV2) with the same builders; version 1
