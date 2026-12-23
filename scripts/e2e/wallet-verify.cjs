@@ -182,6 +182,8 @@ async function syncClock() {
     );
     const reg = await receipt(await rpc("eth_sendTransaction", [{ from: account, to: REGISTRY, data: made.data, gas: "0x1c9c380" }]));
     const registered = await identityOf(account);
+    // A chain used by other tests may hold earlier proofs for this account: count only the ones made from here on.
+    const startBlock = reg.blockNumber;
     check("the identity is registered for the test wallet", reg.status === "0x1" && registered.identity === made.identity, `status ${reg.status}`);
 
     /* ---------- /wallet: unlock in the signer ---------- */
@@ -343,8 +345,8 @@ async function syncClock() {
     /* ---------- The proof on-chain ---------- */
     const rec = words(await call(REGISTRY, "proofOf(address,uint256)", addr(account) + word(nonce)));
     check("proofOf(wallet, nonce) holds the challenge digest and identity", "0x" + rec[2] === digest && "0x" + rec[1] === made.identity && BigInt("0x" + rec[5]) > 0n);
-    check("the registry counts one published proof", (await identityOf(account)).proofCount === 1);
-    const proofLogs = await rpc("eth_getLogs", [{ address: REGISTRY, fromBlock: "0x0", toBlock: "latest", topics: ["0x" + (await hash(Buffer.from("ProofPublished(address,bytes32,uint256,bytes32,bytes)").toString("hex"))), "0x" + addr(account)] }]);
+    check("the registry counts one more published proof", (await identityOf(account)).proofCount === registered.proofCount + 1);
+    const proofLogs = await rpc("eth_getLogs", [{ address: REGISTRY, fromBlock: startBlock, toBlock: "latest", topics: ["0x" + (await hash(Buffer.from("ProofPublished(address,bytes32,uint256,bytes32,bytes)").toString("hex"))), "0x" + addr(account)] }]);
     check("a ProofPublished event carries the 2,420-byte signature", proofLogs.length === 1 && BigInt("0x" + words(proofLogs[0].data)[3]) === 2420n);
 
     // 16 minutes without use on the Verify page: the frame locks the key and the page shows it locked.
