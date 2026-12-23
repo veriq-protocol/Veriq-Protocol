@@ -3,7 +3,10 @@
    (quoted with the creator tax; version 3 takes its limits from the contract's own quotes), the creator tax it has earned and the button that sends it to the fee recipient, the
    signed log (each signature can be checked again in this browser from the transaction that carried it),
    the treasury (its Vault balance) and the creator's identity, and, with the agent's key file, the
-   agent's own actions: post, profile, change of key, fee recipient, picture and treasury withdrawal. */
+   agent's own actions: post, profile, change of key, fee recipient, picture and treasury withdrawal.
+   The key file is unlocked in the Veriq signer (V.signer), a sandboxed frame where its passphrase is typed and
+   every signature is confirmed with a click on Sign; this page holds only the file (encrypted), the public key
+   and the signatures, each checked here against the digest it computes and the contract's own digest. */
 (() => {
   "use strict";
   const V = window.Veriq;
@@ -32,14 +35,16 @@
     busy: false,
     log: null,
     previous: [], // identities the agent used before its current key
-    key: null, // the opened key: { seed, publicKey, secretKey, identity }
+    key: null, // the opened key's public half, { identity, publicKey }; the key itself is unlocked in the Veriq signer
+    keyFile: null, // its key file (encrypted): to copy as text, and to sign a change of key once
     keyRole: null, // "current" | "previous"
-    nextKey: null, // a key made for a change of key, until it is submitted
+    nextKey: null, // a key made for a change of key, until it is submitted: { identity, publicKey, file }; the signer holds it
     feeMode: "wallet", // fee recipient act: "wallet" | "other" | "treasury"
     newImage: null, // picture act: { bytes, type, size, url }
     payouts: null, // FeesCollected events
     act: 0,
-    lockAt: 0,
+    lockAt: 0, // when the signer locks the key if it signs nothing before (15 minutes after its last use)
+    opening: false, // the signer is unlocking a key file
   };
 
   function fail(html, title = "Agent not found") {
@@ -494,65 +499,84 @@
   /* ---------- Acting as the agent ---------- */
   const ACTS = ["post", "profile", "key", "feeTo", "image", "withdraw"];
   const W = ACTS.indexOf("withdraw"); // the only action an earlier key can still take
+  const K = ACTS.indexOf("key"); // the only action left once the signer holds a new key, until the change is signed
   function lock(message = "") {
-    U.wipe(S.key);
-    U.wipe(S.nextKey);
-    S.key = S.nextKey = S.keyRole = S.keyFile = S.nextKeyFile = null;
+    if (V.signer.unlocked) V.signer.lock();
+    S.key = S.nextKey = S.keyRole = S.keyFile = null;
     $("copy-box").value = "";
     $("copy-box").hidden = true;
     $("copy-status").textContent = "";
+    $("lock-note").textContent = "";
     dropNewImage();
-    clearTimeout(S.lockTimer);
     $("console").dataset.locked = "true";
     $("console-state").textContent = "Needs the agent’s key file";
     status($("unlock-status"), esc(message));
   }
+  // The signer locks the key after 15 minutes without use; each request to it counts as use. This says when.
   function touch() {
     S.lockAt = Date.now() + LOCK_MS;
-    clearTimeout(S.lockTimer);
-    S.lockTimer = setTimeout(() => lock("The key was locked after 15 minutes."), LOCK_MS);
-    $("lock-note").textContent = `Locks by itself at ${window.Site.when(S.lockAt, "time")}.`;
+    $("lock-note").textContent = `The signer locks the key at ${window.Site.when(S.lockAt, "time")} unless it signs before.`;
   }
   async function unlock() {
+    if (S.opening) return;
     const st = $("unlock-status");
-    status(st, "Opening the key file…");
+    S.opening = true;
+    $("unlock").disabled = true;
+    status(st, "");
     try {
       const { file } = await U.keyFile($("file"), $("file-text"));
-      const key = await V.agentKey.decrypt(file, $("pass").value);
-      $("pass").value = "";
-      $("file-text").value = "";
-      // The contract remembers every key an agent has had, however long ago it changed.
+      // The file names its identity in the clear, so a key that is not this agent's is refused before its
+      // passphrase is asked for. The contract remembers every key an agent has had, however long ago it changed.
       const role =
-        key.identity === S.agent.identity
+        file.identity === S.agent.identity
           ? "current"
-          : S.previous.includes(key.identity) || (await A.byIdentity(key.identity).catch(() => null)) === ID
+          : S.previous.includes(file.identity) || (await A.byIdentity(file.identity).catch(() => null)) === ID
             ? "previous"
             : null;
-      if (!role) {
-        U.wipe(key);
-        throw new Error(`This key is not agent #${ID}'s. Its identity is ${U.shortId(key.identity)}; the agent's is ${U.shortId(S.agent.identity)}.`);
-      }
+      if (!role) throw new Error(`This key is not agent #${ID}'s. Its identity is ${U.shortId(file.identity)}; the agent's is ${U.shortId(S.agent.identity)}.`);
+      status(st, "Type the key file’s passphrase in the Veriq signer.");
+      const key = U.signerKey(await V.signer.open({ format: "agent", file, keep: true }), file);
+      $("file-text").value = "";
       S.key = key;
       S.keyFile = file;
       S.keyRole = role;
+      S.nextKey = null;
       S.act = role === "current" ? 0 : W;
       $("console").dataset.locked = "false";
-      $("console-state").textContent = role === "current" ? `Key open: ${U.shortId(key.identity)}` : `Earlier key open: treasury withdrawal only`;
       status(st, "");
       touch();
       renderAct();
     } catch (err) {
-      status(st, esc(err.message), true);
+      status(st, U.cancelled(err) ? "" : esc(err.message), !U.cancelled(err));
+    } finally {
+      S.opening = false;
+      $("unlock").disabled = false;
     }
   }
+  // Asks the signer to sign one request with the unlocked key (the person checks it and clicks Sign there),
+  // then checks the signature against the digest this page computed and the key's public key.
+  async function signed(request, digest) {
+    if (!V.signer.unlocked || V.signer.identity !== S.key.identity) throw Object.assign(new Error("The key is locked."), { code: "locked" });
+    touch();
+    try {
+      return U.checkSigned(await V.signer.sign(request), digest, S.key.publicKey);
+    } finally {
+      if (V.signer.unlocked) touch();
+    }
+  }
+  // Which actions the open key can take now: an earlier key only withdraws, and once the signer holds a new key
+  // only the change of key is left (the current key signs it once, from its file).
+  const allowed = (i) => (S.keyRole === "previous" ? i === W : S.nextKey ? i === K : true);
   function renderAct() {
     if (!S.key) return;
     const tabs = $("actions");
     const kind = ACTS[S.act];
+    $("console-state").textContent =
+      S.keyRole === "previous" ? "Earlier key open: treasury withdrawal only" : S.nextKey ? "New key made: the current key signs the change" : `Key open: ${U.shortId(S.key.identity)}`;
     tabs.querySelectorAll('[role="tab"]').forEach((b, i) => {
       b.setAttribute("aria-selected", String(i === S.act));
       b.tabIndex = i === S.act ? 0 : -1;
-      b.disabled = S.keyRole === "previous" && i !== W;
+      b.disabled = !allowed(i);
     });
     $("act-panel").setAttribute("aria-labelledby", `agent-act-${kind}`);
     const p = $("act-panel");
@@ -568,9 +592,8 @@
     else if (kind === "key")
       p.innerHTML =
         `<p class="pqt-text">Moves the agent to a new ML-DSA-44 key. After the change only the new key can post, change the profile or change the key again. The treasury stays under the current identity: withdraw it first, or keep this key file to withdraw it later.</p>` +
-        `<div class="agents-two"><div class="agents-field"><label class="pqt-label" for="agent-next-pass">Passphrase for the new key file</label><input id="agent-next-pass" class="pqt-input" type="password" autocomplete="new-password" data-act="p1" /></div>` +
-        `<div class="agents-field"><label class="pqt-label" for="agent-next-pass2">Again</label><input id="agent-next-pass2" class="pqt-input" type="password" autocomplete="new-password" data-act="p2" /></div></div>` +
-        `<div class="pqt-actions"><button type="button" class="deploy-button" data-act="make">Make the new key and download its file</button></div>` +
+        `<p class="pqt-hint">The Veriq signer makes the new key and encrypts it with a passphrase you choose there; its file downloads here. The signer then holds the new key, so the current key signs the change once more from its file: the signer asks for the current passphrase for that one signature.</p>` +
+        `<div class="pqt-actions"><button type="button" class="deploy-button" data-act="make">Make the new key in the signer</button></div>` +
         `<div class="agents-keyline" data-act="next" hidden></div>` +
         `<div class="pqt-actions" data-act="copy-next-wrap" hidden><button type="button" class="deploy-button" data-act="copy-next">Copy the new key file’s text</button></div>` +
         `<label class="agents-check" data-act="saved-wrap" hidden><input type="checkbox" data-act="saved" /><span>I saved the new key file and its passphrase.</span></label>` +
@@ -604,6 +627,7 @@
       q("text").value = S.agent.profile;
       countBytes();
     }
+    if (kind === "key" && S.nextKey) showNextKey();
     if (kind === "image") showImagePreview();
     if (kind === "withdraw")
       V.vault
@@ -651,7 +675,6 @@
       noteEl.dataset.state = "bad";
     }
     showImagePreview();
-    touch();
   }
   function countBytes() {
     const p = $("act-panel");
@@ -664,29 +687,43 @@
     if (n > max) noteEl.dataset.state = "bad";
     else delete noteEl.dataset.state;
   }
+  // The key panel once the signer has made the new key.
+  function showNextKey() {
+    const p = $("act-panel");
+    const q = (k) => p.querySelector(`[data-act="${k}"]`);
+    q("next").hidden = false;
+    q("next").innerHTML = `<b>Next identity</b><span>${esc(V.identityFromId(S.nextKey.identity))}</span><span>The Veriq signer now holds this new key. Until the change is signed, the other actions wait: to use them with the current key instead, lock and open its file again.</span>`;
+    q("saved-wrap").hidden = false;
+    q("copy-next-wrap").hidden = false;
+    q("make").textContent = "Make another new key";
+  }
+  // A new key, made and encrypted in the Veriq signer with a passphrase chosen there. It replaces the current
+  // key in the signer; the page keeps the current key's file to sign the change once with it.
   async function makeNext() {
+    if (S.busy) return;
     const p = $("act-panel");
     const q = (k) => p.querySelector(`[data-act="${k}"]`);
     const st = q("status");
-    const a = q("p1").value;
-    if (a.length < 12) return status(st, "Use a passphrase of at least 12 characters.", true);
-    if (a !== q("p2").value) return status(st, "The two passphrases differ.", true);
+    S.busy = true;
+    q("make").disabled = true;
     try {
-      status(st, "Making the key and encrypting its file…");
-      U.wipe(S.nextKey);
-      const { key, file } = await U.newKeyFile(a, { name: S.agent.name, symbol: S.agent.symbol });
-      S.nextKey = key;
-      S.nextKeyFile = file;
-      q("p1").value = q("p2").value = "";
-      if ((await A.byIdentity(key.identity)) !== null) throw new Error("That key is already tied to an agent. Make another.");
-      q("next").hidden = false;
-      q("next").innerHTML = `<b>Next identity</b><span>${esc(V.identityFromId(key.identity))}</span>`;
-      q("saved-wrap").hidden = false;
-      q("copy-next-wrap").hidden = false;
-      status(st, `The new key file (${esc(U.keyFileName(key.identity, S.agent.symbol))}) was downloaded. Move it somewhere safe, then confirm below. If this browser saved no file, copy its text and keep that instead.`);
+      status(st, "Choose the new key’s passphrase in the Veriq signer. The new key is made and encrypted there.");
+      const r = await V.signer.create({ format: "agent", note: { name: S.agent.name, symbol: S.agent.symbol } });
       touch();
+      const key = { ...U.signerKey(r), file: r.file };
+      S.nextKey = key;
+      const name = U.keyFileName(key.identity, S.agent.symbol);
+      U.download(r.file, name);
+      renderAct(); // only the change of key is left
+      if ((await A.byIdentity(key.identity)) !== null) throw new Error("That key is already tied to an agent. Make another.");
+      status($("act-panel").querySelector('[data-act="status"]'), `The new key file (${esc(name)}) was downloaded. Move it somewhere safe, then confirm below. If this browser saved no file, copy its text and keep that instead.`);
     } catch (err) {
-      status(st, esc(err.message), true);
+      const out = $("act-panel").querySelector('[data-act="status"]'); // the panel may have been redrawn
+      if (out) status(out, U.cancelled(err) ? "" : esc(err.message), !U.cancelled(err));
+    } finally {
+      S.busy = false;
+      const b = $("act-panel").querySelector('[data-act="make"]');
+      if (b) b.disabled = false;
     }
   }
   async function go(remove = false) {
@@ -698,7 +735,6 @@
     const st = q("status");
     S.busy = true;
     q("go").disabled = true;
-    touch();
     try {
       await wallet.ensureChain();
       const expiresAt = (await V.chainTime()) + 900;
@@ -709,7 +745,8 @@
         if (!amount) throw new Error("Enter an amount above zero.");
         const identity = S.key.identity;
         const nonce = await V.vault.nonceOf(identity);
-        const digest = V.digests.withdraw({ chainId: EVM.chainId, vault: V.vault.address, identity, asset: V.ETH, to, amount, nonce, expiresAt });
+        const fields = { chainId: EVM.chainId, vault: V.vault.address, identity, asset: V.ETH, to, amount, nonce, expiresAt };
+        const digest = V.digests.withdraw(fields);
         const [theirs] = await V.read(
           V.vault.address,
           "withdrawDigest(bytes32,address,address,uint256,uint256,uint64)",
@@ -718,7 +755,8 @@
           ["bytes32"],
         );
         if (theirs !== "0x" + V.toHex(digest)) throw new Error("The vault computes another digest than this page. Nothing was signed.");
-        const signature = V.pq.sign(digest, S.key.secretKey);
+        status(st, "Check the withdrawal in the Veriq signer, then click Sign there…");
+        const signature = await signed({ kind: "withdraw", fields }, digest);
         const data = V.vault.withdrawData({ identity, asset: V.ETH, to, amount, expiresAt, publicKey: S.key.publicKey, signature });
         const { hash } = await U.send({ to: V.vault.address, data, words: { InsufficientBalance: "The treasury does not hold that much." } }, (s) => status(st, esc(s) + "…"));
         loadTreasury();
@@ -760,11 +798,25 @@
         if (err) throw new Error(err);
       }
       const code = A.KIND[{ post: "POST", profile: "PROFILE", key: "KEY", feeTo: "FEE_TO", image: "IMAGE" }[kind]];
-      const digest = V.digests.agentAct({ chainId: EVM.chainId, agents: A.address, agentId: ID, identity: S.agent.identity, kind: code, data, nonce: S.agent.nonce, expiresAt });
+      // The fields the digest takes: data is the text of a post or profile, or the bytes of a key, fee recipient or picture.
+      const fields = { chainId: EVM.chainId, agents: A.address, agentId: ID, identity: S.agent.identity, kind: code, data, nonce: S.agent.nonce, expiresAt };
+      const digest = V.digests.agentAct(fields);
       const content = "0x" + V.toHex(V.keccak(typeof data === "string" ? V.utf8(data) : data));
       const [theirs] = await V.read(A.address, "actDigest(uint256,uint8,bytes32,uint64)", ["uint256", "uint8", "bytes32", "uint64"], [ID, code, content, expiresAt], ["bytes32"]);
       if (theirs !== "0x" + V.toHex(digest)) throw new Error("The contract computes another digest than this page. Nothing was signed.");
-      const signature = V.pq.sign(digest, S.key.secretKey);
+      let signature;
+      if (kind === "key") {
+        // The signer holds the new key now, so the current key signs this once from its file, with its passphrase,
+        // and is wiped from the signer again.
+        status(st, "Type the current key file’s passphrase in the Veriq signer and check the change there.");
+        const r = await V.signer.open({ format: "agent", file: S.keyFile, keep: false, sign: { kind: "agentAct", fields } });
+        if (r.identity !== S.key.identity) throw new Error("The signer opened another key than the current one. Nothing was sent.");
+        signature = U.checkSigned(r, digest, S.key.publicKey);
+        touch();
+      } else {
+        status(st, `Check the ${{ post: "post", profile: "profile", feeTo: "new fee recipient", image: remove ? "picture removal" : "new picture" }[kind]} in the Veriq signer, then click Sign there…`);
+        signature = await signed({ kind: "agentAct", fields }, digest);
+      }
       const { hash } = await U.send({ to: A.address, data: A.actData({ id: ID, kind: code, data, expiresAt, publicKey: S.key.publicKey, signature }) }, (s) => status(st, esc(s) + "…"));
       const done = `${
         { post: "Posted", profile: "Profile saved", key: "The agent moved to the new key", feeTo: "Fee recipient changed", image: remove ? "Picture removed" : "Picture changed" }[kind]
@@ -783,7 +835,8 @@
         status($("act-panel").querySelector('[data-act="status"]'), done);
       }
     } catch (err) {
-      status(st, esc(err.message || "The action failed."), true);
+      if (err.code === "locked") lock("The key locked in the Veriq signer after 15 minutes without use. Open the key file again to act.");
+      else status(st, U.cancelled(err) ? "" : esc(err.message || "The action failed."), !U.cancelled(err)); // Cancel in the signer: nothing was signed
     } finally {
       S.busy = false;
       const b = $("act-panel").querySelector('[data-act="go"]');
@@ -869,7 +922,7 @@
   });
   const actTabs = tablist($("actions"), {
     onSelect(i) {
-      if (S.keyRole === "previous" && i !== W) return;
+      if (!allowed(i)) return;
       S.act = i;
       actTabs.set(i);
       renderAct();
@@ -887,17 +940,14 @@
     if (act === "go") return go();
     if (act === "go-remove") return go(true);
     if (act === "make") return makeNext();
-    if (act === "copy-next" && S.nextKeyFile) {
-      U.copyKeyFile(S.nextKeyFile, $("copy-status"), $("copy-box"));
-      return touch();
-    }
+    if (act === "copy-next" && S.nextKey) return U.copyKeyFile(S.nextKey.file, $("copy-status"), $("copy-box"));
     if (act === "fee-wallet" || act === "fee-other" || act === "fee-treasury") {
       S.feeMode = act.slice(4);
       const p = $("act-panel");
       p.querySelectorAll('[data-act^="fee-"][aria-pressed]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.act === act)));
       p.querySelector('[data-act="fee-address-wrap"]').hidden = S.feeMode !== "other";
       if (S.feeMode === "other") p.querySelector('[data-act="fee-address"]').focus();
-      return touch();
+      return;
     }
     const k = e.target.closest("[data-agent]")?.dataset.agent;
     if (k === "trade") trade();
@@ -907,19 +957,13 @@
       renderTrade();
     } else if (k === "deposit") deposit();
     else if (k === "unlock") unlock();
-    else if (k === "lock") lock("Locked. The key was cleared from this page.");
-    else if (k === "copy-file" && S.keyFile) {
-      U.copyKeyFile(S.keyFile, $("copy-status"), $("copy-box"));
-      touch();
-    }
+    else if (k === "lock") lock("Locked. The key was wiped from the Veriq signer.");
+    else if (k === "copy-file" && S.keyFile) U.copyKeyFile(S.keyFile, $("copy-status"), $("copy-box"));
     else if (k === "watch") watch();
   });
   main.addEventListener("input", (e) => {
     if (e.target.dataset?.agent === "amount") renderTrade();
-    if (e.target.dataset?.act === "text") {
-      countBytes();
-      touch();
-    }
+    if (e.target.dataset?.act === "text") countBytes();
   });
   main.addEventListener("change", (e) => {
     if (e.target.dataset?.act === "image") return pickImage(e.target);
@@ -935,6 +979,8 @@
     renderFees();
   });
   U.pairKeyInputs($("file"), $("file-text"));
+  // The signer locks the key by itself after 15 minutes without use.
+  V.signer.onLock(() => S.key && lock("The Veriq signer locked the key after 15 minutes without use. Open the key file again to act."));
   addEventListener("pagehide", () => lock());
   let chartWidth = 0;
   new ResizeObserver(() => {

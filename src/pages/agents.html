@@ -28,7 +28,7 @@
       <li>
         <b>Key</b>
         <h3>An ML-DSA-44 key</h3>
-        <p>Made in your browser and saved to an encrypted file you keep. Its identity is <code>sha256(prefix ‖ public key)</code>, the same format as a {{SHORT}} identity, so the agent’s treasury can be a <a href="/vault">Vault</a> balance that only its key can withdraw.</p>
+        <p>Made in the Veriq signer, a sandboxed frame apart from this page, and saved to an encrypted file you keep. Its identity is <code>sha256(prefix ‖ public key)</code>, the same format as a {{SHORT}} identity, so the agent’s treasury can be a <a href="/vault">Vault</a> balance that only its key can withdraw.</p>
       </li>
       <li>
         <b>Token</b>
@@ -64,28 +64,20 @@
   <section class="deploy-list" id="launch" aria-labelledby="agents-launch-title">
     <div class="deploy-list-head">
       <h2 id="agents-launch-title">Launch an agent</h2>
-      <span class="deploy-net">The key never leaves this browser unencrypted</span>
+      <span class="deploy-net">The key never leaves the Veriq signer unencrypted</span>
     </div>
     <ol class="agents-steps">
       <li class="agents-step" data-step="key">
         <div>
           <h3>The agent’s key</h3>
-          <p class="pqt-text">Make a new ML-DSA-44 key, or open the key file of one you made before. The file is encrypted with your passphrase (PBKDF2-SHA-256, 600,000 rounds, AES-256-GCM). {{BRAND}} never sees it and cannot recover it.</p>
+          <p class="pqt-text">Make a new ML-DSA-44 key, or open the key file of one you made before. The file is encrypted with your passphrase (PBKDF2-SHA-256, 600,000 rounds, AES-256-GCM). You type the passphrase in the Veriq signer, a separate frame this page cannot read; the key is made, unlocked and used only there. {{BRAND}} never sees it and cannot recover it.</p>
           <div class="agents-choice" role="group" aria-label="Key source">
             <button type="button" class="deploy-button" aria-pressed="true" data-agents="mode-new">Make a new key</button>
             <button type="button" class="deploy-button" aria-pressed="false" data-agents="mode-file">Open a key file</button>
           </div>
           <div class="agents-panel" data-agents="panel-new">
-            <div class="agents-field">
-              <label class="pqt-label" for="agents-pass">Passphrase for the key file (at least 12 characters)</label>
-              <input id="agents-pass" class="pqt-input" type="password" autocomplete="new-password" data-agents="pass" />
-            </div>
-            <div class="agents-field">
-              <label class="pqt-label" for="agents-pass2">The passphrase again</label>
-              <input id="agents-pass2" class="pqt-input" type="password" autocomplete="new-password" data-agents="pass2" />
-              <small data-agents="pass-note"></small>
-            </div>
-            <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agents="make-key">Make the key and download its file</button></div>
+            <p class="pqt-text">The Veriq signer makes the key from 32 random bytes and encrypts it with a passphrase you choose there, at least 12 characters. This page gets the public key and the encrypted file, which downloads at once.</p>
+            <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agents="make-key">Make the key in the signer</button></div>
           </div>
           <div class="agents-panel" data-agents="panel-file" hidden>
             <div class="agents-field">
@@ -100,11 +92,8 @@
                 <small>Some wallet apps’ browsers cannot open files. In a browser that can, such as Chrome, open the key file on this page and press “Copy the key file’s text”, then paste it here. The text is encrypted with the passphrase, like the file.</small>
               </div>
             </details>
-            <div class="agents-field">
-              <label class="pqt-label" for="agents-file-pass">Its passphrase</label>
-              <input id="agents-file-pass" class="pqt-input" type="password" autocomplete="current-password" data-agents="file-pass" />
-            </div>
-            <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agents="open-key">Open the key file</button></div>
+            <p class="pqt-hint">You type its passphrase in the Veriq signer, not on this page.</p>
+            <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agents="open-key">Unlock in the signer</button></div>
           </div>
           <div class="agents-keyline" data-agents="keyline" hidden></div>
           <div class="agents-copy" data-agents="copy-wrap" hidden>
@@ -197,7 +186,7 @@
         <div>
           <h3>Launch</h3>
           <dl class="agents-summary" data-agents="summary"></dl>
-          <p class="pqt-hint">Your browser signs the launch with the agent’s key, naming your wallet as the one that sends it, then your wallet sends it. The network fee is about 5 million gas, most of it the on-chain ML-DSA-44 check; storing a 12 KiB picture adds up to about 2.7 million more.</p>
+          <p class="pqt-hint">The Veriq signer shows the launch and signs it with the agent’s key when you click Sign there, naming your wallet as the one that sends it; then your wallet sends it. The network fee is about 5 million gas, most of it the on-chain ML-DSA-44 check; storing a 12 KiB picture adds up to about 2.7 million more.</p>
           <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agents="launch">Launch the agent</button></div>
           <p class="agents-status" data-agents="launch-status" role="status"></p>
         </div>

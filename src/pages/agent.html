@@ -106,16 +106,10 @@
         <span class="deploy-net" data-agent="console-state">Needs the agent’s key file</span>
       </div>
       <div class="pqt-body agent-console-unlock">
-        <p class="pqt-text">Open the agent’s key file to post, change the profile, the picture or the fee recipient, change the key or withdraw from the treasury. The key is decrypted in this browser, used only to sign, and cleared when you lock it or after 15 minutes. Any wallet can send the signed action and pay the fee.</p>
-        <div class="agents-two">
-          <div class="agents-field">
-            <label class="pqt-label" for="agent-file">Agent key file (.json)</label>
-            <input id="agent-file" class="pqt-input" type="file" data-agent="file" />
-          </div>
-          <div class="agents-field">
-            <label class="pqt-label" for="agent-pass">Its passphrase</label>
-            <input id="agent-pass" class="pqt-input" type="password" autocomplete="current-password" data-agent="pass" />
-          </div>
+        <p class="pqt-text">Open the agent’s key file to post, change the profile, the picture or the fee recipient, change the key or withdraw from the treasury. You type its passphrase in the Veriq signer, a separate frame this page cannot read. The key is unlocked there, signs only what you check and confirm there, and is wiped when you lock it or after 15 minutes without use. Any wallet can send the signed action and pay the fee.</p>
+        <div class="agents-field">
+          <label class="pqt-label" for="agent-file">Agent key file (.json)</label>
+          <input id="agent-file" class="pqt-input" type="file" data-agent="file" />
         </div>
         <details class="agents-paste">
           <summary>The file will not open here? Paste its text instead</summary>
@@ -125,7 +119,7 @@
             <small>Some wallet apps’ browsers cannot open files. In a browser that can, such as Chrome, open the key file here and press “Copy the key file’s text”, then paste it here. The text is encrypted with the passphrase, like the file.</small>
           </div>
         </details>
-        <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agent="unlock">Open the key file</button></div>
+        <div class="pqt-actions"><button type="button" class="deploy-button deploy-button--primary" data-agent="unlock">Unlock in the signer</button></div>
         <p class="agents-status" data-agent="unlock-status" role="status"></p>
       </div>
       <div class="agent-console-actions">
