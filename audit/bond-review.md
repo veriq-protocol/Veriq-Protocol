@@ -4,7 +4,7 @@
 | --- | --- |
 | Date | 2026-12-14 |
 | Scope | `contracts/src/VeriqBond.sol` (180 lines, SHA-256 `76c4d36d740be4582186f71fe43718fbce40009006a9c7d998a31304e2aaf96a`), the bond helpers in `src/lib/core.js`, the Bond tab in `public/js/vault.js`, and the bond notes in `public/js/identity.js` |
-| Reviewer | Internal review by the project, with a second independent internal pass. This is **not** an external audit. |
+| Reviewer | Internal review by the project, with a second independent internal pass. The next step is an external audit. |
 | Deployment status | Not deployed at the time of this review. Every finding below was fixed or documented before the CREATE2 address was fixed. Deployed afterwards, on December 14, 2026, at `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0` with the reviewed init code ([record](../contracts/DEPLOYMENTS.md#token-bond-on-robinhood-chain-4663)). |
 | Predicted address | `0xd47baca8c25aead7aa2c232bf3c20384183d6bc0` (same proxy and salt as the other contracts; constructor `(verifier, registry, token)`) |
 

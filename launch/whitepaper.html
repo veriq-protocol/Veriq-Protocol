@@ -164,11 +164,11 @@
   <div class="status-grid">
     <div><b>Live</b><small>Website at veriqprotocol.com, with all key handling in the browser</small></div>
     <div><b>On mainnet</b><small>Live and source-verified on Robinhood Chain and its testnet</small></div>
-    <div><b>Not audited</b><small>One internal review; no third-party audit yet</small></div>
+    <div><b>Reviewed internally</b><small>Internal reviews; next: an external audit</small></div>
     <div><b>Token live</b><small>$VERIQ on Robinhood Chain; its contract address is published at veriqprotocol.com/token</small></div>
   </div>
   <div class="note warn">
-    <p><strong>Experimental software.</strong> Veriq Protocol has not been audited by a third party. Nothing in this paper is financial, investment or legal advice, or an offer of any asset. Robinhood marks belong to Robinhood Markets, Inc. Veriq Protocol is an independent project and is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
+    <p><strong>Experimental software.</strong> Veriq Protocol has had internal reviews; the next step is an external audit. Nothing in this paper is financial, investment or legal advice, or an offer of any asset. Robinhood marks belong to Robinhood Markets, Inc. Veriq Protocol is an independent project and is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
   </div>
   <h3>Contents</h3>
   <ol class="toc">
@@ -444,7 +444,7 @@
     </tbody>
   </table>
   <p>On December 10, 2026 the contracts had an internal security review. It found no critical or high-severity issue: 1 medium, 2 low and 11 informational findings. The medium finding was that the wallet's ECDSA key alone could replace or revoke its ML-DSA-44 identity; the fix is the rotate-and-revoke design described above. Every finding was fixed or documented before deployment, and the report is published in the repository (<code>audit/internal-review.md</code>).</p>
-  <div class="note warn"><p><strong>The internal review is not an audit.</strong> An external audit by an independent firm is planned before the contracts hold meaningful value. Until then, keep vault amounts small. Security reports go to the repository's private vulnerability reporting, as described in <code>SECURITY.md</code>.</p></div>
+  <div class="note warn"><p><strong>The reviews so far are internal.</strong> An external audit by an independent firm is planned before the contracts hold meaningful value. Until then, keep vault amounts small. Security reports go to the repository's private vulnerability reporting, as described in <code>SECURITY.md</code>.</p></div>
 </section>
 
 <!-- 8 -->
@@ -512,7 +512,7 @@
     <li>Veriq Protocol, protocol specification v1, <code>contracts/PROTOCOL.md</code>, and internal security review, <code>audit/internal-review.md</code>. github.com/veriq-protocol/veriq-protocol</li>
   </ol>
   <h3>Disclaimer</h3>
-  <p class="small">Veriq Protocol is experimental software provided as is. The contracts have not been audited by a third party. Using them can result in the loss of funds. Nothing in this paper is financial, investment, tax or legal advice, or an offer or solicitation to buy or sell any asset. Estimates of quantum computing progress are published research and proposed dates, and they change. Robinhood marks belong to Robinhood Markets, Inc.; Veriq Protocol is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
+  <p class="small">Veriq Protocol is experimental software provided as is. The contracts have had internal reviews; the next step is an external audit. Using them can result in the loss of funds. Nothing in this paper is financial, investment, tax or legal advice, or an offer or solicitation to buy or sell any asset. Estimates of quantum computing progress are published research and proposed dates, and they change. Robinhood marks belong to Robinhood Markets, Inc.; Veriq Protocol is not affiliated with, endorsed by or sponsored by Robinhood Markets, Inc.</p>
 </section>
 
 </body>

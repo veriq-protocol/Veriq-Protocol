@@ -4,7 +4,7 @@
 | --- | --- |
 | Date | 2026-12-17 |
 | Scope | The Signature Lab (`/lab`), the backup test (`/backup`), the protection report (`/protection`) and the refreshed Quantum Monitor (`/monitor`): the files and hashes below, plus the link from the Identity page's backup card (`public/js/identity.js`) |
-| Reviewer | Internal review by the project, with a second independent internal pass. This is **not** an external audit. |
+| Reviewer | Internal review by the project, with a second independent internal pass. The next step is an external audit. |
 | Contracts | None added or changed. The tools only read the deployed contracts with `eth_call`; none of them sends a transaction. |
 | Status | Every finding below was fixed or documented before the tools were published. |
 

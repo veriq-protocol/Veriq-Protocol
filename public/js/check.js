@@ -441,7 +441,7 @@
       return show(
         "info",
         "An independent record, not an official channel.",
-        `<p>HEY Research Lab keeps a public record of the project, read from its public sources. It is independent: it does not speak for the project, and its page is not an audit.</p><p class="check-links"><a href="${esc(Site.href("/press#records"))}">Independent records</a></p>`,
+        `<p>HEY Research Lab keeps a public record of the project, read from its public sources. It is independent: it does not speak for the project, and its page is a record of what public sources show.</p><p class="check-links"><a href="${esc(Site.href("/press#records"))}">Independent records</a></p>`,
       );
     }
     const addr = (raw.match(ADDRESS_IN_TEXT) || [])[0];

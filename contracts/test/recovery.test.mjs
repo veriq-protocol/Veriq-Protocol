@@ -238,9 +238,13 @@ const token = await deployCode(extra.TestToken);
   await reverts("signatures with a broken byte", relayer, rec, await withdrawCall(vault, { to: bob, amount: E18, expiresAt: exp, sign: (d) => V.concat(d.slice(0, 31), new Uint8Array([d[31] ^ 1])) }), "InvalidSignature");
   await reverts("more than the vault holds", relayer, rec, await withdrawCall(vault, { to: bob, amount: 7n * E18, expiresAt: exp }), "InsufficientBalance");
   await reverts("an amount of zero", relayer, rec, await withdrawCall(vault, { to: bob, amount: 0n, expiresAt: exp }), "ZeroAmount");
+  await reverts("ETH to the zero address", relayer, rec, await withdrawCall(vault, { to: ETH, amount: E18, expiresAt: exp }), "BadRecipient");
+  await reverts("ETH to the recovery contract itself", relayer, rec, await withdrawCall(vault, { to: rec, amount: E18, expiresAt: exp }), "BadRecipient");
+  await reverts("tokens to the recovery contract itself", relayer, rec, await withdrawCall(vault, { asset: token, to: rec, amount: E18, expiresAt: exp }), "BadRecipient");
+  await reverts("tokens to the token contract", relayer, rec, await withdrawCall(vault, { asset: token, to: token, amount: E18, expiresAt: exp }), "BadRecipient");
   await reverts("an expiry in the past", relayer, rec, await withdrawCall(vault, { to: bob, amount: E18, expiresAt: t - 1 }), "Expired");
   await reverts("an expiry more than 7 days ahead", relayer, rec, await withdrawCall(vault, { to: bob, amount: E18, expiresAt: t + 8 * DAY }), "BadWindow");
-  await reverts("a token the vault does not hold", relayer, rec, await withdrawCall(vault, { asset: bob, to: bob, amount: E18, expiresAt: exp }), "InsufficientBalance");
+  await reverts("a token the vault does not hold", relayer, rec, await withdrawCall(vault, { asset: bob, to: carol, amount: E18, expiresAt: exp }), "InsufficientBalance");
   // Signed in time, submitted after the expiry.
   const late = await withdrawCall(vault, { to: bob, amount: E18, expiresAt: (await now()) + 120 });
   await warp(300);

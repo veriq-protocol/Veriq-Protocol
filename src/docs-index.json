@@ -948,6 +948,60 @@
 "text":"Bonds stay with the identity after a rotation or revocation. A signed release cannot be taken back. The token must behave as a standard ERC-20. Block time."
 },
 {
+"href":"/docs/contracts/recovery",
+"page":"Recovery vault contract",
+"title":"Recovery vault contract",
+"text":"VeriqRecovery: ETH and tokens that move only with two of three ML-DSA-44 keys. No owner; both signatures are checked on-chain."
+},
+{
+"href":"/docs/contracts/recovery#how-it-works",
+"page":"Recovery vault contract",
+"title":"How it works",
+"text":"A vault is three identities. Anyone can open a vault and deposit into it. Moving an asset out or replacing a key needs ML-DSA-44 signatures from two different keys of the vault over the same digest. One key alone moves nothing; any two keys move everything. The wallet that sends the transaction only pays the gas. No owner, admin key, upgrade path, fee, pause or rescue function. The vault id is keccak256 of the three identities in ascending order and stays the same after a key is replaced."
+},
+{
+"href":"/docs/contracts/recovery#keys",
+"page":"Recovery vault contract",
+"title":"The three keys",
+"text":"Identity backup, recovery key file (veriq-recovery-key, encrypted with a passphrase) or paper key (14 groups of 4 characters, Crockford base32 with check characters). The signing frame never gives the page a passphrase, paper key, seed or secret key. Never send a key file, paper key or passphrase to anyone."
+},
+{
+"href":"/docs/contracts/recovery#constants",
+"page":"Recovery vault contract",
+"title":"Constants",
+"text":"WITHDRAW_TYPEHASH Veriq.RecoveryWithdraw KEY_TYPEHASH Veriq.RecoveryKey MAX_WINDOW 7 days ETH address(0) verifier"
+},
+{
+"href":"/docs/contracts/recovery#write-functions",
+"page":"Recovery vault contract",
+"title":"Write functions",
+"text":"open(bytes32 a, bytes32 b, bytes32 c) 0x91a1e32e deposit(bytes32 vault) 0xb214faa5 depositToken 0x7573cd15 withdraw(bytes32 vault, address asset, address to, uint256 amount, uint64 expiresAt, Approval approval) 0xe276a0b9 replaceKey(bytes32 vault, uint8 index, bytes32 identity, uint64 expiresAt, Approval approval) 0xe228a8f7. Approval: two different positions, their public keys and signatures."
+},
+{
+"href":"/docs/contracts/recovery#read-functions",
+"page":"Recovery vault contract",
+"title":"Read functions",
+"text":"vaultId keysOf balanceOf nonceOf totalHeld vaultCount withdrawDigest keyDigest"
+},
+{
+"href":"/docs/contracts/recovery#events",
+"page":"Recovery vault contract",
+"title":"Events",
+"text":"Opened(bytes32 vault, bytes32 key0, bytes32 key1, bytes32 key2, address by) Deposited(bytes32 vault, address asset, address from, uint256 amount) Withdrawn(bytes32 vault, address asset, address to, uint256 amount, uint256 nonce, bytes32 digest, uint8 signer0, uint8 signer1) KeyReplaced(bytes32 vault, uint8 index, bytes32 previous, bytes32 identity, uint256 nonce, bytes32 digest, uint8 signer0, uint8 signer1)"
+},
+{
+"href":"/docs/contracts/recovery#errors",
+"page":"Recovery vault contract",
+"title":"Errors",
+"text":"BadKeys AlreadyOpen UnknownVault BadSigners WrongKey InvalidSignature Expired BadWindow InsufficientBalance BadRecipient ZeroAmount TransferFailed Reentrancy"
+},
+{
+"href":"/docs/contracts/recovery#trust",
+"page":"Recovery vault contract",
+"title":"What it trusts",
+"text":"Two keys you can reach: if two of the three keys are lost, nothing can leave the vault. A signed request cannot be taken back until it expires or the nonce moves. The token behaves as an ERC-20. The block time. Reviewed internally; the next step is an external audit."
+},
+{
 "href":"/docs/contracts/agents",
 "page":"Agent launchpad",
 "title":"Agent launchpad",
@@ -1455,7 +1509,7 @@
 "href":"/docs/faq#how-were-the-contracts-reviewed",
 "page":"FAQ",
 "title":"How were the contracts reviewed?",
-"text":"By internal reviews. The contracts had one internal review in December 2026. It found no critical or high-severity issues, and its fixes are in the current contracts.<!--if:repo--> Read the review report .<!--endif:repo--> A review like this is not an audit, so keep amounts small. The contracts have no owner and no upgrade path."
+"text":"By internal reviews. The verifier, the registry and the vault had one internal review before deployment in December 2026, which found no critical or high-severity issues; its fixes are in the current contracts. VeriqBond had its own review, and a full internal review of all four contracts, the site and the build on December 18, 2026 found nothing above informational in the contracts.<!--if:repo--> Read the latest review report .<!--endif:repo--> The next step is an external audit; until then, keep amounts small. The contracts have no owner and no upgrade path."
 },
 {
 "href":"/docs/faq#who-deploys-the-contracts",

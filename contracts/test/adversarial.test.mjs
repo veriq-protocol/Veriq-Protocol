@@ -932,7 +932,7 @@ await test("", "core.js digests equal the contracts' at type boundaries (uint64 
 
 await test("", "core.js EVENTS and calldata builders match the compiled ABIs", async (check) => {
   const events = new Set(
-    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...(P.VeriqAgentsV2?.abi || []), ...(P.VeriqAgentsV3?.abi || [])]
+    [...P.VeriqRegistry.abi, ...P.VeriqVault.abi, ...(P.VeriqBond?.abi || []), ...(P.VeriqAgentsV2?.abi || []), ...(P.VeriqAgentsV3?.abi || []), ...(P.VeriqRecovery?.abi || [])]
       .filter((e) => e.type === "event")
       .map((e) => `${e.name}(${e.inputs.map((i) => i.type).join(",")})`),
   );
@@ -951,6 +951,18 @@ await test("", "core.js EVENTS and calldata builders match the compiled ABIs", a
       ? [
           ["bond", V.bond.bondData(1n, 1), P.VeriqBond.methods],
           ["bond", V.bond.releaseData({ id: 0, to: alice, expiresAt: 1, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) }), P.VeriqBond.methods],
+        ]
+      : []),
+    ...(V.recovery && P.VeriqRecovery
+      ? [
+          ["recovery", V.recovery.openData([ZERO32, ZERO32, ZERO32]), P.VeriqRecovery.methods],
+          ["recovery", V.recovery.depositData(ZERO32), P.VeriqRecovery.methods],
+          ["recovery", V.recovery.depositTokenData(ZERO32, alice, 1n), P.VeriqRecovery.methods],
+          ...["withdrawData", "replaceKeyData"].map((f) => [
+            "recovery",
+            V.recovery[f]({ vault: ZERO32, asset: ZERO_ADDR, to: alice, amount: 1n, index: 0, next: ZERO32, expiresAt: 1, approvals: [0, 1].map((index) => ({ index, publicKey: new Uint8Array(1312), signature: new Uint8Array(2420) })) }),
+            P.VeriqRecovery.methods,
+          ]),
         ]
       : []),
     // core.js speaks to the launchpad's versions 3 (V.agents) and 2 (V.agentsV2) with the same builders; version 1

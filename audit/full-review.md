@@ -5,7 +5,7 @@
 | Date | 2026-12-18 |
 | Commit reviewed | `69c53d1` (the `main` branch as it was live on veriqprotocol.com) |
 | Scope | The four contracts and the `Veriq` library in `contracts/src/`; the browser code in `src/lib/core.js` and `public/js/`; the build, the dependencies, the CI workflows and the repository settings; the documentation; the live site and the deployed bytecode on Robinhood Chain |
-| Reviewer | Internal review by the project, in four separate passes (contracts; website code; repository, build and documentation; live site and chain). This is **not** an external audit. |
+| Reviewer | Internal review by the project, in four separate passes (contracts; website code; repository, build and documentation; live site and chain). The next step is an external audit. |
 | Contracts | No contract was changed. The deployed contracts have no owner or upgrade path, so nothing in them can be changed; two specification notes were corrected. |
 | Status | Every finding below is fixed, except the one Medium finding, which is documented and kept open on the roadmap, and two Informational notes that are documented. |
 
@@ -104,4 +104,4 @@ All suites were run on the reviewed commit and again after the fixes, on anvil 1
 
 - **W-04** stays open until signing runs in an isolated context. Until then, lock the key when you are done (it also locks itself after 15 minutes without use) and keep vault and bond amounts small.
 - The two dependency advisories wait for an upstream update of the sign-in packages.
-- **No external audit has been done.** This review, like the earlier ones, was carried out by the project. The scope, build and test instructions for an external auditor are in [README.md](README.md).
+- **Next: an external audit.** This review, like the earlier ones, was carried out by the project. The scope, build and test instructions for an external auditor are in [README.md](README.md).

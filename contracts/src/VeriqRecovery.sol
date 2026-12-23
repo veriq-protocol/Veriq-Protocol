@@ -57,6 +57,7 @@ contract VeriqRecovery {
     error InsufficientBalance();
     error TransferFailed();
     error ZeroAmount();
+    error BadRecipient();
     error Reentrancy();
 
     modifier nonReentrant() {
@@ -143,9 +144,11 @@ contract VeriqRecovery {
     }
 
     /// @notice Sends `amount` of `asset` (address(0) for ETH) from `vault` to `to`, signed by two of its keys
-    /// over withdrawDigest(vault, asset, to, amount, nonceOf[vault], expiresAt).
+    /// over withdrawDigest(vault, asset, to, amount, nonceOf[vault], expiresAt). The recipient cannot be the zero
+    /// address, this contract or the token itself, where the funds would be stranded.
     function withdraw(bytes32 vault, address asset, address to, uint256 amount, uint64 expiresAt, Approval calldata approval) external nonReentrant {
         if (amount == 0) revert ZeroAmount();
+        if (to == address(0) || to == address(this) || to == asset) revert BadRecipient();
         _window(expiresAt);
         uint256 balance = balanceOf[vault][asset];
         if (balance < amount) revert InsufficientBalance();

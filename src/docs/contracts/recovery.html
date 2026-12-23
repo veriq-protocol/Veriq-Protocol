@@ -1,0 +1,403 @@
+<!--{"route":"/docs/contracts/recovery","title":"Recovery vault contract · Docs | {{BRAND}}","description":"VeriqRecovery: ETH and tokens that move only with two of three ML-DSA-44 keys. No owner; both signatures are checked on-chain.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar" aria-label="Documentation">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/recovery">Recovery vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/agents">Agent launchpad</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+          <li data-nested="true"><a href="/docs/login">Sign in with {{SHORT}}</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="drawer-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/recovery">Recovery vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/agents">Agent launchpad</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+          <li data-nested="true"><a href="/docs/login">Sign in with {{SHORT}}</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc" aria-label="Page contents">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#how-it-works" aria-current="location">How it works</a></li>
+        <li><a href="#keys">The three keys</a></li>
+        <li><a href="#constants">Constants</a></li>
+        <li><a href="#write-functions">Write functions</a></li>
+        <li><a href="#read-functions">Read functions</a></li>
+        <li><a href="#events">Events</a></li>
+        <li><a href="#errors">Errors</a></li>
+        <li><a href="#trust">What it trusts</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#how-it-works" aria-current="location">How it works</a></li>
+            <li><a href="#keys">The three keys</a></li>
+            <li><a href="#constants">Constants</a></li>
+            <li><a href="#write-functions">Write functions</a></li>
+            <li><a href="#read-functions">Read functions</a></li>
+            <li><a href="#events">Events</a></li>
+            <li><a href="#errors">Errors</a></li>
+            <li><a href="#trust">What it trusts</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/contracts">Contracts overview</a><span aria-hidden="true">/</span><span aria-current="page">Recovery vault contract</span>
+      </nav>
+      <h1>Recovery vault contract</h1>
+      <p>VeriqRecovery: ETH and ERC-20 tokens that move only with two of three ML-DSA-44 keys, such as your device, a paper key and someone you trust.</p>
+    </header>
+    <section aria-labelledby="how-it-works" class="docs-section">
+      <div class="docs-heading"><h2 id="how-it-works">How it works</h2><a class="docs-heading-anchor" href="#how-it-works" aria-label="Link to section: How it works">#</a></div>
+      <p>
+        A vault is three identities: the SHA-256 commitments of three ML-DSA-44 public keys, the same identities the registry uses. Anyone can open a vault for three
+        different, non-zero identities, and anyone can deposit into it. Two things need two keys: moving an asset out (<code>withdraw</code>) and replacing one of the three
+        keys (<code>replaceKey</code>). For either, two different keys of the vault sign the same digest; the contract checks that each public key hashes to the identity at
+        its position and that each signature verifies in the ML-DSA-44 verifier.
+      </p>
+      <ul>
+        <li><strong>One key alone moves nothing.</strong> A lost or stolen key, or a stolen wallet key, is not enough.</li>
+        <li><strong>Any two keys move everything.</strong> They can also replace the third key. Keep the three apart: different places, different people.</li>
+        <li><strong>The wallet that sends the transaction only pays the gas.</strong> It cannot change the asset, the recipient, the amount or the key a request names.</li>
+        <li><strong>No owner.</strong> The contract has no owner, admin key, upgrade path, fee, pause or rescue function.</li>
+      </ul>
+      <p>
+        The vault id is <code>keccak256(abi.encode(a, b, c))</code> with the three identities in ascending order, so the same three identities always give the same vault,
+        which can be opened once. After a key is replaced, the vault keeps its id and everything it holds; read its keys with <code>keysOf</code> rather than computing an id
+        from them.
+      </p>
+      <p>
+        The contract is not deployed yet. It deploys at a fixed address computed from its code, which the <a href="/deploy">deploy page</a> shows, and the
+        <a href="/recovery">Recovery vault page</a> uses it on {{SCAN_NET}} and its testnet once it is there.
+      </p>
+    </section>
+    <section aria-labelledby="keys" class="docs-section">
+      <div class="docs-heading"><h2 id="keys">The three keys</h2><a class="docs-heading-anchor" href="#keys" aria-label="Link to section: The three keys">#</a></div>
+      <p>Any ML-DSA-44 key can be one of a vault's keys. The site makes and uses three kinds, all inside the isolated signing frame:</p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Kind</th><th scope="col">What it is</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Identity backup</th><td>Your {{SHORT}} identity, the encrypted backup made on the Identity page. Its identity is the same one the registry links to your wallet.</td></tr>
+            <tr><th scope="row">Key file</th><td>A recovery key file (<code>"type": "veriq-recovery-key"</code>): a new key, encrypted with a passphrase (PBKDF2-SHA-256, 600,000 rounds, then AES-256-GCM), with its public key and identity in the clear.</td></tr>
+            <tr><th scope="row">Paper key</th><td>A key written on paper: its 32-byte seed in 14 groups of 4 characters (Crockford base32, then 4 check characters). It is not encrypted; alone it moves nothing. A mistyped character fails the check before anything is signed.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The frame never gives the page a passphrase, a paper key, a seed or a secret key: the page gets public keys and signatures only. Never send a key file, a paper key or a passphrase to anyone.</p>
+    </section>
+    <section aria-labelledby="constants" class="docs-section">
+      <div class="docs-heading"><h2 id="constants">Constants</h2><a class="docs-heading-anchor" href="#constants" aria-label="Link to section: Constants">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>WITHDRAW_TYPEHASH</code></th><td><code>0x6544f87e0a20372c70796b857dc28680eb7fbe0efa8b4fa0d77291bd51cd5bfd</code>: <code>keccak256("Veriq.RecoveryWithdraw(uint256 chainId,address recovery,bytes32 vault,address asset,address to,uint256 amount,uint256 nonce,uint64 expiresAt)")</code></td></tr>
+            <tr><th scope="row"><code>KEY_TYPEHASH</code></th><td><code>0xf0ccb33c2eb4fb3290e140153836e74b7e4f48427570f2bb6ead838c34cdcbca</code>: <code>keccak256("Veriq.RecoveryKey(uint256 chainId,address recovery,bytes32 vault,uint8 index,bytes32 identity,uint256 nonce,uint64 expiresAt)")</code></td></tr>
+            <tr><th scope="row"><code>MAX_WINDOW</code></th><td>7 days: how far after the including block a request's <code>expiresAt</code> may be, which leaves time for the second key holder to sign</td></tr>
+            <tr><th scope="row"><code>ETH</code></th><td><code>address(0)</code>: the asset address that means ETH</td></tr>
+            <tr><th scope="row"><code>verifier</code></th><td>The MLDSA44Verifier address, immutable</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="write-functions" class="docs-section">
+      <div class="docs-heading"><h2 id="write-functions">Write functions</h2><a class="docs-heading-anchor" href="#write-functions" aria-label="Link to section: Write functions">#</a></div>
+      <p>
+        <code>withdraw</code> and <code>replaceKey</code> take an <code>Approval</code>: <code>(uint8 index0, bytes publicKey0, bytes signature0, uint8 index1, bytes publicKey1, bytes signature1)</code>.
+        The indexes are positions in <code>keysOf(vault)</code> (0, 1 or 2) and must differ; each public key must hash to the identity at its position; both signatures sign the same digest.
+      </p>
+      <details id="open" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>open(bytes32 a, bytes32 b, bytes32 c) returns (bytes32 vault)</code></summary>
+        <div class="docs-widget-body">
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x91a1e32e</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone. Opening first, for someone else, makes the same vault with the same keys.</td></tr>
+                <tr><th scope="row">Checks</th><td>Three different, non-zero identities; the vault is not open yet</td></tr>
+                <tr><th scope="row">Effects</th><td>Stores the identities in ascending order and adds one to <code>vaultCount</code></td></tr>
+                <tr><th scope="row">Event</th><td><code>Opened(vault, key0, key1, key2, by)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>BadKeys</code>, <code>AlreadyOpen</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+      <details id="deposit" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>deposit(bytes32 vault)</code> payable · <code>depositToken(bytes32 vault, address token, uint256 amount)</code></summary>
+        <div class="docs-widget-body">
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <tbody>
+                <tr><th scope="row">Selectors</th><td><code>0xb214faa5</code> · <code>0x7573cd15</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone. For a token, approve the recovery contract for the amount first.</td></tr>
+                <tr><th scope="row">Checks</th><td>The vault is open; a non-zero amount; for a token, code at its address and a successful transfer</td></tr>
+                <tr><th scope="row">Effects</th><td>Adds what actually arrived to the vault's balance and to <code>totalHeld</code> (a fee taken by the token is not credited)</td></tr>
+                <tr><th scope="row">Event</th><td><code>Deposited(vault, asset, from, amount)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>UnknownVault</code>, <code>ZeroAmount</code>, <code>TransferFailed</code>, <code>Reentrancy</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>A plain ETH transfer to the contract is refused, and tokens sent with a plain <code>transfer</code> are credited to no vault and cannot be withdrawn. Always use these two functions.</p>
+        </div>
+      </details>
+      <details id="withdraw" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>withdraw(bytes32 vault, address asset, address to, uint256 amount, uint64 expiresAt, Approval approval)</code></summary>
+        <div class="docs-widget-body">
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0xe276a0b9</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone with the two signatures; the caller only pays the gas</td></tr>
+                <tr><th scope="row">Digest</th><td><code>withdrawDigest(vault, asset, to, amount, nonceOf(vault), expiresAt)</code></td></tr>
+                <tr><th scope="row">Checks</th><td>A non-zero amount; <code>to</code> is not the zero address, the contract or the token; the expiry has not passed and is at most <code>MAX_WINDOW</code> ahead; the vault holds the amount; two different positions with matching keys and valid signatures</td></tr>
+                <tr><th scope="row">Effects</th><td>Adds one to the vault's nonce, takes the amount from its balance and <code>totalHeld</code>, then sends it. A token that takes a fee from the sender is charged to this vault.</td></tr>
+                <tr><th scope="row">Event</th><td><code>Withdrawn(vault, asset, to, amount, nonce, digest, signer0, signer1)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>ZeroAmount</code>, <code>BadRecipient</code>, <code>Expired</code>, <code>BadWindow</code>, <code>InsufficientBalance</code>, <code>UnknownVault</code>, <code>BadSigners</code>, <code>WrongKey</code>, <code>InvalidSignature</code>, <code>TransferFailed</code>, <code>Reentrancy</code></td></tr>
+                <tr><th scope="row">Gas</th><td>About 8.6 million on a local chain: almost all of it is the two ML-DSA-44 signature checks</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+      <details id="replace-key" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>replaceKey(bytes32 vault, uint8 index, bytes32 identity, uint64 expiresAt, Approval approval)</code></summary>
+        <div class="docs-widget-body">
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0xe228a8f7</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone with the two signatures</td></tr>
+                <tr><th scope="row">Digest</th><td><code>keyDigest(vault, index, identity, nonceOf(vault), expiresAt)</code></td></tr>
+                <tr><th scope="row">Checks</th><td>A position from 0 to 2; a new identity that is non-zero and not one of the vault's keys; the expiry rules above; two different current keys with valid signatures</td></tr>
+                <tr><th scope="row">Effects</th><td>Adds one to the vault's nonce and puts the new identity at the position. The vault keeps its id and its balances; the old key can no longer sign for it.</td></tr>
+                <tr><th scope="row">Event</th><td><code>KeyReplaced(vault, index, previous, identity, nonce, digest, signer0, signer1)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>BadKeys</code>, <code>Expired</code>, <code>BadWindow</code>, <code>UnknownVault</code>, <code>BadSigners</code>, <code>WrongKey</code>, <code>InvalidSignature</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Use it for a lost or exposed key: the two keys you still hold put a new key in its place.</p>
+        </div>
+      </details>
+    </section>
+    <section aria-labelledby="read-functions" class="docs-section">
+      <div class="docs-heading"><h2 id="read-functions">Read functions</h2><a class="docs-heading-anchor" href="#read-functions" aria-label="Link to section: Read functions">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Function</th><th scope="col">Returns</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>vaultId(bytes32 a, bytes32 b, bytes32 c)</code></th><td>The id three identities open, in any order</td></tr>
+            <tr><th scope="row"><code>keysOf(bytes32 vault)</code></th><td>The vault's three identities by position; all zero for a vault that is not open</td></tr>
+            <tr><th scope="row"><code>balanceOf(bytes32 vault, address asset)</code></th><td>What the vault holds of an asset (<code>address(0)</code> for ETH)</td></tr>
+            <tr><th scope="row"><code>nonceOf(bytes32 vault)</code></th><td>How many actions the vault has taken. Every request names the nonce it was signed for.</td></tr>
+            <tr><th scope="row"><code>totalHeld(address asset)</code></th><td>What all vaults hold of an asset; anyone can compare it with the contract's balance</td></tr>
+            <tr><th scope="row"><code>vaultCount()</code></th><td>How many vaults have been opened</td></tr>
+            <tr><th scope="row"><code>withdrawDigest(…)</code>, <code>keyDigest(…)</code></th><td><code>keccak256(abi.encode(TYPEHASH, chainId, recovery, vault, …fields, nonce, expiresAt))</code>, as the signer frame builds them</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="events" class="docs-section">
+      <div class="docs-heading"><h2 id="events">Events</h2><a class="docs-heading-anchor" href="#events" aria-label="Link to section: Events">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Event</th><th scope="col">Topic 0</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>Opened(bytes32 indexed vault, bytes32 key0, bytes32 key1, bytes32 key2, address indexed by)</code></th><td><code>0x46d07c6d0d4a208aa7a10b01052bd9f62b81b889b498264b257f732ae435d917</code></td></tr>
+            <tr><th scope="row"><code>Deposited(bytes32 indexed vault, address indexed asset, address indexed from, uint256 amount)</code></th><td><code>0xcfccc5211684bc31ce945214025a7453ba30a1ffcc38fcb691ce742437f3f256</code></td></tr>
+            <tr><th scope="row"><code>Withdrawn(bytes32 indexed vault, address indexed asset, address indexed to, uint256 amount, uint256 nonce, bytes32 digest, uint8 signer0, uint8 signer1)</code></th><td><code>0x4aa96fbfda4584c348e9a8f48b643284077ee83533c27f55305ae028ca363f04</code></td></tr>
+            <tr><th scope="row"><code>KeyReplaced(bytes32 indexed vault, uint8 indexed index, bytes32 previous, bytes32 identity, uint256 nonce, bytes32 digest, uint8 signer0, uint8 signer1)</code></th><td><code>0x9d7a8b3391156f9696dbff9097643cb0920b49ed9ffc52b58b0bf1fe511831b4</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="errors" class="docs-section">
+      <div class="docs-heading"><h2 id="errors">Errors</h2><a class="docs-heading-anchor" href="#errors" aria-label="Link to section: Errors">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Error</th><th scope="col">Selector</th><th scope="col">When</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>BadKeys()</code></th><td><code>0x1496d19e</code></td><td>Opening with a zero or repeated identity; a new key that is zero or already in the vault; a position over 2</td></tr>
+            <tr><th scope="row"><code>AlreadyOpen()</code></th><td><code>0x965f8d94</code></td><td>The three identities already make an open vault</td></tr>
+            <tr><th scope="row"><code>UnknownVault()</code></th><td><code>0x48b946d7</code></td><td>The vault is not open</td></tr>
+            <tr><th scope="row"><code>BadSigners()</code></th><td><code>0x8f806202</code></td><td>The two positions are the same, or one is over 2</td></tr>
+            <tr><th scope="row"><code>WrongKey()</code></th><td><code>0x431e1648</code></td><td>A public key does not hash to the identity at its position</td></tr>
+            <tr><th scope="row"><code>InvalidSignature()</code></th><td><code>0x8baa579f</code></td><td>A signature does not verify for this digest</td></tr>
+            <tr><th scope="row"><code>Expired()</code></th><td><code>0x203d82d8</code></td><td>The block time is after <code>expiresAt</code></td></tr>
+            <tr><th scope="row"><code>BadWindow()</code></th><td><code>0x5419376a</code></td><td><code>expiresAt</code> is more than 7 days ahead</td></tr>
+            <tr><th scope="row"><code>InsufficientBalance()</code></th><td><code>0xf4d678b8</code></td><td>The vault holds less than the amount (or than a sender-side token fee on top)</td></tr>
+            <tr><th scope="row"><code>BadRecipient()</code></th><td><code>0x67a2cc26</code></td><td><code>to</code> is the zero address, the recovery contract or the token</td></tr>
+            <tr><th scope="row"><code>ZeroAmount()</code></th><td><code>0x1f2a2005</code></td><td>An amount of zero, or nothing arrived</td></tr>
+            <tr><th scope="row"><code>TransferFailed()</code></th><td><code>0x90b8ec18</code></td><td>The ETH or token transfer failed, or the token has no code</td></tr>
+            <tr><th scope="row"><code>Reentrancy()</code></th><td><code>0xab143c06</code></td><td>A call came back into a deposit or a withdrawal</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="trust" class="docs-section">
+      <div class="docs-heading"><h2 id="trust">What it trusts</h2><a class="docs-heading-anchor" href="#trust" aria-label="Link to section: What it trusts">#</a></div>
+      <ul>
+        <li><strong>Two keys you can reach.</strong> If two of the three keys are lost, nothing can leave the vault. Check that two keys sign (a small withdrawal) before you deposit more.</li>
+        <li><strong>A signed request cannot be taken back.</strong> Once two keys have signed and shared a request, anyone can submit it until it expires or the vault's nonce moves. To cancel one, have two keys sign any other action.</li>
+        <li><strong>The token.</strong> The contract assumes a token behaves as an ERC-20. A token that pauses, blocks or rebases could delay or shorten a withdrawal.</li>
+        <li><strong>Time.</strong> Expiry checks use the block time, which the sequencer sets within its allowed range.</li>
+      </ul>
+      <p>The contract was reviewed internally before deployment (<!--if:repo--><a href="{{REPO_URL}}/blob/main/audit/recovery-review.md" target="_blank" rel="noopener noreferrer">review report</a><!--else:repo-->its review report is in the source repository<!--endif:repo-->); the next step is an external audit. See <a href="/security">Security</a>.</p>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/contracts/bond"><span>← Previous</span><strong>Bond contract</strong></a><a href="/docs/contracts/agents"><span>Next →</span><strong>Agent launchpad</strong></a>
+    </nav>
+  </main>
+</div>
