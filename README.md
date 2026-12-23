@@ -615,6 +615,8 @@ npm run export
 | `veriq-protocol-html/` | Every page as a plain `.html` file with relative links. Double-click `index.html` on a computer, or upload the folder to any host |
 | `veriq-protocol-html.zip` | The same folder, zipped |
 
+Keys are made, unlocked and used only in the signer frame (`signer.html`), which answers only pages from veriqprotocol.com or `localhost`. The folder carries the frame, so key steps work when the folder is served on `localhost` (for example `npx serve veriq-protocol-html`); opened from `file://`, from another host or as the single file, the pages can be read but the frame refuses key steps.
+
 The export is built without Privy (`node build.mjs --no-privy`), because Privy only runs on `https://` or `localhost`; its Connect Wallet button lists browser wallets instead, and its privacy page says so. Wallet extensions do not run on `file://` pages in most browsers either. To connect a wallet, serve the site over HTTP or HTTPS. `npm run export` leaves the Privy-free build in `dist/`, so run `npm run build` again before serving the full site.
 
 ## Deployment: GitHub Pages and veriqprotocol.com

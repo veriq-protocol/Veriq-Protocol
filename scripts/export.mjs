@@ -32,8 +32,10 @@ function walk(dir) {
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 }
+// signer.html is not a page: it is the sandboxed frame that holds keys (scripts/build-signer.mjs). It is copied
+// into the folder as it is, below, and is not part of the single file.
 const pages = walk(dist)
-  .filter((p) => p.endsWith(".html"))
+  .filter((p) => p.endsWith(".html") && relative(dist, p) !== "signer.html")
   .map((p) => {
     const rel = relative(dist, p).split("\\").join("/");
     if (rel === "404.html") return { src: p, route: "/404", file: "404.html" };
@@ -80,7 +82,7 @@ for (const f of readdirSync(join(dist, "css")))
     join(site, "css", f),
     readFileSync(join(dist, "css", f), "utf8").replace(/url\(\/fonts\/([^)]+)\)/g, (u, font) => `url(${dataUri(join(dist, "fonts", font))})`),
   );
-for (const f of readdirSync(dist)) if (/\.(svg|png|ico|txt)$/.test(f)) cpSync(join(dist, f), join(site, f));
+for (const f of readdirSync(dist)) if (/\.(svg|png|ico|txt)$/.test(f) || f === "signer.html") cpSync(join(dist, f), join(site, f));
 
 // Docs search index: file:// pages cannot fetch JSON, so it also ships as a script.
 const index = readFileSync(join(dist, "docs-index.json"), "utf8");
