@@ -37,7 +37,6 @@ contract VeriqInbox {
     event Message(bytes32 indexed to, address indexed from, uint256 indexed id, uint256 version, bytes kemCiphertext, bytes payload);
 
     error BadKey();
-    error WrongKey();
     error InvalidSignature();
     error Expired();
     error BadWindow();

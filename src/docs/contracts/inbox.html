@@ -1,0 +1,365 @@
+<!--{"route":"/docs/contracts/inbox","title":"Inbox contract · Docs | {{BRAND}}","description":"VeriqInbox: post-quantum encrypted messages. ML-KEM-768 keys signed with ML-DSA-44 and checked on-chain; the chain carries only ciphertext.","css":["docs.css"],"js":["docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar" aria-label="Documentation">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/recovery">Recovery vault contract</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/inbox">Inbox contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/agents">Agent launchpad</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+          <li data-nested="true"><a href="/docs/login">Sign in with {{SHORT}}</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="drawer-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/recovery">Recovery vault contract</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/contracts/inbox">Inbox contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/agents">Agent launchpad</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+          <li data-nested="true"><a href="/docs/login">Sign in with {{SHORT}}</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc" aria-label="Page contents">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#how-it-works" aria-current="location">How it works</a></li>
+        <li><a href="#keys">The inbox key</a></li>
+        <li><a href="#format">Message format</a></li>
+        <li><a href="#constants">Constants</a></li>
+        <li><a href="#write-functions">Write functions</a></li>
+        <li><a href="#read-functions">Read functions</a></li>
+        <li><a href="#events">Events</a></li>
+        <li><a href="#errors">Errors</a></li>
+        <li><a href="#trust">What it trusts</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#how-it-works" aria-current="location">How it works</a></li>
+            <li><a href="#keys">The inbox key</a></li>
+            <li><a href="#format">Message format</a></li>
+            <li><a href="#constants">Constants</a></li>
+            <li><a href="#write-functions">Write functions</a></li>
+            <li><a href="#read-functions">Read functions</a></li>
+            <li><a href="#events">Events</a></li>
+            <li><a href="#errors">Errors</a></li>
+            <li><a href="#trust">What it trusts</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><a href="/docs/contracts">Contracts overview</a><span aria-hidden="true">/</span><span aria-current="page">Inbox contract</span>
+      </nav>
+      <h1>Inbox contract</h1>
+      <p>VeriqInbox: post-quantum encrypted messages between ML-DSA-44 identities, with ML-KEM-768 keys signed by those identities and checked on-chain.</p>
+    </header>
+    <section aria-labelledby="how-it-works" class="docs-section">
+      <div class="docs-heading"><h2 id="how-it-works">How it works</h2><a class="docs-heading-anchor" href="#how-it-works" aria-label="Link to section: How it works">#</a></div>
+      <ol>
+        <li><strong>The recipient publishes an inbox key.</strong> An ML-KEM-768 (FIPS 203) encapsulation key, signed with the identity's ML-DSA-44 key. The contract checks the signature in the Veriq ML-DSA-44 verifier and stores the key with a version number.</li>
+        <li><strong>The sender encrypts in the browser.</strong> A fresh ML-KEM-768 encapsulation to that key gives a shared secret; HKDF-SHA-256 turns it into an AES-256-GCM key; the text is encrypted with it. Optionally, the sender signs the text with its own ML-DSA-44 key, inside the encryption.</li>
+        <li><strong>The chain carries the ciphertext.</strong> <code>send</code> checks the sizes and the key version and emits the ML-KEM ciphertext and the AES-GCM payload in an event. Nothing is stored.</li>
+        <li><strong>The recipient decrypts in the signer frame.</strong> The inbox key is derived from the identity inside the isolated signing frame, so the decryption key never reaches the page.</li>
+      </ol>
+      <ul>
+        <li><strong>What is public:</strong> the recipient's identity, the sending wallet, the time, the message size and the key version. Only the text is encrypted.</li>
+        <li><strong>No owner.</strong> The contract has no owner, admin key, upgrade path or fee, and it holds no ETH or tokens.</li>
+      </ul>
+      <p>
+        The contract is not deployed yet. It deploys at a fixed address computed from its code, which the <a href="/deploy">deploy page</a> shows, and the
+        <a href="/messages">Messages page</a> uses it on {{SCAN_NET}} and its testnet once it is there.
+      </p>
+    </section>
+    <section aria-labelledby="keys" class="docs-section">
+      <div class="docs-heading"><h2 id="keys">The inbox key</h2><a class="docs-heading-anchor" href="#keys" aria-label="Link to section: The inbox key">#</a></div>
+      <p>
+        The site derives an identity's ML-KEM-768 key pair from its ML-DSA-44 secret key, inside the signer frame: HKDF-SHA-256 with salt <code>"Veriq Inbox Key v1"</code> and info
+        <code>"ML-KEM-768"</code> gives the 64-byte ML-KEM-768 key-generation seed. The same identity always gives the same inbox key, so the identity backup also restores the inbox, and
+        messages sent before a restore stay readable. The frame signs a publication only for this key of its own, or for an empty key that takes the inbox down.
+      </p>
+      <p>There is no forward secrecy: whoever later holds the identity's backup and passphrase can read every message sent to it. Keep the backup as safe as your messages need to be, and never send it or the passphrase to anyone.</p>
+    </section>
+    <section aria-labelledby="format" class="docs-section">
+      <div class="docs-heading"><h2 id="format">Message format</h2><a class="docs-heading-anchor" href="#format" aria-label="Link to section: Message format">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Part</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">KEM ciphertext</th><td>1,088 bytes: <code>ML-KEM-768.Encaps(inbox key)</code>, a fresh encapsulation for every message</td></tr>
+            <tr><th scope="row">Context</th><td><code>abi.encode(uint256 chainId, address inbox, bytes32 to, uint256 version, address from)</code>, where <code>from</code> is the wallet that sends the transaction</td></tr>
+            <tr><th scope="row">AES key</th><td><code>HKDF-SHA-256(shared secret, no salt, "Veriq Inbox v1" ‖ context, 32 bytes)</code></td></tr>
+            <tr><th scope="row">Payload</th><td>12-byte random IV ‖ AES-256-GCM ciphertext ‖ 16-byte tag, with the context as additional data; 28 to 8,192 bytes</td></tr>
+            <tr><th scope="row">Plaintext</th><td><code>0x01</code> ‖ flags ‖ (when <code>flags = 0x01</code>: the sender's 1,312-byte ML-DSA-44 public key ‖ its 2,420-byte signature) ‖ the UTF-8 text. The site sends at most 4,000 bytes of text.</td></tr>
+            <tr><th scope="row">Sender signature</th><td>Over <code>messageDigest(identity, to, keccak256(text))</code>; checked by the recipient's browser, never by the contract</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Because the context names the network, the contract, the recipient, the key version and the sending wallet, a copy of a message sent again by another wallet, to another inbox or for another version does not decrypt.</p>
+    </section>
+    <section aria-labelledby="constants" class="docs-section">
+      <div class="docs-heading"><h2 id="constants">Constants</h2><a class="docs-heading-anchor" href="#constants" aria-label="Link to section: Constants">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>KEY_TYPEHASH</code></th><td><code>0x08b4de00b6bde818faaa038e3f85834c7c722e19adabb5102fffaa1788c5b74e</code>: <code>keccak256("Veriq.InboxKey(uint256 chainId,address inbox,bytes32 identity,bytes32 kemKey,uint256 version,uint64 expiresAt)")</code></td></tr>
+            <tr><th scope="row"><code>MESSAGE_TYPEHASH</code></th><td><code>0x8d718a923fccffef6549ce043ce2c44f684098b3d3d00d64e2817a35b048d5ea</code>: <code>keccak256("Veriq.InboxMessage(uint256 chainId,address inbox,bytes32 identity,bytes32 to,bytes32 text)")</code></td></tr>
+            <tr><th scope="row"><code>KEM_KEY_BYTES</code></th><td>1,184 (an ML-KEM-768 encapsulation key)</td></tr>
+            <tr><th scope="row"><code>KEM_CIPHERTEXT_BYTES</code></th><td>1,088 (an ML-KEM-768 ciphertext)</td></tr>
+            <tr><th scope="row"><code>MAX_PAYLOAD</code></th><td>8,192 bytes</td></tr>
+            <tr><th scope="row"><code>MAX_WINDOW</code></th><td>1 day: how far after the including block a publication's <code>expiresAt</code> may be</td></tr>
+            <tr><th scope="row"><code>verifier</code></th><td>The MLDSA44Verifier address, immutable</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="write-functions" class="docs-section">
+      <div class="docs-heading"><h2 id="write-functions">Write functions</h2><a class="docs-heading-anchor" href="#write-functions" aria-label="Link to section: Write functions">#</a></div>
+      <details id="publish-key" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>publishKey(bytes kemKey, uint64 expiresAt, bytes publicKey, bytes signature) returns (uint256 version)</code></summary>
+        <div class="docs-widget-body">
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0x47d20887</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone with the identity's signature; the caller only pays the gas. The identity is the commitment of <code>publicKey</code>.</td></tr>
+                <tr><th scope="row">Digest</th><td><code>keyDigest(identity, keccak256(kemKey), versionOf(identity) + 1, expiresAt)</code></td></tr>
+                <tr><th scope="row">Checks</th><td>A key of 1,184 bytes, or empty to take the inbox down; the expiry has not passed and is at most <code>MAX_WINDOW</code> ahead; a valid ML-DSA-44 signature</td></tr>
+                <tr><th scope="row">Effects</th><td>Adds one to the identity's version and stores the key (or removes it)</td></tr>
+                <tr><th scope="row">Event</th><td><code>KeyPublished(identity, version, kemKeyHash, kemKey, digest)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>BadKey</code>, <code>Expired</code>, <code>BadWindow</code>, <code>InvalidSignature</code></td></tr>
+                <tr><th scope="row">Gas</th><td>About 5.2 million on a local chain, almost all of it the ML-DSA-44 signature check</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The contract checks only the key's length. A sender's browser runs FIPS 203's input check and refuses a key that is not a valid ML-KEM-768 key before anything is sent.</p>
+        </div>
+      </details>
+      <details id="send" class="docs-endpoint">
+        <summary><span class="docs-method docs-method-post">WRITE</span><code>send(bytes32 to, uint256 version, bytes kemCiphertext, bytes payload) returns (uint256 id)</code></summary>
+        <div class="docs-widget-body">
+          <div class="docs-table-wrap" tabindex="0">
+            <table>
+              <tbody>
+                <tr><th scope="row">Selector</th><td><code>0xeffd1c50</code></td></tr>
+                <tr><th scope="row">Caller</th><td>Anyone. The sending wallet is part of the encryption context.</td></tr>
+                <tr><th scope="row">Checks</th><td><code>to</code> has a published key; <code>version</code> is its current version; a 1,088-byte KEM ciphertext; a payload of 28 to 8,192 bytes</td></tr>
+                <tr><th scope="row">Effects</th><td>Numbers the message (<code>messageCount</code>) and emits it; stores nothing else</td></tr>
+                <tr><th scope="row">Event</th><td><code>Message(to, from, id, version, kemCiphertext, payload)</code></td></tr>
+                <tr><th scope="row">Errors</th><td><code>NoKey</code>, <code>StaleVersion</code>, <code>BadCiphertext</code>, <code>BadPayload</code></td></tr>
+                <tr><th scope="row">Gas</th><td>About 63,000 for a short message and 250,000 for the longest signed message the site sends</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+    <section aria-labelledby="read-functions" class="docs-section">
+      <div class="docs-heading"><h2 id="read-functions">Read functions</h2><a class="docs-heading-anchor" href="#read-functions" aria-label="Link to section: Read functions">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Function</th><th scope="col">Returns</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>kemKeyOf(bytes32 identity)</code></th><td>The identity's inbox key (empty when it has none) and its version</td></tr>
+            <tr><th scope="row"><code>versionOf(bytes32 identity)</code></th><td>How many times the identity has published or taken down its key</td></tr>
+            <tr><th scope="row"><code>messageCount()</code></th><td>How many messages have been sent; the next message's id</td></tr>
+            <tr><th scope="row"><code>keyDigest(…)</code>, <code>messageDigest(…)</code></th><td><code>keccak256(abi.encode(TYPEHASH, chainId, inbox, …fields))</code>, as the signer frame builds them</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Messages are read from the <code>Message</code> event: filter on the recipient's identity (topic 1) to read an inbox, or on a wallet (topic 2) to list what it sent.</p>
+    </section>
+    <section aria-labelledby="events" class="docs-section">
+      <div class="docs-heading"><h2 id="events">Events</h2><a class="docs-heading-anchor" href="#events" aria-label="Link to section: Events">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Event</th><th scope="col">Topic 0</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>KeyPublished(bytes32 indexed identity, uint256 indexed version, bytes32 kemKeyHash, bytes kemKey, bytes32 digest)</code></th><td><code>0x69de94fe8d920931a02ed4b1fa25b64f051c706b216ac8851db574719bde7cea</code></td></tr>
+            <tr><th scope="row"><code>Message(bytes32 indexed to, address indexed from, uint256 indexed id, uint256 version, bytes kemCiphertext, bytes payload)</code></th><td><code>0x7b48ec1bcd41ab0e3b29264658615617637ecfff5acf2b5fb78002d101bc9f9f</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="errors" class="docs-section">
+      <div class="docs-heading"><h2 id="errors">Errors</h2><a class="docs-heading-anchor" href="#errors" aria-label="Link to section: Errors">#</a></div>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Error</th><th scope="col">Selector</th><th scope="col">When</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><code>BadKey()</code></th><td><code>0xee9f2d53</code></td><td>A key that is neither 1,184 bytes nor empty</td></tr>
+            <tr><th scope="row"><code>Expired()</code></th><td><code>0x203d82d8</code></td><td>The block time is after <code>expiresAt</code></td></tr>
+            <tr><th scope="row"><code>BadWindow()</code></th><td><code>0x5419376a</code></td><td><code>expiresAt</code> is more than a day ahead</td></tr>
+            <tr><th scope="row"><code>InvalidSignature()</code></th><td><code>0x8baa579f</code></td><td>The signature does not verify for this key, version and expiry (or was already used)</td></tr>
+            <tr><th scope="row"><code>NoKey()</code></th><td><code>0x80246e7f</code></td><td>The recipient has no published key</td></tr>
+            <tr><th scope="row"><code>StaleVersion()</code></th><td><code>0xa9647ee2</code></td><td>The message was encrypted for a version that is not the recipient's current one</td></tr>
+            <tr><th scope="row"><code>BadCiphertext()</code></th><td><code>0xb39a1c07</code></td><td>A KEM ciphertext that is not 1,088 bytes</td></tr>
+            <tr><th scope="row"><code>BadPayload()</code></th><td><code>0x442dd415</code></td><td>A payload under 28 or over 8,192 bytes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="trust" class="docs-section">
+      <div class="docs-heading"><h2 id="trust">What it trusts</h2><a class="docs-heading-anchor" href="#trust" aria-label="Link to section: What it trusts">#</a></div>
+      <ul>
+        <li><strong>The identity's backup.</strong> The inbox key comes from it; whoever holds the backup and its passphrase can read the inbox, including old messages.</li>
+        <li><strong>The sending wallet is not post-quantum.</strong> It is known from the chain's ECDSA signature. Only a sender's ML-DSA-44 signature inside the message names the sender post-quantum, and the site says which messages carry one.</li>
+        <li><strong>Anyone can write.</strong> Sending costs only gas, so an inbox can receive junk; the site shows how many messages it could not decrypt. Taking the key down stops new messages until it is published again.</li>
+        <li><strong>A signed message is a proof.</strong> The recipient can show others that you signed that text to them. Send unsigned if you do not want that.</li>
+      </ul>
+      <p>The contract was reviewed internally before deployment (<!--if:repo--><a href="{{REPO_URL}}/blob/main/audit/inbox-review.md" target="_blank" rel="noopener noreferrer">review report</a><!--else:repo-->its review report is in the source repository<!--endif:repo-->); the next step is an external audit. See <a href="/security">Security</a>.</p>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/contracts/recovery"><span>← Previous</span><strong>Recovery vault contract</strong></a><a href="/docs/contracts/agents"><span>Next →</span><strong>Agent launchpad</strong></a>
+    </nav>
+  </main>
+</div>

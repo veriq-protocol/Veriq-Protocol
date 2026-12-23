@@ -1002,6 +1002,66 @@
 "text":"Two keys you can reach: if two of the three keys are lost, nothing can leave the vault. A signed request cannot be taken back until it expires or the nonce moves. The token behaves as an ERC-20. The block time. Reviewed internally; the next step is an external audit."
 },
 {
+"href":"/docs/contracts/inbox",
+"page":"Inbox contract",
+"title":"Inbox contract",
+"text":"VeriqInbox: post-quantum encrypted messages. ML-KEM-768 keys signed with ML-DSA-44 and checked on-chain; the chain carries only ciphertext."
+},
+{
+"href":"/docs/contracts/inbox#how-it-works",
+"page":"Inbox contract",
+"title":"How it works",
+"text":"The recipient publishes an ML-KEM-768 (FIPS 203) inbox key signed with its ML-DSA-44 key, checked by the Veriq ML-DSA-44 verifier. The sender encrypts in the browser with ML-KEM-768 and AES-256-GCM and can sign the text with its own ML-DSA-44 key inside the encryption. send emits the ciphertext; nothing is stored. The recipient decrypts in the signer frame. Public: the recipient, the sending wallet, the time, the size and the key version. No owner, admin, upgrade path or fee; holds no funds."
+},
+{
+"href":"/docs/contracts/inbox#keys",
+"page":"Inbox contract",
+"title":"The inbox key",
+"text":"Derived from the identity's ML-DSA-44 secret key in the signer frame with HKDF-SHA-256, so the identity backup restores the inbox and old messages stay readable. The frame signs a publication only for its own key or an empty key (take down). No forward secrecy: whoever holds the backup and passphrase can read the inbox. Never send the backup or passphrase to anyone."
+},
+{
+"href":"/docs/contracts/inbox#format",
+"page":"Inbox contract",
+"title":"Message format",
+"text":"KEM ciphertext 1,088 bytes. Context abi.encode(chainId, inbox, to, version, from). AES key HKDF-SHA-256 of the shared secret with info Veriq Inbox v1 and the context. Payload: 12-byte IV, AES-256-GCM ciphertext and 16-byte tag, 28 to 8,192 bytes. Plaintext: version, flags, optional sender public key and signature, UTF-8 text up to 4,000 bytes. A copy sent by another wallet does not decrypt."
+},
+{
+"href":"/docs/contracts/inbox#constants",
+"page":"Inbox contract",
+"title":"Constants",
+"text":"KEY_TYPEHASH Veriq.InboxKey MESSAGE_TYPEHASH Veriq.InboxMessage KEM_KEY_BYTES 1184 KEM_CIPHERTEXT_BYTES 1088 MAX_PAYLOAD 8192 MAX_WINDOW 1 day verifier"
+},
+{
+"href":"/docs/contracts/inbox#write-functions",
+"page":"Inbox contract",
+"title":"Write functions",
+"text":"publishKey(bytes kemKey, uint64 expiresAt, bytes publicKey, bytes signature) 0x47d20887 send(bytes32 to, uint256 version, bytes kemCiphertext, bytes payload) 0xeffd1c50"
+},
+{
+"href":"/docs/contracts/inbox#read-functions",
+"page":"Inbox contract",
+"title":"Read functions",
+"text":"kemKeyOf versionOf messageCount keyDigest messageDigest. Messages are read from the Message event by recipient (topic 1) or sending wallet (topic 2)."
+},
+{
+"href":"/docs/contracts/inbox#events",
+"page":"Inbox contract",
+"title":"Events",
+"text":"KeyPublished(bytes32 identity, uint256 version, bytes32 kemKeyHash, bytes kemKey, bytes32 digest) Message(bytes32 to, address from, uint256 id, uint256 version, bytes kemCiphertext, bytes payload)"
+},
+{
+"href":"/docs/contracts/inbox#errors",
+"page":"Inbox contract",
+"title":"Errors",
+"text":"BadKey Expired BadWindow InvalidSignature NoKey StaleVersion BadCiphertext BadPayload"
+},
+{
+"href":"/docs/contracts/inbox#trust",
+"page":"Inbox contract",
+"title":"What it trusts",
+"text":"The identity's backup holds the inbox key. The sending wallet is not post-quantum; only a sender's ML-DSA-44 signature inside the message is. Anyone can write, so junk is possible; take the key down to stop new messages. A signed message is a proof the recipient can show. Reviewed internally; the next step is an external audit."
+},
+{
 "href":"/docs/contracts/agents",
 "page":"Agent launchpad",
 "title":"Agent launchpad",

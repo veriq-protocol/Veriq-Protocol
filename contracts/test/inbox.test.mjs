@@ -283,6 +283,16 @@ let first;
   await succeeds("a message for version 3", alice, ib, m.data);
   const latest = (await V.inbox.messages({ to: B.id }))[0];
   ok(latest.version === 3n && (await read(B, latest)).text === "After the new version.", "it decrypts");
+  // The contract checks only the length of a key; a sender's browser refuses one that is not a valid
+  // ML-KEM-768 key (FIPS 203 input check), so nothing is sent to it.
+  await succeeds("X publishes 1,184 bytes that are not an ML-KEM-768 key", relayer, ib, await publishCall(X, { kemKey: new Uint8Array(1184).fill(255) }));
+  let refused = "";
+  try {
+    await message({ from: alice, to: X.id, text: "hello", version: 1n, kemKey: (await V.inbox.kemKeyOf(X.id)).kemKey });
+  } catch (err) {
+    refused = err.message;
+  }
+  ok(/not a valid ML-KEM-768 key/.test(refused), "the browser refuses to encrypt to an invalid ML-KEM-768 key");
   // Mallory publishing her own key changes nothing for Bob.
   await succeeds("Mallory publishes her key", carol, ib, await publishCall(M));
   ok(same((await V.inbox.kemKeyOf(B.id)).kemKey, B.kem.publicKey), "Bob's key is unchanged");

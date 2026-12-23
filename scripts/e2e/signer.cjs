@@ -163,7 +163,54 @@ async function waitForServer() {
     await f.click("#go");
     check((await post) === 2420, "the agent's post signature is 2,420 bytes");
 
-    // 9. The frame ignores a parent on another origin.
+    // 9. The inbox: the frame's own ML-KEM-768 key, its publication, a message signature, decryption.
+    await page.evaluate(() => Veriq.signer.lock());
+    const reopen = page.evaluate((file) => Veriq.signer.open({ format: "identity", file, keep: true }), id.file);
+    await f.waitForSelector("text=Unlock your identity");
+    await f.fill("#pass", PASS);
+    await f.click("#go");
+    await reopen;
+    const kem = await page.evaluate(() => Veriq.signer.inboxKey());
+    check(kem.identity === id.identity && kem.kemKey.length === 2368 && !JSON.stringify(kem).match(/secret|seed/i), "inboxKey gives the identity's ML-KEM-768 public key only");
+    const again = await page.evaluate(() => Veriq.signer.inboxKey());
+    check(again.kemKey === kem.kemKey, "the inbox key is the same on every request");
+    const ib = await page.evaluate(() => Veriq.deployments.contracts.inbox.address);
+    const keyFields = { chainId: 4663, inbox: ib, identity: id.identity, kemKey: "0x" + kem.kemKey, version: 1n, expiresAt: 1900000000 };
+    const foreign = await page.evaluate((k) => Veriq.signer.sign({ kind: "inboxKey", fields: { ...k, kemKey: "0x" + "ab".repeat(1184) } }).then(() => "signed", (e) => e.message), keyFields);
+    check(/did not make/.test(foreign), "the frame refuses to sign an inbox key it did not make");
+    const pub = page.evaluate((k) => Veriq.signer.sign({ kind: "inboxKey", fields: k }).then((r) => Veriq.toHex(r.digest) === Veriq.toHex(Veriq.digests.inboxKey(k))), keyFields);
+    await f.waitForSelector("text=Publish your inbox key");
+    check((await f.textContent("#view")).includes("made in this frame"), "the frame says the inbox key is its own");
+    await f.click("#go");
+    check(await pub, "the inbox key publication is signed over the digest the page computes");
+    const down = page.evaluate((k) => Veriq.signer.sign({ kind: "inboxKey", fields: { ...k, kemKey: "0x", version: 2n } }).then((r) => r.signature.length), keyFields);
+    await f.waitForSelector("text=Take your inbox key down");
+    await f.click("#go");
+    check((await down) === 2420, "a take-down (empty key) is signed");
+    const msgSig = page.evaluate(({ ib, identity }) => Veriq.signer.sign({ kind: "inboxMessage", fields: { chainId: 4663, inbox: ib, identity, to: "0x" + "33".repeat(32), text: "Meet at noon <b>tomorrow</b>" } }).then((r) => r.signature.length), { ib, identity: id.identity });
+    await f.waitForSelector("text=Sign your message");
+    check((await f.textContent("#view")).includes("Meet at noon <b>tomorrow</b>"), "the frame shows the message text, as text, before signing it");
+    await f.click("#go");
+    check((await msgSig) === 2420, "the message signature is 2,420 bytes");
+    // A message encrypted in the page to this identity's key is decrypted in the frame; one made for another
+    // recipient is not.
+    const dec = await page.evaluate(
+      async ({ ib, identity, kemKey }) => {
+        const from = "0x00000000000000000000000000000000000000bb";
+        const make = async (to) => {
+          const { kemCiphertext, payload } = await Veriq.inbox.encrypt({ chainId: 4663, inbox: ib, to, version: 1n, from, kemKey: "0x" + kemKey, plaintext: Veriq.inbox.pack({ text: "private text ✓" }) });
+          return { chainId: 4663, inbox: ib, version: 1n, from, kemCiphertext, payload };
+        };
+        return Veriq.signer.decrypt([await make(identity), await make("0x" + "44".repeat(32))]);
+      },
+      { ib, identity: id.identity, kemKey: kem.kemKey },
+    );
+    check(dec[0].text === "private text ✓" && dec[0].publicKey === null && /could not be decrypted/.test(dec[1].error || ""), "the frame decrypts a message to this identity and not one made for another");
+    await page.evaluate(() => Veriq.signer.lock());
+    const lockedKem = await page.evaluate(() => Veriq.signer.inboxKey().then(() => "ok", (e) => e.code));
+    check(lockedKem === "locked", "after lock, inboxKey is refused with code locked");
+
+    // 10. The frame ignores a parent on another origin.
     const evil = await browser.newPage();
     await evil.route("http://evil.invalid/", (r) => r.fulfill({ contentType: "text/html", body: `<iframe sandbox="allow-scripts" src="${ORIGIN}/signer.html"></iframe><script>window.got=[];addEventListener("message",e=>got.push(e.data));document.querySelector("iframe").onload=()=>document.querySelector("iframe").contentWindow.postMessage({v:1,id:1,op:"status"},"*")</script>` }));
     await evil.goto("http://evil.invalid/");

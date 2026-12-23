@@ -63,11 +63,6 @@
       "type": "error"
     },
     {
-      "inputs": [],
-      "name": "WrongKey",
-      "type": "error"
-    },
-    {
       "anonymous": false,
       "inputs": [
         {

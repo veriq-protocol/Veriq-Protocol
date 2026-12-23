@@ -48,6 +48,7 @@
           <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/recovery">Recovery vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/inbox">Inbox contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/agents">Agent launchpad</a></li>
           <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
           <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
@@ -120,6 +121,7 @@
           <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/recovery">Recovery vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/inbox">Inbox contract</a></li>
           <li data-nested="true"><a href="/docs/contracts/agents">Agent launchpad</a></li>
           <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
           <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
@@ -201,6 +203,7 @@
             <tr><th scope="row">VeriqVault</th><td>Custody keyed by identity</td><td><a href="/docs/contracts/vault">Vault contract</a></td></tr>
             <tr><th scope="row">VeriqBond</th><td>{{TOKEN_TICKER}} locked under an identity until a chosen date. On {{SCAN_NET}} only.</td><td><a href="/docs/contracts/bond">Bond contract</a></td></tr>
             <tr><th scope="row">VeriqRecovery</th><td>Custody that moves only with two of three ML-DSA-44 keys. Not deployed yet; the owner deploys it from the deploy page.</td><td><a href="/docs/contracts/recovery">Recovery vault contract</a></td></tr>
+            <tr><th scope="row">VeriqInbox</th><td>Post-quantum encrypted messages: ML-KEM-768 keys signed with ML-DSA-44, ciphertext carried in events. Not deployed yet; the owner deploys it from the deploy page.</td><td><a href="/docs/contracts/inbox">Inbox contract</a></td></tr>
             <tr><th scope="row">VeriqAgentsV3</th><td>The agent launchpad: post-quantum agents, each with an ML-DSA-44 identity, its own token in its own Uniswap v4 pool, an optional creator tax, an on-chain picture and a signed log. Version 2, VeriqAgentsV2, keeps its agents on its own curve; version 1, VeriqAgents, stays on-chain unused.</td><td><a href="/docs/contracts/agents">Agent launchpad</a></td></tr>
           </tbody>
         </table>

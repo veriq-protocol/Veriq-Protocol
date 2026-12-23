@@ -604,7 +604,13 @@ export const inbox = {
   async encrypt({ chainId, inbox: at, to, version, from, kemKey, plaintext }) {
     if (bytesOf(kemKey).length !== inbox.KEM_KEY_BYTES) throw new Error("The recipient's inbox key has the wrong length.");
     const context = inboxContext({ chainId, inbox: at, to, version, from });
-    const { cipherText, sharedSecret } = ml_kem768.encapsulate(bytesOf(kemKey));
+    let cipherText, sharedSecret;
+    try {
+      ({ cipherText, sharedSecret } = ml_kem768.encapsulate(bytesOf(kemKey)));
+    } catch {
+      // FIPS 203's input check: a key whose coefficients are out of range is refused before anything is sent.
+      throw new Error("The recipient's inbox key is not a valid ML-KEM-768 key.");
+    }
     let key;
     try {
       key = await inboxAesKey(sharedSecret, context, "encrypt");
