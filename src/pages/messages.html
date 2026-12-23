@@ -1,0 +1,125 @@
+<!--{"route": "/messages", "title": "Post-quantum encrypted messages on {{SCAN_NET}} | {{BRAND}}", "description": "Encrypted messages between {{SHORT}} identities: ML-KEM-768 and AES-256-GCM in your browser, inbox keys signed with ML-DSA-44 and checked on-chain.", "css": ["vault.css", "scenes.css", "messages.css"], "js": ["veriq-core.js", "messages.js"], "floating": true}-->
+<main class="vault-page messages-page" id="main">
+  <header class="vault-intro messages-intro">
+    <p class="pq-eyebrow"><i></i>Post-quantum messages</p>
+    <h1>{{SHORT}} Messages</h1>
+    <p>Write to a {{SHORT}} identity. Each message is encrypted in your browser with ML-KEM-768 and AES-256-GCM, and only the recipient’s identity can read it. The chain carries only ciphertext.</p>
+    <dl class="scene-facts messages-hero-facts">
+      <div><dt>Status</dt><dd data-fact="status">Checking…</dd></div>
+      <div><dt>Encryption</dt><dd>ML-KEM-768 + AES-256-GCM</dd></div>
+      <div><dt>Sender signature</dt><dd>ML-DSA-44, optional</dd></div>
+    </dl>
+  </header>
+  <section class="vault-panel vault-contract msg-contract" aria-labelledby="msg-contract-title">
+    <div class="vault-panel-head">
+      <h2 id="msg-contract-title">Inbox contract</h2>
+      <span class="vault-status" data-state="checking">Checking…</span>
+    </div>
+    <div class="vault-panel-body">
+      <p class="vault-muted">Reading the contract state…</p>
+    </div>
+  </section>
+  <section class="vault-panel vault-session msg-session" aria-labelledby="msg-session-title">
+    <div>
+      <h2 id="msg-session-title">Inbox locked</h2>
+      <p>Connect your wallet to unlock the identity saved on this device, or open an identity backup file.</p>
+    </div>
+    <button class="vault-primary" type="button" data-wallet-connect="">Connect Wallet <span aria-hidden="true">↗</span></button>
+  </section>
+  <input type="file" accept=".json,application/json" data-backup-file hidden />
+  <div class="vault-workspace">
+    <div class="vault-column">
+      <section class="vault-panel msg-key" aria-labelledby="msg-key-title">
+        <div class="vault-panel-head">
+          <h2 id="msg-key-title">Your inbox key</h2>
+          <span class="vault-status" data-state="locked">Locked</span>
+        </div>
+        <div class="vault-panel-body">
+          <p class="vault-muted">Open your identity to see its inbox key.</p>
+        </div>
+      </section>
+      <section class="vault-panel msg-inbox" aria-labelledby="msg-inbox-title">
+        <div class="vault-panel-head msg-inbox-head">
+          <h2 id="msg-inbox-title">Inbox</h2>
+        </div>
+        <div class="vault-panel-body msg-inbox-body">
+          <p class="vault-muted">Unlock your identity to read its messages.</p>
+        </div>
+        <ol class="msg-list" data-inbox-list aria-label="Messages to your identity, newest first" hidden></ol>
+      </section>
+      <section class="vault-panel msg-write" aria-labelledby="msg-write-title">
+        <div class="vault-panel-head">
+          <h2 id="msg-write-title">Write a message</h2>
+          <span class="vault-muted">Any wallet</span>
+        </div>
+        <div class="vault-panel-body">
+          <p class="vault-muted">Loading…</p>
+        </div>
+      </section>
+      <section class="vault-panel msg-sent" aria-labelledby="msg-sent-title">
+        <div class="vault-panel-head">
+          <h2 id="msg-sent-title">Sent</h2>
+        </div>
+        <div class="vault-panel-body">
+          <p class="vault-muted">Connect a wallet to see the messages it sent.</p>
+        </div>
+      </section>
+    </div>
+    <aside class="vault-column" aria-label="How messages work">
+      <section class="vault-panel msg-how" aria-labelledby="msg-how-title">
+        <div class="vault-panel-head">
+          <h2 id="msg-how-title">How messages work</h2>
+        </div>
+        <div class="vault-panel-body">
+          <ul class="msg-explainer">
+            <li>
+              <h3>Encrypted in your browser</h3>
+              <p>Each message is a fresh ML-KEM-768 (FIPS 203) encapsulation to the recipient’s inbox key; the shared secret keys AES-256-GCM. Both run in your browser. The chain carries only ciphertext.</p>
+            </li>
+            <li>
+              <h3>What is public</h3>
+              <p>Who wrote to whom (the sending wallet and the recipient’s identity), when, and the size of each message. The text, and the sender’s identity when the message is signed, stay inside the encryption.</p>
+            </li>
+            <li>
+              <h3>The inbox key</h3>
+              <p>Before anyone can write to you, you publish an ML-KEM-768 key signed with your ML-DSA-44 key. The inbox contract checks that signature on-chain with the {{SHORT}} ML-DSA-44 verifier.</p>
+            </li>
+            <li>
+              <h3>Restored with your identity</h3>
+              <p>The inbox key is derived from your identity inside the Veriq signer, and its decryption key never leaves the signer. The identity backup also restores your inbox, so old messages stay readable.</p>
+            </li>
+            <li>
+              <h3>Signed or not</h3>
+              <p>A sender can sign a message with their ML-DSA-44 identity, inside the encryption. Your browser checks that signature. Without one, only the sending wallet is known.</p>
+            </li>
+            <li>
+              <h3>Junk</h3>
+              <p>Anyone can write to a published inbox: gas is the only cost, so junk is possible. A message your key cannot read is counted as unreadable, and its bytes are not shown.</p>
+            </li>
+            <li>
+              <h3>The contract</h3>
+              <p>The inbox contract has no owner or admin and holds no funds. It stores no message: it checks sizes and the key version, and writes the ciphertext to its log. It was reviewed internally; the next step is an external audit.</p>
+            </li>
+          </ul>
+          <a href="/docs/contracts/inbox">Read the inbox contract reference →</a>
+        </div>
+      </section>
+      <section class="vault-panel msg-public" aria-labelledby="msg-public-title">
+        <div class="vault-panel-head">
+          <h2 id="msg-public-title">On the chain</h2>
+        </div>
+        <div class="vault-panel-body">
+          <dl class="vault-facts">
+            <div><dt>Public</dt><dd>Sending wallet, recipient identity, time, size</dd></div>
+            <div><dt>Encrypted</dt><dd>The text, and the sender’s identity if signed</dd></div>
+            <div><dt>Key exchange</dt><dd>ML-KEM-768 (FIPS 203)</dd></div>
+            <div><dt>Cipher</dt><dd>AES-256-GCM, key from HKDF-SHA-256</dd></div>
+            <div><dt>Inbox key check</dt><dd>ML-DSA-44 (FIPS 204), on-chain</dd></div>
+            <div><dt>Longest text</dt><dd>4,000 bytes (UTF-8)</dd></div>
+            <div><dt>Owner or admin</dt><dd>None</dd></div>
+          </dl>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>

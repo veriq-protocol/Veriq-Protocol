@@ -34,6 +34,7 @@
     "e2e:feed": "node scripts/e2e/feed.cjs",
     "e2e:login": "node scripts/e2e/login.cjs",
     "e2e:vault": "node scripts/e2e/vault.cjs",
+    "e2e:messages": "node scripts/e2e/messages.cjs",
     "e2e:signer": "node scripts/e2e/signer.cjs",
     "e2e:deploy": "node scripts/e2e/deploy.cjs",
     "agent": "node tools/agent-kit/veriq-agent.mjs",
