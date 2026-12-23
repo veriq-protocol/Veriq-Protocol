@@ -1,0 +1,315 @@
+<!--{"route":"/docs/login","title":"Sign in with {{SHORT}} · Docs | {{BRAND}}","description":"Add post-quantum sign-in to a website: the button, the response, the server check with free reads on {{SCAN_NET}}, the signed digest and security notes.","css":["docs.css"],"js":["veriq-core.js","docs.js"],"floating":true}-->
+<div class="docs-layout">
+  <a class="docs-skip" href="#docs-content">Skip to documentation content</a>
+  <aside class="docs-sidebar" aria-label="Documentation">
+    <button class="docs-search-trigger"><span>Search docs</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="sidebar-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="sidebar-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/agents">Agent launchpad</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/login">Sign in with {{SHORT}}</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="sidebar-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="sidebar-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  <div class="docs-mobile-bar"><button>Documentation menu</button><button>Search</button></div>
+  <dialog class="docs-dialog docs-drawer" aria-label="Documentation menu">
+    <div class="docs-dialog-head"><strong>Documentation</strong><button>Close</button></div>
+    <nav aria-label="Documentation pages" class="docs-menu">
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-getting-started">Getting started<span aria-hidden="true">+</span></button>
+        <ul id="drawer-getting-started" hidden="">
+          <li data-nested="false"><a href="/docs">Introduction</a></li>
+          <li data-nested="false"><a href="/docs/quickstart">Quickstart</a></li>
+          <li data-nested="false"><a href="/docs/architecture">Architecture</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-core-utilities">Core utilities<span aria-hidden="true">+</span></button>
+        <ul id="drawer-core-utilities" hidden="">
+          <li data-nested="false"><a href="/docs/identity">Identity</a></li>
+          <li data-nested="true"><a href="/docs/identity/key-management">Key management</a></li>
+          <li data-nested="true"><a href="/docs/identity/backup-recovery">Backup and recovery</a></li>
+          <li data-nested="false"><a href="/docs/wallet">Wallet</a></li>
+          <li data-nested="true"><a href="/docs/wallet/register">Register an identity</a></li>
+          <li data-nested="true"><a href="/docs/wallet/receive">Receive ETH and tokens</a></li>
+          <li data-nested="true"><a href="/docs/wallet/attested-transfers">Attested transfers</a></li>
+          <li data-nested="true"><a href="/docs/wallet/replace-revoke">Replace or revoke</a></li>
+          <li data-nested="false"><a href="/docs/scanner">Scanner</a></li>
+          <li data-nested="true"><a href="/docs/scanner/methodology">Scanner methodology</a></li>
+          <li data-nested="true"><a href="/docs/scanner/classification">Exposure classifications</a></li>
+          <li data-nested="false"><a href="/docs/verify">{{SHORT}} Verify</a></li>
+          <li data-nested="true"><a href="/docs/verify/proof-of-possession">Proof of possession</a></li>
+          <li data-nested="true"><a href="/docs/verify/public-proofs">Public proofs</a></li>
+          <li data-nested="false"><a href="/docs/vault">{{SHORT}} Vault</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-cryptography">Cryptography<span aria-hidden="true">+</span></button>
+        <ul id="drawer-cryptography" hidden="">
+          <li data-nested="true"><a href="/docs/cryptography/ml-dsa-44">ML-DSA-44</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/identity-address">Identity address</a></li>
+          <li data-nested="true"><a href="/docs/cryptography/signed-digests">Signed digests</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="true" aria-controls="drawer-developers">Developers<span aria-hidden="true">−</span></button>
+        <ul id="drawer-developers">
+          <li data-nested="false"><a href="/docs/contracts">Contracts overview</a></li>
+          <li data-nested="true"><a href="/docs/contracts/registry">Registry</a></li>
+          <li data-nested="true"><a href="/docs/contracts/vault">Vault contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/bond">Bond contract</a></li>
+          <li data-nested="true"><a href="/docs/contracts/agents">Agent launchpad</a></li>
+          <li data-nested="true"><a href="/docs/contracts/verifier">Verifier</a></li>
+          <li data-nested="true"><a href="/docs/developers/proof-format">Public proof format</a></li>
+          <li data-nested="true"><a href="/docs/developers/integration">Integration guide</a></li>
+          <li data-nested="true"><a aria-current="page" href="/docs/login">Sign in with {{SHORT}}</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-security">Security<span aria-hidden="true">+</span></button>
+        <ul id="drawer-security" hidden="">
+          <li data-nested="false"><a href="/docs/security">Security model</a></li>
+          <li data-nested="true"><a href="/docs/security/threat-model">Threat model</a></li>
+          <li data-nested="true"><a href="/docs/security/limitations">Implementation limitations</a></li>
+        </ul>
+      </div>
+      <div class="docs-nav-group">
+        <button type="button" aria-expanded="false" aria-controls="drawer-resources">Resources<span aria-hidden="true">+</span></button>
+        <ul id="drawer-resources" hidden="">
+          <li data-nested="false"><a href="/docs/glossary">Glossary</a></li>
+          <li data-nested="false"><a href="/docs/faq">FAQ</a></li>
+        </ul>
+      </div>
+    </nav>
+  </dialog>
+  <dialog class="docs-dialog docs-search" aria-label="Search documentation">
+    <div class="docs-dialog-head"><label for="docs-query">Search documentation</label><button>Close</button></div>
+    <input id="docs-query" aria-controls="docs-search-results" placeholder="Search articles, functions or events" value="" />
+    <p class="docs-search-status" role="status">Search headings, article text and contract functions.</p>
+    <ul id="docs-search-results"></ul>
+  </dialog>
+  <aside class="docs-toc" aria-label="Page contents">
+    <nav aria-label="On this page" class="docs-toc-wide">
+      <h2>On this page</h2>
+      <ul>
+        <li><a href="#how-it-works" aria-current="location">How it works</a></li>
+        <li><a href="#add-the-button">Add the button</a></li>
+        <li><a href="#the-response">The response</a></li>
+        <li><a href="#check-it-on-your-server">Check it on your server</a></li>
+        <li><a href="#check-it-by-hand">Check it by hand</a></li>
+        <li><a href="#the-signed-digest">The signed digest</a></li>
+        <li><a href="#security-notes">Security notes</a></li>
+      </ul>
+    </nav>
+    <details class="docs-toc-small">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+            <li><a href="#how-it-works" aria-current="location">How it works</a></li>
+            <li><a href="#add-the-button">Add the button</a></li>
+            <li><a href="#the-response">The response</a></li>
+            <li><a href="#check-it-on-your-server">Check it on your server</a></li>
+            <li><a href="#check-it-by-hand">Check it by hand</a></li>
+            <li><a href="#the-signed-digest">The signed digest</a></li>
+            <li><a href="#security-notes">Security notes</a></li>
+        </ul>
+      </nav>
+    </details>
+  </aside>
+  <main id="docs-content" class="docs-main" tabindex="-1">
+    <header class="docs-title">
+      <nav class="docs-breadcrumbs" aria-label="Breadcrumbs">
+        <a href="/docs">Docs</a><span aria-hidden="true">/</span><span aria-current="page">Sign in with {{SHORT}}</span>
+      </nav>
+      <h1>Sign in with {{SHORT}}</h1>
+      <p>Post-quantum sign-in for any website: a one-time challenge signed with ML-DSA-44, checked with free reads on {{SCAN_NET}}.</p>
+    </header>
+    <section aria-labelledby="how-it-works" class="docs-section">
+      <div class="docs-heading"><h2 id="how-it-works">How it works</h2><a class="docs-heading-anchor" href="#how-it-works" aria-label="Link to section: How it works">#</a></div>
+      <ol>
+        <li>Your server makes a one-time <strong>challenge</strong>: 16 to 256 printable characters without spaces, such as 32 random bytes in hex.</li>
+        <li>Your page calls <code>VeriqLogin.signIn()</code> from a click. It opens <a href="/login">{{SITE_URL_TEXT}}/login</a> in a small window and sends it the challenge.</li>
+        <li>That window takes your website's <strong>origin</strong> from the browser, never from your request, and shows it. The person picks an identity saved in that browser, or opens a backup file. The window checks in the identity registry that the identity is linked to its wallet.</li>
+        <li>The person types their passphrase in the isolated signing frame, which has no network and shows what it signs. The key signs a <code>Veriq.Login</code> digest over the chain, the registry, the wallet, the identity, your origin, your challenge and a five-minute validity window.</li>
+        <li>The window sends the <a href="#the-response">response</a> to your origin only, and closes.</li>
+        <li>Your server checks it with <code>verify()</code>, or <a href="#check-it-by-hand">by hand</a>: three free <code>eth_call</code> reads of the {{SHORT}} identity registry and the {{SHORT}} ML-DSA-44 verifier. Then it forgets the challenge.</li>
+      </ol>
+      <p>No password, no gas, no transaction and no account with {{SHORT}}. Nothing about the sign-in is written to the chain or kept by {{SITE_URL_TEXT}}. The person needs an identity registered on the <a href="/identity">Identity</a> page.</p>
+    </section>
+    <section aria-labelledby="add-the-button" class="docs-section">
+      <div class="docs-heading"><h2 id="add-the-button">Add the button</h2><a class="docs-heading-anchor" href="#add-the-button" aria-label="Link to section: Add the button">#</a></div>
+      <p>Load the script and give the button a function that fetches a fresh challenge from your server. The window can only open from a click, so the button asks for the challenge when it is pressed.</p>
+      <pre class="docs-pre" tabindex="0"><code>&lt;script src="{{SITE_URL}}/js/veriq-login.js"&gt;&lt;/script&gt;
+      &lt;div id="veriq-login"&gt;&lt;/div&gt;
+      &lt;script&gt;
+        VeriqLogin.button("#veriq-login", {
+          challenge: () =&gt; fetch("/login/challenge", { method: "POST" }).then((r) =&gt; r.text()),
+          onSignIn: async (response) =&gt; {
+            const res = await fetch("/login/veriq", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(response) });
+            if (res.ok) location.assign("/account");
+          },
+          onError: (error) =&gt; console.warn(error.code, error.message),
+        });
+      &lt;/script&gt;</code></pre>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Function</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>button(target, options)</code></th><td>Draws a flat “Sign in with {{SHORT}}” button in <code>target</code> (an element or a selector). Options: <code>challenge</code> (a string, or a function that returns one or a promise of one), <code>onSignIn(response)</code>, <code>onError(error)</code>, <code>network</code> (<code>"mainnet"</code>, the default, or <code>"testnet"</code>), <code>label</code>.</td></tr>
+            <tr><th scope="row"><code>signIn({ challenge, network })</code></th><td>Opens the window and resolves with the response. Call it from a click handler. Rejects with <code>error.code</code> <code>blocked</code> (the browser blocked the window), <code>cancelled</code>, <code>closed</code> or <code>timeout</code> (ten minutes).</td></tr>
+            <tr><th scope="row"><code>verify(response, expected, options)</code></th><td>Checks a response; see <a href="#check-it-on-your-server">below</a>.</td></tr>
+            <tr><th scope="row"><code>challenge()</code></th><td>32 random bytes in hex, made in the page. For trying things out; a real website makes the challenge on its server.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The same functions are in the ES module <code>{{SITE_URL}}/js/veriq-login.mjs</code>, for pages that use modules and for servers. Both files are about 40 KB, load nothing else, and are MIT licensed, so you can serve a copy from your own website.</p>
+    </section>
+    <section aria-labelledby="the-response" class="docs-section">
+      <div class="docs-heading"><h2 id="the-response">The response</h2><a class="docs-heading-anchor" href="#the-response" aria-label="Link to section: The response">#</a></div>
+      <p>Version 1. Your page receives it from the window and passes it to your server as it is.</p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>type</code>, <code>version</code></th><td><code>"veriq-login"</code>, <code>1</code></td></tr>
+            <tr><th scope="row"><code>chainId</code></th><td><code>{{EVM_CHAIN_ID}}</code> on {{SCAN_NET}}, <code>{{TESTNET_CHAIN_ID}}</code> on {{TESTNET_NAME}}</td></tr>
+            <tr><th scope="row"><code>registry</code></th><td>The {{SHORT}} identity registry, <code>{{REGISTRY_ADDRESS}}</code>, in lowercase</td></tr>
+            <tr><th scope="row"><code>wallet</code></th><td>The wallet the identity is linked to, lowercase hex</td></tr>
+            <tr><th scope="row"><code>identity</code></th><td>The 32-byte identity id, lowercase hex: the SHA-256 commitment of the public key</td></tr>
+            <tr><th scope="row"><code>address</code></th><td>The same identity as people see it: <code>veriq:v1:ml-dsa-44:…</code></td></tr>
+            <tr><th scope="row"><code>origin</code></th><td>Your website's origin as the browser gave it, such as <code>https://your.site</code></td></tr>
+            <tr><th scope="row"><code>challenge</code></th><td>Your challenge, unchanged</td></tr>
+            <tr><th scope="row"><code>issuedAt</code>, <code>expiresAt</code></th><td>Unix seconds. <code>expiresAt</code> is five minutes after <code>issuedAt</code>.</td></tr>
+            <tr><th scope="row"><code>signature</code></th><td>The 2,420-byte ML-DSA-44 signature, hex</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The public key is not in the response: your server reads it from the registry, so a response cannot bring its own key.</p>
+    </section>
+    <section aria-labelledby="check-it-on-your-server" class="docs-section">
+      <div class="docs-heading"><h2 id="check-it-on-your-server">Check it on your server</h2><a class="docs-heading-anchor" href="#check-it-on-your-server" aria-label="Link to section: Check it on your server">#</a></div>
+      <pre class="docs-pre" tabindex="0"><code>import { verify } from "./veriq-login.mjs"; // a copy of {{SITE_URL}}/js/veriq-login.mjs
+
+      app.post("/login/veriq", async (req, res) =&gt; {
+        const challenge = await challenges.take(req.session.id); // the one you issued; deleted as it is read
+        try {
+          const user = await verify(req.body, { origin: "https://your.site", challenge });
+          req.session.user = user.identity; // also user.address, user.wallet
+          res.sendStatus(204);
+        } catch (error) {
+          res.status(401).send(error.message); // error.code says which check failed
+        }
+      });</code></pre>
+      <p><code>verify()</code> runs in Node 18 and later, Deno, Bun and browsers. It needs no key and no account, only the public RPC. Options: <code>chainId</code> (<code>{{TESTNET_CHAIN_ID}}</code> for {{TESTNET_NAME}}), <code>rpc</code> (your own node), <code>now</code>, <code>maxAge</code> (seconds since signing, at most 600 by default) and <code>fetch</code>. It resolves with <code>{ identity, address, wallet, chainId, origin, issuedAt, expiresAt }</code> only if every check passes.</p>
+      <div class="docs-table-wrap" tabindex="0">
+        <table>
+          <thead><tr><th scope="col"><code>error.code</code></th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>format</code></th><td>Not a version 1 response, or a field is malformed</td></tr>
+            <tr><th scope="row"><code>chain</code></th><td>Signed for another chain</td></tr>
+            <tr><th scope="row"><code>origin</code>, <code>challenge</code></th><td>Signed for another website, or for another challenge</td></tr>
+            <tr><th scope="row"><code>expired</code></th><td>Past <code>expiresAt</code>, older than <code>maxAge</code>, valid for more than ten minutes, or dated more than two minutes ahead of your clock</td></tr>
+            <tr><th scope="row"><code>registry</code></th><td>The identity is not linked to that wallet now (never registered, replaced or revoked), or names another registry</td></tr>
+            <tr><th scope="row"><code>signature</code></th><td>The verifier contract does not accept the signature</td></tr>
+            <tr><th scope="row"><code>rpc</code></th><td>The RPC could not be read. Nothing was decided: try again.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section aria-labelledby="check-it-by-hand" class="docs-section">
+      <div class="docs-heading"><h2 id="check-it-by-hand">Check it by hand</h2><a class="docs-heading-anchor" href="#check-it-by-hand" aria-label="Link to section: Check it by hand">#</a></div>
+      <p>Any language that can make a JSON-RPC call can check a response without the script.</p>
+      <ol>
+        <li>Check <code>type</code>, <code>version</code>, <code>chainId</code> and <code>registry</code>; compare <code>origin</code> and <code>challenge</code> byte for byte with what you issued; check that the current time is before <code>expiresAt</code> and that <code>expiresAt − issuedAt</code> is at most 600.</li>
+        <li>Build the <a href="#the-signed-digest">digest</a> from the response's fields.</li>
+        <li><code>identityOf(wallet)</code> on the registry: the first word returned must equal <code>identity</code>.</li>
+        <li><code>publicKeyOf(wallet)</code> on the registry: <code>sha256("veriq:v1:ml-dsa-44:" ‖ publicKey)</code> must equal <code>identity</code>.</li>
+        <li><code>verify(publicKey, digest, signature)</code> on the {{SHORT}} ML-DSA-44 verifier, <code>{{VERIFIER_ADDRESS}}</code>, with the 32 digest bytes as the message: it must return <code>true</code>.</li>
+      </ol>
+      <p>All three are <code>eth_call</code> reads at the latest block. They cost nothing and send nothing. The contracts are described in <a href="/docs/contracts/registry">Registry</a> and <a href="/docs/contracts/verifier">Verifier</a>.</p>
+    </section>
+    <section aria-labelledby="the-signed-digest" class="docs-section">
+      <div class="docs-heading"><h2 id="the-signed-digest">The signed digest</h2><a class="docs-heading-anchor" href="#the-signed-digest" aria-label="Link to section: The signed digest">#</a></div>
+      <pre class="docs-pre" tabindex="0"><code>Veriq.Login(uint256 chainId,address registry,address wallet,bytes32 identity,bytes32 origin,bytes32 challenge,uint64 issuedAt,uint64 expiresAt)
+
+      TYPEHASH = keccak256(type string) = 0x6968f407d7fd9ff7e13392a2c0a80e044edeb6527da4c16c8c60efc85b19c1b0
+      digest   = keccak256(abi.encode(TYPEHASH, chainId, registry, wallet, identity,
+                                      keccak256(bytes(origin)), keccak256(bytes(challenge)), issuedAt, expiresAt))</code></pre>
+      <p>Built the same way as the other <a href="/docs/cryptography/signed-digests">signed digests</a>. The ML-DSA-44 key signs the 32 digest bytes. No contract accepts a <code>Veriq.Login</code> digest, so a sign-in signature cannot move anything, and no website's signature can be used as another kind.</p>
+    </section>
+    <section aria-labelledby="security-notes" class="docs-section">
+      <div class="docs-heading"><h2 id="security-notes">Security notes</h2><a class="docs-heading-anchor" href="#security-notes" aria-label="Link to section: Security notes">#</a></div>
+      <ul>
+        <li><strong>Accept each challenge once.</strong> Make it on your server, tie it to the visitor's session, keep it for at most ten minutes and delete it when a sign-in is checked, whatever the result. A challenge made in the page proves nothing against replay.</li>
+        <li><strong>Compare the origin exactly</strong> with your own, scheme, host and port. The window reads the origin from the browser, so a page on another website cannot get a signature that names yours.</li>
+        <li><strong>What it proves:</strong> that whoever holds the key linked to <code>wallet</code> in the registry signed your challenge for your website in the last few minutes. It does not prove control of the wallet's own key at that moment; that was proven once, when the identity was registered. A replaced or revoked identity fails the registry check.</li>
+        <li><strong>Pop-ups.</strong> Call <code>signIn()</code> directly from a click. If your page sends <code>Cross-Origin-Opener-Policy: same-origin</code>, use <code>same-origin-allow-popups</code>, or the window cannot answer. The window refuses to run inside a frame.</li>
+        <li><strong>Content Security Policy.</strong> Allow <code>{{SITE_URL}}</code> in <code>script-src</code>, or serve your own copy of the script.</li>
+        <li><strong>HTTPS.</strong> The window warns the person when a website other than this computer uses plain <code>http</code>.</li>
+      </ul>
+    </section>
+    <nav class="docs-pagination" aria-label="Continue reading">
+      <a href="/docs/developers/integration"><span>← Previous</span><strong>Integration guide</strong></a><a href="/docs/security"><span>Next →</span><strong>Security model</strong></a>
+    </nav>
+  </main>
+</div>

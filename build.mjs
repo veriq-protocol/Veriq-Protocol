@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { buildPrivy } from "./scripts/build-privy.mjs";
 import { buildCore, deployments } from "./scripts/build-core.mjs";
 import { buildSigner } from "./scripts/build-signer.mjs";
+import { buildLogin } from "./scripts/build-login.mjs";
 import { getAddress } from "viem";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -857,6 +858,8 @@ writeFileSync(join(dist, "css", "theme.css"), themeCss());
 const CORE = await buildCore(root, dist, Number((config.evm && config.evm.chainId) || 4663));
 // The sandboxed signer frame: the only place a passphrase is typed and an ML-DSA-44 key is unlocked.
 await buildSigner(root, dist, config);
+// Sign in with Veriq for other websites: /js/veriq-login.js and /js/veriq-login.mjs.
+await buildLogin(root, dist, config);
 const routes = SOURCES.map(page);
 if (PRIVY_CLIENT) await buildPrivy(root, dist);
 writeFileSync(join(dist, "docs-index.json"), JSON.stringify(docsIndex()));

@@ -1,0 +1,110 @@
+<!--{"route": "/login", "title": "Sign in with Veriq: post-quantum sign-in for websites | {{BRAND}}", "description": "Sign in to websites with your Veriq identity: a one-time challenge signed with ML-DSA-44, checked with free reads on {{SCAN_NET}}. No password, no gas.", "css": ["deploy.css", "tools.css", "pqtools.css", "login.css"], "js": ["veriq-core.js", "veriq-login.js", "login-page.js"], "floating": true}-->
+<main class="deploy-page tool-page pqt-page login-page" id="main">
+  <!-- Opened by another website: its request, the identity to use, and the signature in the isolated frame. -->
+  <section class="deploy-list login-request" data-login="request" aria-labelledby="login-request-title" hidden>
+    <div class="deploy-list-head">
+      <h2 id="login-request-title">Sign in with {{SHORT}}</h2>
+      <span class="deploy-net"><span data-network-name>{{SCAN_NET}}</span></span>
+    </div>
+    <div class="login-body">
+      <p class="login-wait" data-login="wait" role="status">Waiting for the website’s request…</p>
+      <div data-login="ask" hidden>
+        <p class="login-to">Sign in to</p>
+        <p class="login-origin" data-login="origin"></p>
+        <p class="login-warn" data-login="origin-warn" hidden>This website does not use HTTPS. Sign in only if you trust the connection.</p>
+        <p class="pqt-text">
+          The website will learn your {{SHORT}} identity and the wallet it is linked to, and that you hold its key right now. Nothing is sent from your wallet
+          and nothing costs gas. Sign in only to a website you opened yourself.
+        </p>
+        <fieldset class="login-ids">
+          <legend class="pqt-label">Identity</legend>
+          <div data-login="ids"><p class="login-note">Looking for identities saved in this browser…</p></div>
+        </fieldset>
+        <details class="login-file" data-login="file-box">
+          <summary>Use a backup file instead</summary>
+          <label class="pqt-label" for="login-file">Identity backup (.json)</label>
+          <input id="login-file" class="pqt-input" type="file" accept=".json,application/json" data-login="file" />
+        </details>
+        <p class="login-note" data-login="note" role="status"></p>
+        <div class="pqt-actions">
+          <button type="button" class="deploy-button deploy-button--primary" data-login="go" disabled>Continue</button>
+          <button type="button" class="deploy-button" data-login="cancel">Cancel</button>
+        </div>
+        <p class="login-small">Your passphrase is typed in {{SHORT}}’s isolated signing frame, which has no network. Neither this page nor the website sees it.</p>
+      </div>
+      <div data-login="done" hidden>
+        <p class="login-to">Signed in to</p>
+        <p class="login-origin" data-login="done-origin"></p>
+        <p class="pqt-text">You can close this window. The website checks the signature itself.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Opened directly: what it is, a live try-out, and how a website adds it. -->
+  <div data-login="info">
+    <header class="deploy-head">
+      <p class="pq-eyebrow"><i></i>Post-quantum sign-in on <span data-network-name>{{SCAN_NET}}</span></p>
+      <h1>Sign in with {{SHORT}}</h1>
+      <p>
+        A way to sign in to websites with your {{SHORT}} identity instead of a password. The website gives you a one-time challenge. Your identity signs it
+        with ML-DSA-44 (FIPS 204) here on {{SITE_URL_TEXT}}, after you type your passphrase in the isolated signing frame. The website then checks the signature
+        with free reads of the {{SHORT}} ML-DSA-44 verifier and the identity registry on {{SCAN_NET}}.
+      </p>
+      <p>No password to leak, no gas, no transaction and no account with us. The key never leaves {{SITE_URL_TEXT}}, and never leaves its frame.</p>
+    </header>
+
+    <section class="deploy-list" aria-labelledby="login-try-title">
+      <div class="deploy-list-head">
+        <h2 id="login-try-title">Try it here</h2>
+        <span class="deploy-net">Uses the identity saved in this browser</span>
+      </div>
+      <div class="login-body">
+        <p class="pqt-text">
+          This page plays the website: it makes a challenge, opens the sign-in window and checks the answer with the same script a website would use. You need an
+          identity registered on the <a href="/identity">Identity</a> page.
+        </p>
+        <div class="login-try" data-login="try"></div>
+        <p class="login-note" data-login="try-note" role="status"></p>
+      </div>
+      <ul class="pqt-checks" data-login="checks" aria-live="polite" hidden>
+        <li data-check="origin" data-state="idle"><div><h3>Signed for this website</h3><p>The signed origin and challenge are the ones this page issued.</p></div><span class="pqt-verdict">Not checked</span></li>
+        <li data-check="registry" data-state="idle"><div><h3>Linked in the registry</h3><p>The identity registry links this identity to the wallet, with the public key read from it.</p></div><span class="pqt-verdict">Not checked</span></li>
+        <li data-check="signature" data-state="idle"><div><h3>Signature checked on-chain</h3><p>The {{SHORT}} ML-DSA-44 verifier contract accepts the signature, read with a free <code>eth_call</code>.</p></div><span class="pqt-verdict">Not checked</span></li>
+      </ul>
+      <dl class="pqt-facts login-facts" data-login="facts" hidden></dl>
+    </section>
+
+    <section class="deploy-list" aria-labelledby="login-builders-title">
+      <div class="deploy-list-head">
+        <h2 id="login-builders-title">Add it to a website</h2>
+        <span class="deploy-net"><a href="/docs/login">Developer guide</a></span>
+      </div>
+      <div class="login-body">
+        <ol class="login-steps">
+          <li>
+            <h3>Load the script and add the button</h3>
+            <pre class="tool-code"><code>&lt;script src="{{SITE_URL}}/js/veriq-login.js"&gt;&lt;/script&gt;
+&lt;div id="veriq-login"&gt;&lt;/div&gt;
+&lt;script&gt;
+  VeriqLogin.button("#veriq-login", {
+    challenge: () =&gt; fetch("/login/challenge").then((r) =&gt; r.text()),
+    onSignIn: (response) =&gt; fetch("/login/veriq", { method: "POST", body: JSON.stringify(response) }),
+  });
+&lt;/script&gt;</code></pre>
+          </li>
+          <li>
+            <h3>Check the response on your server</h3>
+            <pre class="tool-code"><code>import { verify } from "./veriq-login.mjs"; // {{SITE_URL}}/js/veriq-login.mjs
+
+const user = await verify(response, { origin: "https://your.site", challenge });
+// user.identity, user.address (veriq:v1:ml-dsa-44:…), user.wallet</code></pre>
+          </li>
+          <li>
+            <h3>Accept each challenge once</h3>
+            <p class="pqt-text">Make the challenge on your server, keep it until the sign-in is checked, then forget it. A signature is valid for five minutes and only for your website’s origin.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </div>
+</main>

@@ -153,6 +153,8 @@ const T = {
   agentLaunch:
     "Veriq.AgentLaunch(uint256 chainId,address agents,address creator,bytes32 identity,bytes32 name,bytes32 symbol,bytes32 profile,uint16 taxBps,address feeTo,bytes32 image)",
   agentAct: "Veriq.AgentAct(uint256 chainId,address agents,uint256 agentId,bytes32 identity,uint8 kind,bytes32 content,uint256 nonce,uint64 expiresAt)",
+  // Sign in with Veriq: signed in the browser and checked by the website with free reads; never sent to a contract.
+  login: "Veriq.Login(uint256 chainId,address registry,address wallet,bytes32 identity,bytes32 origin,bytes32 challenge,uint64 issuedAt,uint64 expiresAt)",
 };
 const typed = (kind, types, values) => keccak(encode(["bytes32", ...types], [typehash(T[kind]), ...values]));
 // The 32-byte digests the ML-DSA-44 key signs. They mirror the contracts' *Digest() functions exactly.
@@ -193,6 +195,43 @@ export const digests = {
       ["uint256", "address", "uint256", "bytes32", "uint8", "bytes32", "uint256", "uint64"],
       [chainId, agents, agentId, identity, kind, keccak(typeof data === "string" ? utf8(data) : data), nonce, expiresAt],
     ),
+  // Sign in with Veriq. origin: the website's origin exactly as the browser gives it ("https://example.com");
+  // challenge: the website's one-time text. Both are checked with loginRules first.
+  login: ({ chainId, registry, wallet, identity, origin, challenge, issuedAt, expiresAt }) => {
+    const bad = loginRules.checkOrigin(origin) || loginRules.checkChallenge(challenge);
+    if (bad) throw new Error(bad);
+    return typed(
+      "login",
+      ["uint256", "address", "address", "bytes32", "bytes32", "bytes32", "uint64", "uint64"],
+      [chainId, registry, wallet, identity, keccak(utf8(origin)), keccak(utf8(challenge)), issuedAt, expiresAt],
+    );
+  },
+};
+
+// The rules a Sign in with Veriq request follows, on veriqprotocol.com and in the website's own check.
+export const loginRules = {
+  TTL: 300, // seconds a login signature is valid for
+  MAX_TTL: 600, // the most a website should accept
+  // An origin as browsers write it: http(s), a host, an optional port, nothing after.
+  checkOrigin(origin) {
+    const o = String(origin ?? "");
+    let url;
+    try {
+      url = new URL(o);
+    } catch {
+      return "The website's origin is not a valid address.";
+    }
+    if (!/^https?:$/.test(url.protocol) || url.origin !== o) return "The website's origin must look like https://example.com, with nothing after the host.";
+    return null;
+  },
+  // 16 to 256 printable ASCII characters without spaces: what a website's server makes (hex, base64url, a UUID).
+  checkChallenge(challenge) {
+    const c = String(challenge ?? "");
+    if (!/^[\x21-\x7e]{16,256}$/.test(c)) return "The challenge must be 16 to 256 printable characters without spaces, made by the website for this sign-in.";
+    return null;
+  },
+  // A website over plain http that is not this computer: allowed, with a warning.
+  insecure: (origin) => /^http:/.test(origin) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin),
 };
 
 export const EVENTS = {
@@ -1009,6 +1048,7 @@ export const signer = (() => {
     frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts");
     frame.setAttribute("referrerpolicy", "no-referrer");
+    frame.setAttribute("allow", "focus-without-user-activation");
     frame.setAttribute("title", "Veriq signer: passphrases and signatures, kept apart from this page");
     frame.setAttribute("src", SRC());
     panel.append(frame);
@@ -1047,6 +1087,7 @@ export const signer = (() => {
     else if (m.ev === "show") {
       shell.hidden = false;
       frame.focus();
+      frame.contentWindow.postMessage({ v: 1, op: "focus" }, target()); // now that it can, the frame focuses its first field
     } else if (m.ev === "locked") {
       state = { unlocked: false, identity: null, address: null };
       listeners.forEach((fn) => fn(m.reason || "locked"));

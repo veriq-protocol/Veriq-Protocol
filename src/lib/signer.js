@@ -13,7 +13,7 @@
    Never a seed or a secret key. The page sends the fields of a request, not a digest: the frame builds the
    digest itself with the same functions the contracts mirror, shows those fields, and signs only after a click
    on Sign inside the frame. The key locks after 15 minutes without use. */
-import { pq, digests, toHex, fromHex, utf8, identityAddress, identityId, commitment, randomSeed, identityBackup, agentKey, formatUnits, deployments, ETH } from "./core.js";
+import { pq, digests, toHex, fromHex, utf8, identityAddress, identityId, commitment, randomSeed, identityBackup, agentKey, formatUnits, deployments, ETH, loginRules } from "./core.js";
 
 const CFG = __SIGNER__; // { origins, chains: { [chainId]: name }, token: { address, symbol }, short }
 const IDLE_MS = 15 * 60 * 1000;
@@ -144,6 +144,24 @@ function describe(req, identity) {
         contractRow("Launchpad", f.agents),
       ];
       break;
+    case "login": {
+      title = "Sign in to a website";
+      const insecure = loginRules.insecure(f.origin);
+      rows = [
+        {
+          label: "Website",
+          value: String(f.origin),
+          mono: true,
+          note: "Sign in only to a website you opened yourself. This signature moves nothing and costs no gas.",
+          warn: insecure ? "This website does not use HTTPS." : "",
+        },
+        { label: "Challenge", value: String(f.challenge).length > 28 ? String(f.challenge).slice(0, 27) + "…" : String(f.challenge), title: String(f.challenge) },
+        { label: "Issued", value: when(f.issuedAt) },
+        untilRow(f.expiresAt),
+        contractRow("Registry", f.registry),
+      ];
+      break;
+    }
     case "agentAct": {
       const K = { 0: "Publish a post", 1: "Change the profile", 2: "Move the agent to a new key", 3: "Change where the tax goes", 4: "Change the picture" };
       const k = Number(f.kind);
@@ -171,7 +189,7 @@ function describe(req, identity) {
 const view = () => $("#view");
 let pending = null; // { id, op, resolve, reject, busy }
 function show(...nodes) {
-  view().replaceChildren(...nodes);
+  view().replaceChildren(...nodes.filter(Boolean));
   sizeChanged();
 }
 function idle() {
@@ -262,7 +280,7 @@ function opOpen(msg) {
   if (once && msg.sign) plan = describe(msg.sign, record.identity);
   const title = plan ? plan.title : msg.probe ? "Open your backup to test it" : format === "agent" ? "Unlock the agent's key" : "Unlock your identity";
   const intro = plan
-    ? "This backup is opened only for this signature, then wiped from the frame."
+    ? `This ${format === "agent" ? "key file" : "backup"} is opened only for this signature, then wiped from the frame.`
     : msg.probe
       ? "The backup is opened in this frame, checked and wiped. Nothing is kept."
       : "Your passphrase is typed and your key unlocked inside this frame. The page gets only signatures.";
@@ -329,7 +347,6 @@ function opOpen(msg) {
     actions(plan ? "Unlock and sign" : msg.probe ? "Open and test" : "Unlock", submit),
   );
   onEnter(submit);
-  focusFirst();
 }
 
 // create: a new key from 32 random bytes made here, encrypted with a passphrase typed here.
@@ -373,7 +390,6 @@ function opCreate(msg) {
     actions(format === "agent" ? "Make the key" : "Create the key", submit),
   );
   onEnter(submit);
-  focusFirst();
 }
 
 // sign: one request, signed with the unlocked key after a click on Sign.
@@ -402,7 +418,6 @@ function opSign(msg) {
     errorLine(),
     actions("Sign", submit),
   );
-  focusFirst();
 }
 
 const OPS = {
@@ -410,6 +425,8 @@ const OPS = {
   status: () => ({ unlocked: !!session, identity: session?.identity || null, address: session?.address || null, publicKey: session ? toHex(session.publicKey) : null }),
   lock: () => (wipe(), idle(), {}),
   theme: (m) => (document.documentElement.dataset.theme = m.theme === "dark" ? "dark" : "light", {}),
+  // Sent by the page once it has shown the frame: a hidden frame cannot take focus.
+  focus: () => (pending && focusFirst(), {}),
 };
 const VIEWS = { open: opOpen, create: opCreate, sign: opSign };
 
