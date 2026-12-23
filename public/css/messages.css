@@ -1,0 +1,49 @@
+/* Messages page (/messages). vault.css draws the panels, facts, forms, steps and results; scenes.css the eyebrow
+   and the hero facts. This file adds the message list, the counter and the explainer. */
+.messages-intro{max-width:62rem}
+.messages-hero-facts{max-width:44rem}
+.messages-page .msg-contract{margin-bottom:12px}
+.messages-page .msg-inbox .vault-panel-body:has(+ .msg-list:not([hidden])){padding-bottom:0}
+
+/* Received messages: built with DOM nodes and textContent (public/js/messages.js) */
+.msg-list{padding:0 var(--vault-pad) var(--vault-pad);margin:0;list-style:none}
+.msg-item{border-bottom:1px solid var(--border);gap:6px;min-width:0;padding:11px 0;display:grid}
+.msg-item:last-child{border-bottom:0}
+.msg-meta{color:var(--muted);flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-width:0;font:500 .74rem/1.45 var(--font-mono);display:flex}
+.msg-meta a{color:var(--ink)}
+.msg-from{overflow-wrap:anywhere;min-width:0}
+.msg-meta time{font-variant-numeric:tabular-nums}
+.messages-page .msg-sender{overflow-wrap:anywhere;font:500 .75rem/1.45 var(--font-mono)}
+.msg-sender strong{font-weight:600}
+.msg-sender code{font:inherit}
+.msg-sender[data-state=signed]{color:var(--vault-green)}
+.msg-sender[data-state=unsigned]{color:var(--muted)}
+.msg-sender[data-state=bad]{color:var(--vault-amber)}
+.messages-page .msg-text{border:1px solid var(--border);background:var(--vault-well);white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;font-size:.92rem;line-height:1.55}
+
+/* Write */
+.messages-page .msg-write textarea{word-break:normal;overflow-wrap:anywhere;font:.86rem/1.5 var(--font-body)}
+.messages-page .msg-counter{color:var(--muted);font:500 .74rem/1.45 var(--font-mono)}
+.messages-page .msg-counter[data-over=true]{color:var(--vault-red)}
+.messages-page .msg-check{cursor:pointer;grid-template-columns:auto 1fr;align-items:center;gap:8px;min-height:40px;display:grid}
+.messages-page .msg-check input{accent-color:var(--ink);width:18px;height:18px;margin:0}
+.messages-page .msg-check:has(input:disabled){color:var(--muted);cursor:not-allowed}
+
+/* Sent */
+.msg-sent-list li{grid-template-columns:4.5rem minmax(10rem,1fr) 7.5rem minmax(9rem,auto) auto}
+.msg-sent-list code{font:inherit}
+
+/* Explainer */
+.msg-explainer{gap:10px;margin:0;padding:0;list-style:none;display:grid}
+.msg-explainer li{border-bottom:1px solid var(--border);gap:3px;padding-bottom:10px;display:grid}
+.msg-explainer li:last-child{border-bottom:0;padding-bottom:0}
+.msg-explainer h3{font-size:.84rem}
+.msg-explainer p{color:var(--muted);font-size:.86rem;line-height:1.55}
+
+@media (max-width:980px){
+  .msg-sent-list li{grid-template-columns:minmax(0,1fr) auto}
+  .msg-sent-list li>:nth-child(2n){text-align:right;justify-self:end}
+}
+@media (max-width:760px){
+  .messages-hero-facts{grid-template-columns:minmax(0,1fr)}
+}
