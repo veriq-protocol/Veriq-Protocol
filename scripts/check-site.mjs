@@ -28,7 +28,8 @@ if (!existsSync(join(dist, "index.html"))) {
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
 const files = walk(dist);
-const pages = files.filter((f) => f.endsWith(".html"));
+// signer.html is the sandboxed signing frame (scripts/build-signer.mjs): not a page, so no metadata and no sitemap entry.
+const pages = files.filter((f) => f.endsWith(".html") && relative(dist, f) !== "signer.html");
 const problems = [];
 const problem = (file, msg) => problems.push(`${relative(dist, file) || "dist"}: ${msg}`);
 

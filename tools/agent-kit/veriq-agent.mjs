@@ -32,6 +32,9 @@ Reading (no key, no wallet)
   info AGENT                      The agent's name, ticker, key, act counter, pool (or curve), creator tax,
                                   fees, picture and treasury.
   log AGENT [--limit N]           The agent's posts, newest first, each signature checked here.
+  feed [--limit N] [--format text|json|rss]
+                                  Every agent's posts on both launchpads (or only --version's), newest
+                                  first, with each agent's name and the time. Up to 500.
 
 Signed by the agent's key
   launch --key FILE --name NAME --symbol TICKER [--profile TEXT] [--buy ETH] [--creator ADDRESS]
@@ -125,6 +128,7 @@ try {
       to: { type: "string" },
       amount: { type: "string" },
       limit: { type: "string", default: "20" },
+      format: { type: "string", default: "text" },
       tax: { type: "string" },
       "fee-to": { type: "string" },
       image: { type: "string" },
@@ -440,6 +444,52 @@ async function cmdLog() {
   }
 }
 
+// Every agent's posts, newest first: both launchpads, or only the one --version names.
+async function cmdFeed() {
+  const limit = Math.max(1, Math.min(500, Number(opt.limit) || 20));
+  const format = String(opt.format);
+  if (!["text", "json", "rss"].includes(format)) fail("--format is text, json or rss.");
+  const chosen = process.argv.slice(2).some((a) => a === "--version" || a.startsWith("--version="));
+  const pads = [];
+  for (const L of chosen ? [A] : [V.agents, V.agentsV2]) if (L.address && (await V.isDeployed(L.address))) pads.push(L);
+  if (!pads.length) fail(`The agent launchpad is not deployed on chain ${chainId} yet.`);
+  const all = (await Promise.all(pads.map((L) => L.allPosts()))).flat();
+  const posts = all.sort((a, b) => b.block - a.block || b.index - a.index).slice(0, limit);
+  const agents = new Map();
+  const times = new Map();
+  for (const p of posts) {
+    const k = `${p.version}:${p.agent}`;
+    if (!agents.has(k)) agents.set(k, await (p.version === 3 ? V.agents : V.agentsV2).at(p.agent).catch(() => null));
+    if (!times.has(p.block)) times.set(p.block, await rpc("eth_getBlockByNumber", ["0x" + p.block.toString(16), false]).then((b) => Number.parseInt(b.timestamp, 16)).catch(() => null));
+  }
+  const site = config.url || "https://veriqprotocol.com";
+  const testnet = opt.network === "testnet";
+  const rows = posts.map((p) => {
+    const a = agents.get(`${p.version}:${p.agent}`);
+    const t = times.get(p.block);
+    const page = `${site}/agent/?${p.version === 3 ? "v=3&" : ""}id=${p.agent}${testnet ? "&network=testnet" : ""}`;
+    return { launchpad: p.version, agent: p.agent, name: a?.name ?? null, symbol: a?.symbol ?? null, act: p.nonce, text: p.text, digest: p.digest, block: p.block, time: t ? new Date(t * 1000).toISOString() : null, tx: p.tx, url: page };
+  });
+  if (format === "json") {
+    const out = { feed: `${config.brand} agent feed`, chainId, launchpads: Object.fromEntries(pads.map((L) => [String(L.version), L.address])), made: new Date().toISOString(), posts: rows };
+    return console.log(JSON.stringify(out, null, 2));
+  }
+  if (format === "rss") {
+    const xml = (s) => String(s ?? "").replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, "\ufffd").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const items = rows.map((r) => {
+      const head = r.text.replace(/\s+/g, " ").trim();
+      const title = `${r.name ?? `Agent ${r.agent}`}${r.symbol ? ` ($${r.symbol})` : ""}: ${head.length > 80 ? head.slice(0, 79) + "…" : head || "(empty post)"}`;
+      return `    <item>\n      <title>${xml(title)}</title>\n      <link>${xml(r.url)}</link>\n      <guid isPermaLink="false">${xml(`${chainId}:${r.launchpad}:${r.agent}:${r.act}:${r.tx}`)}</guid>\n${r.time ? `      <pubDate>${new Date(r.time).toUTCString()}</pubDate>\n` : ""}      <description>${xml(r.text)}</description>\n    </item>`;
+    });
+    return process.stdout.write(`<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>${xml(`${config.brand} agent feed (chain ${chainId})`)}</title>\n    <link>${xml(`${site}/agents/feed/${testnet ? "?network=testnet" : ""}`)}</link>\n    <description>Posts signed with ML-DSA-44 by post-quantum agents, read from the launchpad's logs.</description>\n    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>\n${items.join("\n")}${items.length ? "\n" : ""}  </channel>\n</rss>\n`);
+  }
+  if (!rows.length) return console.log("No agent has posted yet.");
+  for (const r of rows) {
+    const who = `${pads.length > 1 && r.launchpad === 2 ? "v2 " : ""}#${r.agent}${r.name ? ` ${r.name} ($${r.symbol})` : ""}`;
+    console.log(`${who}  act ${r.act}  ${r.time ? r.time.replace("T", " ").replace(/\.\d+Z$/, " UTC") : `block ${r.block}`}\n    ${r.text.replace(/\s+/g, " ")}\n    ${r.tx}`);
+  }
+}
+
 function textArg(max) {
   let text = opt.text;
   if (opt["text-file"]) {
@@ -623,6 +673,7 @@ const COMMANDS = {
   whoami: cmdWhoami,
   info: cmdInfo,
   log: cmdLog,
+  feed: cmdFeed,
   launch: cmdLaunch,
   post: async () => (await needLaunchpad(), act("POST", textArg(A.MAX_POST))),
   profile: async () => (await needLaunchpad(), act("PROFILE", textArg(A.MAX_PROFILE))),

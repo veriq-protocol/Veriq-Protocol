@@ -673,6 +673,15 @@ function agentApi(version) {
         return { nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), tx: l.transactionHash };
       });
     },
+    // Every agent's posts on this launchpad, newest first (the feed). Each carries the agent's number.
+    async allPosts(signal) {
+      if (!A()) return [];
+      const list = await agentLogs(EVENTS.AgentPost, [], signal);
+      return list.map((l) => {
+        const [nonce, digest, text] = decode(["uint256", "bytes32", "string"], l.data);
+        return { version, agent: Number(BigInt(l.topics[1])), nonce: Number(nonce), digest, text, block: Number.parseInt(l.blockNumber, 16), index: Number.parseInt(l.logIndex, 16), tx: l.transactionHash };
+      });
+    },
     async trades(id, signal) {
       const list = await agentLogs(EVENTS.Trade, [topicUint(id)], signal);
       return list.map((l) => {

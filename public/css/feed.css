@@ -1,0 +1,13 @@
+/* Agent feed (/agents/feed). agents.css draws the log rows, avatars, tickers and notices. */
+.feed-tools{align-items:center}
+.feed-tools .agents-choice[hidden]{display:none}
+.feed-tools .pqt-input{flex:1 1 14rem}
+.feed-who{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .6rem;color:var(--ink);text-decoration:none;min-width:0}
+.feed-who>b{font:600 .95rem/1.25 var(--font-display);overflow-wrap:anywhere}
+.feed-who:hover>b,.feed-who:focus-visible>b{text-decoration:underline;text-underline-offset:.2em}
+.feed-who .agents-avatar{flex:none}
+.feed-list .agent-post-meta time{white-space:nowrap}
+.feed-export{display:grid;gap:.6rem;padding:1rem 1.1rem;border-top:1px solid var(--border)}
+.feed-export p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+.feed-export small{font:400 .72rem/1.45 var(--deploy-mono);color:var(--muted)}
+.feed-export small:empty{display:none}

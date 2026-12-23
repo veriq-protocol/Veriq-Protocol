@@ -144,6 +144,19 @@ try {
   check("post --send records a signed post", r.code === 0 && /Signed act 0/.test(r.err), r.err);
   r = await kit(["profile", String(id), "--key", k1, "--text", "Profile set by the kit.", "--send"], { ...P1, VERIQ_RELAYER_KEY: RELAYER_KEY });
   check("profile --send changes the profile", r.code === 0, r.err);
+  r = await kit(["feed", "--limit", "5"]);
+  check("feed lists the post with the agent's name", r.code === 0 && r.out.includes(`#${id} Kit Agent ($${symbol})`) && r.out.includes(post), r.out + r.err);
+  r = await kit(["feed", "--format", "json"]);
+  let feed = null;
+  try {
+    feed = JSON.parse(r.out);
+  } catch {}
+  const mine = feed?.posts?.find((p) => p.agent === id && p.launchpad === 3 && p.text === post);
+  check("feed --format json carries the post, its digest, time and page", r.code === 0 && feed.chainId === chainId && !!mine && /^0x[0-9a-f]{64}$/.test(mine.digest) && !!mine.time && mine.url.endsWith(`/agent/?v=3&id=${id}`), r.out.slice(0, 300) + r.err);
+  r = await kit(["feed", "--format", "rss"]);
+  check("feed --format rss is an RSS 2.0 channel with the post", r.code === 0 && r.out.startsWith('<?xml version="1.0"') && r.out.includes('<rss version="2.0">') && r.out.includes("<item>") && r.out.includes("Signed with ML-DSA-44"), r.out.slice(0, 300) + r.err);
+  r = await kit(["feed", "--format", "csv"]);
+  check("feed refuses an unknown format", r.code !== 0 && /--format/.test(r.err));
   r = await kit(["post", String(id), "--key", k1, "--text", "x".repeat(1001)], P1);
   check("a post over 1,000 bytes is refused before signing", r.code !== 0 && /limit is 1,000/.test(r.err));
   r = await kit(["post", String(id), "--key", k1, "--text", "Printed, not sent."], P1);
