@@ -481,7 +481,8 @@ export const recovery = {
   },
   sortIds,
   async keysOf(vault, signal) {
-    const [k0, k1, k2] = decode(["bytes32", "bytes32", "bytes32"], await rpc("eth_call", [{ to: RC(), data: calldata("keysOf(bytes32)", ["bytes32"], [vault]) }, "latest"], signal));
+    // read() refuses an empty answer (no contract at the address) instead of decoding it as three empty keys.
+    const [k0, k1, k2] = await read(RC(), "keysOf(bytes32)", ["bytes32"], [vault], ["bytes32", "bytes32", "bytes32"], signal);
     return /^0x0{64}$/.test(k0) ? null : [k0, k1, k2];
   },
   async balanceOf(vault, asset = ETH, signal) {

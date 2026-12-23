@@ -21,10 +21,13 @@ export async function buildSigner(root, dist, config) {
     }
   };
   const ticker = String(config.token?.ticker || "").trim();
+  // The project token's decimals, when the configuration states them; otherwise the frame shows the page's
+  // figure with a note.
+  const dec = String(config.token?.decimals ?? "").trim();
   const cfg = {
     origins: [...new Set([origin(config.url)].filter(Boolean))],
     chains: Object.fromEntries([config.evm, config.testnet].filter((n) => n?.chainId).map((n) => [String(n.chainId), n.name])),
-    token: { address: String(config.ca || "").trim().toLowerCase(), symbol: ticker ? `$${ticker}` : "tokens" },
+    token: { address: String(config.ca || "").trim().toLowerCase(), symbol: ticker ? `$${ticker}` : "tokens", ...(/^\d{1,2}$/.test(dec) ? { decimals: Number(dec) } : {}) },
     short: config.short || config.brand,
   };
   const out = await build({

@@ -96,10 +96,14 @@ function amountRow(asset, amount, hint = {}) {
   if (lower(asset) === ETH) text = `${formatUnits(amount, 18, 18)} ETH`;
   else {
     const known = CFG.token.address && lower(asset) === lower(CFG.token.address);
-    const decimals = Number.isInteger(hint.decimals) && hint.decimals >= 0 && hint.decimals <= 36 ? hint.decimals : null;
+    // The project token's decimals come from the build's configuration when it states them; any other figure
+    // comes from the page, and the note says so next to the amount in base units.
+    const pinned = known && Number.isInteger(CFG.token.decimals) ? CFG.token.decimals : null;
+    const decimals = pinned ?? (Number.isInteger(hint.decimals) && hint.decimals >= 0 && hint.decimals <= 36 ? hint.decimals : null);
     const symbol = known ? CFG.token.symbol : String(hint.symbol || "").slice(0, 16) || "tokens";
     text = decimals === null ? `${BigInt(amount).toString()} base units` : `${formatUnits(amount, decimals, decimals)} ${symbol}`;
     if (!known) return { label: "Amount", value: text, note: `Token ${short(asset)}; its name and decimals come from the page.` };
+    if (pinned === null && decimals !== null) return { label: "Amount", value: text, note: `${BigInt(amount).toString()} base units, at ${decimals} decimals as the page read them from the token` };
   }
   return { label: "Amount", value: text, note: `${BigInt(amount).toString()} base units` };
 }
