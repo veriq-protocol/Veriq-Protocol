@@ -37,7 +37,7 @@ In the browser (`core.js`):
    - a page asking the frame to publish a key the identity does not hold;
    - text with markup in it;
    - ETH sent to the contract.
-3. A new test suite, `contracts/test/inbox.test.mjs` (85 checks), run with a test stand-in for the verifier and with real ML-DSA-44 signatures and the real verifier (`--real`). In both modes the messages use real ML-KEM-768 and AES-256-GCM, through the same `core.js` functions the site uses. Each message is encrypted, sent, read back from the chain's logs and decrypted. The suite covers:
+3. A new test suite, `contracts/test/inbox.test.mjs` (96 checks), run with a test stand-in for the verifier and with real ML-DSA-44 signatures and the real verifier (`--real`). In both modes the messages use real ML-KEM-768 and AES-256-GCM, through the same `core.js` functions the site uses. Each message is encrypted, sent, read back from the chain's logs and decrypted. The suite covers:
    - type hash, digest and constant parity with `core.js`;
    - every revert;
    - key versions and the take-down;
@@ -54,7 +54,7 @@ In the browser (`core.js`):
 | ID | Severity | Finding | Resolution |
 | --- | --- | --- | --- |
 | I-01 | Low | The contract checks only the length of a published key, so an identity can publish 1,184 bytes that are not a valid ML-KEM-768 key (coefficients out of range). A sender's library refuses such a key with a technical error. | **Fixed in the browser.** `inbox.encrypt` runs FIPS 203's input check and says "The recipient's inbox key is not a valid ML-KEM-768 key" before anything is sent. A test publishes such a key and checks the refusal. The frame publishes only keys it derived itself, so the site never publishes one. |
-| I-02 | Info (design) | Metadata is public: the recipient's identity, the sending wallet, the block time, the message size and the key version. | **By design, documented** on the page and in the docs. Only the text is encrypted. |
+| I-02 | Info (design) | Metadata is public: the recipient's identity, the sending wallet, the block time, the message size and the key version. | **By design, documented** on the page and in the docs. Only the text is encrypted. The size is shown only in steps of 256 bytes (I-15). |
 | I-03 | Info (design) | No forward secrecy. The inbox key is derived from the identity, so whoever later holds the identity's backup and passphrase (or its secret key) can read every past message, and the chain keeps the ciphertext. | **By design, documented.** This is what lets a restored backup read old messages. ML-KEM-768 protects against later decryption by a quantum computer, not against a stolen key. Keep the backup and passphrase as safe as the messages need to be. |
 | I-04 | Info | Anyone can send any number of messages to a published inbox; gas is the only cost. Junk can push real messages out of the newest ones the page reads. | **Documented.** The page reads the newest messages and shows the count of those it cannot decrypt, without their bytes. A take-down stops new messages until the key is published again. |
 | I-05 | Info | The sending wallet is authenticated by the chain's ECDSA signature, which is not post-quantum. Only the optional ML-DSA-44 signature inside the message names the sender post-quantum. | **Documented.** The page shows "Signed with ML-DSA-44 by …" only when that signature verifies for this recipient and text; otherwise it says only the sending wallet is known. |
@@ -67,6 +67,7 @@ In the browser (`core.js`):
 | I-12 | Info | Message text is chosen by the sender. | **Handled in the page.** Text is shown with `textContent`, never parsed as HTML. The frame shows the text of a message it signs, as text. |
 | I-13 | Info | The contract declared an error, `WrongKey`, that no code path raises. | **Fixed.** Removed. The bytecode, and therefore the address, did not change; the ABI no longer lists it. |
 | I-14 | Info | The adversarial suite's check that `core.js` events and call data match the compiled ABIs did not know the new contract. | **Fixed while writing.** The check includes the inbox contract's events and both call builders. |
+| I-15 | Info | Without padding, the payload's size gave away the exact length of the text, and whether the message was signed. Found while building the Messages page. | **Fixed.** The plaintext carries the text's length and is padded with zeros so that every payload is a multiple of 256 bytes; `unpack` refuses non-zero padding and a length past the end. A signed message is still at least 3,840 bytes, which the docs say. 11 checks added. |
 
 No finding lets anyone publish or take down a key for an identity without that identity's ML-DSA-44 signature, read a message without the recipient's inbox key, or move ETH or tokens (the contract holds none).
 
@@ -81,8 +82,8 @@ No finding lets anyone publish or take down a key for an identity without that i
 
 | Command | What it checks |
 | --- | --- |
-| `npm run test:inbox` | 85 checks with a test stand-in for the verifier (real ML-KEM-768 and AES-256-GCM) |
-| `npm run test:inbox -- --real` | The same 85 checks with real ML-DSA-44 signatures and the real verifier |
+| `npm run test:inbox` | 96 checks with a test stand-in for the verifier (real ML-KEM-768 and AES-256-GCM) |
+| `npm run test:inbox -- --real` | The same 96 checks with real ML-DSA-44 signatures and the real verifier |
 | `npm run e2e:signer` | 35 checks of the signer frame, including the inbox key, publication, message signature and decryption |
 | `npm run test:adversarial` | 46 tests, including the event and calldata consistency check for every contract |
 
@@ -90,7 +91,7 @@ Gas on a local Shanghai chain with the real verifier:
 
 | Call | Gas |
 | --- | --- |
-| `publishKey` (one ML-DSA-44 check, 1,184 bytes stored) | 5,180,575 |
-| A signed message of 52 characters | 172,032 |
-| A short unsigned message | 63,233 |
-| The longest signed message the site sends (4,000 bytes of text) | 250,110 |
+| `publishKey` (one ML-DSA-44 check, 1,184 bytes stored) | 5,181,502 |
+| A signed message of 52 characters | 172,284 |
+| A short unsigned message (padded to 256 bytes) | 68,629 |
+| The longest signed message the site sends (4,000 bytes of text) | 254,214 |

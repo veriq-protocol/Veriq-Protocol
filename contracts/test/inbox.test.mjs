@@ -265,6 +265,34 @@ let first;
   ok(threw, "pack refuses an empty text");
   const small = await message({ from: alice, to: B.id, text: "ok", version: 1n, kemKey: B.kem.publicKey });
   await succeeds("send a short unsigned message", alice, ib, small.data);
+
+  // Padding: the chain sees a message's size only in steps of 256 bytes.
+  ok(small.payload.length === 256, `a short message is padded to 256 bytes (${small.payload.length})`);
+  const sizes = [];
+  for (const n of [1, 100, 224, 225, 1000, 3999]) sizes.push((await message({ from: alice, to: B.id, text: "y".repeat(n), version: 1n, kemKey: B.kem.publicKey })).payload.length);
+  ok(sizes.every((x) => x % 256 === 0), `every payload is a multiple of 256 bytes (${sizes.join(", ")})`);
+  ok(sizes[0] === sizes[1] && sizes[1] === sizes[2], "texts of 1, 100 and 224 bytes give the same size");
+  ok(sizes[3] === 512, "a text one byte past the first step takes the next one");
+  const signedShort = await message({ from: alice, to: B.id, text: "hi", version: 1n, kemKey: B.kem.publicKey, sender: A });
+  ok(signedShort.payload.length === 3840 && m.payload.length % 256 === 0, `a signed message is padded too (${signedShort.payload.length} and ${m.payload.length} bytes)`);
+  const packed = V.inbox.pack({ text: "pad" });
+  ok(packed.length === 256 - 28 && packed.subarray(7).every((b) => b === 0), "pack writes the length, the text and zeros");
+  const un = V.inbox.unpack(packed);
+  ok(un.text === "pad" && un.publicKey === null, "unpack reads the text back without the padding");
+  for (const [label, bad] of [
+    ["a non-zero byte in the padding", (() => { const x = packed.slice(); x[x.length - 1] = 1; return x; })()],
+    ["a length past the end", (() => { const x = packed.slice(); x[2] = 0xff; return x; })()],
+    ["a length of zero", (() => { const x = packed.slice(); x[3] = 0; return x; })()],
+    ["another version byte", (() => { const x = packed.slice(); x[0] = 2; return x; })()],
+  ]) {
+    let refused = false;
+    try {
+      V.inbox.unpack(bad);
+    } catch {
+      refused = true;
+    }
+    ok(refused, `unpack refuses ${label}`);
+  }
 }
 
 /* ----- taking the key down and publishing again ----- */

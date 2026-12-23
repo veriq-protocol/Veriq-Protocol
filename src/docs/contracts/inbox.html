@@ -201,7 +201,7 @@
         <li><strong>The recipient decrypts in the signer frame.</strong> The inbox key is derived from the identity inside the isolated signing frame, so the decryption key never reaches the page.</li>
       </ol>
       <ul>
-        <li><strong>What is public:</strong> the recipient's identity, the sending wallet, the time, the message size and the key version. Only the text is encrypted.</li>
+        <li><strong>What is public:</strong> the recipient's identity, the sending wallet, the time, the message size in steps of 256 bytes (a signed message is at least 3,840 bytes) and the key version. Only the text is encrypted.</li>
         <li><strong>No owner.</strong> The contract has no owner, admin key, upgrade path or fee, and it holds no ETH or tokens.</li>
       </ul>
       <p>
@@ -230,7 +230,7 @@
             <tr><th scope="row">Context</th><td><code>abi.encode(uint256 chainId, address inbox, bytes32 to, uint256 version, address from)</code>, where <code>from</code> is the wallet that sends the transaction</td></tr>
             <tr><th scope="row">AES key</th><td><code>HKDF-SHA-256(shared secret, no salt, "Veriq Inbox v1" ‖ context, 32 bytes)</code></td></tr>
             <tr><th scope="row">Payload</th><td>12-byte random IV ‖ AES-256-GCM ciphertext ‖ 16-byte tag, with the context as additional data; 28 to 8,192 bytes</td></tr>
-            <tr><th scope="row">Plaintext</th><td><code>0x01</code> ‖ flags ‖ (when <code>flags = 0x01</code>: the sender's 1,312-byte ML-DSA-44 public key ‖ its 2,420-byte signature) ‖ the UTF-8 text. The site sends at most 4,000 bytes of text.</td></tr>
+            <tr><th scope="row">Plaintext</th><td><code>0x01</code> ‖ flags ‖ the text's length in bytes (2 bytes, big-endian) ‖ (when <code>flags = 0x01</code>: the sender's 1,312-byte ML-DSA-44 public key ‖ its 2,420-byte signature) ‖ the UTF-8 text ‖ zeros, so that the payload is a multiple of 256 bytes. The site sends at most 4,000 bytes of text.</td></tr>
             <tr><th scope="row">Sender signature</th><td>Over <code>messageDigest(identity, to, keccak256(text))</code>; checked by the recipient's browser, never by the contract</td></tr>
           </tbody>
         </table>

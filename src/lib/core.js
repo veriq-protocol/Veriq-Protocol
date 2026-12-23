@@ -568,30 +568,47 @@ export const inbox = {
       seed.fill(0);
     }
   },
-  // The plaintext inside a message: the text, with the sender's public key and signature when it signed.
+  // Payloads are padded to a multiple of PAD bytes, so the chain shows a message's size only in steps of 256.
+  PAD: 256,
+  // The plaintext inside a message: 0x01 ‖ flags ‖ the text's length (2 bytes) ‖ the sender's public key and
+  // signature when it signed ‖ the text ‖ zeros, up to the next multiple of PAD for the whole payload.
   pack({ text, publicKey = null, signature = null }) {
     const body = utf8(String(text ?? ""));
     if (!body.length) throw new Error("Write a message first.");
     if (body.length > inbox.MAX_TEXT) throw new Error(`A message can be at most ${inbox.MAX_TEXT.toLocaleString("en-US")} bytes (this one is ${body.length.toLocaleString("en-US")}).`);
-    if (!publicKey) return concat(new Uint8Array([1, 0]), body);
-    if (publicKey.length !== PUBLIC_KEY_BYTES || signature?.length !== SIGNATURE_BYTES) throw new Error("The sender's public key or signature has the wrong length.");
-    return concat(new Uint8Array([1, 1]), publicKey, signature, body);
+    const signed = !!publicKey;
+    if (signed && (publicKey.length !== PUBLIC_KEY_BYTES || signature?.length !== SIGNATURE_BYTES)) throw new Error("The sender's public key or signature has the wrong length.");
+    const head = new Uint8Array([1, signed ? 1 : 0, body.length >> 8, body.length & 0xff]);
+    const used = head.length + (signed ? PUBLIC_KEY_BYTES + SIGNATURE_BYTES : 0) + body.length;
+    const sealed = Math.min(Math.ceil((used + IV_BYTES + TAG_BYTES) / inbox.PAD) * inbox.PAD, inbox.MAX_PAYLOAD);
+    const out = new Uint8Array(sealed - IV_BYTES - TAG_BYTES);
+    out.set(head, 0);
+    let at = head.length;
+    if (signed) {
+      out.set(publicKey, at);
+      out.set(signature, at + PUBLIC_KEY_BYTES);
+      at += PUBLIC_KEY_BYTES + SIGNATURE_BYTES;
+    }
+    out.set(body, at);
+    return out;
   },
   unpack(bytes) {
-    if (bytes.length < 2 || bytes[0] !== 1 || bytes[1] > 1) throw new Error("This message is in a format the site does not read.");
+    if (bytes.length < 4 || bytes[0] !== 1 || bytes[1] > 1) throw new Error("This message is in a format the site does not read.");
     const signed = bytes[1] === 1;
-    const head = 2 + (signed ? PUBLIC_KEY_BYTES + SIGNATURE_BYTES : 0);
-    if (bytes.length < head) throw new Error("This message is cut short.");
+    const length = (bytes[2] << 8) | bytes[3];
+    const head = 4 + (signed ? PUBLIC_KEY_BYTES + SIGNATURE_BYTES : 0);
+    if (!length || bytes.length < head + length) throw new Error("This message is cut short.");
+    if (bytes.subarray(head + length).some((b) => b !== 0)) throw new Error("This message is in a format the site does not read.");
     let text;
     try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(head));
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(head, head + length));
     } catch {
       throw new Error("This message's text is not valid UTF-8.");
     }
     return {
       text,
-      publicKey: signed ? bytes.slice(2, 2 + PUBLIC_KEY_BYTES) : null,
-      signature: signed ? bytes.slice(2 + PUBLIC_KEY_BYTES, head) : null,
+      publicKey: signed ? bytes.slice(4, 4 + PUBLIC_KEY_BYTES) : null,
+      signature: signed ? bytes.slice(4 + PUBLIC_KEY_BYTES, head) : null,
     };
   },
   // The sender's identity when the message carries a valid signature for this recipient and text, else null.
@@ -1460,7 +1477,9 @@ export const signer = (() => {
     inboxKey: (o = {}) => send("inboxKey", {}, o),
     // Decrypts messages sent to the unlocked identity: each { chainId, inbox, version, from, kemCiphertext, payload }
     // comes back as { text, publicKey, signature } (hex, or null when the sender did not sign) or { error }.
-    decrypt: (messages, o = {}) => send("decrypt", { messages }, o),
+    // At most 200 messages a call: the frame reads no more, so a longer list is refused here rather than cut.
+    decrypt: (messages, o = {}) =>
+      Array.isArray(messages) && messages.length > 200 ? Promise.reject(new Error("Decrypt at most 200 messages at a time.")) : send("decrypt", { messages }, o),
     lock: () => {
       state = { unlocked: false, identity: null, address: null };
       return frame ? send("lock").catch(() => {}) : Promise.resolve();

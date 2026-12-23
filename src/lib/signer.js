@@ -17,7 +17,7 @@
    ML-DSA-44 key and stays here too. The page sends the fields of a request, not a digest: the frame builds the
    digest itself with the same functions the contracts mirror, shows those fields, and signs only after a click
    on Sign inside the frame. The key locks after 15 minutes without use. */
-import { pq, digests, toHex, fromHex, utf8, keccak, identityAddress, identityId, commitment, randomSeed, identityBackup, agentKey, recoveryKey, paperKey, inbox, formatUnits, deployments, ETH, loginRules } from "./core.js";
+import { pq, digests, toHex, fromHex, utf8, keccak, identityAddress, identityId, identityFromId, commitment, randomSeed, identityBackup, agentKey, recoveryKey, paperKey, inbox, formatUnits, deployments, ETH, loginRules } from "./core.js";
 
 const CFG = __SIGNER__; // { origins, chains: { [chainId]: name }, token: { address, symbol }, short }
 const IDLE_MS = 15 * 60 * 1000;
@@ -217,7 +217,7 @@ function describe(req, identity) {
     }
     case "inboxMessage":
       title = "Sign your message";
-      rows = [addressRow("To", String(f.to)), textRow("Message", f.text), contractRow("Inbox", f.inbox)];
+      rows = [addressRow("To", identityFromId(String(f.to))), textRow("Message", f.text), contractRow("Inbox", f.inbox)];
       break;
     case "agentAct": {
       const K = { 0: "Publish a post", 1: "Change the profile", 2: "Move the agent to a new key", 3: "Change where the tax goes", 4: "Change the picture" };
@@ -664,13 +664,15 @@ const OPS = {
     touch();
     const out = [];
     for (const x of list) {
+      let plain = null;
       try {
-        const plain = await inbox.decrypt({ chainId: x.chainId, inbox: x.inbox, to, version: x.version, from: x.from, kemCiphertext: x.kemCiphertext, payload: x.payload, kemSecretKey: secretKey });
+        plain = await inbox.decrypt({ chainId: x.chainId, inbox: x.inbox, to, version: x.version, from: x.from, kemCiphertext: x.kemCiphertext, payload: x.payload, kemSecretKey: secretKey });
         const { text, publicKey, signature } = inbox.unpack(plain);
-        plain.fill(0);
         out.push({ text, publicKey: publicKey ? toHex(publicKey) : null, signature: signature ? toHex(signature) : null });
       } catch (err) {
         out.push({ error: err.message });
+      } finally {
+        plain?.fill(0);
       }
     }
     return out;
