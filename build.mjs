@@ -627,7 +627,18 @@ const PRIVY_HOSTS = {
   connect: ["https://auth.privy.io", "https://*.privy.io", "https://*.rpc.privy.systems", "https://*.walletconnect.com", "https://*.walletconnect.org", "wss://*.walletconnect.com", "wss://*.walletconnect.org", "https://*.web3modal.org", "https://*.web3modal.com", "https://*.reown.com", "https://www.walletlink.org", "wss://www.walletlink.org", "https://*.coinbase.com", "wss://*.coinbase.com"],
   frame: ["https://auth.privy.io", "https://*.privy.io", "https://*.walletconnect.com", "https://*.walletconnect.org", "https://*.coinbase.com", "https://challenges.cloudflare.com"],
 };
-function csp(inlineScript) {
+// The optional funding bundle is only available on the online vault page.
+const VAULT_FUNDING = {
+  apiUrl: "https://tx-submission-api.spicenet.io",
+  rpcOverrides: {
+    1: "https://ethereum-rpc.publicnode.com",
+    8453: "https://mainnet.base.org",
+    42161: "https://arb1.arbitrum.io/rpc",
+    4663: EVM_NET?.rpc,
+  },
+};
+function csp(inlineScript, funding) {
+  const fundingHosts = funding ? [funding.apiUrl, ...Object.values(funding.rpcOverrides).map(ORIGIN)] : [];
   const hash = createHash("sha256").update(inlineScript).digest("base64");
   const privy = !!PRIVY_CLIENT;
   // 'self': the signer frame (dist/signer.html), which holds unlocked keys apart from the page.
@@ -639,7 +650,7 @@ function csp(inlineScript) {
     "img-src 'self' data: blob: https:",
     `font-src 'self' data:${privy ? " https://fonts.reown.com" : ""}`,
     "media-src 'self'",
-    `connect-src 'self' ${[...CHAIN_HOSTS, ...(privy ? PRIVY_HOSTS.connect : [])].join(" ")}`.trim(),
+    `connect-src 'self' ${[...new Set([...CHAIN_HOSTS, ...(privy ? PRIVY_HOSTS.connect : []), ...fundingHosts])].join(" ")}`.trim(),
     `frame-src ${frames}`,
     `child-src ${frames}`,
     "worker-src 'self' blob:",
@@ -724,6 +735,7 @@ function page(file) {
     x: config.x || "",
     url: config.url || "",
     privy: PRIVY_CLIENT,
+    ...(route === "/vault" && PRIVY_CLIENT && EVM_NET?.chainId === 4663 ? { vaultFunding: VAULT_FUNDING } : {}),
     route,
   };
   // The inline bootstrap: hide the page when another site frames it (clickjacking), apply the saved theme
@@ -740,7 +752,7 @@ function page(file) {
   if (GIT_DATES) LASTMOD.set(route, GIT_DATES(file));
   const head = [
     '<meta charset="utf-8" />',
-    `<meta http-equiv="Content-Security-Policy" content="${esc(csp(bootstrap))}" />`,
+    `<meta http-equiv="Content-Security-Policy" content="${esc(csp(bootstrap, client.vaultFunding))}" />`,
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,

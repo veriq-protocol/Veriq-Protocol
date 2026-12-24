@@ -172,8 +172,9 @@
     gas: { estimate: null, used: null },
   };
   const live = () => S.chain.state === "live";
-  // The token a deposit sends: $VERIQ (mainnet), a pasted ERC-20 address, or none for ETH.
-  const depositToken = () => (S.dep.asset === "veriq" ? VERIQ : S.dep.asset === "token" ? validAddress(S.dep.token) : null);
+  // Canonical Robinhood Chain USDG. The offline export and testnet keep local deposits only.
+  const USDG = SITE.vaultFunding && !EVM.testnet && Number(EVM.chainId) === 4663 ? "0x5fc5360d0400a0fd4f2af552add042d716f1d168" : null;
+  const depositToken = () => (S.dep.asset === "usdg" ? USDG : S.dep.asset === "veriq" ? VERIQ : S.dep.asset === "token" ? validAddress(S.dep.token) : null);
   const bondLive = () => S.bond.state === "live";
   const depTarget = () => (S.key ? S.dep.target : "other");
 
@@ -525,10 +526,13 @@
   }
 
   /* ---------- Deposit ---------- */
-  async function deposit() {
+  const depositId = () => depTarget() === "mine" ? S.key?.id : parseVaultId(S.dep.other);
+
+  async function deposit(routed = false) {
+    if (S.op) return;
     const d = S.dep;
     if (!live()) return fail(d, "The vault contract is not deployed yet.");
-    const id = depTarget() === "mine" ? S.key?.id : parseVaultId(d.other);
+    const id = depositId();
     if (!id) return fail(d, "Enter a vault identity address: veriq:v1:ml-dsa-44: followed by 64 hexadecimal characters.");
     // Nobody holds a key for the all-zero identity, so a deposit there could never be withdrawn.
     if (/^0x0{64}$/.test(id)) return fail(d, "That identity is all zeros. No key can ever withdraw from it.");
@@ -538,14 +542,26 @@
     if (!wallet.address) return fail(d, "Connect a wallet first.");
     const from = wallet.address;
     const asset = token || ETH;
-    const steps = token ? ["Check balance", "Approve the vault", "Deposit", "Confirmed"] : ["Check balance", "Confirm in wallet", "Confirmed"];
+    if (routed && (!USDG || token !== USDG)) return fail(d, "Select Robinhood Chain USDG.");
+    d.routed = routed;
+    const steps = routed ? ["Review funding", "Deposit", "Confirmed"] : token ? ["Check balance", "Approve the vault", "Deposit", "Confirmed"] : ["Check balance", "Confirm in wallet", "Confirmed"];
     const done = await runFlow(d, steps, async (step) => {
       await wallet.ensureChain();
       const meta = await tokenMeta(asset);
       const amount = parseAmount(d.amount, meta.decimals);
       const before = await V.vault.balanceOf(id, asset);
-      let hash;
-      if (!token) {
+      let hash, after;
+      if (routed) {
+        if (meta.raw || meta.decimals !== 6) throw new Error("Could not verify USDG decimals.");
+        const { fundDeposit } = await import("/js/privy/vault-funding.js");
+        const current = () => live() && S.mode === "deposit" && wallet.address === from && depositId() === id &&
+          depositToken() === token && parseAmount(d.amount, 6) === amount;
+        ({ hash, balance: after } = await fundDeposit({
+          V, wallet, from, id, token, amount, current, config: SITE.vaultFunding,
+          onSubmit: () => step(1, "Confirm funding and the vault transactions in your wallet."),
+        }));
+        step(2);
+      } else if (!token) {
         const data = V.vault.depositData(id);
         const balance = BigInt(await Site.rpc("eth_getBalance", [from, "latest"]));
         if (balance < amount) throw new Error(`Your wallet holds ${fmtEth(balance)}, less than ${fmtEth(amount)}.`);
@@ -571,9 +587,9 @@
         step(3, "Waiting for the transaction to be included…");
         await V.waitForReceipt(hash);
       }
-      const after = await V.vault.balanceOf(id, asset);
+      if (!routed) after = await V.vault.balanceOf(id, asset);
       d.result = {
-        title: `Deposited ${fmtAsset(after - before, meta)}.`,
+        title: `Deposited ${fmtAsset(routed ? amount : after - before, meta)}.`,
         hash,
         rows: [
           ["Vault", `<code title="${esc(id)}">${esc(depTarget() === "mine" && S.key?.id === id ? "Your vault" : short(V.identityFromId(id), 24))}</code>`],
@@ -1200,7 +1216,7 @@
         backedUp = !!localStorage.getItem(`veriq-identity-exported:${S.key.address}`);
       } catch {}
     return (
-      `<form class="vault-operation-form" data-form="deposit" novalidate>` +
+      `<form class="vault-operation-form" data-form="deposit" novalidate${d.busy && d.routed ? " inert" : ""}>` +
       `<fieldset class="vault-choice"><legend>Deposit to</legend>` +
       `<label><input type="radio" name="target" value="mine"${target === "mine" ? " checked" : ""}${disabled(!S.key)}> My vault${S.key ? "" : " (unlock first)"}</label>` +
       `<label><input type="radio" name="target" value="other"${target === "other" ? " checked" : ""}> Another vault</label></fieldset>` +
@@ -1208,6 +1224,7 @@
       `<fieldset class="vault-choice"><legend>Asset</legend>` +
       `<label><input type="radio" name="asset" value="eth"${token ? "" : " checked"}> ${esc(CURRENCY)}</label>` +
       (VERIQ ? `<label><input type="radio" name="asset" value="veriq"${d.asset === "veriq" ? " checked" : ""}> ${esc(TICKER)}</label>` : "") +
+      (USDG ? `<label><input type="radio" name="asset" value="usdg"${d.asset === "usdg" ? " checked" : ""}> USDG</label>` : "") +
       `<label><input type="radio" name="asset" value="token"${custom ? " checked" : ""}> Other ERC-20 token</label></fieldset>` +
       `<label${hidden(!custom)}>Token contract<input name="token" value="${esc(d.token)}" placeholder="0x…" autocomplete="off" spellcheck="false"></label>` +
       `<p class="vault-muted vault-hint"${hidden(!tokenLine)}>${tokenLine}</p>` +
@@ -1217,7 +1234,11 @@
       (backedUp
         ? ""
         : `<p class="vault-warning" role="note"><strong>No backup recorded.</strong> This browser has no record of an exported backup for this key. Only this key can withdraw from your vault: <a href="/identity/">export an encrypted backup on the Identity page</a> before you deposit.</p>`) +
-      `<div class="vault-actions">${walletButton(d.busy ? "Depositing…" : label, d.busy)}</div>` +
+      `<div class="vault-actions">${walletButton(d.busy ? "Depositing…" : label, d.busy)}` +
+      (USDG && depositToken() === USDG && wallet.address
+        ? `<button type="button" data-action="fund-usdg"${disabled(!live() || !!S.op)}>Fund from another chain</button>`
+        : "") +
+      `</div>` +
       flowHtml(d) +
       `</form>`
     );
@@ -1599,6 +1620,7 @@
   main.addEventListener("click", async (e) => {
     const mode = e.target.closest("[data-mode]")?.dataset.mode;
     if (mode && mode !== S.mode && MODES[mode]) {
+      if (S.dep.busy && S.dep.routed) return;
       S.mode = mode;
       if (mode === "bond") refreshBonds();
       return update();
@@ -1611,6 +1633,7 @@
     else if (action === "unlock") unlock();
     else if (action === "switch") wallet.ensureChain().catch((err) => ((S.notice = err.message), update()));
     else if (action === "refresh") refreshAll();
+    else if (action === "fund-usdg") deposit(true);
     else if (action === "max") setMax();
     else if (action === "sign-copy") withdraw(false);
     else if (action === "copy-signed") {
@@ -1657,6 +1680,7 @@
       return update();
     }
     if (form === "deposit") {
+      if (S.dep.busy && S.dep.routed) return;
       if (t.name === "target") S.dep.target = t.value;
       else if (t.name === "asset") {
         S.dep.asset = t.value;
