@@ -2,18 +2,19 @@
 // by Veriq, including when several injected wallets are available.
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { SpiceGuestSupply } from "@spicenet-io/spiceflow-ui";
+import { getChainConfig, SpiceGuestSupply } from "@spicenet-io/spiceflow-ui";
 import { WagmiProvider, createConfig, http, injected } from "wagmi";
 import { getConnection, reconnect } from "wagmi/actions";
-import { mainnet, base, arbitrum, robinhood } from "viem/chains";
 import { confirmDeposit, vaultOrder } from "./vault-order.js";
 
-const sources = [mainnet, base, arbitrum];
-const chains = [robinhood, ...sources];
 const configs = new WeakMap();
 
 async function connectedWallet(provider, from, rpc) {
   if (!configs.has(provider)) {
+    const chains = Object.entries(rpc).map(([id, url]) => ({
+      ...getChainConfig(Number(id)).viemChain,
+      rpcUrls: { default: { http: [url] } },
+    }));
     configs.set(provider, createConfig({
       chains,
       multiInjectedProviderDiscovery: false,
@@ -35,8 +36,10 @@ export async function fundDeposit(order) {
   const allowance = await V.erc20.allowance(token, from, V.vault.address);
   const current = () => order.current() && wallet.provider === provider && getConnection(wagmi).address?.toLowerCase() === from.toLowerCase();
   if (!current()) throw new Error("Check your wallet and vault before continuing.");
-  const props = vaultOrder({ ...order, current, needsApproval: allowance < amount, sourceChains: sources.map((c) => c.id) });
-  const flow = { ...config, network: "mainnet", supportedChainIds: chains.map((c) => c.id) };
+  const supportedChainIds = wagmi.chains.map((c) => c.id);
+  const sourceChains = supportedChainIds.filter((chainId) => chainId !== 4663);
+  const props = vaultOrder({ ...order, current, needsApproval: allowance < amount, sourceChains });
+  const flow = { ...config, network: "mainnet", supportedChainIds };
   const container = document.createElement("div");
   document.body.append(container);
   const client = new QueryClient();

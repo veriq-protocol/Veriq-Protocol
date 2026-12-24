@@ -12,7 +12,7 @@ const from = "0x" + "12".repeat(20);
 const id = "0x" + "34".repeat(32);
 const token = "0x5fc5360d0400a0fd4f2af552add042d716f1d168";
 const amount = 10_000_001n;
-const order = { V, from, token, id, amount, current: () => true, needsApproval: true, sourceChains: [1, 8453, 42161] };
+const order = { V, from, token, id, amount, current: () => true, needsApproval: true, sourceChains: [1, 56, 137, 143, 4114, 8453, 42161, 99901] };
 const ctx = { chainId: 4663, destinationToken: token, executorAddress: from, beneficiary: from };
 const hash = "0x" + "ab".repeat(32);
 const vault = V.vault.address;
@@ -56,6 +56,10 @@ test("review requires a funded source with fees, current inventory and the exact
   const feeQuote = { preview: {}, sourceSpendCap: amount + 100n, destinationAmount: amount };
   const review = (source, quote) => beforeSubmit({ selectedAsset: { asset: { ...asset, ...source } }, feeQuote: { ...feeQuote, ...quote } });
   for (const chainId of order.sourceChains) review({ chainId });
+  // BNB Chain USDC uses 18 decimals, while the fixed output remains six-decimal USDG.
+  const cap = 10_150_000_000_000_000_000n;
+  review({ chainId: 56, balance: cap }, { sourceSpendCap: cap });
+  assert.throws(() => review({ chainId: 56, balance: cap - 1n }, { sourceSpendCap: cap }));
   for (const change of [{ balance: amount }, { balanceStatus: "stale" }, { balanceError: "offline" }, { chainId: 4663 }, { owner: token }]) {
     assert.throws(() => review(change));
   }

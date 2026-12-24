@@ -632,9 +632,14 @@ const VAULT_FUNDING = {
   apiUrl: "https://tx-submission-api.spicenet.io",
   rpcOverrides: {
     1: "https://ethereum-rpc.publicnode.com",
+    56: "https://bsc-dataseed.bnbchain.org",
+    137: "https://polygon.drpc.org",
+    143: "https://rpc.monad.xyz",
+    4114: "https://rpc.mainnet.citrea.xyz",
+    4663: EVM_NET?.rpc,
     8453: "https://mainnet.base.org",
     42161: "https://arb1.arbitrum.io/rpc",
-    4663: EVM_NET?.rpc,
+    99901: "https://rpc.elysium.kinetiq.xyz",
   },
 };
 function csp(inlineScript, funding) {
