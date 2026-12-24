@@ -40,19 +40,23 @@ export async function fundDeposit(order) {
   const container = document.createElement("div");
   document.body.append(container);
   const client = new QueryClient();
-  const root = createRoot(container);
-  let off;
+  let root, off;
   try {
     return await new Promise((resolve, reject) => {
-      let state;
-      off = wallet.on(() => {
-        if (!current()) reject(new Error("The wallet changed. Reopen funding with the original wallet to check its status."));
-      });
-      function close() {
-        if (state?.pending || state?.isExecuting || state?.finalizing || state?.finalizationError || state?.sourceTransfer) {
-          reject(new Error("Deposit not confirmed. Reopen funding with the same wallet, vault and amount to check its status."));
-        } else reject(new DOMException("Closed", "AbortError"));
+      let state, checkingReceipt = false;
+      function close(reason) {
+        if (checkingReceipt || state?.finalizing || state?.finalizationError) {
+          reject(new Error("Check the deposit transaction and your vault balance. Do not send another payment."));
+        } else if (state?.pending || state?.isExecuting || state?.sourceTransfer) {
+          reject(new Error("Deposit not confirmed. Check the original wallet’s activity before sending anything else."));
+        } else reject(reason || new DOMException("Closed", "AbortError"));
       }
+      off = wallet.on(() => {
+        if (!current()) close(new Error("The wallet changed. Check your original wallet’s activity."));
+      });
+      root = createRoot(container, {
+        onUncaughtError: () => close(new Error("Unable to display funding. Check your wallet’s activity.")),
+      });
       root.render(
         <WagmiProvider config={wagmi} reconnectOnMount={false}>
           <QueryClientProvider client={client}>
@@ -64,8 +68,13 @@ export async function fundDeposit(order) {
               actionLabel={`Deposit to ${id.slice(0, 8)}…${id.slice(-4)}`}
               onStateChange={(next) => { state = next; }}
               onSubmit={onSubmit}
-              onClose={close}
-              onSuccess={async (hash) => resolve(await confirmDeposit(order, hash))}
+              onClose={() => close()}
+              onSuccess={async (hash) => {
+                checkingReceipt = true;
+                order.onReceipt(hash);
+                // Let the SDK retry a failed read without resubmitting the deposit.
+                resolve(await confirmDeposit(order, hash));
+              }}
             />
           </QueryClientProvider>
         </WagmiProvider>,
@@ -73,7 +82,7 @@ export async function fundDeposit(order) {
     });
   } finally {
     off?.();
-    root.unmount();
+    root?.unmount();
     client.clear();
     container.remove();
   }

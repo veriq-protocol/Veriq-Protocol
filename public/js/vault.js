@@ -559,8 +559,11 @@
         ({ hash, balance: after } = await fundDeposit({
           V, wallet, from, id, token, amount, current, config: SITE.vaultFunding,
           onSubmit: () => step(1, "Confirm funding and the vault transactions in your wallet."),
+          onReceipt: (tx) => {
+            d.hash = tx;
+            step(2, "Checking the vault deposit…");
+          },
         }));
-        step(2);
       } else if (!token) {
         const data = V.vault.depositData(id);
         const balance = BigInt(await Site.rpc("eth_getBalance", [from, "latest"]));

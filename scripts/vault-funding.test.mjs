@@ -69,11 +69,15 @@ test("only a matching successful vault receipt triggers an awaited balance read"
   const log = { address: vault, topics, data: V.topicUint(amount) };
   const receipt = { status: "0x1", from, to: vault, transactionHash: hash, logs: [log] };
   const reads = [];
-  function confirm(change) {
+  function confirm(change, failRead = false) {
     const api = {
       ...V,
       waitForReceipt: async (tx) => { assert.equal(tx, hash); return { ...receipt, ...change }; },
-      vault: { ...V.vault, balanceOf: async (...args) => { reads.push(args); return 2n * amount; } },
+      vault: { ...V.vault, balanceOf: async (...args) => {
+        reads.push(args);
+        if (failRead) throw new Error("RPC unavailable");
+        return 2n * amount;
+      } },
     };
     return confirmDeposit({ ...order, V: api }, hash);
   }
@@ -85,6 +89,7 @@ test("only a matching successful vault receipt triggers an awaited balance read"
     await assert.rejects(confirm({ logs: [{ ...log, ...change }] }));
   }
   assert.deepEqual(reads, []);
+  await assert.rejects(confirm({}, true), /RPC unavailable/);
   assert.deepEqual(await confirm({}), { hash, balance: 2n * amount });
-  assert.deepEqual(reads, [[id, token]]);
+  assert.deepEqual(reads, [[id, token], [id, token]]);
 });
