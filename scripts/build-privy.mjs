@@ -13,7 +13,10 @@ const NOTICES = "THIRD-PARTY-NOTICES.txt";
 export async function buildPrivy(root, dist) {
   const outdir = join(dist, "js", "privy");
   const result = await build({
-    entryPoints: { privy: join(root, "src/privy/bridge.jsx") },
+    entryPoints: {
+      privy: join(root, "src/privy/bridge.jsx"),
+      "vault-funding": join(root, "src/privy/vault-funding.jsx"),
+    },
     outdir,
     bundle: true,
     splitting: true,
